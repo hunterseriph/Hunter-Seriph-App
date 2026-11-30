@@ -949,7 +949,7 @@ var R3 = (function () {
       if ((o.alpha !== undefined && o.alpha < 1) || (o.soft && !o.add)) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
       if (o.add) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); }
       if (o.noDepth) gl.disable(gl.DEPTH_TEST);
-      if (o.offset) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -o.offset); } if (o.decal) gl.depthMask(false);
+      if (o.offset) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -o.offset); } else if (o.back) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, o.back); } if (o.decal) gl.depthMask(false); /* update 198: o.back pushes a layer behind anything lying on it */
       if (o.cull) { gl.enable(gl.CULL_FACE); gl.cullFace(o.cull === 2 ? gl.BACK : gl.FRONT); } gl.drawArrays(gl.TRIANGLES, 0, n); if (o.cull) gl.disable(gl.CULL_FACE); /* update 164: o.cull 1 draws only back faces (an outline hull), 2 only front faces */
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
     }
@@ -2390,7 +2390,7 @@ function building(m, night, fr, glow, b, lamps) {
     else { var xm = (b.x0 + b.x1) / 2; m.quad([b.x0 - 0.4, yt, b.z0 - 0.4], [xm, yt + rh, b.z0 - 0.4], [xm, yt + rh, b.z1 + 0.4], [b.x0 - 0.4, yt, b.z1 + 0.4], uvR(1.5, (b.z1 - b.z0) / 3), rT, lit([-0.7, 0.7, 0]), [-0.7, 0.7, 0]); m.quad([b.x1 + 0.4, yt, b.z0 - 0.4], [xm, yt + rh, b.z0 - 0.4], [xm, yt + rh, b.z1 + 0.4], [b.x1 + 0.4, yt, b.z1 + 0.4], uvR(1.5, (b.z1 - b.z0) / 3), rT, lit([0.7, 0.7, 0]), [0.7, 0.7, 0]); m.tri([b.x0, yt, b.z0], [xm, yt + rh, b.z0], [b.x1, yt, b.z0], [0, 1, 0.5, 0, 1, 1], TL(wall), lit([0, 0, -1]), [0, 0, -1]); m.tri([b.x0, yt, b.z1], [xm, yt + rh, b.z1], [b.x1, yt, b.z1], [0, 1, 0.5, 0, 1, 1], TL(wall), lit([0, 0, 1]), [0, 0, 1]); }
     boxC(m, b.x1 - 1.6, yt + 0.5, b.z0 + 1, b.x1 - 1, yt + 3.2, b.z0 + 1.6, '#6a3a30');
     var F = frontFace(b), dm = [(F.L[0] + F.R[0]) / 2 + F.n[0] * 0.05, (F.L[1] + F.R[1]) / 2 + F.n[2] * 0.05]; standQ(m, dm[0], dm[1], F.a, 1.1, b.y0, b.y0 + 2.2, TL('door'), 1);
-    if (b.shop && b.shop.indexOf('home') === 0) { var sx = dm[0] + F.n[0] * 2.6, sz = dm[1] + F.n[2] * 2.6; boxC(m, sx - 0.05, b.y0, sz - 0.05, sx + 0.05, b.y0 + 1.6, sz + 0.05, '#5a3a20'); standQ(m, sx + F.n[0] * 0.08, sz + F.n[2] * 0.08, F.a, 1.3, b.y0 + 1.0, b.y0 + 2.1, TL('sign_home'), 1.2, 0.2); }
+    if (b.shop && b.shop.indexOf('home') === 0 && !(SV && SV.houses && HOUSES.some(function (h) { return h.b === b && SV.houses.indexOf(h.id) >= 0; }))) { var sx = dm[0] + F.n[0] * 2.6, sz = dm[1] + F.n[2] * 2.6; boxC(m, sx - 0.05, b.y0, sz - 0.05, sx + 0.05, b.y0 + 1.6, sz + 0.05, '#5a3a20'); standQ(m, sx + F.n[0] * 0.08, sz + F.n[2] * 0.08, F.a, 1.3, b.y0 + 1.0, b.y0 + 2.1, TL('sign_home'), 1.2, 0.2); }
     if (hash2(b.i, 3, 3) < 0.6) [[b.x0 - 1.5, b.z0 - 1.5, b.x1 + 1.5, b.z0 - 1.2], [b.x0 - 1.5, b.z1 + 1.2, b.x1 + 1.5, b.z1 + 1.5]].forEach(function (q, qi) { if ((qi === 0 && b.front === 0) || (qi === 1 && b.front === 2)) return; var gy = groundY((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); boxT(m, q[0], gy, q[1], q[2], gy + 1.0, q[3], { wall: 'hedge', top: 'hedge', u: 2, v: 1 }); });
     windowsAtNight(night, b, 1, wall); return;
   }
@@ -3259,7 +3259,7 @@ var SHOREWL = new Float32Array(MW * MH).fill(-99);
     if (sv < 0.5) { var land = Math.max(h, wl + 0.4), k2 = (0.5 - sv) / 0.5; k2 = k2 * k2 * (3 - 2 * k2); CH[u2] = wl - 0.05 + (land - wl + 0.05) * k2; }
     else { var k3 = (sv - 0.5) / 0.5; CH[u2] = Math.max(Math.min(h, wl - 0.05), wl - 0.05 - 1.6 * k3); } }
   // which land tiles dip under the water, and at what level
-  for (var j3 = 0; j3 < MH; j3++) for (var i3 = 0; i3 < MW; i3++) { var t3 = j3 * MW + i3; if (isWaterK(KM[t3])) continue; var m = 0, cr = 0; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (o) { var u3 = (j3 + o[1]) * CW + i3 + o[0]; if (s[u3] > m) m = s[u3]; if (cream[u3]) cr = 1; }); if (m > 0.2) SHOREWL[t3] = cr ? CREAMY : WATERY; }
+  for (var j3 = 0; j3 < MH; j3++) for (var i3 = 0; i3 < MW; i3++) { var t3 = j3 * MW + i3; if (isWaterK(KM[t3])) continue; var m = 0, cr = 0; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (o) { var u3 = (j3 + o[1]) * CW + i3 + o[0]; if (s[u3] > m) m = s[u3]; if (cream[u3]) cr = 1; }); if (m > 0.02) SHOREWL[t3] = cr ? CREAMY : WATERY; } /* update 198: the water reaches under every bank tile, so the land's own slope draws the waterline (it was stepped where the water stopped at a tile edge) */
 })();
 
 /* ---- soft edges between kinds of ground: sand, rock, dirt and fields meet grass along a smooth line through the
@@ -3391,7 +3391,7 @@ function buildCityRigs() {
   RIGS.harold = person({ skin: '#f0c8a0', shirt: '#a8141e', legs: '#3a2a2a', hat: 'top', specs: 1, face: 'f_harold' });
   RIGS.kaya = person({ skin: '#f0c8a0', shirt: '#c4121c', legs: '#1a1a1a', hair: '#8a3a20', long: 1, apron: '#f1e7d0', face: 'f_kaya' });
   RIGS.elden = person({ skin: '#f0c8a0', shirt: '#f1e7d0', legs: '#2a2a2a', hat: 'chef', face: 'f_elden' });
-  RIGS.ali = person({ skin: '#d8a880', shirt: '#e8dcc0', legs: '#2a2a2a', hair: '#2a1a10', apron: '#3a9a2a', face: 'f_ali', headFn: function (hd) { ell(hd, 0, 0.22, 0, 0.2, 0.22, 0.19, '#d8a880', 12, 8, { face: 'f_ali', fz: 0.25, fw: 0.82, fh: 0.8, fdv: 0.02 }); ell(hd, 0, 0.36, -0.01, 0.215, 0.1, 0.205, '#2a8a2a', 10, 4); } });
+  RIGS.ali = person({ skin: '#d8a880', shirt: '#e8dcc0', legs: '#2a2a2a', hair: '#2a1a10', long: 1, fringe: 1, apron: '#3a9a2a', face: 'f_ali' }); /* update 198: Ali is a woman (his correction) */
   RIGS.potbelly = RIGS.potbelly || person({ skin: '#ff9ab4', shirt: '#c4121c', legs: '#1a1a1a', belly: 1, face: 'f_pig' });
   RIGS.bonjo = person({ skin: '#f0d0b8', shirt: '#5a1a6a', legs: '#5a1a6a', hair: '#12040a', long: 1, fringe: 1, face: 'f_bonjo' });
   RIGS.t = person({ skin: '#f0d0c0', shirt: '#ff5ab0', legs: '#ff5ab0', hair: '#8a3ac0', long: 1, fringe: 1, face: 'f_t' });
@@ -3877,8 +3877,8 @@ function stepVehicle(v, inp, dt) {
     var g = Math.max(standY(v.x, v.z, v.y + 0.6), (hFL + hFR + hBL + hBR) / 4 - 0.02), was = v.air;
     if (!v.air) { var vyG = (g - v.y) / dt; if ((v.y + v.vy * dt) - g > 0.3 && Math.abs(fs) > 10) { v.air = 1; } /* update 163: only a real drop under the car makes it airborne (it kept leaving the ground on hills and would not steer) */ /* update 162: only a real lip throws the car up (every small crest did, so cars floated over hills) */ else { v.vy = clamp(vyG, -20, Math.min(20, Math.abs(fs) * 0.55)); v.y = g; } } /* a small step up (a kerb, a deck edge) never throws the car into the air */
     if (v.air) { v.vy -= 16 * dt; v.y += v.vy * dt; v.airT = (v.airT || 0) + dt; if (v.y <= g) { if (v.vy < -12) hurtVeh(v, (-v.vy - 12) * 2, null); if (v === (P && P.veh) && v.airT > 0.6) stuntLanded(v); v.y = g; v.vy = 0; v.air = 0; v.airT = 0; } }
-    var tp = v.air ? v.pitch - 0.25 * dt : clamp(-Math.atan2(gf - gb, fl * 2), -0.6, 0.6), trl = v.air ? v.roll : clamp(-Math.atan2(gr - glf, wl * 2), -0.4, 0.4);
-    if (!v.air) { v.slopeA = Math.sin(tp) * 9.8 * 0.6; var side = Math.sin(trl); if (Math.abs(side) > 0.28) { v.vx += r[0] * side * 6 * dt; v.vz += r[1] * side * 6 * dt; } } else v.slopeA = 0;
+    var tp = v.air ? v.pitch - 0.25 * dt : clamp(-Math.atan2(gf - gb, fl * 2), -0.6, 0.6), trl = v.air ? v.roll : clamp(Math.atan2(gr - glf, wl * 2), -0.4, 0.4); /* update 198: a positive roll lifts the right side, so the car leans with the slope, not against it */
+    if (!v.air) { v.slopeA = Math.sin(tp) * 9.8 * 0.6; var side = Math.sin(trl); if (Math.abs(side) > 0.28) { v.vx -= r[0] * side * 6 * dt; v.vz -= r[1] * side * 6 * dt; } } else v.slopeA = 0;
     if (cl === 'bike' || cl === 'board') trl = -v.steer * clamp(fs / 18, 0, 1) * 0.5;
     v.pitch += (tp - v.pitch) * Math.min(1, dt * 6); v.roll += (trl - v.roll) * Math.min(1, dt * 5);
     var wy2 = waterY(v.x, v.z); if (wy2 > -50 && v.y < wy2 - 0.6 && !v.sunk) { v.sunk = 1; v.hp = 0; if (v === (P && P.veh)) { exitVehicle(true); P.swim = 1; } }
@@ -4274,7 +4274,7 @@ function railStep(v, dt) { var A = v.ai, dr = v.driver;
   var target = gap < 99 ? Math.min(want, Math.max(0, (gap - 2.2) * 1.2)) : want;
   A.sp += clamp(target - A.sp, -11 * dt, 3.6 * dt); if (A.sp < 0) A.sp = 0;
   railPlace(v, A.sp * dt);
-  if (A.sp < 0.3 && gap < 4) { A.wait = (A.wait || 0) + dt; if (A.wait > 5 && Math.random() < dt * 0.4) honk(v); if (A.wait > 12 && A.blk && A.blk.ai && Math.abs(angDiff(v.a, A.blk.a)) > 2.2) { A.ghost = 3; A.wait = 0; } /* only nose to nose: a queue waits its turn */ } else A.wait = 0; if (A.ghost > 0) A.ghost -= dt; if (A.sp < 0.3 && A.why === 'ped') { A.pedW = (A.pedW || 0) + dt; if (A.pedW > 3) { A.nudge = 3; A.pedW = 0; honk(v); } } else A.pedW = 0; if (A.nudge > 0) A.nudge -= dt; /* someone dawdling in the road: a honk, then the car edges on (they step aside) */
+  if (A.sp < 0.3 && gap < 4) { A.wait = (A.wait || 0) + dt; if (A.wait > 5 && Math.random() < dt * 0.4) honk(v); if (A.wait > 12 && A.blk && A.blk.ai && Math.abs(angDiff(v.a, A.blk.a)) > 2.2 && dist2(v.x, v.z, P.x, P.z) > 90 * 90) { /* update 198: never squeeze through another car where you can see it */ A.ghost = 3; A.wait = 0; } /* only nose to nose: a queue waits its turn */ } else A.wait = 0; if (A.ghost > 0) A.ghost -= dt; if (A.sp < 0.3 && A.why === 'ped') { A.pedW = (A.pedW || 0) + dt; if (A.pedW > 3) { A.nudge = 3; A.pedW = 0; honk(v); } } else A.pedW = 0; if (A.nudge > 0) A.nudge -= dt; /* someone dawdling in the road: a honk, then the car edges on (they step aside) */
 }
 function railResume(v) { // back on the road after a knock: find the lane it is facing along
   var A = v.ai, r = nearestRoad(v.x, v.z, 5); if (!r) return false; var fa = Math.atan2(r.dx, r.dz), back = Math.abs(angDiff(v.a, fa)) > Math.PI / 2;
@@ -6004,7 +6004,7 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     uses.push({ x: w - 3.4, z: bz + 1.2, r: 1.3, label: 'SLEEP AND SAVE', fn: sleepSave });
     // the weights by the front wall, the dartboard on the back wall, the radio on a cabinet
     var wx = 2.3; boxC(m, wx - 0.3, 0, 1.3, wx + 0.3, 0.45, 2.7, '#2a2a2e'); tub(m, [wx - 0.9, 1.1, 2.6], [wx + 0.9, 1.1, 2.6], 0.025, 0.025, '#c8ccd2', 5); [-0.75, 0.75].forEach(function (s) { tub(m, [wx + s, 1.1, 2.6], [wx + s * 1.12, 1.1, 2.6], 0.22, 0.22, '#12040a', 10, { cap: 1, cap0: 1 }); }); B.push([wx - 0.35, 1.3, wx + 0.35, 2.7]);
-    uses.push({ x: wx + 1.2, z: 2.0, r: 1.1, label: 'LIFT WEIGHTS', fn: function () { G.lift = { t: 0, reps: 0 }; P.x = wx + 0.9; P.z = 2.0; P.a = -Math.PI / 2; } });
+    uses.push({ x: wx + 1.2, z: 2.0, r: 1.1, label: 'LIFT WEIGHTS', fn: function () { G.gym = { t: 0, reps: 0 }; P.x = wx + 0.9; P.z = 2.0; P.a = -Math.PI / 2; } });
     var dx = w * 0.5 + 0.6; standQ(m, dx, d - 0.04, Math.PI, 0.9, 1.35, 2.25, TL('dartboard'), 1.3); RM.darts = { x: dx, z: d };
     uses.push({ x: dx, z: d - 3.2, r: 1.1, label: 'THROW DARTS', fn: function () { G.darts = { n: 3, score: 0, t: 0, last: null, show: 0 }; P.x = dx; P.z = d - 3.2; P.a = 0; } });
     boxC(m, 0.2, 0, 2.2, 0.8, 0.9, 3.4, '#3a2210'); boxC(m, 0.3, 0.9, 2.4, 0.7, 1.05, 3.2, '#12040a'); tub(m, [0.5, 1.05, 2.8], [0.5, 1.07, 2.8], 0.25, 0.25, '#0a0a0a', 12, { cap: 1 }); B.push([0.2, 2.2, 0.8, 3.4]);
@@ -6021,7 +6021,7 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     G.indoorUses = G.indoorUses.filter(function (u) { return u.label !== 'SLEEP AND SAVE'; }).concat(RM.huses);
     RM.seats.forEach(function (s) { G.indoorUses.push({ x: s.x + Math.sin(s.a) * 0.6, z: s.z + Math.cos(s.a) * 0.6, r: 0.9, label: s.kind === 'tub' ? 'GET IN THE HOT TUB' : s.kind === 'stool' ? 'SIT AT THE ISLAND' : 'SIT ON THE SOFA', fn: function () { sitDown(s); } }); });
     return r; };
-  var ls = leaveShop; leaveShop = function () { if (G.seat) G.seat = null; G.lift = G.darts = null; if (G.homeRadio) { G.homeRadio = 0; radioOff(); } return ls.apply(this, arguments); };
+  var ls = leaveShop; leaveShop = function () { if (G.seat) G.seat = null; G.lift = G.gym = G.darts = null; if (G.homeRadio) { G.homeRadio = 0; radioOff(); } return ls.apply(this, arguments); };
   // live bits: the telly flicks through channels, the fire burns, the hot tub bubbles, the other player is there too
   var TVM = {}, FLAME = null;
   var di = drawInterior; drawInterior = function (look) { di(look); var I = G.interior; if (!I || !I.home) return; var RM = I.RM;
@@ -6032,8 +6032,8 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     var R = G.coop && G.coop.other; if (R && R.tg && R.tg.in === (I.home || I.key) && !R.pv) { if (!drawMateSeated(R)) { var Q = pose0(); if (R.sp > 0.3) poseWalk(Q, R.ph, Math.min(1, R.sp / 5)); drawPerson(RIGS[isGuest() ? 'cumhead' : 'laboozie'], R.x, R.y, R.z, R.a, Q, {}); } } };
   // lifting weights and darts: what you do, and how it looks
   var sf = stepFoot; stepFoot = function (dt) {
-    if (G.lift) { var Lf = G.lift; Lf.t += dt; P.vx = P.vz = 0; P.sp = 0; var rep = Math.floor(Lf.t / 1.2); if (rep > Lf.reps) { Lf.reps = rep; sfx.play('hit'); }
-      if (Lf.t > 7.5 || KIT.pressed('b') || KIT.pressed('y')) { var day = G.day, gain = SV.gymDay !== day && Lf.reps >= 5; if (gain) { SV.gymDay = day; SV.maxHp = Math.min(200, (SV.maxHp || 100) + 2); } toast(Lf.reps + ' reps.' + (gain ? ' Max health +2 (' + SV.maxHp + '). Come back tomorrow.' : ' You feel the burn.')); G.lift = null; persist(); } return; }
+    if (G.gym) { var Lf = G.gym; Lf.t += dt; P.vx = P.vz = 0; P.sp = 0; var rep = Math.floor(Lf.t / 1.2); if (rep > Lf.reps) { Lf.reps = rep; sfx.play('hit'); }
+      if (Lf.t > 7.5 || KIT.pressed('b') || KIT.pressed('y')) { var day = G.day, gain = SV.gymDay !== day && Lf.reps >= 5; if (gain) { SV.gymDay = day; SV.maxHp = Math.min(200, (SV.maxHp || 100) + 2); } toast(Lf.reps + ' reps.' + (gain ? ' Max health +2 (' + SV.maxHp + '). Come back tomorrow.' : ' You feel the burn.')); G.gym = null; persist(); } return; }
     if (G.darts) { var Dr = G.darts; Dr.t += dt; P.vx = P.vz = 0; P.sp = 0; if (Dr.show > 0) { Dr.show -= dt; return; }
       if (KIT.pressed('b') || KIT.pressed('y')) { G.darts = null; return; }
       if (KIT.pressed('a') || KIT.pressed('x') || (KIT.ptr && KIT.ptr.tap)) { var ax = Math.sin(Dr.t * 2.3) * 0.9, ay = Math.sin(Dr.t * 3.1 + 1) * 0.9, r = Math.hypot(ax, ay), pts = r < 0.08 ? 50 : r < 0.17 ? 25 : r < 0.42 ? 20 - Math.floor(r * 20) : r < 0.55 ? 60 - Math.floor(r * 40) : r < 0.9 ? Math.max(1, 12 - Math.floor(r * 10)) : 0;
@@ -6041,7 +6041,7 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
         if (Dr.n <= 0) { var best = SV.dartsBest || 0; if (Dr.score > best) SV.dartsBest = Dr.score; toast('Darts: ' + Dr.score + (Dr.score > best ? '. New best!' : '. Best ' + best + '.')); G.darts = null; persist(); } }
       return; }
     return sf(dt); };
-  var po = poseOfPlayer; poseOfPlayer = function () { var Q = po(); if (G.lift) { var c = (G.lift.t % 1.2) / 1.2, up = Math.sin(c * Math.PI); Q.y = -0.3; Q.sh[0] = [1.4 + up * 1.4, 0.3, 0]; Q.sh[1] = [1.4 + up * 1.4, 0.3, 0]; Q.el[0] = Q.el[1] = 1.4 - up * 1.2; Q.lean = -0.5; }
+  var po = poseOfPlayer; poseOfPlayer = function () { var Q = po(); if (G.gym) { var c = (G.gym.t % 1.2) / 1.2, up = Math.sin(c * Math.PI); Q.y = -0.3; Q.sh[0] = [1.4 + up * 1.4, 0.3, 0]; Q.sh[1] = [1.4 + up * 1.4, 0.3, 0]; Q.el[0] = Q.el[1] = 1.4 - up * 1.2; Q.lean = -0.5; }
     else if (G.darts) { var th = G.darts.show > 0 ? Math.max(0, G.darts.show - 0.4) / 0.3 : 0; Q.sh[1] = [1.6 + th * 0.8, -0.2, 0]; Q.el[1] = 1.4 - th * 1.3; } return Q; };
   var dh = drawHud; drawHud = function () { dh(); var Dr = G.darts; if (!Dr || G.mode !== 'play') return; var ctx = KIT.ctx, W2 = KIT.W, H2 = KIT.H, R = Math.min(W2, H2) * 0.28, cx = W2 / 2, cy = H2 * 0.45;
     var rings = [[1, '#12040a'], [0.9, '#f1e7d0'], [0.73, '#c4121c'], [0.57, '#f1e7d0'], [0.4, '#12040a'], [0.17, '#c4121c'], [0.08, '#ffe36a']]; ctx.save(); ctx.globalAlpha = 0.92; rings.forEach(function (q) { ctx.fillStyle = q[1]; ctx.beginPath(); ctx.arc(cx, cy, R * q[0], 0, 6.3); ctx.fill(); }); ctx.globalAlpha = 1;
@@ -6099,7 +6099,7 @@ function drawWorld(look) {
   if (!G.interior) { if (!SEAM) { SEAM = new R3.Mesh(); var S = 1600; SEAM.quad([-S, 0, -S], [-S, 0, S], [S, 0, S], [S, 0, -S], uvR(S / 2, S / 2), TL('water'), [0.5, 0.5, 0.5], [0, 1, 0]); SEAM.upload(); }
     R3.draw(SEAM, ATT, { m: MD(Math.round(cam[0] / 8) * 8, -0.06, Math.round(cam[2] / 8) * 8, 0, 0, 0) }); }
   for (var k2 in CHUNKS) { var C2 = CHUNKS[k2]; if (!inView(C2.x, C2.z, C2.r || 50)) continue;
-    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd }); if (C2.veg) R3.draw(C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd });
+    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd, back: 2 }); if (C2.veg) R3.draw(C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd });
     if (C2.fr && sheetTex()) R3.draw(C2.fr, sheetTex()); if (C2.wat) R3.draw(C2.wat, ATT, { tint: [1, 1, 1], water: 1 }); /* update 163: the water and the Jizz River flow */
     if (C2.glow) R3.draw(C2.glow, ATT, { lit: false, tint: night ? [1.1, 1.1, 1.1] : [0.85, 0.85, 0.85] });
     if (C2.night && dl < 0.6) R3.draw(C2.night, ATT, { lit: false, alpha: clamp((0.6 - dl) * 3, 0, 1) }); }
@@ -6109,6 +6109,7 @@ var SHTEX2 = null;
 function sheetTex() { if (!SHTEX2 && KIT.sheetReady) SHTEX2 = R3.texture(KIT.sheet); return SHTEX2; }
 function drawSky(look) {
   var cam = R3.cam.eye, sk = look.sky;
+  var SKK = Math.min(1, (window.GLFAR || 1200) * 0.85 / 800); /* update 198: the sky sits inside the far plane, which now comes in to the fog */
   if (!SKY) { SKY = skyMesh(); } // colours set per frame: rebuild cheaply (small mesh)
   var m = new R3.Mesh(), R0 = 800, seg = 16, rings = 8, T = TL('white');
   function V(a, b) { return [Math.sin(b) * Math.cos(a) * R0, Math.cos(b) * R0 - 80, Math.sin(b) * Math.sin(a) * R0]; }
@@ -6116,16 +6117,16 @@ function drawSky(look) {
     for (var i = 0; i < seg; i++) { var b0 = r / rings * Math.PI * 0.56, b1 = (r + 1) / rings * Math.PI * 0.56, a0 = i / seg * 6.283, a1 = (i + 1) / seg * 6.283; m.quad(V(a0, b0), V(a1, b0), V(a1, b1), V(a0, b1), UV1, T, [c0, c0, c1, c1], [0, -1, 0]); } }
   R3.scene({ fog: look.fog, fogR: [5000, 6000], amb: [1, 1, 1], lights: [], torch: { p: [0, -999, 0], d: [0, -1, 0], c: [0, 0, 0] }, t: G.t });
   gl3d().disable(gl3d().DEPTH_TEST); gl3d().depthMask(false);
-  R3.draw(m, ATT, { m: MD(cam[0], cam[1], cam[2], 0, 0, 0), lit: false, noDepth: 1 });
+  R3.draw(m, ATT, { m: MD(cam[0], cam[1], cam[2], 0, 0, 0, SKK), lit: false, noDepth: 1 });
   // sun or the red moon, stars at night
   var h = G.time, sa = (h - 6) / 12 * Math.PI, sunDir = [Math.cos(sa) * 0.8, Math.sin(sa), 0.35], moonDir = [-sunDir[0], -sunDir[1], -0.3];
   if (!SPRQ) { SPRQ = new R3.Mesh(); SPRQ.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1, 1, 1, 0, 0, 0], TL('sun'), [0.5, 0.5, 0.5], [0, 0, 1]); SPRQ.upload(); }
-  function bill(dir, tile, size, alpha) { var l = Math.hypot(dir[0], dir[1], dir[2]), x = cam[0] + dir[0] / l * 700, y = cam[1] + dir[1] / l * 700, z = cam[2] + dir[2] / l * 700, yaw = Math.atan2(cam[0] - x, cam[2] - z), pit = Math.atan2(y - cam[1], Math.hypot(x - cam[0], z - cam[2]));
-    var q = new R3.Mesh(); q.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1, 1, 1, 0, 0, 0], TL(tile), [0.5, 0.5, 0.5], [0, 0, 1]); R3.draw(q, ATT, { m: MD(x, y, z, yaw, pit, 0, size), lit: false, soft: 1, add: 1, alpha: alpha, noDepth: 1 }); }
+  function bill(dir, tile, size, alpha) { var l = Math.hypot(dir[0], dir[1], dir[2]), x = cam[0] + dir[0] / l * 700 * SKK, y = cam[1] + dir[1] / l * 700 * SKK, z = cam[2] + dir[2] / l * 700 * SKK, yaw = Math.atan2(cam[0] - x, cam[2] - z), pit = Math.atan2(y - cam[1], Math.hypot(x - cam[0], z - cam[2]));
+    var q = new R3.Mesh(); q.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1, 1, 1, 0, 0, 0], TL(tile), [0.5, 0.5, 0.5], [0, 0, 1]); R3.draw(q, ATT, { m: MD(x, y, z, yaw, pit, 0, size * SKK), lit: false, soft: 1, add: 1, alpha: alpha, noDepth: 1 }); }
   if (sunDir[1] > -0.15) bill(sunDir, 'sun', 70, clamp(sunDir[1] * 4 + 0.6, 0, 1));
   if (moonDir[1] > -0.15) bill(moonDir, 'moon', G.moonBig ? 110 : 48, clamp(moonDir[1] * 4 + 0.6, 0, 1));
   if (look.dl < 0.35) { if (!STARS) { STARS = new R3.Mesh(); for (var s = 0; s < 260; s++) { var a = Math.random() * 6.283, b = Math.random() * 1.3, d = 700, x = Math.sin(b) * Math.cos(a) * d, y = Math.cos(b) * d, z = Math.sin(b) * Math.sin(a) * d, sz = 1 + Math.random() * 1.6; STARS.quad([x - sz, y, z], [x + sz, y, z], [x + sz, y + sz * 2, z], [x - sz, y + sz * 2, z], UV1, TL('white'), [0.5, 0.5, 0.5], [0, -1, 0]); } STARS.upload(); }
-    if (G.weather === 'clear' || !G.weather) R3.draw(STARS, ATT, { m: MD(cam[0], cam[1], cam[2], G.t * 0.002, 0, 0), lit: false, alpha: clamp((0.35 - look.dl) * 4, 0, 1), noDepth: 1 }); }
+    if (G.weather === 'clear' || !G.weather) R3.draw(STARS, ATT, { m: MD(cam[0], cam[1], cam[2], G.t * 0.002, 0, 0, SKK), lit: false, alpha: clamp((0.35 - look.dl) * 4, 0, 1), noDepth: 1 }); }
   gl3d().enable(gl3d().DEPTH_TEST); gl3d().depthMask(true);
 }
 function gl3d() { return R3.gl; }
@@ -6820,7 +6821,7 @@ function startGame(fresh) {
   if (fresh) { SV = freshSave(); persist(); }
   G.time = SV.time; G.day = SV.day; G.chapter = SV.chapter; PEDS = []; VEH = []; PICKUPS = []; FX = [];
   if (SV.mapv !== CITY.v) { SV.pos = null; SV.mapv = CITY.v; } // update 158: the map was laid out again, an old spot could be inside a building now
-  var at = SV.pos || startSpot(); newPlayer(at[0], at[1], at[2] || 0); P.hp = SV.maxHp; CAM.x = P.x - 4; CAM.y = P.y + 3; CAM.z = P.z - 4;
+  var at = SV.pos; if (at && (isWaterK(kAt(at[0], at[1])) || collide(at[0], at[1], 0.4, groundY(at[0], at[1]), 1.7).hit)) at = null; /* update 198: never start in the sea or inside a wall */ at = at || startSpot(); newPlayer(at[0], at[1], at[2] || 0); P.hp = SV.maxHp; CAM.x = P.x - 4; CAM.y = P.y + 3; CAM.z = P.z - 4;
   solidsAround(P.x, P.z, 70); G.mode = 'play'; worldSetup();
   if (G.guest) {} else if (!SV.intro) playIntro(); else bigText(districtName(P.x, P.z), null, '#f1e7d0', 2.5);
   if (typeof radioInit === 'function') radioInit(); try { music.stop(); } catch (e) {} RAD.on = false; // update 157: the title song kept playing into the game
@@ -8220,7 +8221,7 @@ window.sitPose = function (seatKind, hold, t, passA, sd) { var Q = pose0(); pose
 /* waking up after WASTED never leaves you in a black screen (he died in Blumhead's keep and got one): everything you were doing is
    dropped first, a failed wake-up falls back to the hospital, the camera snaps to you, and you never wake in the dead of night */
 (function () { var rs = respawn; respawn = function () {
-  G.seat = null; G.ride = null; G.lift = null; G.darts = null; G.sitting = 0; G.cine = null; G.seatCam = null; G.fish = null; G.lookout = null; if (typeof HOOK !== 'undefined' && HOOK) HOOK.mode = null; P.roofV = null; G.ejectV = null; G.cut = null;
+  G.seat = null; G.ride = null; G.lift = null; G.gym = null; G.darts = null; G.sitting = 0; G.cine = null; G.seatCam = null; G.fish = null; G.lookout = null; if (typeof HOOK !== 'undefined' && HOOK) HOOK.mode = null; P.roofV = null; G.ejectV = null; G.cut = null;
   try { rs(); } catch (e) { console.warn('respawn', e); try { if (G.interior) { G.interior = null; PEDS = PEDS.filter(function (p) { return !p.inside; }); } var s = SHOPS.hosp, d = doorOf(s.b); newPlayer(d.x + Math.sin(d.a) * 2, d.z + Math.cos(d.a) * 2, d.a); P.hp = SV.maxHp; } catch (e2) { console.warn('respawn2', e2); } }
   if (P.state === 'dead') { P.state = 'foot'; P.hp = SV.maxHp; }
   if (G.time > 22.5 || G.time < 6.5) { if (G.time > 22.5) G.day++; G.time = 7.5; }
@@ -8473,9 +8474,9 @@ function personFace3(skin, o) { o = o || {}; return face(function (g) {
     g.fillStyle = lip; g.beginPath(); g.ellipse(64, 93, 8, 2.2, 0, 0, 6.3); g.fill(); }
   if (o.stubble) { g.fillStyle = 'rgba(40,30,30,0.18)'; g.beginPath(); g.moveTo(26, 82); g.quadraticCurveTo(64, 132, 102, 82); g.quadraticCurveTo(64, 104, 26, 82); g.fill(); }
 }, skin); }
-(function () { var F = {}, FEM = { f_amy: 1, f_kaya: 1, f_bonjo: 1, f_t: 1, f_cop2: 1 };
+(function () { var F = {}, FEM = { f_amy: 1, f_kaya: 1, f_bonjo: 1, f_t: 1, f_cop2: 1, f_ali: 1 };
   var SPEC = { f_amy: ['#f0c8a0', {}], f_saba: ['#e0b090', { shades: 1, beard: '#e8e0d8', brow: '#d8d0c8' }], f_joff: ['#f0c8a0', { tache: '#3a2418' }], f_beeb: ['#f0c8a0', { beard: '#c86a2a', brow: '#a85a24' }],
-    f_harold: ['#f0c8a0', { beard: '#6a3a1e' }], f_kaya: ['#f0c8a0', { eye: '#4a6a3a' }], f_ali: ['#d8a880', { stubble: 1 }], f_elden: ['#f0c8a0', { beard: '#4a2a18' }], f_bonjo: ['#f0d0b8', { eye: '#4a1a5a', lip: '#8a1a3a' }], f_t: ['#f0d0c0', { eye: '#6a1a6a', lip: '#c4126a' }],
+    f_harold: ['#f0c8a0', { beard: '#6a3a1e' }], f_kaya: ['#f0c8a0', { eye: '#4a6a3a' }], f_ali: ['#d8a880', { eye: '#3a2a14', lip: '#a83a4a' }], f_elden: ['#f0c8a0', { beard: '#4a2a18' }], f_bonjo: ['#f0d0b8', { eye: '#4a1a5a', lip: '#8a1a3a' }], f_t: ['#f0d0c0', { eye: '#6a1a6a', lip: '#c4126a' }],
     f_jessiah: ['#d8c8c0', { eye: '#4a6a8a', stubble: 1 }], f_natty: ['#e8e0e8', { eye: '#c4121c' }], f_judge: ['#5a3826', { eye: '#2a1a14', beard: '#140a08', brow: '#100808' }], f_fate: ['#2a3a2a', { eye: '#7aff6a' }], f_bates: ['#f0c8a0', {}],
     f_cop: ['#e8c0a0', { tache: '#3a2418' }], f_cop2: ['#8a5a3a', {}], f_zombie: ['#8aa878', { eye: '#ff3a2a', lip: '#4a5a3a' }], f_goon: ['#5a3a6a', { eye: '#c040ff', shades: 1 }], f_spooge: ['#e8c0a8', { stubble: 1, brow: '#c8c4bc', eye: '#5a6a4a' }] };
   for (var k in SPEC) { var s = SPEC[k]; s[1].fem = !!FEM[k]; F[k] = personFace3(s[0], s[1]); }
@@ -10017,9 +10018,9 @@ function spzStairSolids(L, S, sg) { var Sd = S.side[sg], St = Sd.stair, a = St.a
   var nearA = Math.min(a, a + ds * 1.6), nearB = Math.max(a, a + ds * 1.6), farA = Math.min(a + ds * 7.0, b), farB = Math.max(a + ds * 7.0, b), runA = Math.min(a + ds * 1.6, a + ds * 7.0), runB = Math.max(a + ds * 1.6, a + ds * 7.0);
   spzFlights(Sd).forEach(function (F) { floorFn(F.s0, F.s1, F.lane[0], F.lane[1], function (s) { var t = clamp((s - F.s0) / (F.s1 - F.s0), 0, 1); return F.y0 + (F.y1 - F.y0) * t; });
     var LA = F.end === 'near' ? nearA : farA, LB = F.end === 'near' ? nearB : farB; floorFn(LA, LB, u0, u1, function () { return F.y1; }); });
-  obb(runA, farB, u1, u1 + 0.1, gy - 0.5, dk + 3.2); obb(nearA, nearB, u1, u1 + 0.1, gy + 2.4, dk + 3.2); // outer side (open at the bottom by the lift)
-  obb(runA, farB, u0 - 0.1, u0, gy - 0.5, dk + 3.2); obb(nearA, nearB, u0 - 0.1, u0, gy - 0.5, dk - 0.1); // inner side (open at the top onto the bridge)
-  obb(ds > 0 ? b - 0.05 : b, ds > 0 ? b : b + 0.05, u0, u1, gy - 0.5, dk + 3.2); obb(ds > 0 ? a : a - 0.05, ds > 0 ? a + 0.05 : a, u0, u1, gy - 0.5, dk + 3.2); // the ends
+  obb(runA, farB, u1, u1 + 0.45, gy - 0.5, dk + 3.6); obb(nearA, nearB, u1, u1 + 0.45, gy + 2.4, dk + 3.6); /* update 198: thick walls all round, so nobody slips through the glass */ // outer side (open at the bottom by the lift)
+  obb(runA, farB, u0 - 0.45, u0, gy - 0.5, dk + 3.6); obb(nearA, nearB, u0 - 0.45, u0, gy - 0.5, dk - 0.1); // inner side (open at the top onto the bridge)
+  obb(ds > 0 ? b : b - 0.45, ds > 0 ? b + 0.45 : b, u0 - 0.45, u1 + 0.45, gy - 0.5, dk + 3.6); obb(ds > 0 ? a - 0.45 : a, ds > 0 ? a : a + 0.45, u0 - 0.45, u1 + 0.45, gy - 0.5, dk + 3.6); // the ends
   obb(runA, runB, u0 + 1.6, u0 + 1.8, gy - 0.5, dk); } // the middle wall
 /* the lift car: a glass box with a lit ceiling; it moves up and down its tower, you ride in it */
 var SPZLIFT = null;
@@ -10835,7 +10836,7 @@ function bikeKnock(v, dx, dz, power) { var d = v.driver; if (!d || d === P || !d
   var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var r = sv.apply(this, arguments);
     // and you can knock other riders off with your car or bike
     if (P && P.veh === v && v.t && v.t.cls !== 'heli' && v.t.cls !== 'plane') VEH.forEach(function (o) { if (o === v || !o.driver || o.driver === P || !o.t || o.t.cls !== 'bike') return; if (Math.abs(o.x - v.x) > 6 || Math.abs(o.z - v.z) > 6) return;
-      var hb = typeof obbHit === 'function' ? obbHit(v, o) : null; if (!hb && Math.hypot(o.x - v.x, o.z - v.z) > v.t.len * 0.5 + 0.9) return; var rel = Math.hypot((v.vx || 0) - (o.vx || 0), (v.vz || 0) - (o.vz || 0)); if (rel > 4) bikeKnock(o, o.x - v.x, o.z - v.z, rel); });
+      var hb = typeof obbHit === 'function' ? obbHit(v, o) : null; if (!hb) return; /* update 198: only a real touch knocks a rider off (passing in the next lane did) */ var rel = Math.hypot((v.vx || 0) - (o.vx || 0), (v.vz || 0) - (o.vz || 0)); if (rel > 4) bikeKnock(o, o.x - v.x, o.z - v.z, rel); });
     return r; };
   var scm = stepCamera; stepCamera = function (dt) { var T = G.bikeThrow; if (T) { G.bikeThrow = null; if (P.veh && P.veh.t.cls === 'bike') { var v = P.veh; exitVehicle(true); v.fell = 1; v.leanF = 1.35; P.x = v.x + T.vx / T.sp * 1.4; P.z = v.z + T.vz / T.sp * 1.4; P.y = Math.max(P.y, groundY(P.x, P.z) + 0.6);
       P.vx = T.vx * 0.55; P.vz = T.vz * 0.55; P.vy = 4 + T.sp * 0.12; P.ragT = 1.4; hurtPlayer(Math.min(35, T.sp * 1.3), 'bike'); toast(pick(['Over the handlebars.', 'You and the bike part ways.', 'That is going to bruise.'])); } } return scm.apply(this, arguments); };
@@ -12121,6 +12122,891 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
 
   /* pay: each job pays more than the last, and each chapter more than the one before (the first job of each set too) */
   MISSIONS.forEach(function (m) { if (!m.chapJob) return; var k = m.jobK || 1; m.jobK = k; m.pay = Math.round(BASE[m.chap] * (1 + 0.35 * (k - 1)) / 50) * 50; });
+})();
+
+/* ---------- update 198: fixes from his playthrough ----------
+   - benches: after you had been hit once you could never sit again (the hurt timer never ran down, and sitting stands
+     you straight back up while you are hurt), so you were put down in front of the bench. The timer runs down now.
+   - houses: the FOR SALE sign goes once the house is yours; LIFT WEIGHTS froze the game (it shared its state with the
+     monorail lifts); saving inside a room kept the room's own position, so the next start put you in the sea. A save
+     made inside now keeps the door you came in by, and a start in the sea or inside a wall goes to the start spot.
+   - boats: a mission boat is put in the water by the pier, not on the road, and anything you collect from a boat
+     floats in open water, clear of the shore.
+   - small vehicles (skateboard, BMX, scooter) from Cum City Insurance are dropped off beside you by a courier instead
+     of being "driven" to you (a skateboard never arrived). ---------- */
+(function () {
+  /* the hurt timer runs down */
+  var sc = stepCamera; stepCamera = function (dt) { if (P && P.hurtT > 0) P.hurtT = Math.max(0, P.hurtT - dt); return sc.apply(this, arguments); };
+
+  /* a save inside a room keeps the door outside */
+  var ps = persist; persist = function () { var r = ps.apply(this, arguments); var I = G.interior; if (I && P && !G.guest && I.exitX !== undefined) { SV.pos = [I.exitX, I.exitZ, I.exitA || 0]; KIT.save('ccn-save', SV); } return r; };
+
+  /* a house you have bought loses its FOR SALE sign straight away */
+  var nH = -1, ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments); var n = SV.houses ? SV.houses.length : 0; if (nH >= 0 && n !== nH && window.CH196) { CH196.reset(); if (P) updateChunks(P.x, P.z, 400); } nH = n; return r; };
+
+  /* open water: a spot where the water goes out at least `clear` metres every way */
+  function openWater(x, z, clear) { for (var a = 0; a < 8; a++) { var k = kAt(x + Math.sin(a * 0.785) * clear, z + Math.cos(a * 0.785) * clear); if (!isWaterK(k)) return false; } return isWaterK(kAt(x, z)); }
+  window.nearestWater = function (x, z, clear, maxR) { clear = clear || 6; maxR = maxR || 220;
+    for (var r = 0; r <= maxR; r += 3) { var n = Math.max(1, Math.round(r / 3) * 4); for (var i = 0; i < n; i++) { var a = i / n * 6.2832, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (openWater(px, pz, clear)) {
+      // face out to sea: towards the side with the most water
+      var best = 0, ba = 0; for (var q = 0; q < 8; q++) { var aa = q * 0.785, w = 0; for (var d = 6; d <= 30; d += 6) if (isWaterK(kAt(px + Math.sin(aa) * d, pz + Math.cos(aa) * d))) w++; if (w > best) { best = w; ba = aa; } }
+      return { x: px, z: pz, a: ba }; } } } return null; };
+  function isBoat(type) { return VT[type] && VT[type].cls === 'boat'; }
+  var si = stepInit; stepInit = function (s) { var n0 = PICKUPS.length, r = si.apply(this, arguments);
+    if (s && s.t === 'getin' && isBoat(s.type) && MS && MS.st && MS.st.v) { var v = MS.st.v, c = placeOf(s.at) || v, w = nearestWater(c.x, c.z, 5, 260); if (w) { v.x = w.x; v.z = w.z; v.a = w.a; v.y = WATERY; v.vx = v.vz = 0; v.sp = 0; v.vy = 0; } }
+    if (s && s.t === 'collect' && s.water) { var c0 = placeOf(s.around), got = [];
+      for (var i = n0; i < PICKUPS.length; i++) { var q = PICKUPS[i]; if (!q.mission) continue; var spot = null;
+        for (var t = 0; t < 400 && !spot; t++) { var a = Math.random() * 6.2832, rr = (s.spread || 150) * (0.35 + 0.9 * t / 400) * (0.6 + Math.random() * 0.6), x = c0.x + Math.sin(a) * rr, z = c0.z + Math.cos(a) * rr;
+          if (openWater(x, z, 7) && kAt(x, z) !== K_CREAM && got.every(function (g) { return Math.hypot(g.x - x, g.z - z) > 30; })) spot = { x: x, z: z }; }
+        if (!spot) spot = nearestWater(q.x, q.z, 7, 400); if (spot) { q.x = spot.x; q.z = spot.z; got.push(spot); } q.y = WATERY + 0.35; q.water = 1; } }
+    return r; };
+  var spk = stepPickups; stepPickups = function (dt) { if (P && P.state === 'car' && P.veh && isBoat(P.veh.type)) PICKUPS = PICKUPS.filter(function (q) { if (q.water && Math.hypot(P.veh.x - q.x, P.veh.z - q.z) < 5.5) { takePickup(q); return false; } return true; }); return spk.apply(this, arguments); };
+
+  /* small things from the insurance: a courier drops them off beside you */
+  function small(type) { var t = VT[type]; return t && (t.cls === 'board' || t.cls === 'bike' && t.top < 30 || type === 'scooter' || type === 'bmx' || type === 'skate'); }
+  var sp = stepPhone; stepPhone = function (dt) { var S = PHONE;
+    if (S && S.k === 'insure' && S.st === 'call' && S.t + dt > 7.6 && SV.cars[SV.insSlot] && small(SV.cars[SV.insSlot].type) && P) {
+      var type = SV.cars[SV.insSlot].type, a = P.a, x = P.x + Math.sin(a) * 2.2, z = P.z + Math.cos(a) * 2.2; if (collide(x, z, 0.4, groundY(x, z), 1).hit) { x = P.x - Math.sin(a) * 2.2; z = P.z - Math.cos(a) * 2.2; }
+      var v = makeVeh(type, x, z, a, { owned: 1 }); v.keep = 1; v.y = groundY(x, z); insureFit(v, SV.insSlot); S.st = 'done'; G.sub = null; toast('A courier drops your ' + VT[type].n + ' off. It is right here.'); sfx.play('select'); return; }
+    return sp.apply(this, arguments); };
+})();
+/* ---- update 198 (his ask: "the traffic seems to go through each other and the police are just going through other
+   cars"): cars never sit inside each other. A car on its lane that runs into another stops behind it; police, mission
+   and loose cars are pushed apart and lose their speed into the car they hit. ---- */
+(function () {
+  function rail(v) { return v.ai && !v.ai.cop && !v.ai.race && !v.ai.manual && !v.ai.phys && v.driver; }
+  function sep(dt) { if (!P) return; var L = [];
+    for (var i = 0; i < VEH.length; i++) { var v = VEH[i], c = v.t && v.t.cls; if (!v.t || c === 'heli' || c === 'plane' || c === 'boat' || v.air || v.sunk) continue; if (Math.abs(v.x - P.x) > 180 || Math.abs(v.z - P.z) > 180) continue; L.push(v); }
+    for (var a = 0; a < L.length; a++) for (var b = a + 1; b < L.length; b++) { var A = L[a], B = L[b]; if (Math.abs(A.x - B.x) > 7 || Math.abs(A.z - B.z) > 7) continue; if (A === P.veh || B === P.veh) continue; if (Math.abs((A.y || 0) - (B.y || 0)) > 2.5) continue;
+      var hb = obbHit(A, B); if (!hb) continue; var ra = rail(A), rb = rail(B);
+      if (ra && (B.x - A.x) * Math.sin(A.a) + (B.z - A.z) * Math.cos(A.a) > 0) { A.ai.sp = 0; A.ai.ghost = 0; }
+      if (rb && (A.x - B.x) * Math.sin(B.a) + (A.z - B.z) * Math.cos(B.a) > 0) { B.ai.sp = 0; B.ai.ghost = 0; }
+      var wa = ra ? 0 : 1, wb = rb ? 0 : 1; if (!wa && !wb) continue; var k = hb.d / (wa + wb);
+      A.x -= hb.nx * k * wa; A.z -= hb.nz * k * wa; B.x += hb.nx * k * wb; B.z += hb.nz * k * wb;
+      var rel = ((A.vx || 0) - (B.vx || 0)) * hb.nx + ((A.vz || 0) - (B.vz || 0)) * hb.nz;
+      if (rel > 0) { if (wa) { A.vx -= hb.nx * rel * 0.6; A.vz -= hb.nz * rel * 0.6; A.sp *= 0.7; } if (wb) { B.vx = (B.vx || 0) + hb.nx * rel * 0.4; B.vz = (B.vz || 0) + hb.nz * rel * 0.4; B.sp = (B.sp || 0) * 0.7; }
+        if (rel > 6) { if (B.ai && rail(B)) { B.ai.phys = 1; } if (A.ai && rail(A)) { A.ai.phys = 1; } if (G.t > (A.crashT || 0) && dist2(A.x, A.z, P.x, P.z) < 50 * 50) { A.crashT = G.t + 1.2; sfx.play('crash'); } hurtVeh(A, rel * 0.8, null); hurtVeh(B, rel * 0.8, null); } } } }
+  var st = stepTraffic; stepTraffic = function (dt) { var r = st.apply(this, arguments); sep(dt); return r; };
+})();
+/* ---- update 198, missions:
+   - anything at the Ejaculand gate is met just outside the turnstiles, on the road (the marker was inside the park
+     where a car can't get to it).
+   - when someone joins you, it is the one you were just talking to who comes along (a copy used to appear beside
+     them), and every job that says you are taking someone ("Get TB to the gig", "the limo with T", "Amy and the
+     chilli") has them riding with you.
+   - Sir Johnathan is not standing behind Greebo while Greebo says he has been taken (or while Harold is looking for him).
+   - boats: by every pier, jetty and boatyard there is a boat to take, waiting in the water. ---- */
+(function () {
+  var pl = placeOf; placeOf = function (sp) { if (sp === 'poi:gate') { var g = POIS.filter(function (q) { return q.k === 'gate'; })[0]; if (g) return { x: g.x, z: g.z - 12 }; } return pl.apply(this, arguments); };
+
+  var ma = makeAlly; makeAlly = function (who) {
+    var ex = PEDS.filter(function (p) { return p.cutWho === who && !p.dead && !p.ally; }).sort(function (a, b) { return dist2(a.x, a.z, P.x, P.z) - dist2(b.x, b.z, P.x, P.z); });
+    if (!ex.length || dist2(ex[0].x, ex[0].z, P.x, P.z) > 40 * 40) return ma.apply(this, arguments);
+    var p = ex[0]; ex.slice(1).forEach(function (q) { var i = PEDS.indexOf(q); if (i >= 0) PEDS.splice(i, 1); });
+    p.state = 'idle'; p.keep = 1; p.mission = 1; p.hp = 400; p.god = 1; p.ally = 1; p.wpn = 'pistol'; p.ctl = allyCtl; p.leaveT = 99; G.ally = p; if (MS && MS.spawned.indexOf(p) < 0) MS.spawned.push(p); return p; };
+
+  /* who a step says is coming with you */
+  var NAMES = null; function names() { if (NAMES) return NAMES; NAMES = []; Object.keys(CAST).forEach(function (k) { if (k === 'cumhead' || k === 'blumhead') return; NAMES.push([CAST[k].name, k]); });
+    NAMES.push(['TB', 'tb'], ['T', 't'], ['the sheriff', 'lab'], ['Elden', 'elden'], ['Uncle Beeb', 'beeb'], ['Beeb', 'beeb'], ['Natty', 'natty'], ['Judgement', 'judge'], ['Pulsar', 'pulsar']); NAMES.sort(function (a, b) { return b[0].length - a[0].length; }); return NAMES; }
+  function riderOf(s) { var m = s && s.msg; if (!m || typeof m !== 'string') return null; if (!(s.t === 'go' || s.t === 'deliver' || s.t === 'getin')) return null; var L = names();
+    for (var i = 0; i < L.length; i++) { var n = L[i][0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp('^(Get|Drive|Take) ' + n + '( and [a-z ]+)? (to|home|back)\\b').test(m) || new RegExp('\\bwith ' + n + '\\.?$').test(m) || new RegExp('^Drive ' + n + ' ').test(m)) return L[i][1]; } return null; }
+  var si = stepInit; stepInit = function (s) { var r = si.apply(this, arguments);
+    try { var who = riderOf(s); if (who && G.mission && !(G.ally && G.ally.who === who && !G.ally.dead)) { if (G.ally) endAlly(); makeAlly(who); } } catch (e) {}
+    return r; };
+
+  /* Sir Johnathan has really gone */
+  var sm = startMission; startMission = function (m) { var r = sm.apply(this, arguments); if (G.mission === m && (m.id === 'greebo2' || m.id === 'harold1')) G.catGone = 1; return r; };
+  var ns = nextStep; nextStep = function () { var r = ns.apply(this, arguments); if (G.mission && G.mission.id === 'harold1' && MS && MS.i >= 3) G.catGone = 0; return r; };
+
+  /* a boat at every pier */
+  var ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments);
+    POIS.forEach(function (p) { if (p.k !== 'boats' && p.k !== 'jetty' && p.k !== 'pierend') return; G.uses.push({ x: p.x, z: p.z, r: 5, label: 'TAKE A BOAT', icon: 'B', fn: function () {
+      var w = nearestWater(p.x, p.z, 5, 120); if (!w) { toast('No open water here.'); return; } var v = VEH.filter(function (o) { return o.pierBoat === p && !o.dead; })[0];
+      if (!v) { v = makeVeh(Math.random() < 0.7 ? 'speedboat' : 'dinghy', w.x, w.z, w.a, {}); v.pierBoat = p; v.keep = 1; } v.x = w.x; v.z = w.z; v.a = w.a; v.y = WATERY; v.sp = 0; v.vx = v.vz = 0;
+      SV.way = [w.x, w.z]; toast('A boat is waiting in the water. Swim out or walk the jetty.'); sfx.play('select'); } }); });
+    return r; };
+})();
+/* ---- update 198 (his ask: "his pills need to effect you more, the heavy wavyness needs to come back and you also need
+   to hallucinate lots of different things, the effect needs to be on for the entirety of every TB mission"):
+   - the picture itself melts: the finished frame is pushed about by moving noise (heavy, rolling waves), the colours
+     cycle, it doubles up now and then, and it flips negative for a beat. It is done to the finished picture, so the
+     layers of the world never come apart (the old 3D wobble did that).
+   - things that are not there: giant eyeballs watching you from the sky, giant pills tumbling past, flying fish, giant
+     mushrooms sprouting by the road, a sky serpent, ghostly jellyfish, TB standing in the road ahead (gone when you get
+     close), and people in the street turning into TB. More of them the harder you are tripping.
+   - every TB job, start to finish, you are on his pills. ---- */
+(function () {
+  var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+  svg.innerHTML = '<filter id="tbtrip" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tbturb" type="fractalNoise" baseFrequency="0.01 0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap id="tbdisp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  (document.body || document.documentElement).appendChild(svg); var TURB = svg.querySelector('#tbturb'), DISP = svg.querySelector('#tbdisp'), cv = null, lastF = '';
+  function tbJob() { var m = G.mission; return !!(m && m.who === 'tb'); }
+  var sd = stepDrugs; stepDrugs = function (dt) { if (tbJob()) G.pilled = Math.max(G.pilled || 0, 0.9); sd.apply(this, arguments); var pl = G.pilled || 0; if (pl > 0.05) { if (pl > 0.5 && Math.sin(G.t * 0.9) > 0.985) G.fxNeg = 0.9; } stepHallu(dt, pl); };
+  var df = drawFun; drawFun = function () { df.apply(this, arguments); if (!cv) cv = document.getElementById('gl'); if (!cv) return; var pl = G.mode === 'play' ? (G.pilled || 0) : 0, f = '';
+    if (pl > 0.05) { var t = G.t || 0; TURB.setAttribute('baseFrequency', (0.006 + 0.004 * Math.sin(t * 0.37)).toFixed(4) + ' ' + (0.012 + 0.008 * Math.sin(t * 0.29 + 1)).toFixed(4)); TURB.setAttribute('seed', String(Math.floor(t * 2.5) % 50));
+      DISP.setAttribute('scale', (pl * (34 + 16 * Math.sin(t * 1.3))).toFixed(1)); var dbl = Math.sin(t * 0.43) > 0.6 ? ' drop-shadow(' + (Math.sin(t * 2) * 14 * pl).toFixed(1) + 'px ' + (Math.cos(t * 1.7) * 6 * pl).toFixed(1) + 'px 0 rgba(255,60,200,0.55))' : '';
+      f = 'url(#tbtrip) hue-rotate(' + ((t * 40 * pl) % 360).toFixed(0) + 'deg) saturate(' + (1 + pl * 0.4).toFixed(2) + ')' + dbl; }
+    if (f !== lastF) { cv.style.filter = f; lastF = f; } };
+
+  /* ---- the hallucinations ---- */
+  var M = {}, H = [];
+  function mesh(k) { if (M[k]) return M[k]; var m = new R3.Mesh();
+    if (k === 'eye') { ell(m, 0, 0, 0, 1, 1, 1, '#f4f0e8', 14, 10); ell(m, 0, 0, 0.86, 0.48, 0.48, 0.2, '#2a8a3a', 12, 6); ell(m, 0, 0, 0.98, 0.22, 0.22, 0.1, '#050505', 10, 5); for (var v = 0; v < 6; v++) { var a = v * 1.05; tub(m, [Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0.8], [Math.sin(a) * 0.95, Math.cos(a) * 0.95, 0.2], 0.03, 0.02, '#c4121c', 4); } }
+    else if (k === 'pill') { tub(m, [0, 0, -0.9], [0, 0, 0], 0.55, 0.55, '#ff2b6a', 12); tub(m, [0, 0, 0], [0, 0, 0.9], 0.55, 0.55, '#f4f0e8', 12); ell(m, 0, 0, -0.9, 0.55, 0.55, 0.55, '#ff2b6a', 12, 6); ell(m, 0, 0, 0.9, 0.55, 0.55, 0.55, '#f4f0e8', 12, 6); }
+    else if (k === 'fish') { ell(m, 0, 0, 0, 0.35, 0.45, 1, '#4adfff', 10, 6); tub(m, [0, 0, -0.9], [0, 0, -1.5], 0.25, 0.02, '#ff7ab0', 6); ell(m, 0.22, 0.15, 0.65, 0.09, 0.09, 0.09, '#050505', 6, 4); ell(m, -0.22, 0.15, 0.65, 0.09, 0.09, 0.09, '#050505', 6, 4); boxC(m, -0.9, -0.02, -0.2, 0.9, 0.02, 0.3, '#ffe36a'); }
+    else if (k === 'shroom') { tub(m, [0, 0, 0], [0, 2.2, 0], 0.45, 0.35, '#f1e7d0', 10); ell(m, 0, 2.3, 0, 1.6, 0.9, 1.6, '#c4121c', 14, 7); for (var d = 0; d < 9; d++) { var a2 = d * 0.7, r2 = 0.6 + (d % 3) * 0.3; ell(m, Math.sin(a2) * r2, 2.75 + (d % 2) * 0.1, Math.cos(a2) * r2, 0.18, 0.08, 0.18, '#f4f0e8', 6, 3); } }
+    else if (k === 'seg') { ell(m, 0, 0, 0, 1, 1, 1, '#7a2aff', 10, 6); ell(m, 0, 0.7, 0, 0.3, 0.5, 0.3, '#ffe36a', 6, 4); }
+    else if (k === 'shead') { ell(m, 0, 0, 0, 1.4, 1.2, 1.6, '#7a2aff', 12, 8); ell(m, 0.6, 0.5, 1.2, 0.3, 0.3, 0.3, '#ffe36a', 8, 5); ell(m, -0.6, 0.5, 1.2, 0.3, 0.3, 0.3, '#ffe36a', 8, 5); boxC(m, -0.8, -0.4, 1.3, 0.8, -0.2, 1.62, '#c4121c'); }
+    else if (k === 'jelly') { ell(m, 0, 0, 0, 1.4, 0.9, 1.4, '#ff7ab0', 14, 7); for (var j = 0; j < 8; j++) { var a3 = j * 0.785; tub(m, [Math.sin(a3) * 0.9, -0.3, Math.cos(a3) * 0.9], [Math.sin(a3) * 1.1, -3.2, Math.cos(a3) * 1.1], 0.08, 0.02, '#ff7ab0', 4); } }
+    M[k] = m.upload(); return M[k]; }
+  var KINDS = ['eye', 'pill', 'fish', 'shroom', 'serpent', 'jelly', 'tb', 'eye', 'pill', 'fish', 'tb'];
+  function spawn(pl) { var k = pick(KINDS), a = (CAM.yaw !== undefined ? CAM.yaw : P.a) + rnd(-0.9, 0.9), d = rnd(14, 38), x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, gy = groundY(x, z);
+    var h = { k: k, x: x, z: z, y: gy, t: 0, life: rnd(7, 14), a: rnd(0, 6.28), ph: rnd(0, 6.28), sc: 1 };
+    if (k === 'eye') { h.y = gy + rnd(8, 16); h.sc = rnd(2.5, 5); }
+    else if (k === 'pill') { h.y = gy + rnd(4, 12); h.sc = rnd(1.5, 3); h.vx = rnd(-6, 6); h.vz = rnd(-6, 6); }
+    else if (k === 'fish') { h.y = gy + rnd(2, 6); h.n = 3 + Math.floor(Math.random() * 4); }
+    else if (k === 'shroom') { h.sc = rnd(1.2, 3); var r = nearestRoad(x, z, 30); if (r) { h.x = r.x + r.dz * (r.E.w / 2 + 3); h.z = r.z - r.dx * (r.E.w / 2 + 3); h.y = groundY(h.x, h.z); } }
+    else if (k === 'serpent') { h.y = gy + rnd(18, 30); h.life = 16; }
+    else if (k === 'jelly') { h.y = gy + rnd(4, 9); h.sc = rnd(1, 2); }
+    else if (k === 'tb') { var r2 = nearestRoad(P.x + Math.sin(a) * 25, P.z + Math.cos(a) * 25, 40); if (r2) { h.x = r2.x; h.z = r2.z; } h.y = groundY(h.x, h.z); h.n = Math.random() < 0.3 ? 3 : 1; }
+    H.push(h); }
+  function stepHallu(dt, pl) { if (!P || G.interior || G.mode !== 'play') { H.length = 0; return; }
+    if (pl > 0.35) { G.halT = (G.halT || 0) - dt; if (G.halT <= 0 && H.length < 4 + pl * 8) { G.halT = rnd(0.8, 3.2) / pl; spawn(pl); } }
+    H = H.filter(function (h) { h.t += dt; h.ph += dt; if (h.vx) { h.x += h.vx * dt; h.z += h.vz * dt; }
+      if (h.k === 'tb' && Math.hypot(h.x - P.x, h.z - P.z) < 6) h.life = Math.min(h.life, h.t + 0.25);
+      return h.t < h.life && pl > 0.05; }); }
+  window.HALLU198 = function () { return H; };
+  function fade(h) { return Math.min(1, h.t / 0.8, (h.life - h.t) / 0.8); }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (!H.length || G.interior) return;
+    H.forEach(function (h) { var f = fade(h); if (f <= 0) return; var s = h.sc * (0.2 + 0.8 * f);
+      if (h.k === 'eye') { var la = Math.atan2(P.x - h.x, P.z - h.z), lp = -Math.atan2(P.y + 1.5 - h.y, Math.hypot(P.x - h.x, P.z - h.z)); R3.draw(mesh('eye'), ATT, { m: MD(h.x, h.y + Math.sin(h.ph) * 0.5, h.z, la, lp, 0, s), lit: false }); }
+      else if (h.k === 'pill') R3.draw(mesh('pill'), ATT, { m: MD(h.x, h.y + Math.sin(h.ph * 2) * 1.5, h.z, h.ph * 1.3, h.ph * 2.1, h.ph * 0.7, s), lit: false });
+      else if (h.k === 'fish') for (var i = 0; i < h.n; i++) { var q = h.ph * 1.4 + i * 0.9, r = 5 + i * 0.8, fx = h.x + Math.sin(q) * r, fz = h.z + Math.cos(q) * r; R3.draw(mesh('fish'), ATT, { m: MD(fx, h.y + Math.sin(q * 2 + i) * 1.2, fz, q + Math.PI / 2, Math.sin(q * 2) * 0.3, Math.sin(q * 6) * 0.3, 0.9 * f), lit: false }); }
+      else if (h.k === 'shroom') { var g = Math.min(1, h.t / 1.6) * f; R3.draw(mesh('shroom'), ATT, { m: MD(h.x, h.y, h.z, h.a, Math.sin(h.ph * 1.7) * 0.08, Math.cos(h.ph * 1.3) * 0.08, h.sc * g * (1 + 0.08 * Math.sin(h.ph * 3))) }); }
+      else if (h.k === 'serpent') { for (var n = 0; n < 22; n++) { var u = h.ph * 0.9 - n * 0.32, sx = h.x + Math.sin(u * 0.6) * 30 + Math.cos(h.a) * n * 2.2, sz = h.z + Math.cos(u * 0.5) * 30 + Math.sin(h.a) * n * 2.2, sy = h.y + Math.sin(u * 1.7) * 5; R3.draw(mesh(n === 0 ? 'shead' : 'seg'), ATT, { m: MD(sx, sy, sz, u * 0.6 + h.a, 0, 0, (n === 0 ? 1.6 : 1.7 - n * 0.05) * f), lit: false }); } }
+      else if (h.k === 'jelly') R3.draw(mesh('jelly'), ATT, { m: MD(h.x + Math.sin(h.ph * 0.4) * 3, h.y + Math.sin(h.ph * 1.1) * 1.2, h.z, h.ph * 0.3, 0, 0, s * (1 + 0.12 * Math.sin(h.ph * 2.4))), lit: false, alpha: 0.55 * f, add: 1 });
+      else if (h.k === 'tb' && RIGS.tb) for (var c = 0; c < h.n; c++) { var Q = pose0(); poseWalk(Q, h.ph * 6 + c, 1); Q.sh[0] = [2.6 + Math.sin(h.ph * 8) * 0.4, 0.3, 0]; Q.sh[1] = [2.6 + Math.cos(h.ph * 8) * 0.4, -0.3, 0]; var ox = (c - (h.n - 1) / 2) * 1.6; drawPerson(RIGS.tb, h.x + ox, h.y, h.z, Math.atan2(P.x - h.x, P.z - h.z), Q, {}); }
+    }); };
+  /* the people in the street are TB, now and then */
+  var dp = drawPerson; drawPerson = function (rig, x, y, z, yaw, Q, o) { var pl = G.pilled || 0; if (pl > 0.45 && RIGS.tb && rig && rig !== RIGS.cumhead && rig !== RIGS.tb && !G.interior) { var hsh = (Math.floor(x * 0.37) * 31 + Math.floor(z * 0.29) * 17 + Math.floor((G.t || 0) / 5)) % 7; if (hsh === 0) rig = RIGS.tb; } return dp.call(this, rig, x, y, z, yaw, Q, o); };
+})();
+/* ---- update 198 (his ask: "the fishing minigame doesnt work"): it cancelled itself straight away (the same press that
+   cast the line counted as "stop", and the stick you walked up with reeled it straight back in), and the rod and float
+   were never drawn (the mesh was never uploaded). Now: cast, wait for the float to bob, press A to hook it, then reel
+   it in: hold A to reel, let go to give it line. Keep the tension in the green: too slack and it slips the hook, too
+   tight and the line snaps. Bigger fish fight harder. ---- */
+(function () {
+  startFishing = function (p) { G.fish = { p: p, st: 'cast', t: 0, wait: rnd(3, 8), held: 1 }; P.a = p.end.a; P.x = p.end.x; P.z = p.end.z; sfx.play('swing'); toast('Cast out. When the float bobs, press A to hook it.'); };
+  function pickFish() { var r = Math.random(); return r < 0.04 ? FISHES[7] : r < 0.12 ? FISHES[5] : r < 0.18 ? FISHES[6] : FISHES[Math.floor(Math.random() * 5)]; }
+  stepFishing = function (dt) { var F = G.fish; if (!F) return; F.t += dt; P.vx = P.vz = 0; var st = KIT.stick(0), mag = Math.hypot(st.x, st.y), A = KIT.held('a') || KIT.held('x');
+    if (F.held) { if (mag < 0.3 && !KIT.held('y')) F.held = 0; return; } // let go of what you walked up with first
+    if (KIT.pressed('y') || (mag > 0.7 && F.st === 'cast')) { G.fish = null; toast('You reel in.'); return; }
+    if (F.st === 'cast' && F.t > F.wait) { F.st = 'bite'; F.t = 0; sfx.play('alarm'); }
+    else if (F.st === 'bite') { if (KIT.pressed('a') || KIT.pressed('x')) { var f = pickFish(); F.st = 'reel'; F.t = 0; F.f = f; F.power = Math.min(1, f[1] / 9); F.ten = 0.5; F.got = 0; F.fx = 0; F.fv = 0; sfx.play('hit'); }
+      else if (F.t > 1.1) { toast('It got away.'); G.fish = { p: F.p, st: 'cast', t: 0, wait: rnd(4, 9) }; } }
+    else if (F.st === 'reel') { var pw = F.power; F.fv += (Math.sin(F.t * (1.3 + pw * 2.2)) * (0.6 + pw) + (Math.random() - 0.5) * pw * 2.2) * dt * 3; F.fv *= 0.92; F.fx += F.fv * dt; // the fish pulls
+      F.ten += ((A ? 0.55 : -0.42) + F.fv * 0.35 + pw * 0.12) * dt; F.ten = Math.max(-0.05, Math.min(1.05, F.ten));
+      var ok = F.ten > 0.25 && F.ten < 0.8; F.got += (ok ? (A ? 0.16 : 0.07) : -0.04) * dt * (1.15 - pw * 0.55); F.got = Math.max(0, F.got); if (A && G.t % 0.2 < dt) sfx.play('tick');
+      if (F.ten >= 1) { toast('SNAP. The line broke.'); sfx.play('lose'); G.fish = { p: F.p, st: 'cast', t: 0, wait: rnd(4, 9) }; return; }
+      if (F.ten <= 0) { toast('Too slack. It slipped the hook.'); G.fish = { p: F.p, st: 'cast', t: 0, wait: rnd(4, 9) }; return; }
+      if (F.got >= 1) { var f2 = F.f, kg = Math.round((f2[1] * (0.5 + Math.random())) * 10) / 10; money(f2[2]); SV.fish = (SV.fish || 0) + 1; if (kg > (SV.fishBest || 0) && f2[2] > 0) SV.fishBest = kg; bigText(f2[0].toUpperCase(), kg + ' kg' + (f2[2] ? ' · sold for $' + f2[2] : ''), '#4adfff', 3); sfx.play(f2[2] ? 'coin' : 'lose'); G.fish = { p: F.p, st: 'cast', t: 0, wait: rnd(4, 9) }; persist(); } } };
+  drawFishing = function () { var F = G.fish; if (!F) return; var a = F.p.end.a, sway = F.st === 'reel' ? Math.sin(F.t * 7) * 0.6 * (F.ten || 0) : 0, d = F.st === 'reel' ? 9 - 6 * Math.min(1, F.got) : 9, bx = P.x + Math.sin(a + sway * 0.1) * d, bz = P.z + Math.cos(a + sway * 0.1) * d,
+      by = WATERY + 0.1 + (F.st === 'bite' ? -0.25 + Math.sin(G.t * 30) * 0.08 : F.st === 'reel' ? -0.15 + Math.sin(G.t * 18) * 0.12 : Math.sin(G.t * 2) * 0.05), hx = P.x + Math.sin(a) * 0.5, hz = P.z + Math.cos(a) * 0.5, bend = F.st === 'reel' ? (F.ten || 0) * 0.9 : 0, tip = [P.x + Math.sin(a) * (3.2 - bend), P.y + 2.6 - bend * 1.2, P.z + Math.cos(a) * (3.2 - bend)];
+    var m = new R3.Mesh(); tub(m, [hx, P.y + 1.1, hz], tip, 0.03, 0.012, '#3a2a1a', 5); tub(m, tip, [bx, by + 0.15, bz], 0.006, 0.006, '#f1e7d0', 3); ell(m, bx, by + 0.15, bz, 0.09, 0.12, 0.09, '#c4121c', 6, 4); ell(m, bx, by + 0.27, bz, 0.05, 0.05, 0.05, '#f1e7d0', 5, 3);
+    var up = m.upload(); R3.draw(up, ATT); if (up.free) up.free(); if (F.st === 'bite' || F.st === 'reel') for (var k = 0; k < 2; k++) addFx({ k: 'drop', x: bx + rnd(-0.3, 0.3), y: by + 0.2, z: bz + rnd(-0.3, 0.3), vx: rnd(-1, 1), vy: rnd(1.5, 3), vz: rnd(-1, 1), life: 0.6 }); };
+  var dh = drawHud; drawHud = function () { dh.apply(this, arguments); var F = G.fish; if (!F || F.st !== 'reel' || G.mode !== 'play') return; var c = KIT.ctx, W = KIT.W, H = KIT.H, w = Math.min(220, W * 0.6), x = W / 2 - w / 2, y = H * 0.7 - 30;
+    c.fillStyle = 'rgba(7,4,5,0.85)'; c.fillRect(x - 6, y - 16, w + 12, 44); c.fillStyle = '#3a1a1c'; c.fillRect(x, y, w, 10); c.fillStyle = '#2a6a3a'; c.fillRect(x + w * 0.25, y, w * 0.55, 10); c.fillStyle = '#ffe36a'; c.fillRect(x + w * Math.max(0, Math.min(1, F.ten)) - 2, y - 3, 4, 16);
+    c.fillStyle = '#12040a'; c.fillRect(x, y + 16, w, 5); c.fillStyle = '#4adfff'; c.fillRect(x, y + 16, w * Math.min(1, F.got), 5);
+    tx('REEL IT IN: HOLD A, LET GO TO GIVE LINE', W / 2 - tw2('REEL IT IN: HOLD A, LET GO TO GIVE LINE', 7) / 2, y - 13, { col: '#f1e7d0', size: 7 }); };
+})();
+/* ---- update 198 (his ask: "Pulsars dancing mini game doesnt work well with a controller"): the dance-off read the
+   game's own controls, and on a controller those are not the buttons with the letters on them (the pad's A is run, its
+   X is attack and so on), so pressing the A it showed counted as a miss. On a controller it now reads the real A, B, X
+   and Y buttons, the notes are in the controller's own colours and places, and a keyboard shows which key is which. ---- */
+(function () { var was = {}, edge = {};
+  function readPad() { var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var now = { a: 0, b: 0, x: 0, y: 0 }, any = 0;
+    for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue; any = 1; [['a', 0], ['b', 1], ['x', 2], ['y', 3]].forEach(function (q) { if (p.buttons[q[1]] && p.buttons[q[1]].pressed) now[q[0]] = 1; }); }
+    ['a', 'b', 'x', 'y'].forEach(function (k) { edge[k] = now[k] && !was[k]; was[k] = now[k]; }); return any; }
+  var sa = stepAct; stepAct = function (dt) { if (!ACT || ACT.k !== 'mg_dance') return sa.apply(this, arguments); var pad = readPad(); if (!pad) return sa.apply(this, arguments);
+    var kp = KIT.pressed; KIT.pressed = function (b) { if (b === 'a' || b === 'b' || b === 'x' || b === 'y') return !!edge[b]; return kp.apply(KIT, arguments); };
+    try { return sa.apply(this, arguments); } finally { KIT.pressed = kp; } };
+  var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!ACT || ACT.k !== 'mg_dance' || G.mode !== 'play') return; var pad = 0; try { var gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) if (gp[i]) pad = 1; } catch (e) {}
+    var s = pad ? 'PRESS THE BUTTON AS IT HITS THE LINE' : (TOUCHUI() ? 'TAP AS EACH NOTE HITS THE LINE' : 'A = Z   B = X   X = C   Y = F   AS EACH NOTE HITS THE LINE'); tx(s, KIT.W / 2 - tw2(s, 7) / 2, KIT.H * 0.82, { col: '#f1e7d0', size: 7 }); };
+})();
+/* ---- update 198 (his asks: "we need a way to deposit money in to the bank, with ATMs and your mobile"; "the spooger
+   needs to take you to more places like sabas and eat owned house ... make it look like a phones app with good UI"):
+   - BANK OF CUM CITY: money in the bank is safe (the hospital bill and getting robbed only ever come out of the cash
+     in your pocket) and it earns a little interest every day (1%, up to $500 a day). Pay in or take out at the counter
+     in the Bank of Cum City, at any ATM (outside the bank, the Clubhouse, the cafe, the pub, the hospital, Cum Motors,
+     the arcades and every petrol station), or with the Bank app on the CumPhone.
+   - Spooger: a proper app screen with every place it can take you, in sections (your waypoint and the job, your homes,
+     every shop and character, places round the city), each with the distance and the fare. ---- */
+(function () {
+  SV.bank = SV.bank || 0;
+  function cash() { return Math.floor(SV.money); }
+  function fmt(n) { return '$' + Math.floor(n).toLocaleString('en-GB'); }
+  window.bankMenu198 = function (where, back) { var isPhone = where === 'phone', amounts = [50, 100, 500, 1000, 5000];
+    var head = '<div class="pbank" style="text-align:center;padding:6px 0 10px"><div style="font:600 11px \'Archivo Narrow\',sans-serif;letter-spacing:.12em;color:#a6968f">BANK OF CUM CITY</div><div style="font:700 30px \'Archivo Narrow\',sans-serif;color:#ffe36a">' + fmt(SV.bank || 0) + '</div><div style="font:600 12px \'Archivo Narrow\',sans-serif;color:#c8b8a8">in the bank · ' + fmt(cash()) + ' cash</div></div>';
+    var items = [{ label: (isPhone ? prow('bank', 'Pay in everything', fmt(cash()) + ' cash') : 'PAY IN EVERYTHING  ·  ' + fmt(cash())), dis: cash() <= 0, fn: function () { var n = cash(); SV.money -= n; SV.bank = (SV.bank || 0) + n; sfx.play('coin'); persist(); bankMenu198(where, back); } }];
+    amounts.forEach(function (a) { items.push({ label: isPhone ? prow('bank', 'Pay in ' + fmt(a), '') : 'PAY IN ' + fmt(a), dis: cash() < a, fn: function () { SV.money -= a; SV.bank += a; sfx.play('coin'); persist(); bankMenu198(where, back); } }); });
+    amounts.forEach(function (a) { items.push({ label: isPhone ? prow('bank', 'Take out ' + fmt(a), '') : 'TAKE OUT ' + fmt(a), dis: (SV.bank || 0) < a, fn: function () { SV.bank -= a; money(a); sfx.play('coin'); persist(); bankMenu198(where, back); } }); });
+    items.push({ label: isPhone ? prow('bank', 'Take out everything', fmt(SV.bank || 0)) : 'TAKE OUT EVERYTHING  ·  ' + fmt(SV.bank || 0), dis: (SV.bank || 0) <= 0, fn: function () { var n = SV.bank; SV.bank = 0; money(n); sfx.play('coin'); persist(); bankMenu198(where, back); } });
+    if (isPhone) KIT.menu({ cls: 'phone', title: 'Bank', html: pbar2() + head, items: items.concat([{ label: '‹ Apps', back: true, cls: 'pback', fn: phoneOpen }]) });
+    else KIT.menu({ title: where === 'atm' ? 'ATM' : 'Bank of Cum City', html: head, sub: 'Money in the bank is safe, and it earns 1% a day.', items: items.concat([{ label: 'DONE', back: true, fn: back || KIT.closeMenu }]) }); };
+  PIC2.bank = ['#2a8a5a', '#0a3a24', '<path d="M12 24 l18-10 l18 10z" fill="#f1e7d0"/><rect x="15" y="26" width="5" height="13" fill="#f1e7d0"/><rect x="24" y="26" width="5" height="13" fill="#f1e7d0"/><rect x="33" y="26" width="5" height="13" fill="#f1e7d0"/><rect x="41" y="26" width="4" height="13" fill="#f1e7d0"/><rect x="12" y="41" width="36" height="4" fill="#f1e7d0"/><text x="30" y="23" font-size="7" text-anchor="middle" fill="#0a3a24" font-family="sans-serif" font-weight="bold">$</text>'];
+  /* the phone: the Bank app, after Spooger Eats */
+  var ko = KIT.menu; KIT.menu = function (o) { if (o && o.cls === 'phone home' && o.items && !o.items.some(function (it) { return it.bank198; })) { var at = Math.min(2, o.items.length); o.items.splice(at, 0, { label: picon2('bank') + 'Bank', cls: 'app', bank198: 1, fn: function () { bankMenu198('phone'); } }); } return ko.apply(this, arguments); };
+  /* the counter in the bank */
+  var gd = goods; goods = function (id) { var L = gd.apply(this, arguments); if (id === 'bank') L = [{ n: 'Pay in or take out (balance ' + fmt(SV.bank || 0) + ')', p: 0, fn: function () { setTimeout(function () { bankMenu198('bank'); }, 0); } }].concat(L || []); return L; };
+  /* interest, once a day */
+  var sv = stepCamera; stepCamera = function (dt) { var r = sv.apply(this, arguments); if (SV.bank > 0 && SV.bankDay !== G.day) { if (SV.bankDay !== undefined) { var i = Math.min(500, Math.floor(SV.bank * 0.01)); if (i > 0) { SV.bank += i; toast('Bank of Cum City: ' + fmt(i) + ' interest paid in.'); } } SV.bankDay = G.day; } else if (SV.bankDay === undefined) SV.bankDay = G.day; return r; };
+  /* the ATMs: by these doors, and at every petrol station */
+  var ATMS = [], ATMM = null; function atmMesh() { if (ATMM) return ATMM; var m = new R3.Mesh(); boxC(m, -0.32, 0, -0.18, 0.32, 1.75, 0.18, '#2a3a32'); boxC(m, -0.3, 1.0, 0.18, 0.3, 1.45, 0.22, '#0a1a12'); boxC(m, -0.26, 1.04, 0.2, 0.26, 1.41, 0.23, '#3aa06a'); boxC(m, -0.2, 0.72, 0.18, 0.2, 0.92, 0.3, '#5a6a62'); boxC(m, -0.33, 1.55, -0.19, 0.33, 1.78, 0.25, '#1a6a3a'); boxC(m, -0.1, 0.62, 0.2, 0.1, 0.66, 0.24, '#12040a'); ATMM = m.upload(); return ATMM; }
+  function placeATMs() { ATMS = []; ['bank', 'club', 'cafe', 'beebs', 'hosp', 'motors', 'arcade', 'arcade2', 'arcade4', 'joff', 'saba'].forEach(function (id) { var s = SHOPS[id]; if (!s || !s.b || s.b.hall) return; var d = doorOf(s.b); if (!d) return;
+      for (var k = 0; k < 6; k++) { var off = 2.4 + k * 0.6, x = d.x + Math.sin(d.a) * 0.7 + Math.cos(d.a) * off, z = d.z + Math.cos(d.a) * 0.7 - Math.sin(d.a) * off; if (!collide(x, z, 0.4, groundY(x, z), 1.7).hit) { ATMS.push({ x: x, z: z, a: d.a, y: groundY(x, z) }); break; } } });
+    POIS.forEach(function (p) { if (p.k !== 'petrol') return; var x = p.x + 4, z = p.z + 4; ATMS.push({ x: x, z: z, a: Math.atan2(p.x - x, p.z - z), y: groundY(x, z) }); });
+    ATMS.forEach(function (A) { if (typeof addBox === 'function') { try { addBox(A.x - 0.3, A.z - 0.3, A.x + 0.3, A.z + 0.3, A.y, A.y + 1.8); } catch (e) {} } }); }
+  var ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments); if (!ATMS.length) placeATMs(); ATMS.forEach(function (A) { G.uses.push({ x: A.x + Math.sin(A.a) * 0.7, z: A.z + Math.cos(A.a) * 0.7, r: 1.3, label: 'ATM', icon: '$', blip: null, fn: function () { sfx.play('blip'); bankMenu198('atm'); } }); }); return r; };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P) return; ATMS.forEach(function (A) { if (Math.abs(A.x - P.x) > 90 || Math.abs(A.z - P.z) > 90) return; R3.draw(atmMesh(), ATT, { m: MD(A.x, A.y, A.z, A.a, 0, 0) }); }); };
+
+  /* ---- Spooger: every place, in sections ---- */
+  taxiMenu = function () { var S = PHONE, v = S && S.v; if (!v) return; var rows = [];
+    function row(ic, name, x, z, sec) { var d = Math.hypot(x - P.x, z - P.z); if (d < 25) return; var fare = Math.max(25, Math.round(d / 18)); rows.push({ sec: sec, label: prow(ic, name, (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m') + ' away', '$' + fare), fn: function () {
+      KIT.confirm({ cls: 'phone', title: name, sub: 'Spooger to ' + name + '. Ride time about ' + Math.max(1, Math.round(d / 400)) + ' min.', price: fare, have: Math.floor(SV.money), unit: '$', yesLabel: 'Book it', yes: function () { if (SV.money < fare) return; money(-fare); KIT.closeMenu(); taxiRide(x, z); }, no: taxiMenu }); } }); }
+    if (SV.way) row('map', 'Your waypoint', SV.way[0], SV.way[1], 'Now');
+    if (G.mission && G.mission.mark && G.mission.mark.x !== undefined) row('jobs', 'The job: ' + G.mission.title, G.mission.mark.x, G.mission.mark.z, 'Now');
+    var club = placeOf('shop:club'); if (club) row('cab', 'The Clubhouse', club.x, club.z, 'Home');
+    (SV.houses || []).forEach(function (id) { var h = HOUSES.filter(function (q) { return q.id === id; })[0]; if (!h) return; var d = doorOf(h.b); row('cab', h.name, d.x + Math.sin(d.a) * 3, d.z + Math.cos(d.a) * 3, 'Home'); });
+    var seen = {}; Object.keys(CAST).forEach(function (k) { var c = CAST[k]; if (!c.shop || seen[c.shop] || !SHOPS[c.shop]) return; seen[c.shop] = 1; var p = placeOf('shop:' + c.shop); if (p) row('eats', SHOPS[c.shop].name + ' (' + c.name + ')', p.x, p.z, 'People'); });
+    ['bank', 'hosp', 'motors', 'cops', 'gym', 'estate', 'arcade2', 'arcade4'].forEach(function (id) { if (!SHOPS[id] || seen[id]) return; seen[id] = 1; var p = placeOf('shop:' + id); if (p) row('ins', SHOPS[id].name, p.x, p.z, 'Around town'); });
+    [['Ejaculand', 'poi:gate'], ['Seamen Beach', 'dist:beach'], ['Cum City Airport', 'dist:airport'], ['Spunk Brain Labs', 'dist:brain'], ['The Docks', 'dist:docks'], ['Cum Hills', 'dist:hills'], ["Cumhead's Castle", "poi:castle:Cumhead's Castle"], ['Crimson Peak', 'dist:peak'], ['The Cemetery', 'dist:cemetery'], ['Little Load', 'poi:village'], ['The Sticky Sheets Motel', 'poi:motel'], ['The Load Drive-In', 'poi:drivein']].forEach(function (q) { var p = placeOf(q[1]); if (p) row('map', q[0], p.x, p.z, 'Places'); });
+    var items = [], last = ''; rows.forEach(function (r) { if (r.sec !== last) { last = r.sec; items.push({ label: '<span style="font:700 11px \'Archivo Narrow\',sans-serif;letter-spacing:.14em;color:#ffe36a">' + r.sec.toUpperCase() + '</span>', dis: true, fn: function () {} }); } items.push(r); });
+    KIT.menu({ cls: 'phone', title: 'Spooger', html: pbar2() + '<div style="padding:4px 2px 8px;font:600 13px \'Archivo Narrow\',sans-serif;color:#c8b8a8">"Where to, Mister Mayor?"</div>', items: items.concat([{ label: 'Never mind', back: true, cls: 'pback', fn: function () { KIT.closeMenu(); } }]) }); };
+})();
+/* ---- update 198 (his ask: textures on buildings and signs, the ground of the Cumstruction Site and the glass in the
+   monorail stations flickered): the depth buffer's range now ends at the fog (it went out to 1200 m while the fog
+   hides everything past 300 m), so the same depth precision covers a quarter of the distance, and the near plane
+   moves out a little outside. The grass and earth are drawn just behind whatever lies on them (lots, site dirt,
+   paths), so the two never fight over the same spot. ---- */
+(function () { var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); try { if (G.interior) { window.GLNEAR = 0.2; window.GLFAR = 160; } else { var far = L && L.fogR ? L.fogR[1] : 300; window.GLFAR = Math.max(450, Math.min(1200, far * 1.35)); window.GLNEAR = (P && P.state === 'car' && P.veh && (P.veh.t.cls === 'plane' || P.veh.t.cls === 'heli')) ? 0.8 : 0.4; } } catch (e) {} return L; }; })();
+/* ---- update 198 (his ask: "the docks buildings are broken and unable to be entered when theres missions and
+   objectives inside, so really redo the docks and make them look legit"):
+   - the middle of the Docks (where every "at the Docks" job was put) was inside a warehouse, so the people you had to
+     fight or the things to pick up ended up in a solid building. A district's spot is now out on the road nearest its
+     middle whenever the middle is inside a building or in the water (the Docks, the asylum).
+   - the warehouses are proper warehouses now: ribbed steel cladding, big roller doors with hazard-striped frames and a
+     lamp over each, raised loading bays with rubber bumpers, the shipping company's name along the top, pallets, crates
+     and drums stacked between the doors, and a forklift parked by each one. ---- */
+(function () {
+  var pl = placeOf; placeOf = function (sp) { var p = pl.apply(this, arguments); if (p && typeof sp === 'string' && sp.indexOf('dist:') === 0) { var gy = groundY(p.x, p.z); if (collide(p.x, p.z, 0.4, gy, 1.7).hit || isWaterK(kAt(p.x, p.z))) { var r = nearestRoad(p.x, p.z, 260); if (r) return { x: r.x, z: r.z }; } } return p; };
+  var NAMES = [['CUM CITY FREIGHT', '#1a3a6a', '#f1e7d0'], ['SEAMEN SHIPPING CO.', '#f1e7d0', '#1a3a6a'], ['CREAM CARGO', '#c4121c', '#f1e7d0'], ['LOAD LINES', '#12040a', '#ffe36a'], ['JIZZ RIVER IMPORTS', '#2a6a4a', '#f1e7d0'], ['SPUNK BRAIN LOGISTICS', '#3a2a5a', '#7aff6a'], ['DOCK 7  BONDED STORE', '#5a5a5a', '#ffe36a']];
+  NAMES.forEach(function (N, i) { HIPAINT['dk_sign' + i] = function (c) { c.fillStyle = N[1]; c.fillRect(0, 0, 64, 64); c.fillStyle = N[2]; c.fillRect(0, 2, 64, 3); c.fillRect(0, 59, 64, 3); c.font = 'bold 10px "Archivo Narrow", sans-serif'; var tw = c.measureText(N[0]).width, kx = 58 / tw, ky = Math.min(5.2, kx * 8); c.save(); c.translate(32, 33); c.scale(kx, ky); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(N[0], 0, 0); c.restore(); }; });
+  var DONE = {};
+  function side(b, s) { var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2; if (s === 0) return { a: Math.PI, L: b.x1 - b.x0, P: function (t, o) { return [b.x0 + t, b.z0 - o]; } }; if (s === 2) return { a: 0, L: b.x1 - b.x0, P: function (t, o) { return [b.x0 + t, b.z1 + o]; } };
+    if (s === 1) return { a: Math.PI / 2, L: b.z1 - b.z0, P: function (t, o) { return [b.x1 + o, b.z0 + t]; } }; return { a: -Math.PI / 2, L: b.z1 - b.z0, P: function (t, o) { return [b.x0 - o, b.z0 + t]; } }; }
+  function dress(m, glow, b) { var y0 = b.y0, h = b.h, first = !DONE[b.i]; DONE[b.i] = 1; var r = hash2(b.i, 7, 3), nm = Math.floor(r * NAMES.length);
+    for (var s = 0; s < 4; s++) { var S = side(b, s), L = S.L, a = S.a;
+      for (var t = 1.1; t < L - 0.6; t += 2.2) { var q = S.P(t, 0.06); boxR(m, q[0], q[1], a, 0.06, 0.06, y0 + 0.25, y0 + h - 0.25, '#3e4448'); } // the cladding ribs
+      boxR(m, S.P(L / 2, 0.08)[0], S.P(L / 2, 0.08)[1], a, L / 2 + 0.1, 0.1, y0 + h - 0.35, y0 + h + 0.05, '#2a2e32'); // the eaves trim
+      if (L < 14) continue;
+      var nd = Math.max(1, Math.floor(L / 20)), gap = L / nd;
+      for (var d = 0; d < nd; d++) { var tc = gap * (d + 0.5), c0 = S.P(tc, 0.1), dh = Math.min(5.4, h - 1.2), cs = Math.cos(a), sn = Math.sin(a);
+        boxR(m, c0[0], c0[1], a, 2.5, 0.07, y0, y0 + dh, '#8a8a80'); for (var k = 0; k < Math.floor(dh / 0.45); k++) boxR(m, c0[0], c0[1], a, 2.45, 0.11, y0 + 0.2 + k * 0.45, y0 + 0.26 + k * 0.45, '#5e5e58'); // the roller door and its slats
+        [-1, 1].forEach(function (sd) { var px = c0[0] + cs * sd * 2.75, pz = c0[1] - sn * sd * 2.75; for (var k2 = 0; k2 < Math.ceil((dh + 0.4) / 0.5); k2++) boxR(m, px, pz, a, 0.2, 0.16, y0 + k2 * 0.5, Math.min(y0 + dh + 0.4, y0 + k2 * 0.5 + 0.5), k2 % 2 ? '#12040a' : '#e0b020'); }); // hazard striped posts
+        boxR(m, c0[0], c0[1], a, 2.95, 0.16, y0 + dh, y0 + dh + 0.4, '#e0b020'); var lp = S.P(tc, 0.55); ell(glow, lp[0], y0 + dh + 0.75, lp[1], 0.28, 0.12, 0.18, '#ffd890', 6, 3); boxR(m, lp[0], lp[1], a, 0.3, 0.35, y0 + dh + 0.86, y0 + dh + 0.95, '#2a2e32');
+        if (d % 2 === 0) { var pc = S.P(tc, 1.25); boxR(m, pc[0], pc[1], a, 3.2, 1.15, y0 - 0.4, y0 + 0.85, '#6a6a66'); boxR(m, pc[0], pc[1], a, 3.25, 1.17, y0 + 0.82, y0 + 0.9, '#e0b020'); [-1.8, 1.8].forEach(function (u) { var bq = S.P(tc + u, 2.45); boxR(m, bq[0], bq[1], a, 0.3, 0.1, y0 + 0.2, y0 + 0.7, '#12040a'); });
+          if (first) { var e1 = S.P(tc - 3.2, 0), e2 = S.P(tc + 3.2, 2.4); addBox(e1[0], e1[1], e2[0], e2[1], y0 - 0.4, y0 + 0.88); } }
+        else { // pallets, crates and drums between the bays, and a forklift
+          for (var k3 = 0; k3 < 3; k3++) { var pp = S.P(tc - 4.5 + k3 * 1.6, 1.2), hh = 0.25 + hash2(b.i, d * 7 + k3, 9) * 2.2; boxR(m, pp[0], pp[1], a, 0.6, 0.55, y0, y0 + 0.14, '#8a6a3a'); boxR(m, pp[0], pp[1], a, 0.55, 0.5, y0 + 0.14, y0 + Math.max(0.3, hh), k3 === 1 ? '#a8804a' : '#7a5a30'); if (first) addBox(pp[0] - 0.65, pp[1] - 0.65, pp[0] + 0.65, pp[1] + 0.65, y0, y0 + Math.max(0.3, hh)); }
+          var dr = S.P(tc + 4.4, 1.0); [0, 0.7].forEach(function (o2, j) { tub(m, [dr[0] + cs * o2, y0, dr[1] - sn * o2], [dr[0] + cs * o2, y0 + 0.9, dr[1] - sn * o2], 0.3, 0.3, j ? '#1a4a9a' : '#c4121c', 8, { cap: 1 }); });
+          var fk = S.P(tc + 0.6, 2.6); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.9, 0.6, y0 + 0.3, y0 + 1.2, '#e0b020'); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.55, 0.55, y0 + 1.2, y0 + 2.2, '#2a2e32'); var fm = S.P(tc + 0.6, 3.3); boxR(m, fm[0], fm[1], a, 0.5, 0.06, y0, y0 + 2.4, '#3a3a3e'); boxR(m, fm[0], fm[1] , a, 0.45, 0.45, y0 + 0.1, y0 + 0.16, '#5a5a5e');
+          if (first) { var f1 = S.P(tc - 0.6, 1.8), f2 = S.P(tc + 1.8, 3.6); addBox(f1[0], f1[1], f2[0], f2[1], y0, y0 + 2.2); } } }
+      if (s === 0 || s === 2) { var sw = Math.min(26, L * 0.45), sg = S.P(L / 2, 0.14); standQ(m, sg[0], sg[1], a, sw, y0 + h - 3.6, y0 + h - 0.7, TL('dk_sign' + ((nm + s) % NAMES.length)), 1.15); } } }
+  var bd = building; building = function (m, night, fr, glow, b, lamps) { var r = bd.apply(this, arguments); try { if (b && b.style === 'docks' && !b.shop && !b.hall && !(window.CH196 && CH196.ruined && CH196.ruined(b))) dress(m, glow, b); } catch (e) {} return r; };
+})();
+/* ---- update 198, the monorail (his asks: "the monorail tracks need to loop", "give the option to look around while
+   riding cause the camera is locked", the stairs "need to have windows on all sides cause its easy to fall out", and
+   "in a couple stations the controls go backwards at the top of the stairs so can you fix the camera and controls in
+   there and in other tight spaces"):
+   - each line ends in a big loop at both ends: the trains run out along one beam, round the loop and come back along
+     the other, so they go round and round instead of stopping and reversing. The loops have the same concrete beam,
+     steel running plate and pillars as the rest of the line.
+   - riding: the right stick (or dragging) looks round, in the driver's view and outside; let go and it settles back.
+   - in a tight spot the camera can end up somewhere other than where it was facing (the station roofs, the stair
+     towers, small rooms). The controls now go by where the camera really is, so up on the stick is always away from
+     the camera.
+   - the stair towers' walls are thick all round, so you cannot slip out through the glass. ---- */
+(function () {
+  function bz(a, b, c, d, t) { var u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]; }
+  var LOOPS = {};
+  function loopFor(L, far) { var key = L.id + (far ? 'F' : 'N'); if (LOOPS[key]) return LOOPS[key]; var e = far ? 1 : -1, se = far ? L.len : 0, ss = far ? L.st[L.st.length - 1].s : L.st[0].s, y = spzY(L, se), uIn = far ? SPZBU : -SPZBU, best = null;
+    [[60, 28], [52, 24], [44, 20], [70, 32]].forEach(function (KW) { var K = KW[0], W = KW[1], P0 = [se, uIn], P1 = [se + e * K, uIn + Math.sign(uIn) * W], P2 = [se + e * K, -uIn - Math.sign(uIn) * W], P3 = [se, -uIn], pts = [];
+      for (var s = ss; s * e < se * e; s += e * 2) pts.push([s, uIn]); for (var i = 0; i <= 120; i++) pts.push(bz(P0, P1, P2, P3, i / 120)); for (var s2 = se; s2 * e > ss * e; s2 -= e * 2) pts.push([s2, -uIn]); pts.push([ss, -uIn]);
+      var W3 = pts.map(function (q) { var w = spzW(L, q[0], q[1]); return [w[0], w[1]]; }), hits = 0; for (var k = 0; k < W3.length; k += 3) if (collide(W3[k][0], W3[k][1], 2, y - 3, 3.5).hit) hits++;
+      if (!best || hits < best.hits) best = { hits: hits, W: W3 }; });
+    var P = best.W, cum = [0]; for (var j = 1; j < P.length; j++) cum.push(cum[j - 1] + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]));
+    var Lp = { L: L, far: far, P: P, cum: cum, len: cum[cum.length - 1], y: y, uIn: uIn, ss: ss };
+    Lp.at = function (d) { d = clamp(d, 0, Lp.len); var lo = 0, hi = cum.length - 1; while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (cum[mid] < d) lo = mid; else hi = mid; } var f = (d - cum[lo]) / Math.max(0.001, cum[hi] - cum[lo]), a = P[lo], b = P[hi]; return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; };
+    // the loop's own beam and pillars (only the part beyond the end of the straight line)
+    var m = new R3.Mesh(), startD = Math.abs(se - ss), endD = Lp.len - Math.abs(se - ss);
+    for (var d = startD; d < endD; d += 1.6) { var A = Lp.at(d), B = Lp.at(Math.min(endD, d + 1.6)), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, hl = Math.hypot(B.x - A.x, B.z - A.z) / 2 + 0.05, ya = A.yaw;
+      boxR(m, mx, mz, ya, SPZBW, hl, y - SPZBH, y - 0.24, '#b4aca2'); boxR(m, mx, mz, ya, SPZBW + 0.06, hl, y - 0.24, y, '#6a6a72'); boxR(m, mx, mz, ya, SPZBW + 0.07, hl, y - 0.62, y - 0.5, L.col); }
+    for (var d2 = startD + 8; d2 < endD - 4; d2 += 18) { var Q = Lp.at(d2), gy = groundY(Q.x, Q.z); tub(m, [Q.x, gy - 0.5, Q.z], [Q.x, y - SPZBH, Q.z], 0.55, 0.45, '#a8a098', 10, { cap: 1 }); boxR(m, Q.x, Q.z, Q.yaw, 1.2, 0.7, y - SPZBH - 0.6, y - SPZBH, '#a8a098'); }
+    Lp.mesh = m.upload(); LOOPS[key] = Lp; return Lp; }
+  window.SPZLOOPS198 = LOOPS;
+  /* the trains go round the loops */
+  var ts = spzTrainStep; spzTrainStep = function (T, dt) { var L = T.L;
+    if (T.loop) { T.lp += Math.min(SPZVMAX, 4 + T.lp * 0.8) * dt * 0.9; if (T.lp >= T.loop.len) { T.loop = null; T.u = -T.u; T.dir = -T.dir; var ni = T.si + T.dir; if (ni >= 0 && ni < L.st.length) { T.si = ni; T.tgt = L.st[ni].s; } T.vs = T.dir * 6; } return; }
+    if (T.dwell > 0 && T.dwell - dt <= 0 && T.call === undefined && T.express === undefined && !(G.spz && G.spz.T === T)) { var nx = T.si + T.dir; if (nx < 0 || nx >= L.st.length) { var far = T.dir > 0; T.loop = loopFor(L, far); T.lp = 0; T.dwell = 0; T.open = false; T.chimed = 0; T.s = T.loop.ss; return; } }
+    return ts.apply(this, arguments); };
+  var dt0 = spzDrawTrain; spzDrawTrain = function (T) { if (!T.loop) return dt0.apply(this, arguments); var L = T.L, M = spzCarMeshes(L), Lp = T.loop;
+    [11.1, 0, -11.1].forEach(function (o, k) { var A = Lp.at(T.lp + o), mid = k === 1, back = k === 2; if (dist2(A.x, A.z, CAM.x, CAM.z) > 900 * 900 || !inView(A.x, A.z, 12)) return;
+      var yaw = A.yaw + (back ? Math.PI : 0), Mx = MD(A.x, Lp.y, A.z, yaw, 0, 0), C = mid ? M.mid : M.nose; R3.draw(C.m, ATT, { m: Mx }); R3.draw(C.gl, ATT, { m: Mx, lit: false }); R3.draw(C.dr, ATT, { m: Mx }); if (!mid) R3.draw(C.hl, ATT, { m: Mx, lit: false, tint: back ? [1, 0.12, 0.1] : [1, 1, 1] }); }); };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || typeof SPZ === 'undefined' || !SPZ) return; SPZ.lines.forEach(function (L) { [0, 1].forEach(function (far) { var Lp = loopFor(L, far), c = Lp.at(Lp.len / 2); if (dist2(c.x, c.z, CAM.x, CAM.z) > 700 * 700) return; R3.draw(Lp.mesh, ATT); }); }); };
+
+  /* looking round on the train */
+  var sc = stepCamera; stepCamera = function (dt) { var r = sc.apply(this, arguments), R = G.spz;
+    if (R && R.phase === 'ride' && CAM.at) { var st = KIT.stick(1); R.ly = R.ly || 0; R.lp = R.lp || 0; if (st.on) { R.ly -= st.x * dt * 2.2; R.lp = clamp(R.lp - st.y * dt * 1.4, -0.6, 0.7); R.lt = 2.5; } else if ((R.lt = (R.lt || 0) - dt) <= 0) { R.ly *= Math.max(0, 1 - dt * 1.2); R.lp *= Math.max(0, 1 - dt * 1.2); }
+      if (Math.abs(R.ly) > 0.001 || Math.abs(R.lp) > 0.001) { var c = Math.cos(R.ly), s = Math.sin(R.ly);
+        if (R.cab) { var dx = CAM.at[0] - CAM.x, dz = CAM.at[2] - CAM.z, d = Math.hypot(dx, dz); CAM.at = [CAM.x + dx * c + dz * s, CAM.at[1] + d * Math.tan(R.lp), CAM.z - dx * s + dz * c]; }
+        else { var ox = CAM.x - CAM.at[0], oz = CAM.z - CAM.at[2]; CAM.x = CAM.at[0] + ox * c + oz * s; CAM.z = CAM.at[2] - ox * s + oz * c; CAM.y += R.lp * 9; } } }
+    // the controls go by where the camera really is
+    if (P && P.state === 'foot' && !G.cut && !window.DIR198 && !P.aim && !(G.spz && G.spz.phase === 'ride') && !G.lift) { var dx2 = P.x - CAM.x, dz2 = P.z - CAM.z; if (Math.hypot(dx2, dz2) > 0.6) { var ay = Math.atan2(dx2, dz2), df = angDiff(CAM.yaw, ay); if (Math.abs(df) > 0.45) CAM.yaw += df * Math.min(1, dt * 8); } }
+    return r; };
+})();
+/* ---- update 198 (his ask: "we need a way to shoot from a motorbike, e-scooter, skateboard, bicycle or passenger seat.
+   and maybe have some missions where youre in the passnger seat and someone else is driving and you have to shoot them
+   out the window in a big car chase"):
+   - on anything you ride (motorbikes, the BMX, the scooter, the skateboard) hold AIM (LB / LT / Q) and the camera is
+     your aim; HIT (X / RT) fires the gun in your hand (if you only have your fists, it picks your first gun with ammo).
+     The handbrake is off while you aim, so steering stays yours.
+   - SHOTGUN jobs: someone else drives, you ride in the passenger seat and shoot out of the window while they chase the
+     target down. They keep on its tail; its crew shoot back. One for each chapter (Saba, the sheriff, Potbelly, T). ---- */
+(function () {
+  function riding(v) { if (!v || !v.t) return false; var c = v.t.cls; return c === 'bike' || c === 'board' || v.type === 'scooter' || v.type === 'bmx' || v.type === 'skate'; }
+  function aimHeld() { return (KIT.held('lb') || gpHeld(6)) && !G.cut && !G.talk; }
+  function armed() { var W0 = WPN[P.wpn] || WPN.fists; if (!W0.melee && W0.ammo && ammoOf(P.wpn) > 0) return W0; for (var k = 0; k < WORDER.length; k++) { var w = WORDER[k], W1 = WPN[w]; if (hasW(w) && !W1.melee && W1.ammo && ammoOf(w) > 0 && !W1.thrown && !W1.rocket) { P.wpn = w; SV.wpn = w; return W1; } } return null; }
+  function fireFrom(v, W0) { P.cool = W0.rate; SV.ammo[W0.ammo]--; P.kick = 1; var a0 = P.a, y0 = P.y, x0 = P.x, z0 = P.z; P.a = CAM.yaw; P.x = v.x; P.z = v.z; P.y = v.y + (riding(v) ? 0.1 : -0.15); try { shoot(P, W0); } finally { P.a = a0; P.y = y0; P.x = x0; P.z = z0; } }
+  var vi = vehInput; vehInput = function () { var o = vi.apply(this, arguments); if (P && P.veh && riding(P.veh) && aimHeld()) o.hand = false; return o; };
+  var sc = stepCamera; stepCamera = function (dt) {
+    if (P && P.state === 'car' && P.veh && riding(P.veh) && !G.cut) { var v = P.veh; P.aim = aimHeld() ? 1 : 0; P.target = null; if (P.aim) CAM.free = Math.max(CAM.free || 0, 0.5); P.cool = (P.cool || 0) - dt; P.kick = Math.max(0, (P.kick || 0) - dt * 6);
+      if (P.aim) { var W0 = armed(); if (!W0) { if (!G.rideWarn) { G.rideWarn = 1; toast('You need a gun with ammo to shoot from here.'); } } else { var fire = W0.auto ? KIT.held('x') || gpHeld(7) : KIT.pressed('x') || gpPressed(7); if (fire && P.cool <= 0) fireFrom(v, W0); } } }
+    else if (P && P.state === 'car' && P.veh && riding(P.veh) === false && P.aim && !P.passV) P.aim = 0;
+    return sc.apply(this, arguments); };
+  var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!P || G.mode !== 'play' || !P.aim || !(P.state === 'pass' || (P.state === 'car' && riding(P.veh)))) return; var c = KIT.ctx, x = KIT.W / 2, y = KIT.H / 2; c.strokeStyle = '#f1e7d0'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.moveTo(x - 11, y); c.lineTo(x - 4, y); c.moveTo(x + 4, y); c.lineTo(x + 11, y); c.moveTo(x, y - 11); c.lineTo(x, y - 4); c.moveTo(x, y + 4); c.lineTo(x, y + 11); c.stroke(); };
+
+  /* ---- riding shotgun: the passenger seat of a car someone else drives ---- */
+  var sp = stepPass; stepPass = function (dt) { if (!P.passNPC) return sp.apply(this, arguments); var v = P.passV; if (!v || v.dead) { npcLeave(); return; }
+    var S = seatAt(v, passLocal(v)); P.x = S.x; P.z = S.z; P.y = v.y; P.a = v.a; P.vx = P.vz = 0; P.sp = 0; P.cool = (P.cool || 0) - dt; P.kick = Math.max(0, (P.kick || 0) - dt * 6);
+    P.aim = aimHeld() ? 1 : 0; P.target = null; if (P.aim) CAM.free = Math.max(CAM.free || 0, 0.6);
+    if (KIT.pressed('y') && !G.cut && !(G.mission && MS && MS.m.steps[MS.i] && MS.m.steps[MS.i].t === 'shotgun')) { npcLeave(); return; }
+    var W0 = armed(), fire = W0 && (W0.auto ? KIT.held('x') || gpHeld(7) : KIT.pressed('x') || gpPressed(7)); if (fire && P.aim && P.cool <= 0) fireFrom(v, W0); };
+  function npcLeave() { var v = P.passV; P.passNPC = 0; P.state = 'foot'; P.aim = 0; P.passV = null; if (!v) return; var L = passLocal(v), D = seatAt(v, [L[0] + v.t.wid * 0.5 + 0.9, 0, L[2]]); P.x = D.x; P.z = D.z; P.y = standY(P.x, P.z, v.y + 1.5); P.a = v.a; sfx.play('door'); }
+  window.npcBoard198 = function (v) { P.state = 'pass'; P.passV = v; P.passNPC = 1; P.aim = 0; P.target = null; P.vx = P.vz = 0; sfx.play('door'); CAM.yaw = v.a; toast('Riding shotgun. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window, ' + (TOUCHUI() ? 'HIT' : KIT.gamepad ? 'RT' : 'C') + ' to shoot.', 5); };
+  window.npcLeave198 = npcLeave;
+  /* the shotgun step: { t: 'shotgun', who, car, at, target: { type, n, hp, crew }, msg } */
+  var si = stepInit; stepInit = function (s) { if (!s || s.t !== 'shotgun') return si.apply(this, arguments); var st = MS.st; G.objective = s.msg || 'Get in the passenger seat.';
+    var at = roadNear('xz:' + P.x + ':' + P.z, 14), v = makeVeh(s.car || 'muscle', at.x, at.z, at.a || 0, { mission: 1, col: 0 }); v.keep = 1; v.god = 0; v.hp = (v.hp || 100) * 3; v.maxHp = v.hp; v.ai = { manual: 1 };
+    var dr = makePed({ x: v.x, z: v.z, who: s.who, rig: rigOf(s.who), keep: 1, mission: 1 }); dr.inVeh = v; dr.god = 1; v.driver = dr; MS.spawned.push(dr); st.car = v; st.ph = 'board'; G.mission.mark = { x: v.x, z: v.z };
+    G.phoneUse = { x: v.x, z: v.z, r: v.t.len * 0.6 + 2.4, label: 'RIDE SHOTGUN', v: v, fn: function () { if (st.ph !== 'board') return; G.phoneUse = null; npcBoard198(v); st.ph = 'chase'; st.t = 0; spawnTargets(s, st); } }; };
+  function spawnTargets(s, st) { var T = s.target, a = st.car.a, ax = st.car.x + Math.sin(a) * 55, az = st.car.z + Math.cos(a) * 55; st.list = [];
+    for (var i = 0; i < (T.n || 1); i++) { var rr = nearestRoad(ax + i * 14 * Math.sin(a), az + i * 14 * Math.cos(a), 80); if (!rr) continue; var q = makeVeh(T.type || 'van', rr.x, rr.z, Math.atan2(rr.dx, rr.dz), { mission: 1, col: i }); q.keep = 1; q.hp = T.hp || 180; q.maxHp = q.hp;
+      q.ai = { manual: 1 }; q.goal = null; q.top198 = T.speed || 21; var d = makePed({ x: q.x, z: q.z, kind: T.crew || 'goon', rig: rigFor(T.crew || 'goon'), keep: 1, mission: 1, hostile: 1 }); d.inVeh = q; q.driver = d; d.cool = 2; MS.spawned.push(d);
+      for (var g2 = 0; g2 < (T.gunmen || 1); g2++) { var gm = makePed({ x: q.x, z: q.z, kind: T.crew || 'goon', rig: rigFor(T.crew || 'goon'), keep: 1, mission: 1, hostile: 1 }); gm.inVeh = q; gm.rider = 1; gm.cool = 1.5 + g2; MS.spawned.push(gm); (q.gun = q.gun || []).push(gm); }
+      st.list.push(q); } G.counter = st.list.length + ' LEFT'; bigText('CHASE THEM DOWN', 'Shoot out of the window', '#ffe36a', 2.5); }
+  var sm = stepMission; stepMission = function (dt) { var s = G.mission && MS && MS.m.steps[MS.i]; if (!s || s.t !== 'shotgun' || G.cut) return sm.apply(this, arguments); var st = MS.st, v = st.car; st.t = (st.t || 0) + dt;
+    if (!v || v.dead) { npcLeave(); missionFail('Your ride got wrecked.'); return; }
+    if (st.ph === 'board') { G.mission.mark = { x: v.x, z: v.z }; if (G.phoneUse) { G.phoneUse.x = v.x; G.phoneUse.z = v.z; } stepVehicle(v, { thr: 0, brk: 1, steer: 0, park: 1 }, dt); return; }
+    var live = st.list.filter(function (q) { return !q.dead && (q.hp || 0) > 0; }); G.counter = live.length + ' LEFT';
+    if (!live.length) { if (st.ph === 'chase') { st.ph = 'won'; st.t = 0; sfx.play('win'); toast('Got them all!'); } stepVehicle(v, { thr: 0, brk: 1, steer: 0 }, dt); if (st.t > 2.5) { npcLeave(); nextStep(); } return; }
+    var q = live.sort(function (a, b) { return dist2(a.x, a.z, v.x, v.z) - dist2(b.x, b.z, v.x, v.z); })[0], d = Math.hypot(q.x - v.x, q.z - v.z); G.mission.mark = { x: q.x, z: q.z };
+    if (d < 11 && Math.abs(v.sp) > Math.abs(q.ai && q.ai.sp || 12)) stepVehicle(v, { thr: 0, brk: 0.4, steer: clamp(angDiff(v.a, Math.atan2(q.x - v.x, q.z - v.z)) * 2, -1, 1) }, dt); else raceAI(v, { x: q.x, z: q.z }, dt);
+    if (d > 320) { st.lost = (st.lost || 0) + dt; if (st.lost > 14) { npcLeave(); missionFail('They got away.'); return; } } else st.lost = 0;
+    st.list.forEach(function (q3) { if (q3.dead) return; if ((q3.hp || 0) <= 0) { boom(q3.x, q3.y + 0.8, q3.z, 5, P); q3.dead = 1; q3.hp = -1; [q3.driver].concat(q3.gun || []).forEach(function (g) { if (g && !g.dead) { g.inVeh = null; g.x = q3.x; g.z = q3.z; hurtPed(g, 999, P); } }); q3.driver = null; return; }
+      if (!q3.goal || dist2(q3.x, q3.z, q3.goal.x, q3.goal.z) < 40 * 40) { var aa = q3.a + rnd(-0.8, 0.8), r3 = nearestRoad(q3.x + Math.sin(aa) * 260, q3.z + Math.cos(aa) * 260, 120); q3.goal = r3 ? { x: r3.x, z: r3.z } : { x: q3.x - Math.sin(q3.a) * 200, z: q3.z - Math.cos(q3.a) * 200 }; }
+      if (Math.abs(q3.sp || 0) < q3.top198) raceAI(q3, q3.goal, dt); else stepVehicle(q3, { thr: 0, brk: 0.2, steer: clamp(angDiff(q3.a, Math.atan2(q3.goal.x - q3.x, q3.goal.z - q3.z)) * 1.5, -1, 1) }, dt); });
+    live.forEach(function (q2) { (q2.gun || []).concat(q2.driver ? [q2.driver] : []).forEach(function (g) { if (!g || g.dead) return; g.cool = (g.cool || 1) - dt; var dd = Math.hypot(q2.x - P.x, q2.z - P.z); if (g.cool <= 0 && dd < 45) { g.cool = 1.1 + Math.random() * 1.4; g.x = q2.x; g.z = q2.z; g.y = q2.y - 0.6; g.a = Math.atan2(P.x - q2.x, P.z - q2.z); g.tgt = P; shoot(g, WPN.pistol); } }); }); };
+  /* the four shotgun jobs */
+  function SG(id, who, title, chap, req, pay, car, target, intro, outro) { MI({ id: id, who: who, title: title, at: who === 'lab' ? 'shop:club' : 'shop:' + CAST[who].shop, chap: chap, req: req, pay: pay, steps: [TALK.apply(null, intro), { t: 'shotgun', who: who, car: car, target: target, msg: 'Get in the passenger seat of ' + CAST[who].name + '\'s car.' }, TALK.apply(null, outro)] }); }
+  SG('shot1', 'saba', 'Riding Shotgun', 'one', ['saba1'], 2200, 'muscle', { type: 'van', n: 2, hp: 90, crew: 'gimp', gunmen: 1, speed: 20 },
+    [['saba', 'Two vans full of TB\'s boys just robbed my shop, my friend. I drive, you shoot. Hitless, of course.'], ['saba', 'Get in. Passenger side. Lean out and do not drop the gun.']],
+    [['saba', 'Clean. You did not even scratch the paint. Well, you did. A lot. Good run, my friend.']]);
+  SG('shotz', 'lab', 'Riot Van', 'zombie', ['z1'], 3400, 'police', { type: 'hearse', n: 3, hp: 100, crew: 'zombie', gunmen: 0, speed: 19 },
+    [['lab', 'Mister Mayor, three hearses full of the dead are driving round town. Driving! Who gave them licences?'], ['lab', 'I will drive the squad car. You lean out and shoot. Sheriff\'s orders.']],
+    [['lab', 'Three hearses, all stopped. That is the most parking tickets I have ever earned in one day.']]);
+  SG('shotr', 'potbelly', 'Arcade Getaway', 'robot', ['r1'], 4600, 'truck', { type: 'van', n: 3, hp: 120, crew: 'robot', gunmen: 1, speed: 22 },
+    [['potbelly', 'Kid, three robot vans are hauling my last cabinets to the crusher. I am driving the lorry. You are on the guns.'], ['potbelly', 'Get in. Mind the belly.']],
+    [['potbelly', 'Cabinets saved, kid. High score for the both of us.']]);
+  SG('shotb', 't', 'Limo Chase', 'blum', ['b1'], 6200, 'limo', { type: 'truck', n: 3, hp: 150, crew: 'goon', gunmen: 2, speed: 20 },
+    [['t', 'Darling, three of his goo tankers are heading for my street. I am driving the limo. You are hanging out of the window with a gun.'], ['t', 'Try not to get goo on the leather.']],
+    [['t', 'Not a drop of goo on the seats. You are a dream, darling.']]);
+})();
+/* ---- update 198 (his ask: "make there another option for pc where it has wayyyyy more detail in everything, adding
+   foliage, super high res textures, depth, really go all out"): Options > GRAPHICS: STANDARD or ULTRA (PC).
+   ULTRA: the 3D is drawn at the screen's full resolution, textures are filtered at 16x anisotropic (sharp at a slant
+   instead of blurring away), you see much further (the fog pushed back, more of the city kept loaded), thick grass,
+   wild flowers, ferns and bushes on every patch of open ground near you, the streets busier, and a deeper, richer
+   picture (more contrast and colour, a soft darkening at the edges of the screen). It is heavy: for a PC. ---- */
+(function () {
+  var ULTRA = false; try { ULTRA = localStorage.getItem('ccn-gfx') === 'ultra'; } catch (e) {} window.ULTRA198 = function () { return ULTRA; };
+  function aniso() { try { var gl = R3.gl, ext = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic'); if (!ext || !window.ATT) return; var mx = gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT); gl.bindTexture(gl.TEXTURE_2D, ATT); gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, ULTRA ? Math.min(16, mx) : 1); } catch (e) {} }
+  function apply() { if (ULTRA) { try { R3.setRes('native'); } catch (e) {} VIEWR = Math.max(VIEWR, 520); } else { if (VIEWR > 400) VIEWR = 400; } aniso(); var cv = document.getElementById('gl'); if (cv) cv.style.boxShadow = ULTRA ? 'inset 0 0 120px rgba(0,0,0,.55)' : ''; }
+  window.setUltra198 = function (on) { ULTRA = !!on; try { localStorage.setItem('ccn-gfx', ULTRA ? 'ultra' : 'std'); } catch (e) {} apply(); FOL.forEach(function (f) { if (f.m) f.m.free(); }); FOL.length = 0; };
+  var sg = startGame; startGame = function () { var r = sg.apply(this, arguments); setTimeout(apply, 50); return r; };
+  var om = optsMenu; optsMenu = function () { var r = om.apply(this, arguments); return r; };
+  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Options' && o.items && !o.items.some(function (it) { return it.gfx198; })) { o.items.splice(1, 0, { gfx198: 1, label: 'GRAPHICS: ' + (ULTRA ? 'ULTRA (PC)' : 'STANDARD'), fn: function () { setUltra198(!ULTRA); toast(ULTRA ? 'Ultra graphics on. Best on a PC.' : 'Standard graphics.'); optsMenu(); } }); } return km.apply(this, arguments); };
+  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (ULTRA && L && L.fogR && !G.interior) { L.fogR = [L.fogR[0] * 1.6, L.fogR[1] * 1.7]; } return L; };
+  var pt = popTarget; popTarget = function () { var n = pt.apply(this, arguments); return ULTRA ? Math.round(n * 1.3) : n; };
+  var df = drawFun; drawFun = function () { df.apply(this, arguments); var cv = document.getElementById('gl'); if (!cv || G.pilled > 0.05) return; var f = ULTRA && G.mode === 'play' ? 'contrast(1.08) saturate(1.15)' : ''; if (cv.__uf !== f) { cv.__uf = f; cv.style.filter = f; } };
+  /* the foliage: built for the ground round you as you go, dropped again behind you */
+  var FOL = [], NATK = {}; [K_GRASS, K_PARK, K_FIELD, K_FOREST].forEach(function (k) { NATK[k] = 1; });
+  function tuft(m, x, y, z, h, a, c0, c1) { var c = Math.cos(a) * 0.22, s = Math.sin(a) * 0.22, T = TL('white'); c0 = litc(c0, [0, 1, 0], 0.75); c1 = litc(c1, [0, 1, 0], 0.95); m.quad([x - c, y, z - s], [x + c, y, z + s], [x + c * 0.4, y + h, z + s * 0.4], [x - c * 0.4, y + h, z - s * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); m.quad([x + s, y, z - c], [x - s, y, z + c], [x - s * 0.4, y + h, z + c * 0.4], [x + s * 0.4, y + h, z - c * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); }
+  function buildFol(ci, cj) { var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0;
+    for (var tz = 0; tz < CS; tz += CT) for (var tx = 0; tx < CS; tx += CT) { var cx = x0 + tx + CT / 2, cz = z0 + tz + CT / 2, k = kAt(cx, cz); if (!NATK[k]) continue;
+      var cnt = k === K_FIELD ? 10 : k === K_FOREST ? 6 : 8; for (var i = 0; i < cnt; i++) { var r1 = hash2(Math.round(cx * 7 + i * 13), Math.round(cz * 5 - i * 7), 3), r2 = hash2(Math.round(cz * 3 + i), Math.round(cx * 11 - i * 3), 5), x = x0 + tx + r1 * CT, z = z0 + tz + r2 * CT, y = groundY(x, z) - 0.02, r3 = hash2(i, Math.round(x * 3), Math.round(z * 3));
+        if (r3 < 0.06) { var fc = ['#ffe36a', '#ff7ab0', '#f1e7d0', '#c04aff', '#ff4a3a'][Math.floor(r3 * 80) % 5]; tuft(m, x, y, z, 0.32, r1 * 6, '#2a4a1e', '#3a6a2a'); ell(m, x, y + 0.34, z, 0.07, 0.04, 0.07, fc, 5, 2); n++; }
+        else if (r3 < 0.09 && k !== K_FIELD) { ell(m, x, y + 0.35, z, 0.55 + r1 * 0.4, 0.45 + r2 * 0.3, 0.55 + r2 * 0.4, r1 < 0.5 ? '#1e3a1a' : '#2a4a22', 7, 4); n++; }
+        else if (r3 < 0.13 && k === K_FOREST) { for (var f = 0; f < 5; f++) { var fa = f * 1.25 + r1; m.quad([x, y, z], [x + Math.cos(fa) * 0.12, y, z + Math.sin(fa) * 0.12], [x + Math.cos(fa) * 0.55, y + 0.5, z + Math.sin(fa) * 0.55], [x + Math.cos(fa + 0.25) * 0.5, y + 0.55, z + Math.sin(fa + 0.25) * 0.5], UV1, TL('white'), [litc('#1a3216', [0, 1, 0], 0.8), litc('#1a3216', [0, 1, 0], 0.8), litc('#2e5222', [0, 1, 0], 1), litc('#2e5222', [0, 1, 0], 1)], [0, 1, 0]); } n++; }
+        else { var g0 = k === K_FIELD ? '#5a5a24' : '#22401c', g1 = k === K_FIELD ? '#a89a48' : '#4a7a32'; tuft(m, x, y, z, 0.25 + r2 * 0.35, r1 * 6, g0, g1); n++; } } }
+    return n ? m.upload() : null; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (!ULTRA || G.interior || !P) { if (FOL.length && !ULTRA) { FOL.forEach(function (f) { if (f.m) f.m.free(); }); FOL.length = 0; } return; }
+    var ci0 = Math.floor(P.x / CS), cj0 = Math.floor(P.z / CS), made = 0;
+    for (var dj = -2; dj <= 2; dj++) for (var di = -2; di <= 2; di++) { var ci = ci0 + di, cj = cj0 + dj, key = ci + ',' + cj; if (FOL.some(function (f) { return f.k === key; })) continue; if (made >= 1) continue; made++; FOL.push({ k: key, ci: ci, cj: cj, m: buildFol(ci, cj) }); }
+    for (var i = FOL.length - 1; i >= 0; i--) { var f = FOL[i]; if (Math.abs(f.ci - ci0) > 3 || Math.abs(f.cj - cj0) > 3) { if (f.m) f.m.free(); FOL.splice(i, 1); continue; } if (f.m) R3.draw(f.m, ATT); } };
+})();
+/* ---- update 198 (his ask: "the city needs some sky scrapers too"): the biggest blocks downtown (Clubhouse Row and the
+   streets round it) go up into proper skyscrapers, 70 to 150 m: a stone base, glass towers that step back as they rise,
+   a crown of steel fins, a spire with red aircraft lights blinking at the top, and a lit lobby. The tallest gets a
+   giant CUM CITY sign. Collisions go all the way up. ---- */
+(function () {
+  var TOWERS = [];
+  (function pick() { var C = BLD.filter(function (b) { return b.style === 'downtown' && b.solid && !b.shop && (b.x1 - b.x0) >= 18 && (b.z1 - b.z0) >= 18 && !HOUSES.some(function (h) { return h.b === b; }); });
+    C.sort(function (a, b) { return hash2(a.i, 5, 1) - hash2(b.i, 5, 1); }); C.slice(0, 16).forEach(function (b, i) { b.h0198 = b.h; b.h = 70 + Math.round(hash2(b.i, 9, 2) * 80); b.tower198 = i + 1; TOWERS.push(b); });
+    TOWERS.sort(function (a, b) { return b.h - a.h; }); if (TOWERS[0]) TOWERS[0].sign198 = 1; })();
+  HIPAINT.tw198_sign = function (c) { c.fillStyle = '#12040a'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ff2630'; c.font = 'bold 15px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CUM CITY', 32, 32); };
+  var bd = building; building = function (m, night, fr, glow, b, lamps) { var r = bd.apply(this, arguments); if (!b || !b.tower198) return r; try {
+    var x0 = b.x0, x1 = b.x1, z0 = b.z0, z1 = b.z1, y0 = b.y0, H = b.h, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.min(x1 - x0, z1 - z0);
+    var i1 = w * 0.16, i2 = w * 0.28, yA = y0 + H * 0.72, yB = y0 + H * 0.88, yT = y0 + H;
+    boxT(m, x0 + i1, yA, z0 + i1, x1 - i1, yB, z1 - i1, { wall: 'w_glass', top: 'roof' }); boxT(m, x0 + i2, yB, z0 + i2, x1 - i2, yT, z1 - i2, { wall: 'w_glass', top: 'roof' }); // setbacks
+    for (var k = 0; k < 8; k++) { var a = k / 8 * 6.283, rx = (x1 - x0) / 2 - i2, rz = (z1 - z0) / 2 - i2; boxC(m, cx + Math.cos(a) * rx - 0.3, yT, cz + Math.sin(a) * rz - 0.3, cx + Math.cos(a) * rx + 0.3, yT + 7, cz + Math.sin(a) * rz + 0.3, '#8a8e96'); } // the crown's fins
+    boxC(m, x0 + i2, yT + 6.6, z0 + i2, x1 - i2, yT + 7.2, z1 - i2, '#5a5e66'); tub(m, [cx, yT, cz], [cx, yT + 26, cz], 0.6, 0.1, '#c8ccd4', 8); ell(glow, cx, yT + 26.3, cz, 0.45, 0.45, 0.45, '#ff2630', 6, 4); // the spire
+    [[x0 + i1, z0 + i1], [x1 - i1, z0 + i1], [x0 + i1, z1 - i1], [x1 - i1, z1 - i1]].forEach(function (q) { ell(glow, q[0], yB + 0.3, q[1], 0.3, 0.3, 0.3, '#ff2630', 5, 3); });
+    var D = doorOf(b); if (D) { var dx = Math.sin(D.a), dz = Math.cos(D.a); boxR(glow, D.x - dx * 1.05, D.z - dz * 1.05, D.a, 3.2, 0.05, y0 + 0.2, y0 + 3.6, '#ffe8b0'); boxR(m, D.x - dx * 0.4, D.z - dz * 0.4, D.a, 4.2, 1.2, y0 + 4.0, y0 + 4.35, '#2a2e34'); }
+    if (b.sign198) { var sw = Math.min(30, (x1 - x0) - 2 * i2); [0, 1, 2, 3].forEach(function (s) { var p = s === 0 ? [cx, z0 + i2 - 0.12, Math.PI] : s === 2 ? [cx, z1 - i2 + 0.12, 0] : s === 1 ? [x1 - i2 + 0.12, cz, Math.PI / 2] : [x0 + i2 - 0.12, cz, -Math.PI / 2]; standQ(glow, s % 2 ? p[0] : p[0], s % 2 ? p[1] : p[1], p[2], Math.min(sw, s % 2 ? (z1 - z0) - 2 * i2 : sw), yT - 9, yT - 2, TL('tw198_sign'), 1.2); }); }
+  } catch (e) {} return r; };
+  /* the aircraft lights blink */
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P || ((G.t || 0) % 1.4) > 0.25) return; TOWERS.forEach(function (b) { var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2; if (Math.abs(cx - P.x) > 700 || Math.abs(cz - P.z) > 700) return; if (!window.__blink198) { var mm = new R3.Mesh(); ell(mm, 0, 0, 0, 1.6, 1.6, 1.6, '#ff2630', 6, 4); window.__blink198 = mm.upload(); } R3.draw(__blink198, ATT, { m: MD(cx, b.y0 + b.h + 26.3, cz, 0, 0, 0), lit: false, add: 1, alpha: 0.6 }); }); };
+})();
+/* ---- update 198 (his ask: "everyone in the mall was static they should be shopping"): the shoppers in Sperm World were
+   told where to walk but never actually moved. Now they walk from shop to shop, stop and look in the windows, wander
+   round the fountain, sit down for a bit in the food court and go up and down past the escalators; there are more of
+   them, and the staff behind the counters turn to whoever is near. ---- */
+(function () {
+  function inBox(RM, x, z, pad) { for (var i = 0; i < RM.boxes.length; i++) { var b = RM.boxes[i]; if (x > b[0] - pad && x < b[2] + pad && z > b[1] - pad && z < b[3] + pad) return true; } return false; }
+  function spot(RM) { var r = Math.random(), u; if (r < 0.55 && RM.units && RM.units.length) { u = RM.units[Math.floor(Math.random() * RM.units.length)]; return { x: u.side < 0 ? 8.4 : RM.w - 8.4, z: u.z + rnd(-2.5, 2.5), look: u.side < 0 ? -Math.PI / 2 : Math.PI / 2, wait: rnd(3, 7) }; }
+    if (r < 0.7) { var a = Math.random() * 6.283; return { x: RM.w / 2 + Math.cos(a) * 5.4, z: 22 + Math.sin(a) * 5.4, look: Math.atan2(-Math.cos(a), -Math.sin(a)), wait: rnd(2, 5) }; }
+    if (r < 0.82 && RM.food && RM.food.length) { var f = RM.food[Math.floor(Math.random() * RM.food.length)]; return { x: f.x, z: f.z, look: f.a, wait: rnd(6, 14), sit: 1 }; }
+    for (var t = 0; t < 20; t++) { var x = 9 + Math.random() * (RM.w - 18), z = 3 + Math.random() * (RM.d - 12); if (!inBox(RM, x, z, 0.6)) return { x: x, z: z, wait: rnd(0, 2) }; } return { x: RM.w / 2, z: 10, wait: 1 }; }
+  function shopper(q, RM) { q.T = spot(RM); q.ctl = function (p, dt) { p.y = 0; var T = p.T; if (p.waitT > 0) { p.waitT -= dt; p.vx = p.vz = 0; p.sp = 0; if (T.look !== undefined) p.a += angDiff(p.a, T.look) * Math.min(1, dt * 5); p.sitting = T.sit && p.waitT > 0 ? 1 : 0; if (p.waitT <= 0) { p.sitting = 0; p.T = spot(RM); } return; }
+      var dx = T.x - p.x, dz = T.z - p.z, d = Math.hypot(dx, dz); if (d < 0.5) { p.waitT = T.wait; return; } var a = Math.atan2(dx, dz); p.a += angDiff(p.a, a) * Math.min(1, dt * 5); var sp = 1.25, nx = p.x + Math.sin(p.a) * sp * dt, nz = p.z + Math.cos(p.a) * sp * dt;
+      if (inBox(RM, nx, nz, 0.35) && !(T.sit && d < 1.6)) { p.a += 0.9; p.stuck = (p.stuck || 0) + dt; if (p.stuck > 2) { p.stuck = 0; p.T = spot(RM); } return; }
+      p.x = Math.max(7.6, Math.min(RM.w - 7.6, nx)); p.z = Math.max(1.5, Math.min(RM.d - 2, nz)); p.vx = Math.sin(p.a) * sp; p.vz = Math.cos(p.a) * sp; p.sp = sp; p.ph = (p.ph || 0) + dt * sp * 2.4; }; }
+  var es = enterShop; enterShop = function (id, homeId, special) { var r = es.apply(this, arguments); var I = G.interior; if (special !== 'mall' || !I || !I.RM) return r; var RM = I.RM;
+    PEDS.forEach(function (q) { if (q.inside === 'mall' && q.state === 'walk') shopper(q, RM); });
+    for (var k = 0; k < 14; k++) { var s0 = spot(RM), q = makePed({ x: s0.x, z: s0.z, kind: 'cit', rig: rigFor('cit'), state: 'walk', keep: 1 }); q.inside = 'mall'; q.god = 1; q.y = 0; shopper(q, RM); }
+    return r; };
+  /* sitting shoppers sit */
+  var dp = drawPed; drawPed = function (p) { if (p.sitting && p.inside === 'mall' && typeof poseSit === 'function') { var Q = pose0(); poseSit(Q); Q.y = -0.45; drawPerson(p.rig, p.x, p.y, p.z, p.a, Q, {}); return; } return dp.apply(this, arguments); };
+})();
+
+/* ---- update 198 (his ask): the SprayStation feels like sitting down at a real console. Cumhead picks the controller up
+   off the coffee table and sits down on the sofa, the camera moves in to the telly, the SprayStation starts up on its
+   screen (the set powers on, static, the droplet falls and the logo comes in with its chime), then the game select: the
+   covers of the cartridges you own on a carousel you move through with the stick, the arrows, a swipe or a tap. The game
+   you pick plays inside the telly, with the frame of the TV from Hunter Seriph's channel round it the whole time.
+   Hold Select (Esc, two fingers) in a game to go back to the select screen; B (Esc) on the select screen gets you up off
+   the sofa. The same director moves the camera for the chapter scenes in the Clubhouse (see the chapter block). ---- */
+(function () {
+  var SCR = { l: 158 / 1671, t: 62 / 941, w: (1345 - 158) / 1671, h: (840 - 62) / 941 };
+  /* ---- the director: scripted camera and pose in the Clubhouse ---- */
+  window.DIR198 = null;
+  var sc = stepCamera; stepCamera = function (dt) { var r = sc.apply(this, arguments); var D = DIR198; if (!D) return r; D.t += dt; var c = D.cam(D.t);
+    CAM.x = c[0]; CAM.y = c[1]; CAM.z = c[2]; CAM.at = c[3]; CAM.snap = 1; if (D.step) D.step(D.t, dt); return r; };
+  var sf = stepFoot; stepFoot = function (dt) { if (DIR198 || SB.on) { P.vx = P.vz = 0; P.sp = 0; return; } return sf.apply(this, arguments); };
+  var po = poseOfPlayer; poseOfPlayer = function () { var D = DIR198; if (D && D.pose) { var Q = D.pose(D.t); if (Q) return Q; } return po.apply(this, arguments); };
+  var dp = drawPlayer; drawPlayer = function () { dp.apply(this, arguments); var D = DIR198; if (D && D.prop) D.prop(D.t); };
+  function lerp(a, b, k) { return a + (b - a) * k; } function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  function mixCam(A, B, k) { k = ease(k); return [lerp(A[0], B[0], k), lerp(A[1], B[1], k), lerp(A[2], B[2], k), [lerp(A[3][0], B[3][0], k), lerp(A[3][1], B[3][1], k), lerp(A[3][2], B[3][2], k)]]; }
+  window.DIRMIX198 = mixCam;
+  var PADM = null; function padMesh() { if (PADM) return PADM; var m = new R3.Mesh(); boxC(m, -0.09, -0.02, -0.04, 0.09, 0.02, 0.04, '#12040a'); ell(m, -0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); ell(m, 0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); boxC(m, 0.03, 0.02, 0, 0.05, 0.026, 0.02, '#c4121c'); boxC(m, -0.06, 0.02, 0, -0.03, 0.026, 0.02, '#f1e7d0'); PADM = m.upload(); return PADM; }
+  window.SPRAYPAD198 = padMesh;
+  /* where the sofa and the telly are */
+  function room() { var I = G.interior, C = I && I.RM && I.RM.club; if (!C) return null; return { sx: C.sofa.x, sz: C.sofa.z, tvx: 0.62, tvy: 1.3, tvz: C.sofa.z }; }
+  window.CLUBROOM198 = room;
+
+  /* ---- the console ---- */
+  var SB = window.SB198 = { on: 0, phase: '', el: null, cv: null, g: null, t: 0, sel: 0, items: [], raf: 0, last: 0, keys: {}, pad: {}, mx: 0, hint: 0 };
+  function own() { SV.carts = SV.carts || {}; return Object.keys(SPRAYGAMES).filter(function (g) { return SV.carts[g]; }); }
+  function build() { if (SB.el) return; var el = document.createElement('div'); el.id = 'sprayTV';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9998;background:#000;display:none;opacity:0;transition:opacity .35s;touch-action:none';
+    el.innerHTML = '<div id="stvBox" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">'
+      + '<div id="stvScr" style="position:absolute;left:' + SCR.l * 100 + '%;top:' + SCR.t * 100 + '%;width:' + SCR.w * 100 + '%;height:' + SCR.h * 100 + '%;background:#000;overflow:hidden;border-radius:4% / 6%">'
+      + '<canvas id="stvCv" width="640" height="420" style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
+      + '<iframe id="stvF" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000" allow="autoplay; fullscreen; gamepad"></iframe>'
+      + '<div id="stvGlass" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),rgba(0,0,0,0) 55%,rgba(0,0,0,.35) 100%)"></div></div>'
+      + '<img src="../assets/tv-frame.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none">'
+      + '<div id="stvNote" style="position:absolute;left:0;right:0;bottom:1.5%;text-align:center;font:600 13px \'Archivo Narrow\',sans-serif;color:#f1e7d0;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px #000;pointer-events:none"></div></div>';
+    document.body.appendChild(el); SB.el = el; SB.cv = el.querySelector('#stvCv'); SB.f = el.querySelector('#stvF');
+    function fit() { var b = el.querySelector('#stvBox'), W = innerWidth, H = innerHeight, k = Math.min(W / 1671, H / 941); b.style.width = 1671 * k + 'px'; b.style.height = 941 * k + 'px'; } fit(); addEventListener('resize', fit);
+    var tx0 = null; SB.cv.addEventListener('pointerdown', function (e) { tx0 = [e.clientX, e.clientY, Date.now()]; });
+    SB.cv.addEventListener('pointerup', function (e) { if (!tx0) return; var r = SB.cv.getBoundingClientRect(), dx = e.clientX - tx0[0]; if (Math.abs(dx) > 30) { move(dx < 0 ? 1 : -1); } else { var u = (e.clientX - r.left) / r.width; if (SB.phase !== 'menu') key('Enter'); else if (u < 0.3) move(-1); else if (u > 0.7) move(1); else key('Enter'); } tx0 = null; });
+    // the game's own keys: Esc held leaves it (as the SprayStation always did)
+    SB.f.onload = function () { try { var cw = SB.f.contentWindow; cw.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 1; }, true); cw.addEventListener('keyup', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 0; }, true);
+      cw.addEventListener('touchstart', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.addEventListener('touchend', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.focus(); } catch (x) {} }; }
+  // keys go to the console (not the game) while it is on, except inside a game
+  addEventListener('keydown', function (e) { if (!SB.on || SB.phase === 'game') return; SB.keys[e.key] = 1; if (SB.phase === 'boot' || SB.phase === 'menu') key(e.key); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+  addEventListener('keyup', function (e) { if (!SB.on || SB.phase === 'game') return; SB.keys[e.key] = 0; e.stopImmediatePropagation(); }, true);
+  function note(s, ms) { var n = SB.el.querySelector('#stvNote'); n.textContent = s; n.style.opacity = '1'; clearTimeout(note.t); note.t = setTimeout(function () { n.style.opacity = '0'; }, ms || 5000); }
+  /* sound: a little console chime made on the spot */
+  var AC = null; function chime() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime; [[523.25, 0], [659.25, 0.12], [783.99, 0.24], [1046.5, 0.42]].forEach(function (n) { var o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t + n[1]); g.gain.linearRampToValueAtTime(0.16, t + n[1] + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + n[1] + 1.4); o.connect(g); g.connect(AC.destination); o.start(t + n[1]); o.stop(t + n[1] + 1.5); }); } catch (e) {} }
+  function blip(f) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f || 660; g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.13); } catch (e) {} }
+
+  /* ---- 1: pick up the pad, sit down, the camera goes to the telly ---- */
+  function start() { var R = room(); if (!R) return; SB.on = 1; SB.phase = 'sit'; KIT.closeMenu();
+    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; var back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]], side = [R.sx + 1.6, 1.7, R.sz - 1.8, [R.sx - 1.2, 0.9, R.sz]], tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]];
+    DIR198 = { t: 0, cam: function (t) { return t < 1.6 ? mixCam(side, back, t / 1.6) : mixCam(back, tv, (t - 1.6) / 1.4); },
+      pose: function (t) { var Q = pose0(); if (t < 0.7) { var k = Math.sin(Math.min(1, t / 0.7) * Math.PI); Q.lean = 0.7 * k; Q.sh[0] = [0.3 + 1.2 * k, 0.2, 0]; Q.sh[1] = [0.3 + 1.2 * k, -0.2, 0]; Q.el[0] = Q.el[1] = 0.3; return Q; }
+        poseSit(Q); var k2 = Math.min(1, (t - 0.7) / 0.6); Q.y = -0.45 * k2; Q.sh[0] = [1.0, 0.35, 0]; Q.sh[1] = [1.0, -0.35, 0]; Q.el[0] = Q.el[1] = 1.4; return Q; },
+      prop: function (t) { var a = P.a, k = t < 0.7 ? 0 : 1, hx = P.x + Math.sin(a) * (0.32 + (1 - k) * 0.4), hz = P.z + Math.cos(a) * (0.32 + (1 - k) * 0.4), hy = t < 0.7 ? 0.45 : P.y + 0.55; R3.draw(padMesh(), ATT, { m: MD(hx, hy, hz, a, -0.5, 0) }); },
+      step: function (t) { P.x = R.sx; P.z = R.sz; P.a = -Math.PI / 2; if (t > 3.0 && SB.phase === 'sit') boot(); } }; sfx.play('select'); }
+  /* ---- 2: the screen ---- */
+  function boot() { build(); SB.phase = 'boot'; SB.t = 0; SB.items = own(); SB.items.push('__where'); SB.sel = Math.min(SB.sel, SB.items.length - 1);
+    G.spray = { menu: 1, tv: 1 }; try { music.stop(); } catch (e) {} if (window.HSPad && HSPad.audioPause) HSPad.audioPause(true);
+    SB.el.style.display = 'block'; requestAnimationFrame(function () { SB.el.style.opacity = '1'; }); SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.last = 0; cancelAnimationFrame(SB.raf); SB.raf = requestAnimationFrame(loop);
+    SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } }
+  function move(d) { if (SB.phase === 'boot') { SB.t = Math.max(SB.t, 3.4); return; } if (SB.phase !== 'menu') return; SB.sel = (SB.sel + d + SB.items.length) % SB.items.length; SB.mx = d; blip(d > 0 ? 700 : 600); }
+  function key(k) { if (k === 'ArrowLeft' || k === 'a' || k === 'A') move(-1); else if (k === 'ArrowRight' || k === 'd' || k === 'D') move(1);
+    else if (k === 'Enter' || k === ' ' || k === 'z' || k === 'Z' || k === 'Shift') { if (SB.phase === 'boot') SB.t = Math.max(SB.t, 3.4); else if (SB.phase === 'menu') pickIt(); }
+    else if (k === 'Escape' || k === 'Backspace' || k === 'x' || k === 'X' || k === 'c') { if (SB.phase === 'menu' || SB.phase === 'boot') leave(); } }
+  function pickIt() { var g = SB.items[SB.sel]; if (g === '__where') { var ids = Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; }); var a = ids[Math.floor(Math.random() * ids.length)]; if (a) { var d = doorOf(SHOPS[a].b); SV.way = [d.x, d.z]; } note('Waypoint set to one of Potbelly\'s arcades. He sells the cartridges.'); blip(880); return; }
+    SB.phase = 'insert'; SB.t = 0; SB.g = g; chime(); }
+  function play(g) { SB.phase = 'game'; var Gm = SPRAYGAMES[g]; SB.cv.style.display = 'none'; SB.f.style.display = 'block'; SB.f.src = Gm[1]; G.spray = { g: g, how: 'console', tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } note('HOLD SELECT / ESC TO TURN OFF THE GAME', 6000); }
+  function leave() { SB.phase = 'off'; SB.el.style.opacity = '0'; setTimeout(function () { if (SB.phase === 'off') { SB.el.style.display = 'none'; SB.f.src = 'about:blank'; } }, 380); cancelAnimationFrame(SB.raf); G.spray = null; if (window.HSPad && HSPad.audioPause) HSPad.audioPause(false);
+    var R = room(); if (!R) { SB.on = 0; DIR198 = null; return; } var tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]];
+    DIR198 = { t: 0, cam: function (t) { return mixCam(tv, back, t / 1.1); }, pose: function (t) { var Q = pose0(); poseSit(Q); Q.y = -0.45 * (1 - ease((t - 0.8) / 0.5)); return Q; }, step: function (t) { if (t > 1.4) { DIR198 = null; SB.on = 0; P.x = R.sx + 0.9; P.z = R.sz; P.a = Math.PI / 2; CAM.snap = 1; } } }; try { window.focus(); } catch (e) {} }
+  /* leaving a game (held Select) goes back to the select screen */
+  var scl = sprayClose; sprayClose = function () { if (G.spray && G.spray.tv) { if (SB.phase === 'game') { SB.f.src = 'about:blank'; SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.phase = 'menu'; SB.t = 3.6; G.spray = { menu: 1, tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } try { window.focus(); } catch (e) {} SB.last = 0; SB.raf = requestAnimationFrame(loop); return; } leave(); return; } return scl.apply(this, arguments); };
+  var sm0 = sprayMenu; sprayMenu = function () { if (room()) start(); else return sm0.apply(this, arguments); };
+  /* the pad, read straight off the controller while the screen is up */
+  function pads() { var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var any = {}; for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue;
+      var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.l = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.r = 1; if (p.buttons[0] && p.buttons[0].pressed) any.a = 1; if (p.buttons[1] && p.buttons[1].pressed) any.b = 1; if (p.buttons[9] && p.buttons[9].pressed) any.a = 1; }
+    ['l', 'r', 'a', 'b'].forEach(function (k) { if (any[k] && !SB.pad[k]) { if (k === 'l') move(-1); else if (k === 'r') move(1); else if (k === 'a') key('Enter'); else key('Escape'); } SB.pad[k] = any[k]; }); }
+  /* ---- the screen's pictures ---- */
+  var IMG = {}; function cover(g) { if (IMG[g]) return IMG[g]; var im = new Image(); im.src = '../assets/cover-' + (GAMEART[g] ? GAMEART[g][0] : g) + '.webp'; IMG[g] = im; return im; }
+  function loop(ts) { if (!SB.on || SB.phase === 'off' || SB.phase === 'game') return; var dt = SB.last ? Math.min(0.1, (ts - SB.last) / 1000) : 0; SB.last = ts; SB.t += dt; pads();
+    var c = SB.cv.getContext('2d'), W = SB.cv.width, H = SB.cv.height, t = SB.t; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    if (SB.phase === 'boot') { drawBoot(c, W, H, t); if (t > 4.2) { SB.phase = 'menu'; SB.t = 0; } }
+    else if (SB.phase === 'menu') drawMenu(c, W, H, t, 1);
+    else if (SB.phase === 'insert') { drawMenu(c, W, H, t + 9, Math.max(0, 1 - t / 0.5)); drawInsert(c, W, H, t); if (t > 1.6) { play(SB.g); return; } }
+    // scan lines over everything
+    c.globalAlpha = 0.08; c.fillStyle = '#000'; for (var y = 0; y < H; y += 3) c.fillRect(0, y, W, 1); c.globalAlpha = 1;
+    SB.raf = requestAnimationFrame(loop); }
+  function drop(c, x, y, s, col) { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, -1.3); c.bezierCurveTo(0.35, -0.6, 0.9, -0.1, 0.9, 0.35); c.arc(0, 0.35, 0.9, 0, Math.PI); c.bezierCurveTo(-0.9, -0.1, -0.35, -0.6, 0, -1.3); c.fillStyle = col; c.fill(); c.restore(); }
+  function drawBoot(c, W, H, t) {
+    if (t < 0.45) { var k = t / 0.45, h = Math.max(2, H * k * k); c.fillStyle = '#e8f0ff'; c.globalAlpha = 1 - k * 0.6; c.fillRect(W / 2 - W * Math.min(1, k * 3) / 2, H / 2 - h / 2, W * Math.min(1, k * 3), h); c.globalAlpha = 1; return; }
+    if (t < 1.05) { var id = c.createImageData(160, 105); for (var i = 0; i < id.data.length; i += 4) { var v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } var tmp = drawBoot.tmp || (drawBoot.tmp = document.createElement('canvas')); tmp.width = 160; tmp.height = 105; tmp.getContext('2d').putImageData(id, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, W, H); return; }
+    var u = t - 1.05; var gr = c.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.7); gr.addColorStop(0, '#2a0610'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    // the droplet falls and splashes
+    var dy = Math.min(H * 0.42, -40 + u * u * 900); if (u < 0.55) drop(c, W / 2, dy, 26, '#c4121c');
+    if (u >= 0.55) { var s = u - 0.55; if (s === s && s < 0.3) chimeOnce(); c.strokeStyle = 'rgba(255,38,48,' + Math.max(0, 1 - s / 0.9) + ')'; c.lineWidth = 3; for (var r = 0; r < 3; r++) { c.beginPath(); c.ellipse(W / 2, H * 0.42 + 10, 20 + s * 260 + r * 22, (20 + s * 260 + r * 22) * 0.22, 0, 0, 6.283); c.stroke(); }
+      for (var p = 0; p < 10; p++) { var a = p / 10 * Math.PI, sp = 160 + p * 13; drop(c, W / 2 + Math.cos(a) * sp * s, H * 0.42 - Math.sin(a) * sp * s + 300 * s * s, 4 * Math.max(0, 1 - s / 0.8), '#ff2630'); }
+      var k2 = Math.min(1, s / 0.6), L = 'SPRAYSTATION'; c.font = 'bold 56px "Pirata One", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; var tw = c.measureText(L).width, x0 = W / 2 - tw / 2;
+      for (var i = 0; i < L.length; i++) { var lk = Math.max(0, Math.min(1, (s - i * 0.045) / 0.35)); if (!lk) continue; var lx = x0 + c.measureText(L.slice(0, i)).width + c.measureText(L[i]).width / 2; c.globalAlpha = lk; c.shadowColor = '#ff2630'; c.shadowBlur = 18 * lk; c.fillStyle = i < 5 ? '#ff2630' : '#f1e7d0'; c.fillText(L[i], lx, H * 0.42 + (1 - lk) * 40); }
+      c.shadowBlur = 0; c.globalAlpha = Math.max(0, Math.min(1, (s - 0.9) / 0.4)); c.font = '600 15px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('HUNTER SERIPH ENTERTAINMENT', W / 2, H * 0.42 + 46);
+      var sh = (s - 1.2) / 0.8; if (sh > 0 && sh < 1) { c.globalCompositeOperation = 'lighter'; var gx = -100 + sh * (W + 200), g2 = c.createLinearGradient(gx - 60, 0, gx + 60, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,220,220,0.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(0, H * 0.3, W, H * 0.25); c.globalCompositeOperation = 'source-over'; }
+      c.globalAlpha = 1; } }
+  var chimed = 0; function chimeOnce() { if (chimed && SB.t - chimed < 3) return; chimed = SB.t; chime(); }
+  function drawMenu(c, W, H, t, alpha) { c.globalAlpha = alpha; var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a0208'); bg.addColorStop(1, '#050103'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 14; i++) { var px = (i * 97 + t * (12 + i % 5 * 6)) % (W + 40) - 20, py = H - ((i * 53 + t * (18 + i % 4 * 7)) % (H + 40)) + 20; c.globalAlpha = alpha * 0.16; drop(c, px, py, 5 + i % 4 * 2, '#ff2630'); }
+    c.globalAlpha = alpha; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 24px "Pirata One", serif'; c.fillStyle = '#ff2630'; c.fillText('SPRAY', 22, 26); c.fillStyle = '#f1e7d0'; c.fillText('STATION', 22 + c.measureText('SPRAY').width, 26);
+    c.textAlign = 'right'; c.font = '600 14px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText((hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 22, 26);
+    c.fillStyle = 'rgba(255,38,48,.5)'; c.fillRect(22, 44, W - 44, 1);
+    var N = SB.items.length; SB.anim = (SB.anim === undefined ? SB.sel : SB.anim); SB.anim += (SB.sel - SB.anim) * Math.min(1, 0.18); if (Math.abs(SB.sel - SB.anim) > N / 2) SB.anim = SB.sel;
+    for (var j = -3; j <= 3; j++) { var idx = ((Math.round(SB.anim) + j) % N + N) % N, off = idx - SB.anim; if (off > N / 2) off -= N; if (off < -N / 2) off += N; if (Math.abs(off) > 3.2) continue;
+      var sc = Math.max(0.45, 1 - Math.abs(off) * 0.22), cw = 150 * sc, ch = 205 * sc, cx = W / 2 + off * 150, cy = H * 0.5 + Math.abs(off) * 10;
+      c.save(); c.globalAlpha = alpha * (Math.abs(off) < 0.5 ? 1 : 0.55); var g = SB.items[idx];
+      if (Math.abs(off) < 0.5) { c.shadowColor = '#ff2630'; c.shadowBlur = 24 + 8 * Math.sin(t * 4); }
+      c.fillStyle = '#12040a'; c.fillRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); c.shadowBlur = 0;
+      if (g === '__where') { c.fillStyle = '#2a0a10'; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = '#ffe36a'; c.textAlign = 'center'; c.font = 'bold ' + Math.round(17 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillText(own().length ? 'MORE GAMES' : 'NO GAMES YET', cx, cy - 14 * sc); c.font = Math.round(13 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText('Find Potbelly\'s', cx, cy + 10 * sc); c.fillText('arcades', cx, cy + 26 * sc); }
+      else { var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, cx - cw / 2, cy - ch / 2, cw, ch); else { var A = GAMEART[g] || ['', '#2a0a10', '#ffe36a']; c.fillStyle = A[1]; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = A[2]; c.textAlign = 'center'; c.font = 'bold 14px "Archivo Narrow", sans-serif'; c.fillText(SPRAYGAMES[g][0], cx, cy); } }
+      if (Math.abs(off) < 0.5) { c.strokeStyle = '#ff2630'; c.lineWidth = 3; c.strokeRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); } c.restore(); }
+    var g0 = SB.items[SB.sel]; c.globalAlpha = alpha; c.textAlign = 'center'; c.font = 'bold 22px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText(g0 === '__where' ? 'WHERE ARE THE ARCADES?' : SPRAYGAMES[g0][0].toUpperCase(), W / 2, H - 52);
+    c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ CHOOSE     A / ENTER  ' + (g0 === '__where' ? 'SET A WAYPOINT' : 'PLAY') + '     B / ESC  GET UP', W / 2, H - 26);
+    c.fillText((SB.items.length - 1) + ' OF ' + Object.keys(SPRAYGAMES).length + ' CARTRIDGES', W / 2, 62); c.globalAlpha = 1; }
+  function drawInsert(c, W, H, t) { var g = SB.g, k = Math.min(1, t / 0.6), cw = 150 + 40 * k, ch = 205 + 55 * k, y = H * 0.5 - k * 10; c.globalAlpha = 1; var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, W / 2 - cw / 2, y - ch / 2, cw, ch);
+    if (t > 0.6) { var f = Math.min(1, (t - 0.6) / 0.6); c.fillStyle = 'rgba(0,0,0,' + f + ')'; c.fillRect(0, 0, W, H); c.fillStyle = '#ff2630'; c.textAlign = 'center'; c.font = 'bold 18px "Archivo Narrow", sans-serif'; c.globalAlpha = f; c.fillText('LOADING ' + SPRAYGAMES[g][0].toUpperCase() + '...', W / 2, H / 2); c.fillRect(W / 2 - 100, H / 2 + 20, 200 * Math.min(1, (t - 0.6) / 1.0), 3); c.globalAlpha = 1; } }
+})();
+
+/* ---- update 198 (his ask: "chapter 2 activated out of nowhere, you need to complete every mission before the next
+   chapter, there needs to be a cutscene for transitioning in to the next chapter"):
+   - the next chapter only opens once every mission in this one is done (the story, the side jobs and the chapter jobs);
+     the chapter's last story mission waits until every chapter job is done too. The missions list says how many are left.
+   - when a chapter starts: Cumhead is sat on the Clubhouse sofa with a joint, watching the telly; it cuts to breaking
+     news on the screen telling the town what is happening; he takes one last toke, puts the joint out in the ashtray,
+     gets up and goes outside. Then the chapter's first mission begins. ---- */
+(function () {
+  var mixCam = DIRMIX198;
+  var PREV = { zombie: 'one', robot: 'zombie', blum: 'robot' }, NAME = { one: 'Chapter One', zombie: 'Dead Loads', robot: 'Rise of the Machines', blum: "Blumhead's Plan" };
+  function leftIn(ch, except) { return MISSIONS.filter(function (q) { return q !== except && q.chap === ch && !SV.done[q.id] && !q.startChap; }).length; }
+  var ma = missionAvailable; missionAvailable = function (m) { if (!ma.apply(this, arguments)) return false;
+    if (m.startChap && PREV[m.startChap] && leftIn(PREV[m.startChap], m) > 0) return false;
+    if (m.endChap && MISSIONS.some(function (q) { return q.chapJob && q.chap === m.chap && !SV.done[q.id]; })) return false; return true; };
+  window.chapterLeft198 = function () { var ch = G.chapter === 'free' ? null : G.chapter; if (!ch) return 0; return leftIn(ch, null); };
+  var mm = missionsMenu; missionsMenu = function () { var r = mm.apply(this, arguments); try { var ch = G.chapter, n = ch && ch !== 'free' ? leftIn(ch, null) : 0, nx = { one: 'Dead Loads', zombie: 'Rise of the Machines', robot: "Blumhead's Plan" }[ch];
+      if (n && nx) { var s = document.querySelector('#menu .msub, #menu .sub, #menu p'); var line = n + ' mission' + (n === 1 ? '' : 's') + ' left before ' + nx + '.'; if (s) s.textContent += '  ·  ' + line; else toast(line); } } catch (e) {} return r; };
+  /* tell him when the next chapter is ready */
+  var mp = missionPass; missionPass = function () { var before = MISSIONS.filter(function (q) { return q.startChap && missionAvailableQuiet(q); }).length, r = mp.apply(this, arguments);
+    var now = MISSIONS.filter(function (q) { return q.startChap && missionAvailableQuiet(q); }); if (now.length > before) { var q = now[0]; setTimeout(function () { bigText('A NEW CHAPTER', 'Every job is done. ' + (CAST[q.who] ? CAST[q.who].name : 'Someone') + ' needs you.', '#c4121c', 4); var p = placeOf(q.at); if (p) SV.way = [p.x, p.z]; }, 4200); } return r; };
+  function missionAvailableQuiet(q) { var g = G.mission; G.mission = null; var ok = missionAvailable(q); G.mission = g; return ok; }
+
+  /* ---- the scene ---- */
+  var NEWS = {
+    zombie: { head: 'THE DEAD ARE WALKING', tick: 'STAY INDOORS  •  BOARD UP YOUR WINDOWS  •  DO NOT DRINK THE TEA  •  HAROLD\'S MAD TEA PARTY NAMED AS THE SOURCE  •  ', lines: [
+      ['news', 'This is Cum City News. We interrupt this programme with breaking news.'],
+      ['news', 'Reports are coming in from across Cum City of people attacking their neighbours. Witnesses say the attackers are dead.'],
+      ['news', 'Harold\'s Mad Tea Party has been named as the source. Stay indoors, board up your windows, and do not, under any circumstances, drink the tea.']], last: ['cumhead', 'Bloody Harold.'] },
+    robot: { head: 'THE MACHINES HAVE TAKEN OVER', tick: 'CURFEW IN FORCE  •  ROBOTS SCANNING FACES ON EVERY STREET  •  KEEP YOUR HOUSE TIDY  •  THE ARMY HAS BEEN TIDIED AWAY  •  ', lines: [
+      ['news', 'Breaking news. The cleaning robots at Spunk Brain Labs have stopped taking orders.'],
+      ['news', 'Robots are on every street in Cum City, scanning faces and arresting anyone they find untidy. The army has been tidied away.'],
+      ['news', 'Stay calm, stay clean, and if you see the mayor, tell him we need him.']], last: ['cumhead', 'Tidy this.'] },
+    blum: { head: 'BLUMHEAD\'S GOO SPREADS', tick: 'DO NOT TOUCH THE GOO  •  A GIANT EGG SEEN INSIDE BLUMHEAD\'S CASTLE  •  CULT MEMBERS CHANTING IN THE STREETS  •  ', lines: [
+      ['news', 'Breaking news. A purple goo is pouring out of Blumhead\'s Castle and across Cum City.'],
+      ['news', 'Those who touch it are joining a cult. They wear robes. They chant his name. A giant egg has been seen glowing inside the castle.'],
+      ['news', 'Experts say whatever is inside that egg is going to hatch. Soon. Mister Mayor, if you are watching, please hurry.']], last: ['cumhead', 'Right. Let\'s go and crack an egg.'] } };
+  window.NEWS198 = NEWS;
+  var ASH = null; function ashM() { if (ASH) return ASH; var m = new R3.Mesh(); tub(m, [0, 0, 0], [0, 0.04, 0], 0.12, 0.13, '#3a3a40', 10); ell(m, 0, 0.04, 0, 0.1, 0.01, 0.1, '#1a1a1a', 8, 2); ASH = m.upload(); return ASH; }
+  var sm = startMission; startMission = function (m) { if (m && m.startChap && NEWS[m.startChap] && !m.__cs && SHOPS.club && !G.guest) { var self = this, args = arguments; scene(m.startChap, function () { m.__cs = 1; try { sm.apply(self, args); } finally { m.__cs = 0; } }); return; } return sm.apply(this, arguments); };
+  function scene(ch, done) { var N = NEWS[ch]; KIT.closeMenu(); if (!G.interior || G.interior.id !== 'club') { if (G.interior) leaveShop(); enterShop('club'); }
+    var R = CLUBROOM198(); if (!R) { done(); return; } var I = G.interior, door = [I.RM.w / 2, 0.9];
+    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; G.scene198 = 1;
+    var back = [R.sx + 3.0, 2.2, R.sz + 2.0, [R.tvx, 1.1, R.tvz]], tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], face = [R.sx - 1.3, 1.25, R.sz + 0.9, [R.sx, 0.95, R.sz]], wide = [R.sx - 1.0, 2.6, R.sz - 3.2, [door[0], 1.0, 2.0]];
+    var T1 = 4.0, T2 = T1 + 1.3, TN = 0, T3, T4, T5, T6, walk = 0, ended = 0, newsOn = 0;
+    DIR198 = { t: 0, cam: function (t) { if (t < T1) return mixCam(back, [back[0] - 0.4, back[1] - 0.2, back[2] - 0.3, back[3]], t / T1); if (t < T2) return mixCam(back, tv, (t - T1) / (T2 - T1)); if (!T3 || t < T3) return tv; if (t < T3 + 0.9) return mixCam(tv, face, (t - T3) / 0.9); if (t < T5) return face; return mixCam(face, wide, (t - T5) / 1.2); },
+      pose: function (t) { if (!T3 || t < T4) { return sitPose('bench', true, t, 0, 0); } if (t < T5) { var Q = sitPose('bench', false, 0, 0, 0), k = Math.sin(Math.min(1, (t - T4) / 1.0) * Math.PI); Q.lean = 0.5 * k; Q.sh[1] = [0.6 + 0.9 * k, -0.1, 0]; Q.el[1] = 0.4; return Q; }
+        var u = t - T5; if (u < 0.6) { var Q2 = pose0(); poseSit(Q2); Q2.y = -0.45 * (1 - u / 0.6); return Q2; } var Q3 = pose0(); poseWalk(Q3, u * 9, 1); return Q3; },
+      prop: function (t) { var ax = 2.1, az = R.sz - 0.3; R3.draw(ashM(), ATT, { m: MD(ax, 0.43, az, 0, 0, 0) }); if (!T4 || t < T4 + 0.5) drawJoint(P.x, P.y, P.z, P.a, t); else R3.draw(RIGS.jointM || ashM(), ATT, { m: MD(ax + 0.03, 0.47, az, 0.6, 0, 1.4) }); },
+      step: function (t, dt) {
+        if (t < T5) { P.x = R.sx; P.z = R.sz; P.a = -Math.PI / 2; P.y = 0; }
+        if (t > T2 && !newsOn) { newsOn = 1; TN = t; showNews(ch, function () { T3 = DIR198.t; T4 = T3 + 2.6; T5 = T4 + 1.3; T6 = T5 + 4.0; G.high = Math.max(G.high || 0, 0.4); var hx = P.x - 0.35, hz = P.z; for (var k = 0; k < 6; k++) addFx({ k: 'puff', x: hx, y: 1.15, z: hz, vx: -0.6 + rnd(-0.2, 0.2), vy: rnd(0.3, 0.6), vz: rnd(-0.2, 0.2), life: 3 + k * 0.3, s0: 0.25, grow: 0.7, col: [0.85, 0.85, 0.82], a0: 0.5 }); }); }
+        if (T3 && t > T3 + 1.2 && !walk && t < T4) { walk = 1; subtitle(CAST.cumhead.name, N.last[1], 3); voiceLine(N.last[0], N.last[1]); }
+        if (T5 && t > T5 + 0.6) { var tx = door[0], tz = door[1], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz); P.a = Math.atan2(dx, dz); if (d > 0.3) { P.x += dx / d * Math.min(d, 2.6 * dt); P.z += dz / d * Math.min(d, 2.6 * dt); } if ((d < 0.5 || t > T6) && !ended) { ended = 1; DIR198 = null; G.scene198 = 0; leaveShop(); setTimeout(done, 700); } } } };
+  }
+  /* the broadcast, inside the telly's frame */
+  function showNews(ch, after) { var N = NEWS[ch], el = document.getElementById('newsTV'); if (!el) { el = document.createElement('div'); el.id = 'newsTV'; el.style.cssText = 'position:fixed;inset:0;z-index:9997;background:#000;opacity:0;transition:opacity .4s;pointer-events:none';
+      el.innerHTML = '<div id="nwBox" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)"><canvas id="nwCv" width="640" height="420" style="position:absolute;left:9.46%;top:6.59%;width:71.03%;height:82.68%;border-radius:4% / 6%"></canvas><img src="../assets/tv-frame.webp" style="position:absolute;inset:0;width:100%;height:100%"></div><div id="nwSub" style="position:absolute;left:8%;right:8%;bottom:2%;text-align:center;font:600 16px \'Archivo Narrow\',sans-serif;color:#f1e7d0;text-shadow:0 1px 4px #000,0 0 2px #000"></div>';
+      document.body.appendChild(el); var fit = function () { var b = el.querySelector('#nwBox'), k = Math.min(innerWidth / 1671, innerHeight / 941); b.style.width = 1671 * k + 'px'; b.style.height = 941 * k + 'px'; }; fit(); addEventListener('resize', fit); }
+    el.style.display = 'block'; requestAnimationFrame(function () { el.style.opacity = '1'; }); var cv = el.querySelector('#nwCv'), c = cv.getContext('2d'), t0 = performance.now(), li = -1, nextAt = 0.6, endAt = 0, raf;
+    function frame(now) { var t = (now - t0) / 1000; drawNews(c, 640, 420, t, ch, N);
+      if (li < N.lines.length && t >= nextAt) { li++; if (li < N.lines.length) { var L = N.lines[li]; el.querySelector('#nwSub').innerHTML = '<b style="color:#ffe36a">Cum City News:</b> ' + L[1]; voiceLine(L[0], L[1]); var dur = (window.CCNVDUR && CCNVDUR[voiceKey198(L[0], L[1])]) || Math.max(3.5, L[1].length * 0.068); nextAt = t + dur + 0.5; } else { endAt = t + 0.6; el.querySelector('#nwSub').textContent = ''; } }
+      if (endAt && t > endAt) { el.style.opacity = '0'; setTimeout(function () { el.style.display = 'none'; }, 420); after(); return; } raf = requestAnimationFrame(frame); } raf = requestAnimationFrame(frame); }
+  window.voiceKey198 = function (who, text) { var h = 0x811c9dc5, s = who + '|' + text; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return 'v' + h.toString(36); };
+  function drawNews(c, W, H, t, ch, N) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
+    // the studio: a desk, the newsreader, the station's colours
+    var bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0a1430'); bg.addColorStop(1, '#2a0610'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 8; i++) { c.fillStyle = 'rgba(255,255,255,0.03)'; c.fillRect(i * 90 + (t * 6) % 90, 0, 40, H); }
+    // the footage, top right
+    var fx = 300, fy = 46, fw = 310, fh = 190; c.save(); c.beginPath(); c.rect(fx, fy, fw, fh); c.clip(); footage(c, fx, fy, fw, fh, t, ch); c.restore(); c.strokeStyle = '#f1e7d0'; c.lineWidth = 2; c.strokeRect(fx, fy, fw, fh);
+    c.fillStyle = '#c4121c'; c.fillRect(fx + 8, fy + 8, 44, 16); c.fillStyle = '#fff'; c.font = 'bold 11px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LIVE', fx + 30, fy + 16);
+    if (Math.sin(t * 6) > 0) { c.fillStyle = '#ff2630'; c.beginPath(); c.arc(fx + 60, fy + 16, 4, 0, 6.283); c.fill(); }
+    // the newsreader
+    var nx = 150, ny = 260, bob = Math.sin(t * 2) * 1.5, talk = Math.abs(Math.sin(t * 13)) * (Math.sin(t * 2.3) > -0.6 ? 1 : 0);
+    c.fillStyle = '#1a2440'; c.beginPath(); c.moveTo(nx - 70, ny + 60); c.quadraticCurveTo(nx, ny - 30 + bob, nx + 70, ny + 60); c.fill();
+    c.fillStyle = '#e8c8a8'; c.beginPath(); c.ellipse(nx, ny - 55 + bob, 30, 36, 0, 0, 6.283); c.fill(); c.fillStyle = '#3a2418'; c.beginPath(); c.ellipse(nx, ny - 78 + bob, 32, 18, 0, Math.PI, 6.283); c.fill();
+    c.fillStyle = '#12040a'; c.fillRect(nx - 13, ny - 62 + bob, 6, 4); c.fillRect(nx + 7, ny - 62 + bob, 6, 4); c.fillStyle = '#6a1a1a'; c.beginPath(); c.ellipse(nx, ny - 38 + bob, 9, 2 + talk * 5, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#c4121c'; c.fillRect(nx - 8, ny - 18 + bob, 16, 30); c.fillStyle = '#3a2418'; c.fillRect(0, ny + 40, W, 120); c.fillStyle = '#5a3a28'; c.fillRect(0, ny + 40, W, 6);
+    // the banner and the ticker
+    c.fillStyle = '#c4121c'; c.fillRect(0, H - 96, W, 40); c.fillStyle = '#ffe36a'; c.fillRect(0, H - 96, 150, 40); c.fillStyle = '#12040a'; c.textAlign = 'center'; c.font = 'bold 18px "Archivo Narrow", sans-serif'; c.fillText('BREAKING NEWS', 75, H - 76);
+    c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = 'bold 22px "Archivo Narrow", sans-serif'; c.fillText(N.head, 164, H - 76);
+    c.fillStyle = '#12040a'; c.fillRect(0, H - 56, W, 26); c.fillStyle = '#f1e7d0'; c.font = '600 14px "Archivo Narrow", sans-serif'; var tk = N.tick + N.tick + N.tick, tw = c.measureText(N.tick).width; c.fillText(tk, -((t * 80) % tw), H - 43);
+    c.fillStyle = '#05070c'; c.fillRect(0, H - 30, W, 30); c.fillStyle = '#ff2630'; c.font = 'bold 15px "Pirata One", serif'; c.fillText('CUM CITY NEWS 24', 14, H - 15); c.fillStyle = '#c8b8a8'; c.font = '600 13px "Archivo Narrow", sans-serif'; c.textAlign = 'right'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText((hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 14, H - 15);
+    c.globalAlpha = 0.07; c.fillStyle = '#000'; for (var y = 0; y < H; y += 3) c.fillRect(0, y, W, 1); c.globalAlpha = 1; }
+  function footage(c, x, y, w, h, t, ch) { var sky = c.createLinearGradient(0, y, 0, y + h); if (ch === 'zombie') { sky.addColorStop(0, '#3a0a0a'); sky.addColorStop(1, '#8a3a10'); } else if (ch === 'robot') { sky.addColorStop(0, '#1a1e24'); sky.addColorStop(1, '#4a4e54'); } else { sky.addColorStop(0, '#2a0a4a'); sky.addColorStop(1, '#0a3a1a'); }
+    c.fillStyle = sky; c.fillRect(x, y, w, h); var pan = (t * 10) % 60;
+    if (ch === 'blum') { c.fillStyle = '#7aff6a'; c.globalAlpha = 0.25 + 0.15 * Math.sin(t * 3); c.fillRect(x + w * 0.62, y, 18, h); c.globalAlpha = 1; c.fillStyle = '#e8d8ff'; c.beginPath(); c.ellipse(x + w * 0.65, y + h * 0.45, 26, 34, 0, 0, 6.283); c.fill(); c.fillStyle = 'rgba(160,90,255,' + (0.4 + 0.3 * Math.sin(t * 4)) + ')'; c.beginPath(); c.ellipse(x + w * 0.65, y + h * 0.45, 34, 42, 0, 0, 6.283); c.fill(); }
+    // the skyline
+    for (var i = 0; i < 14; i++) { var bx = x + i * 26 - pan, bh = 40 + ((i * 37) % 60), on = ch === 'robot' ? 0.2 : 0.6; c.fillStyle = '#0a0a10'; c.fillRect(bx, y + h - bh - 30, 22, bh + 30); c.fillStyle = 'rgba(255,200,120,' + on + ')'; for (var r = 0; r < 4; r++) if ((i + r) % 3) c.fillRect(bx + 4 + (r % 2) * 9, y + h - bh - 22 + Math.floor(r / 2) * 14, 5, 6);
+      if (ch === 'zombie' && i % 3 === 0) { for (var f = 0; f < 5; f++) { c.fillStyle = 'rgba(255,' + (90 + f * 30) + ',20,' + (0.7 - f * 0.12) + ')'; c.beginPath(); c.ellipse(bx + 11 + Math.sin(t * 7 + f) * 3, y + h - bh - 34 - f * 9, 9 - f, 12 - f, 0, 0, 6.283); c.fill(); } c.fillStyle = 'rgba(40,40,40,0.5)'; c.beginPath(); c.ellipse(bx + 11 + t * 4 % 30, y + h - bh - 80, 20, 14, 0, 0, 6.283); c.fill(); } }
+    c.fillStyle = '#1a1416'; c.fillRect(x, y + h - 30, w, 30);
+    // what is in the street
+    for (var k = 0; k < 7; k++) { var px = x + ((k * 53 + t * (ch === 'robot' ? 18 : 10)) % (w + 40)) - 20, py = y + h - 30, sw = Math.sin(t * 5 + k) * 3;
+      if (ch === 'zombie') { c.fillStyle = '#3a4a2a'; c.fillRect(px - 3, py - 22, 7, 16); c.beginPath(); c.arc(px + sw * 0.3, py - 26, 5, 0, 6.283); c.fill(); c.fillRect(px + 2, py - 20, 10, 3); c.fillRect(px - 3, py - 6, 3, 6 + sw); c.fillRect(px + 2, py - 6, 3, 6 - sw); }
+      else if (ch === 'robot') { c.fillStyle = '#c8ccd4'; c.fillRect(px - 5, py - 26, 10, 16); c.fillRect(px - 4, py - 34, 8, 7); c.fillStyle = '#ff2630'; c.fillRect(px - 3, py - 32, 6, 2); c.fillStyle = '#c8ccd4'; c.fillRect(px - 4, py - 10, 3, 10 + sw * 0.5); c.fillRect(px + 1, py - 10, 3, 10 - sw * 0.5); c.fillStyle = 'rgba(255,240,180,0.12)'; c.beginPath(); c.moveTo(px, py - 30); c.lineTo(px + 40, py); c.lineTo(px - 10, py); c.fill(); }
+      else { c.fillStyle = '#4a1a6a'; c.beginPath(); c.moveTo(px - 7, py); c.lineTo(px, py - 30); c.lineTo(px + 7, py); c.fill(); c.fillStyle = '#7aff6a'; c.fillRect(px - 2, py - 24, 4, 2); } }
+    if (ch === 'blum') for (var q = 0; q < 3; q++) { c.strokeStyle = '#5a1a7a'; c.lineWidth = 6; c.beginPath(); var bx2 = x + 40 + q * 110; c.moveTo(bx2, y + h - 30); c.quadraticCurveTo(bx2 + Math.sin(t * 2 + q) * 30, y + h - 80, bx2 + Math.sin(t * 1.4 + q) * 20, y + h - 120); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,' + (0.03 + Math.random() * 0.04) + ')'; c.fillRect(x, y, w, h); }
+  /* no HUD over the scenes */
+  var dh = drawHud; drawHud = function () { if (!DIR198) return dh.apply(this, arguments); var ctx = KIT.ctx, h = KIT.H * 0.1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, KIT.W, h); ctx.fillRect(0, KIT.H - h, KIT.W, h);
+    if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); } };
+})();
+
+/* ---- update 198 (his ask: "maybe some dialog while driving too, i want it to really tell a bit of background in to the
+   character through standard conversation with cumhead and about the mission"): on the way to a job, once you have
+   been driving for a few seconds, Cumhead and whoever gave you the job talk: in the car if they are riding with you,
+   on the phone if not. Each character has their own conversations about who they are and how they got here; you hear
+   the next one each job. Nothing stops for it: you keep driving. ---- */
+var DRIVE198 = {
+  lab: [
+    [['cumhead', 'How did you end up sheriff anyway, Laboozie?'], ['lab', 'Nobody else applied. I turned up to the interview in a cowboy hat I found in a skip. They gave me the badge on the spot.'], ['cumhead', 'That is not how jobs work.'], ['lab', 'It is in Cum City, Mister Mayor. Look at you. You are the mayor.']],
+    [['lab', 'Do you know why they call me Shithead, Mister Mayor?'], ['cumhead', 'I have a few guesses.'], ['lab', 'My first arrest. I chased a pigeon thief across the Clubhouse roof and fell through the skylight into the toilets. Head first.'], ['lab', 'I still caught him. Well, the pigeon caught him. Long story.']],
+    [['cumhead', 'You ever think about leaving Cum City?'], ['lab', 'Once. I got as far as the airport, bought a ticket, sat down, and realised there would be nobody to keep the peace.'], ['lab', 'Then I realised I do not keep the peace. Then I went home anyway. This place grows on you, like a rash.']] ],
+  tb: [
+    [['cumhead', 'So, TB. How long have you been making the pills?'], ['tb', '__T2'], ['cumhead', 'Right. Since you were a kid. Got it.'], ['tb', '__T2']],
+    [['tb', '__T2'], ['cumhead', 'Are the gimps paid, or do they just... stay?'], ['tb', '__T2'], ['cumhead', 'I will take that as they just stay.']],
+    [['cumhead', 'The Brothers Load. You really know them?'], ['tb', '__T2'], ['cumhead', 'You were in the first line-up? On tambourine?'], ['tb', '__T2'], ['cumhead', 'I am never asking you anything again.']] ],
+  greebo: [
+    [['cumhead', 'Greebo, how long have you had Sir Johnathan?'], ['greebo', 'He turned up in my kitchen ten years ago, sat on the dough and refused to move. I made the pies round him.'], ['greebo', 'Best batch I ever made. He has been head of quality control ever since.']],
+    [['cumhead', 'What is actually in the pies, Greebo?'], ['greebo', 'Love, Mister Mayor. Love, flour, and a secret ingredient my nan took to her grave.'], ['cumhead', 'So you do not know what is in them.'], ['greebo', 'I know what is in them. I just do not like to say it out loud.']],
+    [['greebo', 'Did you know I trained in Paris?'], ['cumhead', 'Really?'], ['greebo', 'No. I trained in the back of a chip van in Cum Hills. But I tell people Paris and they pay double.']] ],
+  spermaid: [
+    [['cumhead', 'Why did you leave the Sperm Isles, Spermaid?'], ['spermaid', 'Sweetie, the isles are lovely, but there is only so much sea a girl can look at. The city has people, and people need looking after.'], ['spermaid', 'My sisters think I am mad. They are probably right. They usually are.']],
+    [['spermaid', 'Do you know where holy cream comes from, sweetie?'], ['cumhead', 'I really do not want to know.'], ['spermaid', 'It is blessed at the font in my Sanctum, every full moon. By me. In a very nice hat.'], ['cumhead', 'Oh. That is actually quite sweet.']],
+    [['cumhead', 'Do your sisters ever come to the mainland?'], ['spermaid', 'Once a year, for the Ejaculand fireworks. They take up a whole row on the big wheel and sing the entire time.'], ['spermaid', 'Steve loves it. Well, I think he does. He grins either way.']] ],
+  amy: [
+    [['cumhead', 'Amy, where did the chilli start?'], ['amy', 'My dad made it. Mild, hot or dynamite, same as now. Except his dynamite was mild.'], ['amy', 'I fixed that. First pot I made, the fire brigade came. I have been chasing that feeling ever since.']],
+    [['amy', 'Do you know how many cook-offs I have won?'], ['cumhead', 'Most of them?'], ['amy', 'All of them. Twelve years. The trophy cabinet melted last summer. I put the trophies in a pot instead.']],
+    [['cumhead', 'Do you ever eat anything that is not spicy?'], ['amy', 'Once. A plain cheese sandwich, at a funeral.'], ['amy', 'Worst day of my life. And I mean the sandwich, not the funeral.']] ],
+  saba: [
+    [['cumhead', 'Saba, why hitless runs?'], ['saba', 'Anyone can win if they get hit a hundred times, my friend. To never be touched? That is art.'], ['saba', 'Also, I am old. Getting hit hurts now.']],
+    [['cumhead', 'How did you end up running a gun shop?'], ['saba', 'I streamed games for twenty years. The chat kept asking where I got my guns. In the games.'], ['saba', 'I told them a little shop in Cum City. Then so many people came looking, I had to open one.']],
+    [['saba', 'You drive like you have played too many games, my friend.'], ['cumhead', 'Is that bad?'], ['saba', 'No. It is the only way to drive in Cum City. The ones who drive properly never get anywhere.']] ],
+  joff: [
+    [['cumhead', 'Joff, why pineapple?'], ['joff', 'Because everyone told me no. My first boss fired me for it. My second boss fired me for it.'], ['joff', 'So I opened my own place, and now the pineapple stays. Fight me.']],
+    [['joff', 'Do you know what the worst delivery I ever did was?'], ['cumhead', 'Go on.'], ['joff', 'Blumhead\'s castle. He ordered forty pizzas, no pineapple, then made me watch him pick the cheese off.'], ['joff', 'I still have nightmares. Cheese everywhere.']],
+    [['cumhead', 'You ever think about making normal pizza?'], ['joff', 'I made one once, just to see.'], ['joff', 'I cried the whole time. Ali found me in the walk-in fridge hugging a pineapple.']] ],
+  beeb: [
+    [['cumhead', 'How long have you had the pub, Beeb?'], ['beeb', 'Thirty years, lad. My dad had it before me, and his dad before him. Same stools. Same sticky floor.'], ['beeb', 'Same regulars, some of them. Old Dennis has not left since nineteen ninety-four.']],
+    [['beeb', 'You know the best thing about a pub, lad?'], ['cumhead', 'The beer?'], ['beeb', 'Nobody asks you how you are. They just pour the next one. That is love, that is.']],
+    [['cumhead', 'Why do they call you Uncle Beeb?'], ['beeb', 'I was everybody\'s uncle, lad. I bought every kid on the street an ice lolly every summer.'], ['beeb', 'Those kids grew up and now they drink in my pub. Best investment I ever made.']] ],
+  harold: [
+    [['cumhead', 'Harold, were you always a tea man?'], ['harold', 'I was a chemist at Spunk Brain Labs for twenty years. Dreadful place. No biscuits.'], ['harold', 'So I left, opened a tea party, and now I do my experiments in the pot. Splendid!']],
+    [['harold', 'Do you know the secret to a perfect cup of tea?'], ['cumhead', 'Milk in first?'], ['harold', 'Heavens, no. Patience, a warm pot, and a pinch of something that is probably illegal.']],
+    [['cumhead', 'Is Sir Johnathan your cat or Greebo\'s?'], ['harold', 'Greebo\'s, officially. But he comes to me for tea every afternoon at four. On the dot.'], ['harold', 'Between us, I think he prefers my scones. Do not tell Greebo. He would have kittens.']] ],
+  kaya: [
+    [['cumhead', 'How did you and Elden end up running the cafe together?'], ['kaya', 'He was the cook, I was the waitress, the owner ran off with the till!'], ['kaya', 'So we just kept opening up every morning. Nobody ever told us to stop. That was six years ago!']],
+    [['kaya', 'Elden talks more than you think, you know!'], ['cumhead', 'Does he?'], ['kaya', 'Every morning he says one word. Yesterday it was "milk." The day before it was "eggs." It is like poetry!']],
+    [['cumhead', 'How many coffees do you drink a day, Kaya?'], ['kaya', 'Today? Eleven! But it is only lunchtime!'], ['kaya', 'Elden says I vibrate. I think that is a compliment!']] ],
+  elden: [
+    [['cumhead', 'Where did you learn to cook, Elden?'], ['elden', 'The army.'], ['cumhead', 'Which army?'], ['elden', 'Doesn\'t matter.']],
+    [['cumhead', 'You and Kaya. Are you two...'], ['elden', 'No.'], ['elden', 'Hm.'], ['elden', 'Maybe.']],
+    [['elden', 'The cleaver was my dad\'s.'], ['cumhead', 'Was he a chef too?'], ['elden', 'Butcher.'], ['elden', 'Best sausages in Cum City. I still use his recipe.']] ],
+  ali: [
+    [['cumhead', 'Ali, why garlic?'], ['ali', 'My grandmother put garlic in everything. Soup, bread, cake, my school lunches. I smelled like a kitchen until I was twenty.'], ['ali', 'People laughed. Now they queue round the block for it. Who is laughing now?']],
+    [['ali', 'Do you know the problem with being the garlic woman?'], ['cumhead', 'Nobody wants to kiss you?'], ['ali', 'Exactly. My last three dates walked out before the starter.'], ['ali', 'Their loss. More garlic bread for me.']],
+    [['cumhead', 'You and Joff are friends, right?'], ['ali', 'He is my best friend. We met fighting over the last crate of onions at the market.'], ['ali', 'I won. He cried. I gave him a pineapple to cheer him up. Now he will not stop.']] ],
+  potbelly: [
+    [['cumhead', 'Why are the cabinets free, Potbelly?'], ['potbelly', 'When I was a kid I never had coins, kid. I watched the other kids play through the window.'], ['potbelly', 'So when I opened my arcade, I took the coin slots out. Nobody stands at my window.']],
+    [['potbelly', 'You want to know my high score, kid?'], ['cumhead', 'Go on.'], ['potbelly', 'Meatnado. Nine million. Thirty-one hours straight. I had to be cut out of the chair.'], ['potbelly', 'Worth it.']],
+    [['cumhead', 'Do you make any money at all?'], ['potbelly', 'The cartridges, kid, and the snacks. I sell a lot of snacks.'], ['potbelly', 'Mostly to myself, if I am honest.']] ],
+  pulsar: [
+    [['cumhead', 'Pulsar, where did you come from, originally?'], ['pulsar', 'The sea, friend. I washed up on Seamen Beach one morning with a pair of headphones round three of my arms.'], ['pulsar', 'Nobody knows how. I do not ask. Vibes do not need answers.']],
+    [['pulsar', 'Do you know why everything I do is free, friend?'], ['cumhead', 'Because you are nice?'], ['pulsar', 'Because money cannot dance. Also I have no pockets. I am an octopus.']],
+    [['cumhead', 'Do you play every instrument at once?'], ['pulsar', 'Eight arms, eight decks, friend. Seven when I am eating a kebab.'], ['pulsar', 'Brothers Load asked me to join once. I said I only play solo. All of me.']] ],
+  bonjo: [
+    [['cumhead', 'Bonjo, how did you get into leather?'], ['bonjo', 'Welcome, welcome, to my life story. I was a cobbler\'s apprentice. Shoes, shoes, shoes, all day.'], ['bonjo', 'One day I made a jacket instead. The cobbler fainted. I never looked back.']],
+    [['bonjo', 'Do you know what makes leather beautiful?'], ['cumhead', 'The cow?'], ['bonjo', 'The life it has lived after. Every scuff is a story. Every stain is a party.'], ['bonjo', 'Most of my stains are from parties.']],
+    [['cumhead', 'You always open the door for everyone.'], ['bonjo', 'My mother taught me. Welcome, welcome, let me get the door. Even when there is no door.'], ['bonjo', 'Especially when there is no door.']] ],
+  t: [
+    [['cumhead', 'T, how did you start the Hussy House?'], ['t', 'Darling, I was the girl once. Then I was the girl who ran the girls.'], ['t', 'Then I bought the building. Now nobody tells my girls what to do except my girls.']],
+    [['t', 'You know what I like about you, darling?'], ['cumhead', 'My shirt?'], ['t', 'You never ask my girls for a discount. And you always say thank you. Manners are very sexy.']],
+    [['cumhead', 'Does T stand for anything?'], ['t', 'Trouble, darling. Or Tuesday. Depends who you ask.'], ['t', 'My mother just called me T. She was a busy woman.']] ],
+  jessiah: [
+    [['cumhead', 'Jessiah, why the soup kitchen?'], ['jessiah', 'I was hungry once. For a long time. A woman in the cathedral gave me soup and asked for nothing.'], ['jessiah', 'I have been paying it back every day since. One bowl at a time, droplet.']],
+    [['jessiah', 'Do you pray, droplet?'], ['cumhead', 'Not really.'], ['jessiah', 'That is fine. I pray enough for this whole city. God and I have an arrangement.']],
+    [['cumhead', 'What is in the soup?'], ['jessiah', 'Whatever the city gives. Vegetables from the farm, bread from the bakery, a bone from Elden.'], ['jessiah', 'Once, a whole goose. We do not talk about the goose.']] ],
+  natty: [
+    [['cumhead', 'Natty, how long have you been making blades?'], ['natty', 'Since my hands could hold a hammer. My mother forged swords. Her mother forged swords.'], ['natty', 'I forge everything. Swords, knives, cleavers. Elden\'s cleaver is mine.']],
+    [['natty', 'Do you know why a blade must be named?'], ['cumhead', 'So you can shout it?'], ['natty', 'So it knows who it serves. Your blade has no name yet. It is waiting for you to earn one.']],
+    [['cumhead', 'Why do they call you Nattyboro?'], ['natty', 'Natty is my name. Boro is the forge I was born beside.'], ['natty', 'The Boro forge, at the old quarry. The Bone Pit, they call it now. It was prettier then.']] ],
+  fate: [
+    [['cumhead', 'Fate, do the cards ever get it wrong?'], ['fate', 'Never. People get the cards wrong. The cards are patient. They wait for you to understand.']],
+    [['fate', 'I drew your card, the day you arrived.'], ['cumhead', 'What was it?'], ['fate', 'The Fool. Walking off a cliff, smiling.'], ['fate', 'It is my favourite card.']],
+    [['cumhead', 'Where did you get the deck?'], ['fate', 'It found me, in the cemetery chapel, on a stormy night. Under the altar. Dry as bone.'], ['fate', 'It has never been shuffled by anyone but me. It does not let them.']] ],
+  judge: [
+    [['cumhead', 'Judgement, what is light and shadow, really?'], ['judge', 'Every choice has a price. The light pays it in daylight, where all can see.'], ['judge', 'The shadow pays it later, where nobody looks. Both pay. Always.']],
+    [['judge', 'You have made many choices, mayor.'], ['cumhead', 'Good ones, I hope.'], ['judge', 'There are no good choices. Only paid ones. Yours are paid, so far.']],
+    [['cumhead', 'Were you ever an actual judge?'], ['judge', 'Once. In a court of law. I sentenced a man to the light.'], ['judge', 'He thanked me. That is when I knew I was in the wrong job.']] ],
+  bates: [
+    [['cumhead', 'Master Bates, how did you get into meditation?'], ['bates', 'One was a banker. One shouted at screens for twenty years. One collapsed in the bank vault.'], ['bates', 'When one woke up, one decided to clear one\'s head. One has been clearing it ever since.']],
+    [['bates', 'One must ask you something.'], ['cumhead', 'Go on.'], ['bates', 'Do you ever just sit, and do nothing, and think of nothing?'], ['cumhead', 'Not on purpose.'], ['bates', 'One envies you.']],
+    [['cumhead', 'You still look after the bank, don\'t you?'], ['bates', 'One guards the vault. One no longer shouts at it.'], ['bates', 'Money is just paper with worries printed on it. One keeps the worries locked up.']] ],
+  steve: [
+    [['cumhead', 'Steve, how long have you run Ejaculand?'], ['steve', '...'], ['cumhead', 'Since it opened. Right. Makes sense.']],
+    [['steve', '...'], ['cumhead', 'Your favourite ride is the coaster? Me too.'], ['steve', '...'], ['cumhead', 'No, I am not getting on it with you at night. Not again.']],
+    [['cumhead', 'Do you ever stop grinning, Steve?'], ['steve', '...'], ['cumhead', 'That was the longest pause I have ever heard. I am going to take that as a no.']] ]
+};
+(function () {
+  function dur(who, text) { var k = window.voiceKey198 ? voiceKey198(who, text) : ''; return (window.CCNVDUR && CCNVDUR[k]) || Math.max(2.4, text.length * 0.065); }
+  function nameOf(w, phone) { var n = w === 'cumhead' ? CAST.cumhead.name : CAST[w] ? CAST[w].name : w; return phone && w !== 'cumhead' ? n + ' (phone)' : n; }
+  var sm = stepMission; stepMission = function (dt) { var r = sm.apply(this, arguments); try {
+    var D = G.dtalk198; if (D) { if (!G.mission || G.cut || P.state === 'foot' && !D.foot) { G.dtalk198 = null; } else { D.t += dt; if (D.t >= D.next) { D.i++; var L = D.lines[D.i]; if (!L) { G.dtalk198 = null; } else { var txt = L[1] === '__T2' ? T2() : L[1]; subtitle(nameOf(L[0], D.phone), txt, dur(L[0], txt) + 0.3); voiceLine(L[0], txt); D.next = D.t + dur(L[0], txt) + 0.45; } } } return r; }
+    var m = G.mission, s = m && MS && MS.m.steps[MS.i]; if (!s || G.cut || G.talk || !DRIVE198[m.who] || MS.dtalk) return r; if (!(s.t === 'go' || s.t === 'deliver' || s.t === 'drops' || s.t === 'collect')) return r;
+    if (P.state !== 'car' || !P.veh || Math.abs(P.veh.sp || 0) < 4 || (G.sub && G.sub.t > 0)) return r; MS.dt198 = (MS.dt198 || 0) + dt; if (MS.dt198 < 6) return r;
+    SV.dtalk = SV.dtalk || {}; var list = DRIVE198[m.who], k = (SV.dtalk[m.who] || 0) % list.length; SV.dtalk[m.who] = (SV.dtalk[m.who] || 0) + 1; MS.dtalk = 1;
+    var rider = G.ally && G.ally.inVeh === P.veh && G.ally.who === m.who; G.dtalk198 = { lines: list[k], i: -1, t: 0, next: 0, phone: !rider }; if (!rider) { sfx.play('blip'); }
+  } catch (e) {} return r; };
+})();
+
+/* ---- update 198 (his ask: "there needs to be more decoration on the maps for each chapter"): more of each chapter
+   in the streets, on top of what update 196 put there.
+   Dead Loads: army checkpoints (sandbag walls, a barrier arm, a floodlight), rows of body bags, abandoned suitcases and
+   scattered belongings, field hospital tents with a red cross, SOS painted on the road, a police helicopter crashed in
+   the street now and then.
+   Rise of the Machines: scanner arches across the pavement with a red beam, OBEY / STAY CLEAN screens on posts, blue
+   charging pylons, drone pads, glowing energy fences, heaps of scrapped robot parts.
+   Blumhead's Plan: purple goo crystals, cult banners with Blumhead's eye, ritual circles of candles, people wrapped in
+   goo cocoons against the walls, glowing orbs drifting over the streets, goo vines up the lamp posts. ---- */
+(function () {
+  HIPAINT.ch198_obey = function (c) { c.fillStyle = '#0a0e14'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ff2630'; c.font = 'bold 18px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OBEY', 32, 22); c.fillStyle = '#c8ccd4'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.fillText('STAY CLEAN', 32, 42); c.fillStyle = 'rgba(255,38,48,.5)'; c.fillRect(6, 52, 52, 2); };
+  HIPAINT.ch198_eye = function (c) { c.fillStyle = '#3a0a5a'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#7aff6a'; c.beginPath(); c.ellipse(32, 26, 20, 11, 0, 0, 6.283); c.fill(); c.fillStyle = '#12040a'; c.beginPath(); c.arc(32, 26, 7, 0, 6.283); c.fill(); c.fillStyle = '#c040ff'; c.font = 'bold 8px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.fillText('HAIL BLUMHEAD', 32, 52); };
+  HIPAINT.ch198_sos = function (c) { c.fillStyle = '#34343a'; c.fillRect(0, 0, 64, 64); c.fillStyle = 'rgba(240,236,224,0.9)'; c.font = 'bold 30px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SOS', 32, 34); };
+  var REG = []; window.DECO198 = REG;
+  function lvl() { return { zombie: 1, robot: 2, blum: 3 }[G.chapter] || 0; }
+  function build(ci, cj, L) { var S = (window.SAMPLES196 || {})[ci + ',' + cj] || [], m = new R3.Mesh(), g = new R3.Mesh(), any = 0, orbs = [];
+    S.forEach(function (q) { var h = hash2(Math.round(q.x * 3), Math.round(q.z * 3), 41 + L), h2 = hash2(Math.round(q.z), Math.round(q.x), 77 + L), nx = -q.dz, nz = q.dx, side = h2 < 0.5 ? 1 : -1, off = q.w / 2 + 2.4, px = q.x + nx * side * off, pz = q.z + nz * side * off, a = Math.atan2(q.dx, q.dz), y = groundY(px, pz);
+      if (isWaterK(kAt(px, pz)) || collide(px, pz, 0.6, y, 1.6).hit) return;
+      if (L === 1) {
+        if (h < 0.035) { any = 1; for (var k = -3; k <= 3; k++) for (var r = 0; r < 2; r++) { var bx = px + q.dx * k * 0.75, bz = pz + q.dz * k * 0.75; ell(m, bx, y + 0.18 + r * 0.32, bz, 0.4, 0.17, 0.26, r ? '#9a8a64' : '#8a7a5a', 7, 3); } tub(m, [px + q.dx * 3.2, y, pz + q.dz * 3.2], [px + q.dx * 3.2, y + 1.1, pz + q.dz * 3.2], 0.08, 0.08, '#c4121c', 5); boxR(m, px + q.dx * 3.2 - nx * side * 2.5, pz + q.dz * 3.2 - nz * side * 2.5, a + Math.PI / 2, 2.5, 0.06, y + 1.0, y + 1.12, '#f1e7d0'); tub(m, [px - q.dx * 3.4, y, pz - q.dz * 3.4], [px - q.dx * 3.4, y + 3.2, pz - q.dz * 3.4], 0.07, 0.07, '#3a3a3e', 5); ell(g, px - q.dx * 3.4, y + 3.3, pz - q.dz * 3.4, 0.35, 0.22, 0.35, '#fff6d8', 6, 3); return; } // a checkpoint
+        if (h < 0.07) { any = 1; for (var b = 0; b < 3 + Math.floor(h2 * 4); b++) { var cx = px + q.dx * (b - 2) * 0.9, cz = pz + q.dz * (b - 2) * 0.9; ell(m, cx, y + 0.13, cz, 0.28, 0.14, 0.95, '#12141a', 7, 3); boxR(m, cx, cz, a + Math.PI / 2, 0.02, 0.6, y + 0.26, y + 0.28, '#5a5a62'); } return; } // body bags
+        if (h < 0.11) { any = 1; for (var s = 0; s < 4; s++) { var sx = px + (hash2(s, Math.round(px), 3) - 0.5) * 3, sz = pz + (hash2(Math.round(pz), s, 3) - 0.5) * 3, sy = groundY(sx, sz); boxR(m, sx, sz, a + s, 0.32, 0.12, sy, sy + 0.5, ['#5a2a1a', '#2a3a5a', '#c4121c', '#3a3a3a'][s]); } boxR(m, px + 1, pz, a, 0.4, 0.3, y, y + 0.02, '#f1e7d0'); return; } // dropped suitcases
+        if (h < 0.135) { any = 1; boxR(m, px, pz, a, 2.0, 1.6, y, y + 2.2, '#4a5a3a'); boxR(m, px, pz, a, 2.1, 1.7, y + 2.2, y + 2.6, '#3e4e32'); boxR(m, px + nx * side * 1.62, pz + nz * side * 1.62, a, 0.5, 0.02, y + 1.2, y + 1.7, '#f1e7d0'); boxR(m, px + nx * side * 1.63, pz + nz * side * 1.63, a, 0.4, 0.02, y + 1.38, y + 1.52, '#c4121c'); boxR(m, px + nx * side * 1.63, pz + nz * side * 1.63, a, 0.07, 0.02, y + 1.25, y + 1.65, '#c4121c'); return; } // a field hospital tent
+        if (h < 0.15) { any = 1; var rx = q.x, rz = q.z; m.quad([rx - 2.5, groundY(rx, rz) + 0.04, rz + 2.5], [rx + 2.5, groundY(rx, rz) + 0.04, rz + 2.5], [rx + 2.5, groundY(rx, rz) + 0.04, rz - 2.5], [rx - 2.5, groundY(rx, rz) + 0.04, rz - 2.5], UV1, TL('ch198_sos'), [0.55, 0.55, 0.55], [0, 1, 0]); return; } // SOS on the road
+        if (h < 0.155) { any = 1; var hx = q.x + nx * side * 1.5, hz = q.z + nz * side * 1.5, hy = groundY(hx, hz); ell(m, hx, hy + 1.0, hz, 1.3, 1.0, 2.4, '#1a2a6a', 10, 6); boxR(m, hx, hz, a + 0.4, 0.3, 3.6, hy + 0.5, hy + 0.9, '#1a2a6a'); boxR(m, hx, hz, a + 1.2, 4.5, 0.12, hy + 2.1, hy + 2.18, '#2a2a2e'); boxR(m, hx, hz, a + 2.6, 4.5, 0.12, hy + 2.1, hy + 2.18, '#2a2a2e'); ell(m, hx, hy + 1.2, hz + 0.1, 0.9, 0.6, 1.2, '#7ad8ff', 8, 4); } // a crashed police helicopter
+      }
+      if (L === 2) {
+        if (h < 0.04) { any = 1; [-1, 1].forEach(function (o) { tub(m, [px + q.dx * o * 1.4, y, pz + q.dz * o * 1.4], [px + q.dx * o * 1.4, y + 2.8, pz + q.dz * o * 1.4], 0.12, 0.12, '#c8ccd4', 6); }); boxR(m, px, pz, a + Math.PI / 2, 1.55, 0.14, y + 2.7, y + 3.0, '#c8ccd4'); boxR(g, px, pz, a + Math.PI / 2, 1.3, 0.03, y + 1.0 + (h2 * 1.6), y + 1.06 + (h2 * 1.6), '#ff2630'); ell(g, px, y + 2.85, pz, 0.12, 0.08, 0.12, '#ff2630', 5, 3); return; } // a scanner arch
+        if (h < 0.08) { any = 1; tub(m, [px, y, pz], [px, y + 3.4, pz], 0.08, 0.08, '#2a2e34', 5); boxR(m, px, pz, a + (side > 0 ? 0 : Math.PI), 1.0, 0.08, y + 3.0, y + 4.4, '#12141a'); standQ(g, px + Math.sin(a) * 0, pz, a + Math.PI / 2 * side, 1.8, y + 3.1, y + 4.3, TL('ch198_obey'), 1.2); return; } // an OBEY screen
+        if (h < 0.11) { any = 1; tub(m, [px, y, pz], [px, y + 4.2, pz], 0.35, 0.22, '#5a6068', 8, { cap: 1 }); for (var k2 = 0; k2 < 4; k2++) ell(g, px, y + 1.0 + k2 * 0.9, pz, 0.4 - k2 * 0.04, 0.08, 0.4 - k2 * 0.04, '#4adfff', 8, 2); ell(g, px, y + 4.35, pz, 0.25, 0.25, 0.25, '#4adfff', 6, 4); return; } // a charging pylon
+        if (h < 0.13) { any = 1; tub(m, [q.x, groundY(q.x, q.z), q.z], [q.x, groundY(q.x, q.z) + 0.04, q.z], 2.4, 2.4, '#2a2e34', 16, { cap: 1 }); boxC(g, q.x - 1.2, groundY(q.x, q.z) + 0.05, q.z - 0.15, q.x + 1.2, groundY(q.x, q.z) + 0.06, q.z + 0.15, '#4adfff'); boxC(g, q.x - 0.15, groundY(q.x, q.z) + 0.05, q.z - 1.2, q.x + 0.15, groundY(q.x, q.z) + 0.06, q.z + 1.2, '#4adfff'); return; } // a drone pad
+        if (h < 0.165) { any = 1; for (var f = -3; f <= 3; f++) { var fx = px + q.dx * f * 1.6, fz = pz + q.dz * f * 1.6, fy = groundY(fx, fz); tub(m, [fx, fy, fz], [fx, fy + 1.4, fz], 0.06, 0.06, '#5a6068', 5); if (f < 3) [0.4, 0.8, 1.2].forEach(function (yy) { boxR(g, fx + q.dx * 0.8, fz + q.dz * 0.8, a, 0.02, 0.8, fy + yy, fy + yy + 0.03, '#4adfff'); }); } return; } // an energy fence
+        if (h < 0.19) { any = 1; for (var p = 0; p < 7; p++) { var jx = px + (hash2(p, Math.round(px), 7) - 0.5) * 2.4, jz = pz + (hash2(Math.round(pz), p, 7) - 0.5) * 2.4, jy = groundY(jx, jz); if (p % 3 === 0) ell(m, jx, jy + 0.3, jz, 0.3, 0.3, 0.3, '#c8ccd4', 7, 4); else boxR(m, jx, jz, p, 0.25, 0.4, jy, jy + 0.3 + p * 0.06, p % 2 ? '#8a8e96' : '#c8ccd4'); } ell(g, px, y + 0.65, pz, 0.08, 0.04, 0.08, '#ff2630', 5, 3); } // scrapped robots
+      }
+      if (L === 3) {
+        if (h < 0.05) { any = 1; for (var c2 = 0; c2 < 5; c2++) { var gx = px + (hash2(c2, Math.round(px), 5) - 0.5) * 2.2, gz = pz + (hash2(Math.round(pz), c2, 5) - 0.5) * 2.2, gy = groundY(gx, gz), hh = 0.6 + hash2(c2, 9, Math.round(gx)) * 1.6; tub(g, [gx, gy, gz], [gx + (c2 - 2) * 0.1, gy + hh, gz], 0.22, 0.0, c2 % 2 ? '#c040ff' : '#9a4aff', 6); } return; } // goo crystals
+        if (h < 0.085) { any = 1; tub(m, [px, y, pz], [px, y + 4.6, pz], 0.06, 0.06, '#2a2a2e', 5); boxR(m, px, pz, a + Math.PI / 2, 0.75, 0.04, y + 4.4, y + 4.5, '#2a2a2e'); standQ(m, px, pz, a + Math.PI / 2, 1.4, y + 2.2, y + 4.4, TL('ch198_eye'), 1.1); standQ(m, px, pz, a - Math.PI / 2, 1.4, y + 2.2, y + 4.4, TL('ch198_eye'), 1.1); return; } // a cult banner
+        if (h < 0.11) { any = 1; var cxr = q.x + nx * side * (q.w / 2 - 1.2), czr = q.z + nz * side * (q.w / 2 - 1.2), cyr = groundY(cxr, czr); for (var k3 = 0; k3 < 18; k3++) { var an = k3 / 18 * 6.283; boxC(g, cxr + Math.cos(an) * 1.9 - 0.04, cyr + 0.02, czr + Math.sin(an) * 1.9 - 0.04, cxr + Math.cos(an) * 1.9 + 0.04, cyr + 0.03, czr + Math.sin(an) * 1.9 + 0.04, '#7aff6a'); }
+          for (var k4 = 0; k4 < 6; k4++) { var an2 = k4 / 6 * 6.283, kx = cxr + Math.cos(an2) * 2.2, kz = czr + Math.sin(an2) * 2.2; tub(m, [kx, cyr, kz], [kx, cyr + 0.3, kz], 0.06, 0.06, '#f1e7d0', 5, { cap: 1 }); ell(g, kx, cyr + 0.36, kz, 0.04, 0.07, 0.04, '#ffb040', 4, 3); } return; } // a ritual circle
+        if (h < 0.135) { any = 1; ell(m, px, y + 0.95, pz, 0.38, 0.95, 0.34, '#6a2a8a', 8, 6); ell(m, px, y + 1.7, pz + 0.05, 0.22, 0.24, 0.2, '#e8c0a0', 7, 4); ell(g, px, y + 0.9, pz, 0.4, 0.98, 0.36, '#7aff6a', 8, 6); return; } // someone in a goo cocoon
+        if (h < 0.17) { orbs.push({ x: px, z: pz, y: y + 3 + h2 * 4, ph: h2 * 6.28 }); return; } // a drifting orb
+        if (h < 0.19) { any = 1; for (var v2 = 0; v2 < 6; v2++) { var vy = y + v2 * 0.7, va = v2 * 1.3; tub(m, [px + Math.cos(va) * 0.2, vy, pz + Math.sin(va) * 0.2], [px + Math.cos(va + 1.3) * 0.2, vy + 0.7, pz + Math.sin(va + 1.3) * 0.2], 0.07, 0.06, '#5a1a7a', 5); } tub(m, [px, y, pz], [px, y + 4.2, pz], 0.06, 0.06, '#2a2a2e', 5); ell(g, px, y + 4.3, pz, 0.25, 0.25, 0.25, '#c040ff', 6, 4); } // vines up a lamp post
+      } });
+    return { m: any ? m.upload() : null, g: any && g.n ? g.upload() : null, orbs: orbs }; }
+  var bc = buildChunk; buildChunk = function (ci, cj) { var C = bc.apply(this, arguments); try { var L = lvl(); if (L && C) { C.ch198 = build(ci, cj, L); REG.push(C); } } catch (e) {} return C; };
+  function sweep() { var live = {}; for (var k in CHUNKS) live[k] = CHUNKS[k]; for (var i = REG.length - 1; i >= 0; i--) { var C = REG[i], still = false; for (var k2 in live) if (live[k2] === C) { still = true; break; } if (!still || !C.ch198) { if (C.ch198) { if (C.ch198.m) C.ch198.m.free(); if (C.ch198.g) C.ch198.g.free(); C.ch198 = null; } REG.splice(i, 1); } } }
+  var uc = updateChunks; updateChunks = function () { var r = uc.apply(this, arguments); if ((updateChunks.n = (updateChunks.n || 0) + 1) % 20 === 0) sweep(); return r; };
+  var ORB = null; function orbM() { if (ORB) return ORB; var m = new R3.Mesh(); ell(m, 0, 0, 0, 0.35, 0.35, 0.35, '#c040ff', 8, 5); ORB = m.upload(); return ORB; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P) return; var t = G.t || 0;
+    REG.forEach(function (C) { var X = C.ch198; if (!X) return; if (X.m) R3.draw(X.m, ATT); if (X.g) R3.draw(X.g, ATT, { lit: false });
+      X.orbs.forEach(function (o) { if (Math.abs(o.x - P.x) > 120 || Math.abs(o.z - P.z) > 120) return; R3.draw(orbM(), ATT, { m: MD(o.x + Math.sin(t * 0.4 + o.ph) * 3, o.y + Math.sin(t * 0.9 + o.ph) * 0.8, o.z + Math.cos(t * 0.3 + o.ph) * 3, 0, 0, 0, 1 + 0.2 * Math.sin(t * 3 + o.ph)), lit: false, add: 1, alpha: 0.8 }); }); }); };
 })();
 
 </script>

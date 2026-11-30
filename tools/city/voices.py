@@ -24,7 +24,7 @@ V = { # update 157 (he said people sounded robotic and weird): no pitch shifting
   # pace, a little more expression from Piper (noise settings in speak), and each character keeps one real speaker.
  'lab': (LT, 51, 1.0, 1.0, ''), 'cumhead': (LT, 50, 1.0, 1.0, ''), 'greebo': (LT, 54, 0.98, 1.0, ''), 'spermaid': (LT, 9, 1.0, 1.0, ''),
  'amy': (LT, 21, 0.98, 1.0, ''), 'saba': (LT, 27, 1.06, 1.0, ''), 'joff': (LT, 57, 0.98, 1.0, ''), 'beeb': (LT, 90, 1.04, 1.0, ''),
- 'harold': (LT, 105, 0.95, 1.0, ''), 'kaya': (LT, 15, 0.98, 1.0, ''), 'elden': (LT, 72, 1.0, 1.0, ''), 'ali': (LT, 78, 0.98, 1.0, ''),
+ 'harold': (LT, 105, 0.95, 1.0, ''), 'kaya': (LT, 15, 0.98, 1.0, ''), 'elden': (LT, 72, 1.0, 1.0, ''), 'ali': (LT, 107, 0.98, 1.0, ''),
  'potbelly': (LT, 102, 1.02, 1.0, ''), 'pulsar': (LT, 117, 1.08, 1.0, ''), 'bonjo': (LT, 18, 1.0, 1.0, ''), 't': (LT, 0, 1.08, 1.0, ''),
  'jessiah': (LT, 6, 1.04, 1.0, ''), 'natty': (LT, 114, 1.04, 1.0, ''), 'judge': (LT, 48, 1.08, 1.0, 'aecho=0.8:0.4:40:0.1'), 'fate': (LT, 60, 1.12, 1.0, 'aecho=0.8:0.4:60:0.12'),
  'bates': (LT, 24, 1.1, 1.0, ''), 'blumhead': (LT, 42, 1.08, 1.0, 'aecho=0.8:0.5:50:0.18'), 'clown': (LT, 183, 0.95, 1.0, ''),
@@ -50,7 +50,7 @@ def key(who, text):
         out = abc[n % 36] + out; n //= 36
         if not n: break
     return 'v' + out
-SAYAS = [('Kaya', 'Kai-ya'), ('KAYA', 'Kai-ya')]  # update 162: how names are said (he said Kaya is pronounced kai-ya)
+SAYAS = [('Kaya', 'Kai-ya'), ('KAYA', 'Kai-ya'), ('Spooger', 'Spoojer'), ('SPOOGER', 'Spoojer'), ('spooger', 'spoojer')]  # update 198: Spooger has a soft g (Spoojer)  # update 162: how names are said (he said Kaya is pronounced kai-ya)
 def speak(text, v, out):
     for a, b in SAYAS: text = text.replace(a, b)
     model, sp, slow, pitch, fx = v; raw = out + '.raw.wav'

@@ -5501,4 +5501,55 @@ function hsQuickJoin(code) { mpWait('Joining room ' + code + '…'); netJoin(cod
   var q = location.search.match(/[?&]join=([A-Za-z0-9]{5})/); if (q) setTimeout(function () { try { hsQuickJoin(q[1].toUpperCase()); } catch (e) {} }, 500);
 })();
 </script>
+<script>
+/* update 198 (his ask: "his model needs to be updated in cumhead kart"): TB looks like he does in Cum City Nights now:
+   the same face (the bloodshot eye, the stitched scar, the drool), the same sick skin, the sweat-black hat with the
+   blood band and the nails through the crown, the hump, the soaked vest, the belly hanging out over his trousers and
+   the needles still stuck in his shoulder. Ali has her long hair (Ali is a woman). */
+function tbFace198(g, mad, clown) {
+  var skin = clown ? '#f4f0e8' : mad ? '#c8a888' : '#c0b08c';
+  g.fillStyle = skin; g.fillRect(0, 0, 128, 128);
+  if (!clown) { g.globalAlpha = 0.35; fEll(g, 30, 30, 22, 16, '#8a9a68'); fEll(g, 100, 96, 20, 14, '#8a9a68'); fEll(g, 64, 20, 30, 10, '#7a6a50'); g.globalAlpha = 1; // bruised, sallow patches
+    [[22, 70, 5], [104, 58, 4], [96, 28, 3], [30, 100, 3.5], [70, 30, 2.5]].forEach(function (b) { fEll(g, b[0], b[1], b[2], b[2], '#d8c070', '#7a5a30', 1.5); fEll(g, b[0] - 1, b[1] - 1, b[2] * 0.35, b[2] * 0.35, '#fff0b0'); }); // boils
+    g.fillStyle = 'rgba(40,30,20,0.35)'; for (var s = 0; s < 120; s++) g.fillRect((s * 53) % 124, 84 + (s * 29) % 40, 2, 2); } // stubble
+  // the left socket: stitched shut, a nail through it, blood running down
+  fEll(g, 42, 58, 16, 12, '#5a1a1a', K0, 3); fLine(g, [[28, 58], [56, 58]], 3, '#2a0808');
+  for (var x = 0; x < 5; x++) { fLine(g, [[30 + x * 6, 50], [34 + x * 6, 66]], 2.2, '#0a0404'); fLine(g, [[34 + x * 6, 50], [30 + x * 6, 66]], 2.2, '#0a0404'); }
+  fEll(g, 42, 56, 4, 4, '#8a8a90', K0, 2); fLine(g, [[42, 56], [36, 46]], 3, '#6a6a70');
+  g.fillStyle = '#8a0410'; g.fillRect(36, 66, 4, mad ? 40 : 26); g.fillRect(46, 66, 3, mad ? 30 : 16); fEll(g, 38, mad ? 106 : 92, 3, 4, '#8a0410');
+  // the right eye: bulging, bloodshot, tiny pupil
+  var er = mad ? 21 : 19; fEll(g, 86, 58, er + 4, er + 2, '#5a3020', K0, 3); fEll(g, 86, 58, er, er - 1, '#fff2e0', K0, 2);
+  g.strokeStyle = '#c4121c'; g.lineWidth = 1.4; for (var v = 0; v < 9; v++) { var a = v / 9 * 6.28; g.beginPath(); g.moveTo(86 + Math.cos(a) * er, 58 + Math.sin(a) * (er - 1)); g.lineTo(86 + Math.cos(a + 0.3) * er * 0.5, 58 + Math.sin(a + 0.3) * er * 0.45); g.stroke(); }
+  fEll(g, 88, 59, mad ? 4 : 5, mad ? 4 : 5, mad ? '#c4121c' : '#5a4a10', K0, 1.5); fEll(g, 88, 59, 2, 2, K0); fEll(g, 84, 54, 2.5, 2, '#ffffff');
+  fLine(g, [[66, mad ? 34 : 40], [86, mad ? 28 : 34], [106, mad ? 40 : 42]], 5, '#2a1a10'); // brow
+  // half a nose: two wet slits and the stump
+  fShape(g, [[60, 70], [66, 66], [70, 76], [62, 80]], '#9a6a5a', K0, 2); fEll(g, 62, 78, 2.5, 3.5, '#2a0808'); fEll(g, 69, 78, 2.5, 3.5, '#2a0808');
+  // the grin, cut to the ears and stitched open
+  var mo = mad ? 14 : 6; fShape(g, [[4, 82], [30, 98 + mo], [64, 106 + mo * 1.6], [98, 98 + mo], [124, 82], [98, 92], [64, 96], [30, 92]], '#2a0406', K0, 3);
+  if (mad) fEll(g, 64, 108, 12, 6, '#8a2a3a', K0, 1.5); // the tongue
+  g.fillStyle = '#7a1a22'; g.fillRect(24, 91, 80, 4); // gums
+  for (var t = 0; t < 13; t++) { var tx0 = 24 + t * 6.2, rot = (t * 7) % 5, h = 5 + (t * 3) % 4; if (rot === 3) continue; g.fillStyle = rot === 1 ? '#7a6a30' : rot === 4 ? '#5a4a28' : '#d8cc98'; g.fillRect(tx0, 93, 5, h); if (mad) { g.fillStyle = rot === 2 ? '#6a5a28' : '#c8bc88'; g.fillRect(tx0 + 1, 103 + mo * 0.9 - h, 4, h); } }
+  [[8, 84], [16, 90], [112, 84], [120, 82]].forEach(function (s) { fLine(g, [[s[0] - 4, s[1] - 6], [s[0] + 4, s[1] + 6]], 2, '#0a0404'); }); // the stitches at the corners
+  g.fillStyle = 'rgba(220,230,200,0.75)'; g.fillRect(52, 100 + mo, 3, 18); g.fillRect(80, 98 + mo, 2, 12); // drool
+  fLine(g, [[100, 20], [118, 44]], 2, '#6a3a2a'); fLine(g, [[106, 22], [112, 24]], 1.5, '#3a1a10'); fLine(g, [[110, 30], [116, 32]], 1.5, '#3a1a10'); // a stitched scar
+  if (clown) { fEll(g, 64, 74, 10, 9, '#e01010', K0, 3); g.globalAlpha = 0.7; fShape(g, [[74, 30], [86, 14], [98, 30], [86, 84]], '#2a50c0'); g.globalAlpha = 1; fEll(g, 86, 58, er, er - 1, '#fff2e0', K0, 2); fEll(g, 88, 59, 4, 4, '#c4121c', K0, 1.5); g.fillStyle = 'rgba(196,18,28,0.7)'; g.fillRect(4, 80, 120, 4); }
+}
+
+(function () {
+  if (window.FACEPAINT && FACEPAINT.tb) FACEPAINT.tb = { bg: '#c0b08c', f: function (g) { tbFace198(g, 0, 0); } };
+  if (DRV3D.tb) { DRV3D.tb.skin = '#c0b08c'; DRV3D.tb.hand = '#c0b08c'; DRV3D.tb.hatc = '#2a1a10'; DRV3D.tb.body = '#5a3a20'; DRV3D.tb.arm = '#4a2e18'; DRV3D.tb.hair = '#3a2412'; }
+  if (DRV3D.ali) DRV3D.ali.long = 1;
+  if (window.HAIR && HAIR.ali) HAIR.ali.style = 'long';
+  if (window.FACEPAINT && FACEPAINT.ali) FACEPAINT.ali = { bg: '#d8a880', f: function (g) { fEye(g, 46, 64, 10, 13, '#3a2a14', 0.2); fEye(g, 82, 64, 10, 13, '#3a2a14', 0.2); fLine(g, [[36, 50], [46, 46, 56, 50]], 3, '#2a1a10'); fLine(g, [[72, 50], [82, 46, 92, 50]], 3, '#2a1a10');
+    [[36, 56], [92, 56]].forEach(function (l, i) { fLine(g, [[l[0], l[1]], [l[0] + (i ? 5 : -5), l[1] - 4]], 2.5); }); fShape(g, [[52, 88], [64, 82, 76, 88], [64, 98, 52, 88]], '#a83a4a', K0, 2.5); fBlush(g, 36, 80); fBlush(g, 92, 80); } };
+  var db = _drvBuild; _drvBuild = function (m, k, fr) { var r = db.apply(this, arguments); if (!k || !k.c || k.c.id !== 'tb') return r; var W = DRVT.white, hf = -0.24, hu = 1.3;
+    ball(m, fr, W, 0.02, 0, 0.6, 0.27, 0.3, 0.26, '#c0a888', 8, { rings: 5 }); // the belly
+    ball(m, fr, W, -0.02, 0, 0.84, 0.2, 0.2, 0.15, '#b8a888', 7, { rings: 4 }); // the soaked vest
+    ball(m, fr, W, -0.46, 0, 1.0, 0.16, 0.22, 0.18, '#5a3a20', 7, { rings: 4 }); // the hump
+    tube(m, fr, W, [hf, 0, hu + 0.24], [hf, 0, hu + 0.3], 0.285, 0.275, '#5a0a0a', 10); // the blood band
+    [[0.06, 0.08], [-0.05, -0.1], [-0.12, 0.05]].forEach(function (n) { tube(m, fr, W, [hf + n[0], n[1], hu + 0.46], [hf + n[0] * 1.6, n[1] * 1.6, hu + 0.64], 0.016, 0.01, '#9a9aa0', 4); });
+    [[-0.1, 0.26], [-0.16, 0.3], [-0.05, 0.3]].forEach(function (q, i) { tube(m, fr, W, [q[0], q[1], 0.92], [q[0] + 0.06, q[1] + 0.1, 1.06], 0.02, 0.02, '#e8f0f0', 4); tube(m, fr, W, [q[0] + 0.02, q[1] + 0.03, 0.96], [q[0] + 0.05, q[1] + 0.08, 1.02], 0.017, 0.017, i === 1 ? '#7aff6a' : '#ff4a8a', 4); });
+    return r; };
+})();
+</script>
 </body></html>
