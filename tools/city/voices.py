@@ -26,7 +26,7 @@ V = { # update 157 (he said people sounded robotic and weird): no pitch shifting
  'amy': (LT, 21, 0.98, 1.0, ''), 'saba': (LT, 27, 1.06, 1.0, ''), 'joff': (LT, 57, 0.98, 1.0, ''), 'beeb': (LT, 90, 1.04, 1.0, ''),
  'harold': (LT, 105, 0.95, 1.0, ''), 'kaya': (LT, 15, 0.98, 1.0, ''), 'elden': (LT, 72, 1.0, 1.0, ''), 'ali': (LT, 107, 0.98, 1.0, ''),
  'potbelly': (LT, 102, 1.02, 1.0, ''), 'pulsar': (LT, 117, 1.08, 1.0, ''), 'bonjo': (LT, 18, 1.0, 1.0, ''), 't': (LT, 0, 1.08, 1.0, ''),
- 'jessiah': (LT, 6, 1.04, 1.0, ''), 'natty': (LT, 114, 1.04, 1.0, ''), 'judge': (LT, 48, 1.08, 1.0, 'aecho=0.8:0.4:40:0.1'), 'fate': (LT, 60, 1.12, 1.0, 'aecho=0.8:0.4:60:0.12'),
+ 'jessiah': (LT, 6, 1.04, 1.0, ''), 'natty': (LT, 114, 1.04, 1.0, ''), 'judge': (LT, 48, 1.08, 1.0, 'aecho=0.8:0.4:40:0.1'), 'fate': (LT, 104, 1.12, 1.0, 'aecho=0.8:0.4:60:0.12'),
  'bates': (LT, 24, 1.1, 1.0, ''), 'blumhead': (LT, 42, 1.08, 1.0, 'aecho=0.8:0.5:50:0.18'), 'clown': (LT, 183, 0.95, 1.0, ''),
  'tb': ('en-us-ryan-medium', None, 1.42, 0.86, 'acompressor=threshold=-20dB:ratio=3,aecho=0.8:0.5:38:0.18,bass=g=5'),
  # the radio: DJs by station, the news desk
@@ -35,6 +35,7 @@ V = { # update 157 (he said people sounded robotic and weird): no pitch shifting
  # people in the street (three of each), callers and the police
  'pedM0': (LT, 156, 1.0, 1.0, ''), 'pedM1': (LT, 174, 1.0, 1.0, ''), 'pedM2': (LT, 198, 1.0, 1.0, 'highpass=f=300,lowpass=f=3400'), 'pedF0': (LT, 30, 1.0, 1.0, ''), 'pedF1': (LT, 75, 1.0, 1.0, ''), 'pedF2': (LT, 84, 1.0, 1.0, 'highpass=f=300,lowpass=f=3400'),
  'cop': (LT, 3, 1.0, 1.0, ''),
+ 'ss': (LT, 66, 1.05, 1.0, 'highpass=f=100,lowpass=f=7000'),  # update 198: the Sounds of the Seriph DJ
  # update 165: the Knights of Cum-a-lot speak through their helmets, Uncle Spooge is slow and wheezy
  'worker': (LT, 30, 1.05, 1.0, ''), 'knight': (LT, 135, 1.02, 1.0, 'lowpass=f=3800,aecho=0.8:0.35:18:0.3'), 'spooge': (LT, 111, 1.14, 1.0, 'lowpass=f=6000'),
 }
