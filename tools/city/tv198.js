@@ -20,7 +20,8 @@
   var PADM = null; function padMesh() { if (PADM) return PADM; var m = new R3.Mesh(); boxC(m, -0.09, -0.02, -0.04, 0.09, 0.02, 0.04, '#12040a'); ell(m, -0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); ell(m, 0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); boxC(m, 0.03, 0.02, 0, 0.05, 0.026, 0.02, '#c4121c'); boxC(m, -0.06, 0.02, 0, -0.03, 0.026, 0.02, '#f1e7d0'); PADM = m.upload(); return PADM; }
   window.SPRAYPAD198 = padMesh;
   /* where the sofa and the telly are */
-  function room() { var I = G.interior, RM = I && I.RM, C = RM && RM.club;
+  function room() { var R = room0(); if (R) { var RM = G.interior.RM; if (RM.crt && window.CRTCAM223) { R.cam = CRTCAM223(RM.crt); R.tvx = RM.crt.x; R.tvy = R.cam[1]; R.tvz = RM.crt.z; } } return R; }
+  function room0() { var I = G.interior, RM = I && I.RM, C = RM && RM.club;
     /* update 217 (his ask): every SprayStation works like the Clubhouse one: your flat upstairs, and the houses you buy */
     if (RM && I.flat && RM.flat && RM.flat.sofa) { var F = RM.flat; return { sx: F.sofa.x + 0.1, sz: F.sofa.z, tvx: 0.6, tvy: 1.36, tvz: F.sofa.z, up: F.sofa.x }; }
     if (!C && RM && RM.tv && ROOMS[I.key] && ROOMS[I.key].place === 'home') { var T = RM.tv; return { sx: 4.0, sz: T.z, tvx: T.x + 0.02, tvy: (T.y0 + T.y1) / 2, tvz: T.z, up: 3.9 }; }
@@ -42,7 +43,7 @@
     document.body.appendChild(el); SB.el = el; SB.cv = el.querySelector('#stvCv'); SB.f = el.querySelector('#stvF');
     function fit() { var b = el.querySelector('#stvBox'), W = innerWidth, H = innerHeight, k = Math.min(W / 1671, H / 941); b.style.width = 1671 * k + 'px'; b.style.height = 941 * k + 'px'; } fit(); addEventListener('resize', fit);
     var tx0 = null; SB.cv.addEventListener('pointerdown', function (e) { tx0 = [e.clientX, e.clientY, Date.now()]; });
-    SB.cv.addEventListener('pointerup', function (e) { if (!tx0) return; var r = SB.cv.getBoundingClientRect(), dx = e.clientX - tx0[0]; if (Math.abs(dx) > 30) { move(dx < 0 ? 1 : -1); } else { var u = (e.clientX - r.left) / r.width; if (SB.phase !== 'menu') key('Enter'); else if (u < 0.3) move(-1); else if (u > 0.7) move(1); else key('Enter'); } tx0 = null; });
+    SB.cv.addEventListener('pointerup', function (e) { if (!tx0) return; var r = SB.cv.getBoundingClientRect(), dx = e.clientX - tx0[0]; if (Math.abs(dx) > 30) { move(dx < 0 ? 1 : -1); } else { var u = (e.clientX - r.left) / r.width; if (SB.phase === 'menu' && !SB.cab && SB.cells) { var px = u * SB.cv.width, py = (e.clientY - r.top) / r.height * SB.cv.height, hit = -1; SB.cells.forEach(function (q, i) { if (q && px >= q[0] && px < q[0] + q[2] && py >= q[1] && py < q[1] + q[3]) hit = i; }); if (hit >= 0) { if (hit === SB.sel) key('Enter'); else { SB.sel = hit; blip(700); } } tx0 = null; return; } if (SB.phase !== 'menu') key('Enter'); else if (u < 0.3) move(-1); else if (u > 0.7) move(1); else key('Enter'); } tx0 = null; });
     // the game's own keys: Esc held leaves it (as the SprayStation always did)
     SB.f.onload = function () { try { var cw = SB.f.contentWindow; cw.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 1; }, true); cw.addEventListener('keyup', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 0; }, true);
       cw.addEventListener('touchstart', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.addEventListener('touchend', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.focus(); } catch (x) {} }; }
@@ -56,35 +57,37 @@
 
   /* ---- 1: pick up the pad, sit down, the camera goes to the telly ---- */
   function start() { var R = room(); if (!R) return; SB.on = 1; SB.phase = 'sit'; KIT.closeMenu();
-    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; var back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]], side = [R.sx + 1.6, 1.7, R.sz - 1.8, [R.sx - 1.2, 0.9, R.sz]], tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]];
+    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; var back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]], side = [R.sx + 1.6, 1.7, R.sz - 1.8, [R.sx - 1.2, 0.9, R.sz]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]];
     DIR198 = { t: 0, cam: function (t) { return t < 1.6 ? mixCam(side, back, t / 1.6) : mixCam(back, tv, (t - 1.6) / 1.4); },
       pose: function (t) { var Q = pose0(); if (t < 0.7) { var k = Math.sin(Math.min(1, t / 0.7) * Math.PI); Q.lean = 0.7 * k; Q.sh[0] = [0.3 + 1.2 * k, 0.2, 0]; Q.sh[1] = [0.3 + 1.2 * k, -0.2, 0]; Q.el[0] = Q.el[1] = 0.3; return Q; }
         poseSit(Q); var k2 = Math.min(1, (t - 0.7) / 0.6); Q.y = -0.45 * k2; Q.sh[0] = [1.0, 0.35, 0]; Q.sh[1] = [1.0, -0.35, 0]; Q.el[0] = Q.el[1] = 1.4; return Q; },
       prop: function (t) { var a = P.a, k = t < 0.7 ? 0 : 1, hx = P.x + Math.sin(a) * (0.32 + (1 - k) * 0.4), hz = P.z + Math.cos(a) * (0.32 + (1 - k) * 0.4), hy = t < 0.7 ? 0.45 : P.y + 0.55; R3.draw(padMesh(), ATT, { m: MD(hx, hy, hz, a, -0.5, 0) }); },
       step: function (t) { P.x = R.sx; P.z = R.sz; P.a = -Math.PI / 2; if (t > 3.0 && SB.phase === 'sit') boot(); } }; sfx.play('select'); }
   /* ---- 2: the screen ---- */
-  function boot() { build(); SB.phase = 'boot'; SB.t = 0; SB.items = own(); SB.items.push('__where'); SB.sel = Math.min(SB.sel, SB.items.length - 1);
+  function boot() { build(); SB.phase = 'boot'; SB.t = 0; SB.items = Object.keys(SPRAYGAMES); SB.sel = Math.min(SB.sel, SB.items.length - 1); if (!SV.carts || !SV.carts[SB.items[SB.sel]]) { var o0 = SB.items.filter(function (g) { return SV.carts && SV.carts[g]; })[0]; if (o0) SB.sel = SB.items.indexOf(o0); }
     G.spray = { menu: 1, tv: 1 }; try { music.stop(); } catch (e) {} if (window.HSPad && HSPad.audioPause) HSPad.audioPause(true);
     SB.el.style.display = 'block'; requestAnimationFrame(function () { SB.el.style.opacity = '1'; }); SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.last = 0; cancelAnimationFrame(SB.raf); SB.raf = requestAnimationFrame(loop);
     SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } }
+  function vmove(d) { if (SB.phase !== 'menu' || SB.cab) return; var n = SB.items.length, r = SB.sel + d * 8; if (r < 0 || r >= n) { if (d > 0 && Math.floor(SB.sel / 8) < Math.floor((n - 1) / 8)) r = n - 1; else return; } SB.sel = r; blip(d > 0 ? 560 : 760); }
   function move(d) { if (SB.phase === 'boot') { SB.t = Math.max(SB.t, 3.4); return; } if (SB.phase !== 'menu') return; SB.sel = (SB.sel + d + SB.items.length) % SB.items.length; SB.mx = d; blip(d > 0 ? 700 : 600); }
-  function key(k) { if (k === 'ArrowLeft' || k === 'a' || k === 'A' || SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) move(-1); else if (k === 'ArrowRight' || k === 'd' || k === 'D' || SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) move(1);
+  function key(k) { if (!SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) { vmove(-1); return; } if (!SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) { vmove(1); return; } if (k === 'ArrowLeft' || k === 'a' || k === 'A' || SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) move(-1); else if (k === 'ArrowRight' || k === 'd' || k === 'D' || SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) move(1);
     else if (k === 'Enter' || k === ' ' || k === 'z' || k === 'Z' || k === 'Shift') { if (SB.phase === 'boot') SB.t = Math.max(SB.t, 3.4); else if (SB.phase === 'menu') pickIt(); }
     else if (k === 'Escape' || k === 'Backspace' || k === 'x' || k === 'X' || k === 'c') { if (SB.phase === 'menu' || SB.phase === 'boot') leave(); } }
-  function pickIt() { var g = SB.items[SB.sel]; if (SB.cab) { cabPick(g); return; } if (g === '__where') { var ids = Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; }); var a = ids[Math.floor(Math.random() * ids.length)]; if (a) { var d = doorOf(SHOPS[a].b); SV.way = [d.x, d.z]; } note('Waypoint set to one of Potbelly\'s arcades. He sells the cartridges.'); blip(880); return; }
+  function pickIt() { var g = SB.items[SB.sel]; if (SB.cab) { cabPick(g); return; } if (g !== '__where' && !(SV.carts && SV.carts[g])) { var sell = Object.keys(ARCADES).filter(function (a) { return SHOPS[a] && ARCADES[a].games.indexOf(g) >= 0; }); var a1 = sell[0] || Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; })[0]; if (a1) { var d1 = doorOf(SHOPS[a1].b); SV.way = [d1.x, d1.z]; } note('You haven\'t got ' + SPRAYGAMES[g][0] + '. Waypoint set to ' + (a1 ? ARCADES[a1].name : 'Potbelly\'s') + ': Potbelly sells the cartridge.'); blip(880); return; }
+    if (g === '__where') { var ids = Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; }); var a = ids[Math.floor(Math.random() * ids.length)]; if (a) { var d = doorOf(SHOPS[a].b); SV.way = [d.x, d.z]; } note('Waypoint set to one of Potbelly\'s arcades. He sells the cartridges.'); blip(880); return; }
     SB.phase = 'insert'; SB.t = 0; SB.g = g; chime(); }
   function play(g) { SB.phase = 'game'; var Gm = SPRAYGAMES[g]; SB.cv.style.display = 'none'; SB.f.style.display = 'block'; SB.f.src = Gm[1]; G.spray = { g: g, how: SB.cab ? 'cabinet' : 'console', tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } note('HOLD SELECT / ESC TO TURN OFF THE GAME', 6000); }
   function leave() { SB.phase = 'off'; SB.el.style.opacity = '0'; setTimeout(function () { if (SB.phase === 'off') { SB.el.style.display = 'none'; SB.f.src = 'about:blank'; } }, 380); cancelAnimationFrame(SB.raf); G.spray = null; if (window.HSPad && HSPad.audioPause) HSPad.audioPause(false);
     if (SB.cab) { leaveCab(); return; }
-    var R = room(); if (!R) { SB.on = 0; DIR198 = null; return; } var tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]];
+    var R = room(); if (!R) { SB.on = 0; DIR198 = null; return; } var tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]];
     DIR198 = { t: 0, cam: function (t) { return mixCam(tv, back, t / 1.1); }, pose: function (t) { var Q = pose0(); poseSit(Q); Q.y = -0.45 * (1 - ease((t - 0.8) / 0.5)); return Q; }, step: function (t) { if (t > 1.4) { DIR198 = null; SB.on = 0; P.x = R.up != null ? R.up : R.sx + 0.9; P.z = R.sz; P.a = Math.PI / 2; CAM.snap = 1; } } }; try { window.focus(); } catch (e) {} }
   /* leaving a game (held Select) goes back to the select screen */
   var scl = sprayClose; sprayClose = function () { if (G.spray && G.spray.tv) { if (SB.phase === 'game') { SB.f.src = 'about:blank'; SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.phase = 'menu'; SB.t = 3.6; G.spray = { menu: 1, tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } try { window.focus(); } catch (e) {} SB.last = 0; SB.raf = requestAnimationFrame(loop); return; } leave(); return; } return scl.apply(this, arguments); };
   var sm0 = sprayMenu; sprayMenu = function () { if (room()) start(); else return sm0.apply(this, arguments); };
   /* the pad, read straight off the controller while the screen is up */
   function pads() { var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var any = {}; for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue;
-      var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.l = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.r = 1; if (SB.cab) { var ay = p.axes[1] || 0; if (ay < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.l = 1; if (ay > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.r = 1; } if (p.buttons[0] && p.buttons[0].pressed) any.a = 1; if (p.buttons[1] && p.buttons[1].pressed) any.b = 1; if (p.buttons[9] && p.buttons[9].pressed) any.a = 1; }
-    ['l', 'r', 'a', 'b'].forEach(function (k) { if (any[k] && !SB.pad[k]) { if (k === 'l') move(-1); else if (k === 'r') move(1); else if (k === 'a') key('Enter'); else key('Escape'); } SB.pad[k] = any[k]; }); }
+      var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.l = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.r = 1; if (!SB.cab) { var ay2 = p.axes[1] || 0; if (ay2 < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.u = 1; if (ay2 > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.d = 1; } if (SB.cab) { var ay = p.axes[1] || 0; if (ay < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.l = 1; if (ay > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.r = 1; } if (p.buttons[0] && p.buttons[0].pressed) any.a = 1; if (p.buttons[1] && p.buttons[1].pressed) any.b = 1; if (p.buttons[9] && p.buttons[9].pressed) any.a = 1; }
+    ['l', 'r', 'u', 'd', 'a', 'b'].forEach(function (k) { if (any[k] && !SB.pad[k]) { if (k === 'u') vmove(-1); else if (k === 'd') vmove(1); else if (k === 'l') move(-1); else if (k === 'r') move(1); else if (k === 'a') key('Enter'); else key('Escape'); } SB.pad[k] = any[k]; }); }
   /* ---- the screen's pictures ---- */
   var IMG = {}; function cover(g) { if (IMG[g]) return IMG[g]; var im = new Image(); im.src = '../assets/cover-' + (GAMEART[g] ? GAMEART[g][0] : g) + '.webp'; IMG[g] = im; return im; }
   function loop(ts) { if (!SB.on || SB.phase === 'off' || SB.phase === 'game') return; var dt = SB.last ? Math.min(0.1, (ts - SB.last) / 1000) : 0; SB.last = ts; SB.t += dt; pads();
@@ -110,23 +113,34 @@
       var sh = (s - 1.2) / 0.8; if (sh > 0 && sh < 1) { c.globalCompositeOperation = 'lighter'; var gx = -100 + sh * (W + 200), g2 = c.createLinearGradient(gx - 60, 0, gx + 60, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,220,220,0.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(0, H * 0.3, W, H * 0.25); c.globalCompositeOperation = 'source-over'; }
       c.globalAlpha = 1; } }
   var chimed = 0; function chimeOnce() { if (chimed && SB.t - chimed < 3) return; chimed = SB.t; chime(); }
+  /* update 223 (his ask): the select screen is the Clubhouse cartridge cabinet: every game on its shelves with its cover
+     showing, eight a shelf. The ones you own are lit; the ones you haven't got are dark, and picking one sets a waypoint
+     to the arcade that sells it. Move with the stick or the arrows (up and down change shelf). */
   function drawMenu(c, W, H, t, alpha) { c.globalAlpha = alpha; var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a0208'); bg.addColorStop(1, '#050103'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    for (var i = 0; i < 14; i++) { var px = (i * 97 + t * (12 + i % 5 * 6)) % (W + 40) - 20, py = H - ((i * 53 + t * (18 + i % 4 * 7)) % (H + 40)) + 20; c.globalAlpha = alpha * 0.16; drop(c, px, py, 5 + i % 4 * 2, '#ff2630'); }
-    c.globalAlpha = alpha; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 24px "Pirata One", serif'; c.fillStyle = '#ff2630'; c.fillText('SPRAY', 22, 26); c.fillStyle = '#f1e7d0'; c.fillText('STATION', 22 + c.measureText('SPRAY').width, 26);
-    c.textAlign = 'right'; c.font = '600 14px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText((hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 22, 26);
-    c.fillStyle = 'rgba(255,38,48,.5)'; c.fillRect(22, 44, W - 44, 1);
-    var N = SB.items.length; SB.anim = (SB.anim === undefined ? SB.sel : SB.anim); SB.anim += (SB.sel - SB.anim) * Math.min(1, 0.18); if (Math.abs(SB.sel - SB.anim) > N / 2) SB.anim = SB.sel;
-    for (var j = -3; j <= 3; j++) { var idx = ((Math.round(SB.anim) + j) % N + N) % N, off = idx - SB.anim; if (off > N / 2) off -= N; if (off < -N / 2) off += N; if (Math.abs(off) > 3.2) continue;
-      var sc = Math.max(0.45, 1 - Math.abs(off) * 0.22), cw = 150 * sc, ch = 205 * sc, cx = W / 2 + off * 150, cy = H * 0.5 + Math.abs(off) * 10;
-      c.save(); c.globalAlpha = alpha * (Math.abs(off) < 0.5 ? 1 : 0.55); var g = SB.items[idx];
-      if (Math.abs(off) < 0.5) { c.shadowColor = '#ff2630'; c.shadowBlur = 24 + 8 * Math.sin(t * 4); }
-      c.fillStyle = '#12040a'; c.fillRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); c.shadowBlur = 0;
-      if (g === '__where') { c.fillStyle = '#2a0a10'; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = '#ffe36a'; c.textAlign = 'center'; c.font = 'bold ' + Math.round(17 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillText(own().length ? 'MORE GAMES' : 'NO GAMES YET', cx, cy - 14 * sc); c.font = Math.round(13 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText('Find Potbelly\'s', cx, cy + 10 * sc); c.fillText('arcades', cx, cy + 26 * sc); }
-      else { var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, cx - cw / 2, cy - ch / 2, cw, ch); else { var A = GAMEART[g] || ['', '#2a0a10', '#ffe36a']; c.fillStyle = A[1]; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = A[2]; c.textAlign = 'center'; c.font = 'bold 14px "Archivo Narrow", sans-serif'; c.fillText(SPRAYGAMES[g][0], cx, cy); } }
-      if (Math.abs(off) < 0.5) { c.strokeStyle = '#ff2630'; c.lineWidth = 3; c.strokeRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); } c.restore(); }
-    var g0 = SB.items[SB.sel]; c.globalAlpha = alpha; c.textAlign = 'center'; c.font = 'bold 22px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText(g0 === '__where' ? 'WHERE ARE THE ARCADES?' : SPRAYGAMES[g0][0].toUpperCase(), W / 2, H - 52);
-    c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ CHOOSE     A / ENTER  ' + (g0 === '__where' ? 'SET A WAYPOINT' : 'PLAY') + '     B / ESC  GET UP', W / 2, H - 26);
-    c.fillText((SB.items.length - 1) + ' OF ' + Object.keys(SPRAYGAMES).length + ' CARTRIDGES', W / 2, 62); c.globalAlpha = 1; }
+    c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 22px "Pirata One", serif'; c.fillStyle = '#ff2630'; c.fillText('SPRAY', 44, 22); c.fillStyle = '#f1e7d0'; c.fillText('STATION', 44 + c.measureText('SPRAY').width, 22);
+    var N = SB.items.length, nOwn = SB.items.filter(function (g) { return SV.carts && SV.carts[g]; }).length;
+    c.textAlign = 'right'; c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText(nOwn + ' OF ' + N + ' CARTRIDGES   ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 44, 22);
+    // the cabinet: dark wood, three shelves, the glass doors open
+    var cx0 = 22, cy0 = 40, cw0 = W - 44, ch0 = H - 40 - 70; var wd = c.createLinearGradient(0, cy0, 0, cy0 + ch0); wd.addColorStop(0, '#3a2418'); wd.addColorStop(1, '#24160e'); c.fillStyle = wd; c.fillRect(cx0, cy0, cw0, ch0);
+    c.fillStyle = '#12080a'; c.fillRect(cx0 + 8, cy0 + 8, cw0 - 16, ch0 - 16);
+    var rows = Math.ceil(N / 8), rh = (ch0 - 16) / rows, cell = (cw0 - 16) / 8, cvw = Math.min(cell - 12, (rh - 18) * 0.855), cvh = cvw / 0.855;
+    for (var r = 0; r < rows; r++) { var sy = cy0 + 8 + (r + 1) * rh; var sg = c.createLinearGradient(0, sy - 7, 0, sy); sg.addColorStop(0, '#5a3a24'); sg.addColorStop(1, '#2a1810'); c.fillStyle = sg; c.fillRect(cx0 + 8, sy - 7, cw0 - 16, 7); c.fillStyle = 'rgba(255,38,48,.35)'; c.fillRect(cx0 + 8, sy - 8, cw0 - 16, 1); }
+    var selDraw = null;
+    for (var i = 0; i < N; i++) { var g = SB.items[i], row = Math.floor(i / 8), k = i % 8, inRow = Math.min(8, N - row * 8), x = cx0 + 8 + (8 - inRow) * cell / 2 + k * cell + cell / 2, yb = cy0 + 8 + (row + 1) * rh - 8;
+      SB.cells = SB.cells || []; SB.cells[i] = [x - cell / 2, yb - cvh - 10, cell, cvh + 12]; if (i === SB.sel) { selDraw = [g, x, yb]; continue; } drawCart(c, g, x, yb, cvw, cvh, alpha, 0, t); }
+    if (selDraw) drawCart(c, selDraw[0], selDraw[1], selDraw[2], cvw, cvh, alpha, 1, t);
+    var g0 = SB.items[SB.sel], has = SV.carts && SV.carts[g0]; c.globalAlpha = alpha; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 20px "Archivo Narrow", sans-serif'; c.fillStyle = has ? '#f1e7d0' : '#8a7a70'; c.fillText(SPRAYGAMES[g0][0].toUpperCase() + (has ? '' : '  (NOT GOT IT)'), W / 2, H - 44);
+    c.font = '600 12px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ ▲ ▼ CHOOSE     A / ENTER  ' + (has ? 'PLAY' : 'WHERE TO BUY IT') + '     B / ESC  GET UP', W / 2, H - 20); c.globalAlpha = 1; }
+  function drawCart(c, g, x, yb, w, h, alpha, on, t) { var has = SV.carts && SV.carts[g], s = on ? 1.32 + 0.03 * Math.sin(t * 4) : 1, cw = w * s, ch = h * s, y = yb - ch - (on ? 10 : 0);
+    c.save(); c.globalAlpha = alpha;
+    if (on) { c.shadowColor = has ? '#ff2630' : '#8a7a70'; c.shadowBlur = 22; } c.fillStyle = '#0a0406'; c.fillRect(x - cw / 2 - 3, y - 3, cw + 6, ch + 6); c.shadowBlur = 0;
+    var im = cover(g); if (!has) c.filter = 'grayscale(1) brightness(0.42)';
+    if (im.complete && im.naturalWidth) c.drawImage(im, x - cw / 2, y, cw, ch); else { var A = GAMEART[g] || ['', '#2a0a10', '#ffe36a']; c.fillStyle = A[1]; c.fillRect(x - cw / 2, y, cw, ch); c.fillStyle = A[2]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.fillText(SPRAYGAMES[g][0], x, y + ch / 2); }
+    c.filter = 'none'; if (!has) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - cw / 2, y + ch - 16 * s, cw, 16 * s); c.fillStyle = '#c8b8a8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + Math.round(8 * s) + 'px "Archivo Narrow", sans-serif'; c.fillText('POTBELLY\'S', x, y + ch - 8 * s); }
+    // the case's spine catches the light
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x - cw / 2, y, 2, ch);
+    if (on) { c.strokeStyle = has ? '#ff2630' : '#c8b8a8'; c.lineWidth = 2.5; c.strokeRect(x - cw / 2 - 3, y - 3, cw + 6, ch + 6); }
+    c.restore(); }
   function drawInsert(c, W, H, t) { var g = SB.g, k = Math.min(1, t / 0.6), cw = 150 + 40 * k, ch = 205 + 55 * k, y = H * 0.5 - k * 10; c.globalAlpha = 1; var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, W / 2 - cw / 2, y - ch / 2, cw, ch);
     if (t > 0.6) { var f = Math.min(1, (t - 0.6) / 0.6); c.fillStyle = 'rgba(0,0,0,' + f + ')'; c.fillRect(0, 0, W, H); c.fillStyle = '#ff2630'; c.textAlign = 'center'; c.font = 'bold 18px "Archivo Narrow", sans-serif'; c.globalAlpha = f; c.fillText('LOADING ' + SPRAYGAMES[g][0].toUpperCase() + '...', W / 2, H / 2); c.fillRect(W / 2 - 100, H / 2 + 20, 200 * Math.min(1, (t - 0.6) / 1.0), 3); c.globalAlpha = 1; } }
   /* ---- update 217 (his ask): the arcade cabinets work like the Clubhouse SprayStation. You step up to the cabinet and take

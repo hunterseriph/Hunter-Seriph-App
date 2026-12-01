@@ -509,3 +509,66 @@
   window.PARTYBLIPS221 = function () { return TX.blips || []; };
 })();
 (function () { var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); try { (window.PARTYBLIPS221 ? PARTYBLIPS221() : []).forEach(function (b) { L.push({ x: b.x, z: b.z, c: '#2ad06a', icon: 'P', big: 1 }); }); } catch (e) {} return L; }; })();
+/* ---- update 223 (his report: "signs are flickering a lot more now"): the camera's near limit follows how far the camera is
+   from you (up to 1.2 m), which gives the depth test three times the precision at a distance, so faces close together
+   (signs on walls, windows, kerbs) stop fighting. ---- */
+(function () { var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); try { if (P && G.mode === 'play' && !G.interior && !(window.FP213 && FP213())) { var t = P.state === 'car' && P.veh ? P.veh : P, d = Math.hypot(CAM.x - t.x, CAM.y - ((t.y || 0) + 1.4), CAM.z - t.z), air = P.state === 'car' && P.veh && (P.veh.t.cls === 'plane' || P.veh.t.cls === 'heli'); window.GLNEAR = air ? 1.5 : clamp(d * 0.3, 0.4, 1.2); } } catch (e) {} return L; }; })();
+/* ---- update 223 (his asks: "greebos grotto looks too basic too, jonathan is invisible")
+   - Outside the Grotto: a cobbled path from the cave mouth with lanterns along it, GREEBO'S GROTTO on a carved sign, a
+     pie stall with a striped awning and pies on the counter, picnic tables with pies on them, flower beds, a huge cream
+     pie with a cherry sat on top of the hill, fairy lights over the mouth, and Sir Johnathan's own little cat flap door
+     at the bottom of his scratching tower. Warm light round it at night.
+   - Sir Johnathan shows: curled up asleep on his bed in the Grotto (tail swishing), and sat at the foot of his
+     scratching tower outside. ---- */
+(function () {
+  HIPAINT.sg_grotto223 = parkSign("GREEBO'S GROTTO", '#3a2410', '#ffe36a');
+  var gb = LMBUILD.grotto; LMBUILD.grotto = function (o, p) { gb.apply(this, arguments); var m = o.m, g = o.glow, y = p.h, X = p.x, Z = p.z;
+    function G(x, z) { return groundY(x, z); }
+    // the path
+    for (var k = 0; k < 12; k++) { var pz = Z + 7 + k * 1.1, px = X + Math.sin(k * 0.5) * 0.6; for (var c = -1; c <= 1; c++) { var sx = px + c * 0.75 + (k % 2) * 0.3, sy = G(sx, pz); ell(m, sx, sy + 0.02, pz, 0.36, 0.06, 0.42, ['#8a8478', '#9a9488', '#7a746a'][(k + c + 3) % 3], 6, 2); } }
+    // lanterns
+    [8.5, 12.5, 16.5].forEach(function (dz) { [-1, 1].forEach(function (s) { var lx = X + s * 2.0, lz = Z + dz, ly = G(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 1.6, lz], 0.05, 0.05, '#2a1a12', 5); boxC(m, lx - 0.16, ly + 1.6, lz - 0.16, lx + 0.16, ly + 1.65, lz + 0.16, '#2a1a12'); boxC(g, lx - 0.12, ly + 1.65, lz - 0.12, lx + 0.12, ly + 1.95, lz + 0.12, '#ffc860'); tub(m, [lx, ly + 1.95, lz], [lx, ly + 2.1, lz], 0.2, 0.02, '#2a1a12', 6, { cap0: 1 }); addPost(lx, lz, 0.12, ly, ly + 2); }); });
+    // the sign
+    sign(m, g, X - 5.5, Z + 15, 0, G(X - 5.5, Z + 15), 'sg_grotto223', 4.2);
+    // fairy lights over the mouth
+    for (var f = 0; f <= 16; f++) { var t = f / 16, a = Math.PI * t; ell(g, X - Math.cos(a) * 4.6, y + 4.1 + Math.sin(a) * 2.6, Z + 6.55, 0.07, 0.07, 0.07, ['#ff2630', '#ffe36a', '#7aff6a', '#4adfff'][f % 4], 4, 2); }
+    // the pie stall
+    var sx0 = X - 11, sz0 = Z + 9, sy0 = G(sx0, sz0); boxC(m, sx0 - 1.8, sy0, sz0 - 0.7, sx0 + 1.8, sy0 + 1.05, sz0 + 0.7, '#7a4a24'); boxC(m, sx0 - 1.9, sy0 + 1.05, sz0 - 0.8, sx0 + 1.9, sy0 + 1.12, sz0 + 0.8, '#c8a878');
+    [-1.7, 1.7].forEach(function (u) { [-0.6, 0.6].forEach(function (v) { tub(m, [sx0 + u, sy0 + 1.1, sz0 + v], [sx0 + u, sy0 + 2.6, sz0 + v], 0.05, 0.05, '#5a3a1a', 5); }); });
+    for (var st = 0; st < 8; st++) { var ax = sx0 - 2 + st * 0.5; m.quad([ax, sy0 + 2.6, sz0 - 0.9], [ax + 0.5, sy0 + 2.6, sz0 - 0.9], [ax + 0.5, sy0 + 2.35, sz0 + 1.3], [ax, sy0 + 2.35, sz0 + 1.3], UV1, TL('white'), st % 2 ? [0.62, 0.06, 0.08] : [0.62, 0.6, 0.55], [0, 0.95, 0.3]); }
+    for (var pi = 0; pi < 5; pi++) { var qx = sx0 - 1.4 + pi * 0.7; tub(m, [qx, sy0 + 1.12, sz0], [qx, sy0 + 1.22, sz0], 0.26, 0.24, '#d8a050', 10, { cap: 1 }); ell(m, qx, sy0 + 1.25, sz0, 0.2, 0.08, 0.2, '#fff6dc', 8, 3); } addBox(sx0 - 1.9, sz0 - 0.8, sx0 + 1.9, sz0 + 0.8, sy0, sy0 + 1.1);
+    // picnic tables
+    [[X + 6, Z + 11], [X + 9, Z + 15], [X + 5, Z + 18]].forEach(function (q) { var ty = G(q[0], q[1]); boxC(m, q[0] - 1.1, ty + 0.72, q[1] - 0.45, q[0] + 1.1, ty + 0.78, q[1] + 0.45, '#8a5a2a'); [-0.8, 0.8].forEach(function (s) { boxC(m, q[0] - 1.1, ty + 0.42, q[1] + s - 0.15, q[0] + 1.1, ty + 0.47, q[1] + s + 0.15, '#7a4a24'); boxC(m, q[0] + s * 1.1 - 0.06, ty, q[1] - 0.9, q[0] + s * 1.1 + 0.06, ty + 0.72, q[1] + 0.9, '#5a3a1a'); }); tub(m, [q[0] + 0.3, ty + 0.78, q[1]], [q[0] + 0.3, ty + 0.86, q[1]], 0.22, 0.2, '#d8a050', 10, { cap: 1 }); ell(m, q[0] + 0.3, ty + 0.88, q[1], 0.17, 0.06, 0.17, '#fff6dc', 8, 3); addBox(q[0] - 1.1, q[1] - 0.95, q[0] + 1.1, q[1] + 0.95, ty, ty + 0.8); });
+    // flower beds along the path
+    [[-3.6, 10], [3.6, 10], [-3.6, 14.5], [3.6, 14.5]].forEach(function (q) { var fx = X + q[0], fz = Z + q[1], fy = G(fx, fz); boxC(m, fx - 0.7, fy, fz - 1.4, fx + 0.7, fy + 0.25, fz + 1.4, '#5a3a24'); for (var fl = 0; fl < 10; fl++) { var ox = fx - 0.5 + (fl % 3) * 0.5, oz = fz - 1.2 + Math.floor(fl / 3) * 0.75; tub(m, [ox, fy + 0.25, oz], [ox, fy + 0.5, oz], 0.015, 0.015, '#2e6a26', 3); ell(m, ox, fy + 0.53, oz, 0.09, 0.06, 0.09, ['#ff2630', '#ffe36a', '#ff7ab0', '#f1e7d0'][fl % 4], 5, 3); } });
+    // the giant pie on the hill
+    var hy = y + 9.4, hz = Z - 6; tub(m, [X, hy, hz], [X, hy + 1.4, hz], 4.2, 3.9, '#d8a050', 18, { cap: 1 }); for (var r = 0; r < 18; r++) { var ra = r / 18 * 6.283; ell(m, X + Math.cos(ra) * 4.1, hy + 1.35, hz + Math.sin(ra) * 4.1, 0.55, 0.4, 0.55, '#b8803a', 6, 3); } ell(m, X, hy + 1.6, hz, 3.6, 0.7, 3.6, '#fff6dc', 14, 5); ell(m, X, hy + 2.5, hz, 0.6, 0.6, 0.6, '#c4121c', 10, 6); tub(m, [X, hy + 3, hz], [X + 0.3, hy + 3.8, hz], 0.05, 0.03, '#3a6a2a', 4);
+    // Sir Johnathan's cat flap
+    var tx = X + 12, tz = Z + 4, ty2 = G(tx, tz); boxC(m, tx - 0.4, ty2, tz + 0.55, tx + 0.4, ty2 + 0.6, tz + 0.65, '#3a2410'); ell(m, tx, ty2 + 0.3, tz + 0.66, 0.25, 0.25, 0.02, '#12040a', 10, 4);
+    o.lights = (o.lights || []).concat([{ x: X, y: y + 3, z: Z + 12, c: [1, 0.75, 0.4], r: 16 }]); p.cat223 = { x: tx + 0.2, z: tz + 1.3, y: ty2 }; o.r = Math.max(o.r || 0, 60); };
+  // the cat: outside at his tower, inside on his bed
+  var dws = drawWorldStuff; drawWorldStuff = function () { dws.apply(this, arguments); if (G.interior || typeof drawCat !== 'function' || G.catGone) return; POIS.forEach(function (p) { if (p.k !== 'grotto' || !p.cat223 || dist2(p.x, p.z, CAM.x, CAM.z) > 90 * 90) return; var c = p.cat223; drawCat(c.x, c.y, c.z, 0.4 + Math.sin(G.t * 0.3) * 0.3, 0, 0, 1); }); };
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior, R0 = I && ROOMS[I.key]; if (!R0 || R0.place !== 'grotto' || typeof drawCat !== 'function') return; var C = HOM3D.cat(); R3.draw(C.mesh, ATT, { m: MD(3, 0.32, 5, G.t * 0.05 + Math.sin(G.t * 0.7) * 0.08, -0.12, 0, CATSC * 0.8) }); };
+})();
+/* ---- update 223 (his report: the Bone Pit clinic is underwater, "in fact this whole area could look a lot better"): about
+   a third of the Bone Pit's dry ground sat below the water line, so the lake drowned it. All of that ground is lifted
+   clear of the water (keeping its shape, just higher), and the pit is dressed: giant rib cages arching out of the dirt,
+   skulls, scattered bones and leg bones, bone fences and a few smoking bonfires. ---- */
+(function () { var d = DIST.filter(function (q) { return q.id === 'bone'; })[0]; if (!d) return; var id = DIST.indexOf(d), n = 0;
+  for (var j = 0; j < MH; j++) for (var i = 0; i < MW; i++) { var t = j * MW + i; if (DM[t] !== id || isWaterK(KM[t])) continue; var h = HT[t]; if (h < WATERY + 0.5) { HT[t] = WATERY + 0.5 + Math.max(0, h + 4) * 0.08; n++; } }
+  window.BONE223 = { n: n, d: d }; })();
+(function () { var B = window.BONE223; if (!B) return; var MESH = null, d = B.d;
+  function bone(m, x, y, z, a, L, r) { var c = Math.cos(a), s = Math.sin(a); tub(m, [x - c * L / 2, y, z + s * L / 2], [x + c * L / 2, y, z - s * L / 2], r, r, '#e8dcc0', 6); [-1, 1].forEach(function (e) { ell(m, x + e * c * L / 2, y, z - e * s * L / 2, r * 1.9, r * 1.6, r * 1.9, '#efe4c8', 6, 4); }); }
+  function skull(m, x, y, z, a, k) { ell(m, x, y + 0.9 * k, z, 1.1 * k, 0.95 * k, 1.2 * k, '#efe4c8', 10, 7); ell(m, x + Math.sin(a) * 0.8 * k, y + 0.45 * k, z + Math.cos(a) * 0.8 * k, 0.7 * k, 0.45 * k, 0.6 * k, '#e8dcc0', 8, 4); [-1, 1].forEach(function (e) { ell(m, x + Math.sin(a) * 1.0 * k + Math.cos(a) * e * 0.42 * k, y + 1.0 * k, z + Math.cos(a) * 1.0 * k - Math.sin(a) * e * 0.42 * k, 0.28 * k, 0.3 * k, 0.12 * k, '#12040a', 6, 4); }); }
+  function ribs(m, x, y, z, a, k) { var c = Math.cos(a), s = Math.sin(a); tub(m, [x - c * 4 * k, y + 0.3, z + s * 4 * k], [x + c * 4 * k, y + 0.5, z - s * 4 * k], 0.35 * k, 0.3 * k, '#e8dcc0', 8); for (var r = 0; r < 7; r++) { var u = -3.3 + r * 1.1, bx = x + c * u * k, bz = z - s * u * k; [-1, 1].forEach(function (e) { var prev = [bx, y + 0.4, bz]; for (var q = 1; q <= 5; q++) { var an = q / 5 * Math.PI * 0.55, px = bx + s * e * Math.sin(an) * 3 * k, pz = bz + c * e * Math.sin(an) * 3 * k, py = y + 0.4 + (1 - Math.cos(an)) * 0.2 + Math.sin(an * 1.6) * 3.2 * k; tub(m, prev, [px, py, pz], 0.16 * k, 0.14 * k, '#efe4c8', 5); prev = [px, py, pz]; } }); } }
+  function build() { var m = new R3.Mesh(), g = new R3.Mesh(), rs = 0; function rnd() { rs++; return hash2(rs, 77, 223); }
+    function spot(R) { for (var k = 0; k < 40; k++) { var a = rnd() * 6.283, r = rnd() * R, x = d.cx + Math.cos(a) * r, z = d.cz + Math.sin(a) * r, kk = kAt(x, z); if (kk === K_ROAD || kk === K_BRIDGE || isWaterK(kk) || roadF(x, z) < 4 || near(BGRID, x, z, 6).length || CLINICS.some(function (c) { return dist2(c.x, c.z, x, z) < 22 * 22; }) || POIS.some(function (p) { return p.k !== 'clinic' && dist2(p.x, p.z, x, z) < 16 * 16; })) continue; return [x, z]; } return null; }
+    for (var i = 0; i < 5; i++) { var p = spot(150); if (p) { var y = groundY(p[0], p[1]); ribs(m, p[0], y - 0.3, p[1], rnd() * 6.283, 0.8 + rnd() * 0.6); addPost(p[0], p[1], 2.5, y, y + 3); } }
+    for (var i2 = 0; i2 < 7; i2++) { var p2 = spot(170); if (p2) { var y2 = groundY(p2[0], p2[1]); skull(m, p2[0], y2 - 0.2, p2[1], rnd() * 6.283, 0.8 + rnd() * 1.6); addPost(p2[0], p2[1], 1.2, y2, y2 + 2); } }
+    for (var i3 = 0; i3 < 90; i3++) { var p3 = spot(190); if (p3) bone(m, p3[0], groundY(p3[0], p3[1]) + 0.08, p3[1], rnd() * 6.283, 0.7 + rnd() * 1.4, 0.06 + rnd() * 0.06); }
+    for (var i4 = 0; i4 < 4; i4++) { var p4 = spot(140); if (!p4) continue; var y4 = groundY(p4[0], p4[1]); for (var b = 0; b < 8; b++) { var ab = b / 8 * 6.283; tub(m, [p4[0] + Math.cos(ab) * 0.8, y4, p4[1] + Math.sin(ab) * 0.8], [p4[0] + Math.cos(ab) * 0.1, y4 + 0.9, p4[1] + Math.sin(ab) * 0.1], 0.07, 0.05, '#e8dcc0', 5); } ell(g, p4[0], y4 + 0.35, p4[1], 0.45, 0.6, 0.45, '#ff6a10', 8, 5); ell(g, p4[0], y4 + 0.6, p4[1], 0.25, 0.4, 0.25, '#ffe36a', 6, 4); (B.fires = B.fires || []).push([p4[0], y4 + 1.2, p4[1]]); }
+    // bone fences along the roads through the pit
+    RE.forEach(function (E) { if (E.off) return; for (var s = 6; s < E.len - 6; s += 2.2) { [-1, 1].forEach(function (sd) { var q = edgeAt(E, s, sd > 0, E.w / 2 + 1.6); if (DIST[DM[Math.floor(q.z / CT) * MW + Math.floor(q.x / CT)]] !== d) return; var kq = kAt(q.x, q.z); if (kq === K_ROAD || kq === K_BRIDGE || isWaterK(kq)) return; var y = groundY(q.x, q.z); tub(m, [q.x, y, q.z], [q.x, y + 1.1, q.z], 0.07, 0.06, '#e8dcc0', 5); ell(m, q.x, y + 1.15, q.z, 0.12, 0.12, 0.12, '#efe4c8', 6, 3); if (Math.floor(s / 2.2) % 3 === 0) skull(m, q.x, y + 0.85, q.z, q.a || 0, 0.15); }); } });
+    MESH = { m: m.upload(), g: g.upload() }; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || dist2(d.cx, d.cz, CAM.x, CAM.z) > 420 * 420) return; if (!MESH) { if (typeof placeClinics === 'function') placeClinics(); build(); } R3.draw(MESH.m, ATT); R3.draw(MESH.g, ATT, { lit: false, tint: [1, 0.8 + 0.2 * Math.sin(G.t * 9), 0.8] }); if (G.dynLights && (G.time < 7 || G.time > 19)) (B.fires || []).forEach(function (f) { if (dist2(f[0], f[2], CAM.x, CAM.z) < 90 * 90) G.dynLights.push({ x: f[0], y: f[1], z: f[2], r: 9, c: [1, 0.5, 0.15], k: 1.2, life: 0.02 }); }); };
+})();

@@ -146,6 +146,7 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <div id="menu" hidden></div></div><div id="pad"></div></div>
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
+<script id="ccnEdits">window.CCNEDITS = null;</script>
 <script>
 /* =====================================================================================================
    KIT: the shared engine for the newer games. One low-res canvas scaled up crisp, sprites from the game's
@@ -1879,6 +1880,13 @@ var CT = CITY.T, MW = CITY.W, MH = CITY.H, WX = MW * CT, WZ = MH * CT;
 var K_SEA = 0, K_WATER = 1, K_SAND = 2, K_GRASS = 3, K_FOREST = 4, K_ROAD = 5, K_PAVE = 6, K_LOT = 7, K_PARK = 8, K_ROCK = 9, K_DIRT = 10, K_RUNWAY = 11, K_GRAVE = 12, K_BRIDGE = 13, K_CREAM = 14, K_PIER = 15, K_YARD = 16, K_FIELD = 17;
 function unrle(s, n) { var b = atob(s), o = new Uint8Array(n), p = 0; for (var i = 0; i < b.length; i += 2) { var c = b.charCodeAt(i), v = b.charCodeAt(i + 1); o.fill(v, p, p + c); p += c; } return o; }
 var KM = unrle(CITY.K, MW * MH), DM = unrle(CITY.D, MW * MH), HT = (function () { var q = unrle(CITY.Hq, MW * MH), h = new Float32Array(MW * MH); for (var i = 0; i < q.length; i++) h[i] = q[i] / 4 - 4; return h; })();
+/* update 223: map edits made in CCN Editor (window.CCNEDITS, set in the ccnEdits block at the top of this file) go onto
+   the city here, before anything is built from it: ground painted and street lamps added. Buildings, places
+   and props go on later (edits223), once the rest of the city has been laid out. */
+(function () { var E = window.CCNEDITS; if (!E) return; try {
+  (E.tiles || []).forEach(function (t) { var i = t[0], j = t[1]; if (i >= 0 && j >= 0 && i < MW && j < MH) { KM[j * MW + i] = t[2]; if (t[3] !== undefined && t[3] !== null) HT[j * MW + i] = t[3]; } });
+  (E.props || []).forEach(function (q) { if (q.k === 'lamp') CITY.lamps.push([q.x / CITY.T, q.z / CITY.T]); });
+} catch (e) { console.warn('CCN edits', e); } })();
 var DIST = CITY.dist.map(function (d, i) { return { i: i, id: d[0], name: d[1], style: d[2] }; }), DISTID = {}; DIST.forEach(function (d) { DISTID[d.id] = d.i; });
 function kAt(x, z) { var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return K_SEA; return KM[j * MW + i]; }
 function dAt(x, z) { var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return DIST[0]; return DIST[DM[j * MW + i]]; }
@@ -3331,10 +3339,14 @@ function placeClinics() { if (CLINICS.length) return;
   function free(x, z, R) { var i0 = Math.floor((x - R) / CT), i1 = Math.floor((x + R) / CT), j0 = Math.floor((z - R) / CT), j1 = Math.floor((z + R) / CT), lo = 1e9, hi = -1e9;
     for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++) { if (i < 0 || j < 0 || i >= MW || j >= MH) return false; var k = KM[j * MW + i]; if (OK.indexOf(k) < 0) return false; var h = groundY(i * CT + 2, j * CT + 2); lo = Math.min(lo, h); hi = Math.max(hi, h); }
     if (hi - lo > 1.6) return false;
-    if (near(BGRID, x, z, R + 4).some(function (b) { return x > b.x0 - R - 1.5 && x < b.x1 + R + 1.5 && z > b.z0 - R - 1.5 && z < b.z1 + R + 1.5; })) return false;
+    if (near(BGRID, x, z, R + 10).some(function (b) { return x > b.x0 - R - 6 && x < b.x1 + R + 6 && z > b.z0 - R - 6 && z < b.z1 + R + 6; })) return false; /* update 223: a clear plot, never squeezed in behind houses */
     if (POIS.some(function (p) { return dist2(p.x, p.z, x, z) < (p.k === 'castle' || p.k === 'grotto' ? 90 : 26) * (p.k === 'castle' || p.k === 'grotto' ? 90 : 26); })) return false;
     if (CLINICS.some(function (c) { return dist2(c.x, c.z, x, z) < 140 * 140; })) return false;
     var r = nearestRoad(x, z, 34); if (!r || roadF(x, z) < R + 1 || (r.E && r.E.track)) return false;
+    /* update 223 (his reports: a clinic behind someone's house, one under water): never below the water line anywhere on
+       its plot, and nothing standing between its front and the road */
+    for (var wa = 0; wa < 8; wa++) { var wx = x + Math.cos(wa * 0.785) * (R + 2), wz = z + Math.sin(wa * 0.785) * (R + 2), wy = typeof waterY === 'function' ? waterY(wx, wz) : -99; if (wy > -50 && groundY(wx, wz) < wy + 0.6 || typeof WATERY === 'number' && groundY(wx, wz) < WATERY + 0.8) return false; } var wy0 = typeof waterY === 'function' ? waterY(x, z) : -99; if (wy0 > -50 && groundY(x, z) < wy0 + 0.6) return false;
+    var rq = edgeAt(r.E, r.s, false, 0), ddx = rq.x - x, ddz = rq.z - z, dl = Math.hypot(ddx, ddz) || 1; for (var sx = R; sx < dl; sx += 1.5) { var px = x + ddx / dl * sx, pz = z + ddz / dl * sx; if (near(BGRID, px, pz, 2).some(function (b) { return px > b.x0 - 1.2 && px < b.x1 + 1.2 && pz > b.z0 - 1.2 && pz < b.z1 + 1.2; })) return false; }
     return r; }
   function place(cx, cz, kind, name, R, maxR) { for (var rad = 8; rad < (maxR || 300); rad += 6) for (var k = 0; k < 28; k++) { var a = k / 28 * 6.283 + rad * 0.37, x = cx + Math.sin(a) * rad, z = cz + Math.cos(a) * rad, r = free(x, z, R); if (!r) continue;
       var q = edgeAt(r.E, r.s, false, 0), ang = Math.atan2(q.x - x, q.z - z), y = groundY(x, z);
@@ -5009,8 +5021,7 @@ roomMesh = function (id) {
   if (R0.cabs) R0.cabs.forEach(function (g, i) { var ax = 1.4 + i * ((w - 2.8) / Math.max(1, R0.cabs.length - 1)), z0 = 3.6; boxT(m, ax - 0.55, 0, z0, ax + 0.55, 1.9, z0 + 0.8, { wall: 'black', top: 'black' }); boxC(m, ax - 0.55, 0.95, z0 - 0.25, ax + 0.55, 1.05, z0, '#2a2226');
     standQ(m, ax, z0 - 0.02, Math.PI, 1.0, 1.05, 1.85, TL('cab_' + g), 1.7, 0.7); RM.boxes.push([ax - 0.55, z0 - 0.25, ax + 0.55, z0 + 0.8]); });
   if (id === 'club') { // the sofa, the telly on its stand, the SprayStation under it; the stim stash on the wall by the bar
-    var tx = 0.35, tz = 6.6; boxC(m, tx, 0, tz - 1.2, tx + 0.6, 0.7, tz + 1.2, '#2a1a10'); boxC(m, tx + 0.15, 0.7, tz - 1.1, tx + 0.25, 1.9, tz + 1.1, '#0a0a10'); standQ(m, tx + 0.27, tz, Math.PI / 2, 2.1, 0.78, 1.82, TL('spraytv'), 1.6, 0.9);
-    boxC(m, tx + 0.15, 0.72, tz - 0.4, tx + 0.5, 0.82, tz + 0.1, '#f1e7d0'); boxC(m, tx + 0.25, 0.82, tz - 0.3, tx + 0.45, 0.84, tz - 0.2, '#c4121c');
+    var tx = 0.35, tz = 6.6; TVSTAND223(m, null, tx - 0.25, tx + 0.6, tz - 1.2, tz + 1.2, 0.7); RM.crt = { x: tx + 0.56, z: tz - 0.2, y: 0.7, w: 2.0 }; /* update 223: the Seriph TV, a CRT (tv223.js) */
     var sx = 3.6; boxC(m, sx, 0, tz - 1.6, sx + 1.0, 0.5, tz + 1.6, '#5a0a14'); boxC(m, sx + 0.7, 0.5, tz - 1.6, sx + 1.0, 1.15, tz + 1.6, '#5a0a14'); boxC(m, sx, 0.5, tz - 1.6, sx + 1.0, 0.75, tz - 1.35, '#4a0a10'); boxC(m, sx, 0.5, tz + 1.35, sx + 1.0, 0.75, tz + 1.6, '#4a0a10');
     boxC(m, sx + 0.1, 0.5, tz - 1.2, sx + 0.65, 0.62, tz - 0.05, '#7a1a24'); boxC(m, sx + 0.1, 0.5, tz + 0.05, sx + 0.65, 0.62, tz + 1.2, '#7a1a24'); boxC(m, 1.6, 0, tz - 0.6, 2.6, 0.42, tz + 0.6, '#3a2418');
     RM.boxes.push([tx, tz - 1.2, tx + 0.6, tz + 1.2], [sx, tz - 1.6, sx + 1.0, tz + 1.6], [1.6, tz - 0.6, 2.6, tz + 0.6]);
@@ -5990,8 +6001,7 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     [[0.04, 0, 0.04, d, Math.PI / 2], [w - 0.04, 0, w - 0.04, d, -Math.PI / 2], [0, d - 0.04, w, d - 0.04, Math.PI]].forEach(function (q) { var cx2 = (q[0] + q[2]) / 2, cz2 = (q[1] + q[3]) / 2, len = Math.hypot(q[2] - q[0], q[3] - q[1]); standQ(m, cx2, cz2, q[4], len, 0, 0.18, TL('wood'), 0.8); standQ(m, cx2, cz2, q[4], len, h - 0.8, h - 0.72, TL('wood'), 0.9); });
     for (var lx = w * 0.25; lx < w; lx += w * 0.5) for (var lz = d * 0.3; lz < d; lz += d * 0.42) { tub(gl, [lx, h - 0.05, lz], [lx, h - 0.15, lz], 0.4, 0.4, '#fff0d0', 10, { cap: 1, cap0: 1 }); L.push({ x: lx, y: h - 0.4, z: lz, r: 9, c: [1, 0.86, 0.68], k: 0.8 }); }
     // the living area: telly on the left wall, the SprayStation under it, rug, coffee table, L-shaped sofa facing it
-    boxC(m, 0.2, 0, c - 1.6, 0.9, 0.6, c + 1.6, '#2a1a10'); boxC(m, 0.15, 0.85, c - 1.45, 0.28, 2.45, c + 1.45, '#0a0606'); RM.tv = { x: 0.3, z: c, w: 2.7, y0: 0.95, y1: 2.35 };
-    boxC(m, 0.35, 0.6, c - 0.35, 0.75, 0.72, c + 0.35, '#12040a'); boxC(gl, 0.74, 0.63, c - 0.2, 0.76, 0.66, c + 0.2, H.acc); B.push([0.2, c - 1.6, 0.9, c + 1.6]);
+    TVSTAND223(m, gl, 0.05, 0.9, c - 1.6, c + 1.6, 0.6, H.acc); RM.crt = { x: 0.86, z: c, y: 0.6, w: 2.6 }; RM.tv = CRTSCREEN223(RM.crt); /* update 223: the Seriph TV, a CRT (tv223.js) */ B.push([0.2, c - 1.6, 0.9, c + 1.6]);
     uses.push({ x: 2.0, z: c + 2.2, r: 1.2, label: 'PLAY THE SPRAYSTATION', fn: function () { if (typeof sprayMenu === 'function') sprayMenu(); } });
     rug(1.4, c - 2.6, 6.2, c + 2.6, H.rug); boxC(m, 2.5, 0.38, c - 0.8, 3.5, 0.46, c + 0.8, '#3a2210'); [[2.6, c - 0.7], [3.4, c - 0.7], [2.6, c + 0.7], [3.4, c + 0.7]].forEach(function (q) { boxC(m, q[0] - 0.04, 0, q[1] - 0.04, q[0] + 0.04, 0.38, q[1] + 0.04, '#2a1a10'); }); B.push([2.5, c - 0.8, 3.5, c + 0.8]);
     ell(m, 3.0, 0.5, c - 0.3, 0.12, 0.05, 0.12, '#c8c8c0', 6, 3); tub(m, [3.1, 0.46, c + 0.3], [3.1, 0.62, c + 0.3], 0.05, 0.04, '#c4121c', 6, { cap: 1 });
@@ -12660,7 +12670,8 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
   var PADM = null; function padMesh() { if (PADM) return PADM; var m = new R3.Mesh(); boxC(m, -0.09, -0.02, -0.04, 0.09, 0.02, 0.04, '#12040a'); ell(m, -0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); ell(m, 0.08, 0, -0.01, 0.05, 0.025, 0.05, '#12040a', 6, 3); boxC(m, 0.03, 0.02, 0, 0.05, 0.026, 0.02, '#c4121c'); boxC(m, -0.06, 0.02, 0, -0.03, 0.026, 0.02, '#f1e7d0'); PADM = m.upload(); return PADM; }
   window.SPRAYPAD198 = padMesh;
   /* where the sofa and the telly are */
-  function room() { var I = G.interior, RM = I && I.RM, C = RM && RM.club;
+  function room() { var R = room0(); if (R) { var RM = G.interior.RM; if (RM.crt && window.CRTCAM223) { R.cam = CRTCAM223(RM.crt); R.tvx = RM.crt.x; R.tvy = R.cam[1]; R.tvz = RM.crt.z; } } return R; }
+  function room0() { var I = G.interior, RM = I && I.RM, C = RM && RM.club;
     /* update 217 (his ask): every SprayStation works like the Clubhouse one: your flat upstairs, and the houses you buy */
     if (RM && I.flat && RM.flat && RM.flat.sofa) { var F = RM.flat; return { sx: F.sofa.x + 0.1, sz: F.sofa.z, tvx: 0.6, tvy: 1.36, tvz: F.sofa.z, up: F.sofa.x }; }
     if (!C && RM && RM.tv && ROOMS[I.key] && ROOMS[I.key].place === 'home') { var T = RM.tv; return { sx: 4.0, sz: T.z, tvx: T.x + 0.02, tvy: (T.y0 + T.y1) / 2, tvz: T.z, up: 3.9 }; }
@@ -12682,7 +12693,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     document.body.appendChild(el); SB.el = el; SB.cv = el.querySelector('#stvCv'); SB.f = el.querySelector('#stvF');
     function fit() { var b = el.querySelector('#stvBox'), W = innerWidth, H = innerHeight, k = Math.min(W / 1671, H / 941); b.style.width = 1671 * k + 'px'; b.style.height = 941 * k + 'px'; } fit(); addEventListener('resize', fit);
     var tx0 = null; SB.cv.addEventListener('pointerdown', function (e) { tx0 = [e.clientX, e.clientY, Date.now()]; });
-    SB.cv.addEventListener('pointerup', function (e) { if (!tx0) return; var r = SB.cv.getBoundingClientRect(), dx = e.clientX - tx0[0]; if (Math.abs(dx) > 30) { move(dx < 0 ? 1 : -1); } else { var u = (e.clientX - r.left) / r.width; if (SB.phase !== 'menu') key('Enter'); else if (u < 0.3) move(-1); else if (u > 0.7) move(1); else key('Enter'); } tx0 = null; });
+    SB.cv.addEventListener('pointerup', function (e) { if (!tx0) return; var r = SB.cv.getBoundingClientRect(), dx = e.clientX - tx0[0]; if (Math.abs(dx) > 30) { move(dx < 0 ? 1 : -1); } else { var u = (e.clientX - r.left) / r.width; if (SB.phase === 'menu' && !SB.cab && SB.cells) { var px = u * SB.cv.width, py = (e.clientY - r.top) / r.height * SB.cv.height, hit = -1; SB.cells.forEach(function (q, i) { if (q && px >= q[0] && px < q[0] + q[2] && py >= q[1] && py < q[1] + q[3]) hit = i; }); if (hit >= 0) { if (hit === SB.sel) key('Enter'); else { SB.sel = hit; blip(700); } } tx0 = null; return; } if (SB.phase !== 'menu') key('Enter'); else if (u < 0.3) move(-1); else if (u > 0.7) move(1); else key('Enter'); } tx0 = null; });
     // the game's own keys: Esc held leaves it (as the SprayStation always did)
     SB.f.onload = function () { try { var cw = SB.f.contentWindow; cw.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 1; }, true); cw.addEventListener('keyup', function (e) { if (e.key === 'Escape' || e.key === 'Backspace') SPH.key = 0; }, true);
       cw.addEventListener('touchstart', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.addEventListener('touchend', function (e) { SPH.touch = e.touches.length >= 2 ? 1 : 0; }, true); cw.focus(); } catch (x) {} }; }
@@ -12696,35 +12707,37 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
 
   /* ---- 1: pick up the pad, sit down, the camera goes to the telly ---- */
   function start() { var R = room(); if (!R) return; SB.on = 1; SB.phase = 'sit'; KIT.closeMenu();
-    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; var back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]], side = [R.sx + 1.6, 1.7, R.sz - 1.8, [R.sx - 1.2, 0.9, R.sz]], tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]];
+    P.x = R.sx; P.z = R.sz; P.y = 0; P.a = -Math.PI / 2; var back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]], side = [R.sx + 1.6, 1.7, R.sz - 1.8, [R.sx - 1.2, 0.9, R.sz]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]];
     DIR198 = { t: 0, cam: function (t) { return t < 1.6 ? mixCam(side, back, t / 1.6) : mixCam(back, tv, (t - 1.6) / 1.4); },
       pose: function (t) { var Q = pose0(); if (t < 0.7) { var k = Math.sin(Math.min(1, t / 0.7) * Math.PI); Q.lean = 0.7 * k; Q.sh[0] = [0.3 + 1.2 * k, 0.2, 0]; Q.sh[1] = [0.3 + 1.2 * k, -0.2, 0]; Q.el[0] = Q.el[1] = 0.3; return Q; }
         poseSit(Q); var k2 = Math.min(1, (t - 0.7) / 0.6); Q.y = -0.45 * k2; Q.sh[0] = [1.0, 0.35, 0]; Q.sh[1] = [1.0, -0.35, 0]; Q.el[0] = Q.el[1] = 1.4; return Q; },
       prop: function (t) { var a = P.a, k = t < 0.7 ? 0 : 1, hx = P.x + Math.sin(a) * (0.32 + (1 - k) * 0.4), hz = P.z + Math.cos(a) * (0.32 + (1 - k) * 0.4), hy = t < 0.7 ? 0.45 : P.y + 0.55; R3.draw(padMesh(), ATT, { m: MD(hx, hy, hz, a, -0.5, 0) }); },
       step: function (t) { P.x = R.sx; P.z = R.sz; P.a = -Math.PI / 2; if (t > 3.0 && SB.phase === 'sit') boot(); } }; sfx.play('select'); }
   /* ---- 2: the screen ---- */
-  function boot() { build(); SB.phase = 'boot'; SB.t = 0; SB.items = own(); SB.items.push('__where'); SB.sel = Math.min(SB.sel, SB.items.length - 1);
+  function boot() { build(); SB.phase = 'boot'; SB.t = 0; SB.items = Object.keys(SPRAYGAMES); SB.sel = Math.min(SB.sel, SB.items.length - 1); if (!SV.carts || !SV.carts[SB.items[SB.sel]]) { var o0 = SB.items.filter(function (g) { return SV.carts && SV.carts[g]; })[0]; if (o0) SB.sel = SB.items.indexOf(o0); }
     G.spray = { menu: 1, tv: 1 }; try { music.stop(); } catch (e) {} if (window.HSPad && HSPad.audioPause) HSPad.audioPause(true);
     SB.el.style.display = 'block'; requestAnimationFrame(function () { SB.el.style.opacity = '1'; }); SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.last = 0; cancelAnimationFrame(SB.raf); SB.raf = requestAnimationFrame(loop);
     SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } }
+  function vmove(d) { if (SB.phase !== 'menu' || SB.cab) return; var n = SB.items.length, r = SB.sel + d * 8; if (r < 0 || r >= n) { if (d > 0 && Math.floor(SB.sel / 8) < Math.floor((n - 1) / 8)) r = n - 1; else return; } SB.sel = r; blip(d > 0 ? 560 : 760); }
   function move(d) { if (SB.phase === 'boot') { SB.t = Math.max(SB.t, 3.4); return; } if (SB.phase !== 'menu') return; SB.sel = (SB.sel + d + SB.items.length) % SB.items.length; SB.mx = d; blip(d > 0 ? 700 : 600); }
-  function key(k) { if (k === 'ArrowLeft' || k === 'a' || k === 'A' || SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) move(-1); else if (k === 'ArrowRight' || k === 'd' || k === 'D' || SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) move(1);
+  function key(k) { if (!SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) { vmove(-1); return; } if (!SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) { vmove(1); return; } if (k === 'ArrowLeft' || k === 'a' || k === 'A' || SB.cab && (k === 'ArrowUp' || k === 'w' || k === 'W')) move(-1); else if (k === 'ArrowRight' || k === 'd' || k === 'D' || SB.cab && (k === 'ArrowDown' || k === 's' || k === 'S')) move(1);
     else if (k === 'Enter' || k === ' ' || k === 'z' || k === 'Z' || k === 'Shift') { if (SB.phase === 'boot') SB.t = Math.max(SB.t, 3.4); else if (SB.phase === 'menu') pickIt(); }
     else if (k === 'Escape' || k === 'Backspace' || k === 'x' || k === 'X' || k === 'c') { if (SB.phase === 'menu' || SB.phase === 'boot') leave(); } }
-  function pickIt() { var g = SB.items[SB.sel]; if (SB.cab) { cabPick(g); return; } if (g === '__where') { var ids = Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; }); var a = ids[Math.floor(Math.random() * ids.length)]; if (a) { var d = doorOf(SHOPS[a].b); SV.way = [d.x, d.z]; } note('Waypoint set to one of Potbelly\'s arcades. He sells the cartridges.'); blip(880); return; }
+  function pickIt() { var g = SB.items[SB.sel]; if (SB.cab) { cabPick(g); return; } if (g !== '__where' && !(SV.carts && SV.carts[g])) { var sell = Object.keys(ARCADES).filter(function (a) { return SHOPS[a] && ARCADES[a].games.indexOf(g) >= 0; }); var a1 = sell[0] || Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; })[0]; if (a1) { var d1 = doorOf(SHOPS[a1].b); SV.way = [d1.x, d1.z]; } note('You haven\'t got ' + SPRAYGAMES[g][0] + '. Waypoint set to ' + (a1 ? ARCADES[a1].name : 'Potbelly\'s') + ': Potbelly sells the cartridge.'); blip(880); return; }
+    if (g === '__where') { var ids = Object.keys(ARCADES).filter(function (a) { return SHOPS[a]; }); var a = ids[Math.floor(Math.random() * ids.length)]; if (a) { var d = doorOf(SHOPS[a].b); SV.way = [d.x, d.z]; } note('Waypoint set to one of Potbelly\'s arcades. He sells the cartridges.'); blip(880); return; }
     SB.phase = 'insert'; SB.t = 0; SB.g = g; chime(); }
   function play(g) { SB.phase = 'game'; var Gm = SPRAYGAMES[g]; SB.cv.style.display = 'none'; SB.f.style.display = 'block'; SB.f.src = Gm[1]; G.spray = { g: g, how: SB.cab ? 'cabinet' : 'console', tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } note('HOLD SELECT / ESC TO TURN OFF THE GAME', 6000); }
   function leave() { SB.phase = 'off'; SB.el.style.opacity = '0'; setTimeout(function () { if (SB.phase === 'off') { SB.el.style.display = 'none'; SB.f.src = 'about:blank'; } }, 380); cancelAnimationFrame(SB.raf); G.spray = null; if (window.HSPad && HSPad.audioPause) HSPad.audioPause(false);
     if (SB.cab) { leaveCab(); return; }
-    var R = room(); if (!R) { SB.on = 0; DIR198 = null; return; } var tv = [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]];
+    var R = room(); if (!R) { SB.on = 0; DIR198 = null; return; } var tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], back = [R.sx + 3.2, 2.3, R.sz + 2.2, [R.tvx, 1.1, R.tvz]];
     DIR198 = { t: 0, cam: function (t) { return mixCam(tv, back, t / 1.1); }, pose: function (t) { var Q = pose0(); poseSit(Q); Q.y = -0.45 * (1 - ease((t - 0.8) / 0.5)); return Q; }, step: function (t) { if (t > 1.4) { DIR198 = null; SB.on = 0; P.x = R.up != null ? R.up : R.sx + 0.9; P.z = R.sz; P.a = Math.PI / 2; CAM.snap = 1; } } }; try { window.focus(); } catch (e) {} }
   /* leaving a game (held Select) goes back to the select screen */
   var scl = sprayClose; sprayClose = function () { if (G.spray && G.spray.tv) { if (SB.phase === 'game') { SB.f.src = 'about:blank'; SB.f.style.display = 'none'; SB.cv.style.display = 'block'; SB.phase = 'menu'; SB.t = 3.6; G.spray = { menu: 1, tv: 1 }; SPH.t = 0; SPH.lock = 1; if (!SPH.run) { SPH.run = 1; requestAnimationFrame(sprayHoldLoop); } try { window.focus(); } catch (e) {} SB.last = 0; SB.raf = requestAnimationFrame(loop); return; } leave(); return; } return scl.apply(this, arguments); };
   var sm0 = sprayMenu; sprayMenu = function () { if (room()) start(); else return sm0.apply(this, arguments); };
   /* the pad, read straight off the controller while the screen is up */
   function pads() { var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var any = {}; for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue;
-      var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.l = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.r = 1; if (SB.cab) { var ay = p.axes[1] || 0; if (ay < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.l = 1; if (ay > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.r = 1; } if (p.buttons[0] && p.buttons[0].pressed) any.a = 1; if (p.buttons[1] && p.buttons[1].pressed) any.b = 1; if (p.buttons[9] && p.buttons[9].pressed) any.a = 1; }
-    ['l', 'r', 'a', 'b'].forEach(function (k) { if (any[k] && !SB.pad[k]) { if (k === 'l') move(-1); else if (k === 'r') move(1); else if (k === 'a') key('Enter'); else key('Escape'); } SB.pad[k] = any[k]; }); }
+      var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.l = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.r = 1; if (!SB.cab) { var ay2 = p.axes[1] || 0; if (ay2 < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.u = 1; if (ay2 > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.d = 1; } if (SB.cab) { var ay = p.axes[1] || 0; if (ay < -0.55 || p.buttons[12] && p.buttons[12].pressed) any.l = 1; if (ay > 0.55 || p.buttons[13] && p.buttons[13].pressed) any.r = 1; } if (p.buttons[0] && p.buttons[0].pressed) any.a = 1; if (p.buttons[1] && p.buttons[1].pressed) any.b = 1; if (p.buttons[9] && p.buttons[9].pressed) any.a = 1; }
+    ['l', 'r', 'u', 'd', 'a', 'b'].forEach(function (k) { if (any[k] && !SB.pad[k]) { if (k === 'u') vmove(-1); else if (k === 'd') vmove(1); else if (k === 'l') move(-1); else if (k === 'r') move(1); else if (k === 'a') key('Enter'); else key('Escape'); } SB.pad[k] = any[k]; }); }
   /* ---- the screen's pictures ---- */
   var IMG = {}; function cover(g) { if (IMG[g]) return IMG[g]; var im = new Image(); im.src = '../assets/cover-' + (GAMEART[g] ? GAMEART[g][0] : g) + '.webp'; IMG[g] = im; return im; }
   function loop(ts) { if (!SB.on || SB.phase === 'off' || SB.phase === 'game') return; var dt = SB.last ? Math.min(0.1, (ts - SB.last) / 1000) : 0; SB.last = ts; SB.t += dt; pads();
@@ -12750,23 +12763,34 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
       var sh = (s - 1.2) / 0.8; if (sh > 0 && sh < 1) { c.globalCompositeOperation = 'lighter'; var gx = -100 + sh * (W + 200), g2 = c.createLinearGradient(gx - 60, 0, gx + 60, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,220,220,0.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(0, H * 0.3, W, H * 0.25); c.globalCompositeOperation = 'source-over'; }
       c.globalAlpha = 1; } }
   var chimed = 0; function chimeOnce() { if (chimed && SB.t - chimed < 3) return; chimed = SB.t; chime(); }
+  /* update 223 (his ask): the select screen is the Clubhouse cartridge cabinet: every game on its shelves with its cover
+     showing, eight a shelf. The ones you own are lit; the ones you haven't got are dark, and picking one sets a waypoint
+     to the arcade that sells it. Move with the stick or the arrows (up and down change shelf). */
   function drawMenu(c, W, H, t, alpha) { c.globalAlpha = alpha; var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a0208'); bg.addColorStop(1, '#050103'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    for (var i = 0; i < 14; i++) { var px = (i * 97 + t * (12 + i % 5 * 6)) % (W + 40) - 20, py = H - ((i * 53 + t * (18 + i % 4 * 7)) % (H + 40)) + 20; c.globalAlpha = alpha * 0.16; drop(c, px, py, 5 + i % 4 * 2, '#ff2630'); }
-    c.globalAlpha = alpha; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 24px "Pirata One", serif'; c.fillStyle = '#ff2630'; c.fillText('SPRAY', 22, 26); c.fillStyle = '#f1e7d0'; c.fillText('STATION', 22 + c.measureText('SPRAY').width, 26);
-    c.textAlign = 'right'; c.font = '600 14px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText((hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 22, 26);
-    c.fillStyle = 'rgba(255,38,48,.5)'; c.fillRect(22, 44, W - 44, 1);
-    var N = SB.items.length; SB.anim = (SB.anim === undefined ? SB.sel : SB.anim); SB.anim += (SB.sel - SB.anim) * Math.min(1, 0.18); if (Math.abs(SB.sel - SB.anim) > N / 2) SB.anim = SB.sel;
-    for (var j = -3; j <= 3; j++) { var idx = ((Math.round(SB.anim) + j) % N + N) % N, off = idx - SB.anim; if (off > N / 2) off -= N; if (off < -N / 2) off += N; if (Math.abs(off) > 3.2) continue;
-      var sc = Math.max(0.45, 1 - Math.abs(off) * 0.22), cw = 150 * sc, ch = 205 * sc, cx = W / 2 + off * 150, cy = H * 0.5 + Math.abs(off) * 10;
-      c.save(); c.globalAlpha = alpha * (Math.abs(off) < 0.5 ? 1 : 0.55); var g = SB.items[idx];
-      if (Math.abs(off) < 0.5) { c.shadowColor = '#ff2630'; c.shadowBlur = 24 + 8 * Math.sin(t * 4); }
-      c.fillStyle = '#12040a'; c.fillRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); c.shadowBlur = 0;
-      if (g === '__where') { c.fillStyle = '#2a0a10'; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = '#ffe36a'; c.textAlign = 'center'; c.font = 'bold ' + Math.round(17 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillText(own().length ? 'MORE GAMES' : 'NO GAMES YET', cx, cy - 14 * sc); c.font = Math.round(13 * sc) + 'px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText('Find Potbelly\'s', cx, cy + 10 * sc); c.fillText('arcades', cx, cy + 26 * sc); }
-      else { var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, cx - cw / 2, cy - ch / 2, cw, ch); else { var A = GAMEART[g] || ['', '#2a0a10', '#ffe36a']; c.fillStyle = A[1]; c.fillRect(cx - cw / 2, cy - ch / 2, cw, ch); c.fillStyle = A[2]; c.textAlign = 'center'; c.font = 'bold 14px "Archivo Narrow", sans-serif'; c.fillText(SPRAYGAMES[g][0], cx, cy); } }
-      if (Math.abs(off) < 0.5) { c.strokeStyle = '#ff2630'; c.lineWidth = 3; c.strokeRect(cx - cw / 2 - 4, cy - ch / 2 - 4, cw + 8, ch + 8); } c.restore(); }
-    var g0 = SB.items[SB.sel]; c.globalAlpha = alpha; c.textAlign = 'center'; c.font = 'bold 22px "Archivo Narrow", sans-serif'; c.fillStyle = '#f1e7d0'; c.fillText(g0 === '__where' ? 'WHERE ARE THE ARCADES?' : SPRAYGAMES[g0][0].toUpperCase(), W / 2, H - 52);
-    c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ CHOOSE     A / ENTER  ' + (g0 === '__where' ? 'SET A WAYPOINT' : 'PLAY') + '     B / ESC  GET UP', W / 2, H - 26);
-    c.fillText((SB.items.length - 1) + ' OF ' + Object.keys(SPRAYGAMES).length + ' CARTRIDGES', W / 2, 62); c.globalAlpha = 1; }
+    c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 22px "Pirata One", serif'; c.fillStyle = '#ff2630'; c.fillText('SPRAY', 44, 22); c.fillStyle = '#f1e7d0'; c.fillText('STATION', 44 + c.measureText('SPRAY').width, 22);
+    var N = SB.items.length, nOwn = SB.items.filter(function (g) { return SV.carts && SV.carts[g]; }).length;
+    c.textAlign = 'right'; c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; var hh = Math.floor(G.time || 0), mm = Math.floor(((G.time || 0) % 1) * 60); c.fillText(nOwn + ' OF ' + N + ' CARTRIDGES   ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, W - 44, 22);
+    // the cabinet: dark wood, three shelves, the glass doors open
+    var cx0 = 22, cy0 = 40, cw0 = W - 44, ch0 = H - 40 - 70; var wd = c.createLinearGradient(0, cy0, 0, cy0 + ch0); wd.addColorStop(0, '#3a2418'); wd.addColorStop(1, '#24160e'); c.fillStyle = wd; c.fillRect(cx0, cy0, cw0, ch0);
+    c.fillStyle = '#12080a'; c.fillRect(cx0 + 8, cy0 + 8, cw0 - 16, ch0 - 16);
+    var rows = Math.ceil(N / 8), rh = (ch0 - 16) / rows, cell = (cw0 - 16) / 8, cvw = Math.min(cell - 12, (rh - 18) * 0.855), cvh = cvw / 0.855;
+    for (var r = 0; r < rows; r++) { var sy = cy0 + 8 + (r + 1) * rh; var sg = c.createLinearGradient(0, sy - 7, 0, sy); sg.addColorStop(0, '#5a3a24'); sg.addColorStop(1, '#2a1810'); c.fillStyle = sg; c.fillRect(cx0 + 8, sy - 7, cw0 - 16, 7); c.fillStyle = 'rgba(255,38,48,.35)'; c.fillRect(cx0 + 8, sy - 8, cw0 - 16, 1); }
+    var selDraw = null;
+    for (var i = 0; i < N; i++) { var g = SB.items[i], row = Math.floor(i / 8), k = i % 8, inRow = Math.min(8, N - row * 8), x = cx0 + 8 + (8 - inRow) * cell / 2 + k * cell + cell / 2, yb = cy0 + 8 + (row + 1) * rh - 8;
+      SB.cells = SB.cells || []; SB.cells[i] = [x - cell / 2, yb - cvh - 10, cell, cvh + 12]; if (i === SB.sel) { selDraw = [g, x, yb]; continue; } drawCart(c, g, x, yb, cvw, cvh, alpha, 0, t); }
+    if (selDraw) drawCart(c, selDraw[0], selDraw[1], selDraw[2], cvw, cvh, alpha, 1, t);
+    var g0 = SB.items[SB.sel], has = SV.carts && SV.carts[g0]; c.globalAlpha = alpha; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 20px "Archivo Narrow", sans-serif'; c.fillStyle = has ? '#f1e7d0' : '#8a7a70'; c.fillText(SPRAYGAMES[g0][0].toUpperCase() + (has ? '' : '  (NOT GOT IT)'), W / 2, H - 44);
+    c.font = '600 12px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ ▲ ▼ CHOOSE     A / ENTER  ' + (has ? 'PLAY' : 'WHERE TO BUY IT') + '     B / ESC  GET UP', W / 2, H - 20); c.globalAlpha = 1; }
+  function drawCart(c, g, x, yb, w, h, alpha, on, t) { var has = SV.carts && SV.carts[g], s = on ? 1.32 + 0.03 * Math.sin(t * 4) : 1, cw = w * s, ch = h * s, y = yb - ch - (on ? 10 : 0);
+    c.save(); c.globalAlpha = alpha;
+    if (on) { c.shadowColor = has ? '#ff2630' : '#8a7a70'; c.shadowBlur = 22; } c.fillStyle = '#0a0406'; c.fillRect(x - cw / 2 - 3, y - 3, cw + 6, ch + 6); c.shadowBlur = 0;
+    var im = cover(g); if (!has) c.filter = 'grayscale(1) brightness(0.42)';
+    if (im.complete && im.naturalWidth) c.drawImage(im, x - cw / 2, y, cw, ch); else { var A = GAMEART[g] || ['', '#2a0a10', '#ffe36a']; c.fillStyle = A[1]; c.fillRect(x - cw / 2, y, cw, ch); c.fillStyle = A[2]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.fillText(SPRAYGAMES[g][0], x, y + ch / 2); }
+    c.filter = 'none'; if (!has) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - cw / 2, y + ch - 16 * s, cw, 16 * s); c.fillStyle = '#c8b8a8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + Math.round(8 * s) + 'px "Archivo Narrow", sans-serif'; c.fillText('POTBELLY\'S', x, y + ch - 8 * s); }
+    // the case's spine catches the light
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x - cw / 2, y, 2, ch);
+    if (on) { c.strokeStyle = has ? '#ff2630' : '#c8b8a8'; c.lineWidth = 2.5; c.strokeRect(x - cw / 2 - 3, y - 3, cw + 6, ch + 6); }
+    c.restore(); }
   function drawInsert(c, W, H, t) { var g = SB.g, k = Math.min(1, t / 0.6), cw = 150 + 40 * k, ch = 205 + 55 * k, y = H * 0.5 - k * 10; c.globalAlpha = 1; var im = cover(g); if (im.complete && im.naturalWidth) c.drawImage(im, W / 2 - cw / 2, y - ch / 2, cw, ch);
     if (t > 0.6) { var f = Math.min(1, (t - 0.6) / 0.6); c.fillStyle = 'rgba(0,0,0,' + f + ')'; c.fillRect(0, 0, W, H); c.fillStyle = '#ff2630'; c.textAlign = 'center'; c.font = 'bold 18px "Archivo Narrow", sans-serif'; c.globalAlpha = f; c.fillText('LOADING ' + SPRAYGAMES[g][0].toUpperCase() + '...', W / 2, H / 2); c.fillRect(W / 2 - 100, H / 2 + 20, 200 * Math.min(1, (t - 0.6) / 1.0), 3); c.globalAlpha = 1; } }
   /* ---- update 217 (his ask): the arcade cabinets work like the Clubhouse SprayStation. You step up to the cabinet and take
@@ -13436,7 +13460,7 @@ var DRIVE198 = {
   window.REJ200 = {}; function rj(k) { REJ200[k] = (REJ200[k] || 0) + 1; return false; } function ok(x0, z0, x1, z1) { for (var x = x0 - 1.5; x <= x1 + 1.5; x += 1.5) for (var z = z0 - 1.5; z <= z1 + 1.5; z += 1.5) { var kq = kAt(x, z); if (!NAT[kq] && !(kq === K_PAVE && roadF(x, z) > 3.6)) return rj('k' + kq); if (roadF(x, z) < 2.6) return rj('road'); if (!inSub(x, z)) return rj('sub'); if (typeof onParkPath === 'function' && onParkPath(x, z, 1)) return rj('path'); }
     var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.max(x1 - x0, z1 - z0); if (near(BGRID, cx, cz, r + 8).some(function (b) { return b.x1 > x0 - 4 && b.x0 < x1 + 4 && b.z1 > z0 - 4 && b.z0 < z1 + 4; })) return rj('bld');
     if (near(SOLID, cx, cz, r + 4).some(function (b) { return b.x1 > x0 - 1 && b.x0 < x1 + 1 && b.z1 > z0 - 1 && b.z0 < z1 + 1; })) return rj('solid');
-    for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (Math.abs(p.x - cx) < 6 + r / 2 && Math.abs(p.z - cz) < 6 + r / 2) return rj('poi'); }
+    for (var i = 0; i < POIS.length; i++) { var p = POIS[i], pr = (p.R || 0) + 6; if (Math.abs(p.x - cx) < pr + r / 2 && Math.abs(p.z - cz) < pr + r / 2) return rj('poi'); } /* update 223: room round each place */
     if (typeof mallSite === 'function') { var Ml = mallSite(); if (x1 > Ml.x0 - 6 && x0 < Ml.x1 + 6 && z1 > Ml.z0 - 6 && z0 < Ml.z1 + 12) return rj('mall'); } /* update 221: no house in the mall */ return true; }
   var n = 0; RE.forEach(function (E, ei) { if (E.off || E.len < 20) return; for (var s = 9; s < E.len - 9; s += 4) { var p = edgeAt(E, s, false, 0); if (!inSub(p.x, p.z)) continue;
     [1, -1].forEach(function (sd) { var key = ei + ':' + sd; if ((E['nx200' + sd] || -99) > s) return; var nx = -p.dz * sd, nz = p.dx * sd, alongX = Math.abs(p.dx) > Math.abs(p.dz), hs = hash2(ei, Math.round(s), sd + 5), w = 9 + hs * 3, dep = 7 + hash2(ei, Math.round(s), 9) * 1.5, hx = alongX ? w / 2 : dep / 2, hz = alongX ? dep / 2 : w / 2;
@@ -13840,7 +13864,7 @@ var DRIVE198 = {
       function Pt(x, z, y) { return [cx + x * c + z * s2, y, cz - x * s2 + z * c]; }
       [[[hw, z1], [hw, z0], [1, 0, 0]], [[-hw, z0], [-hw, z1], [-1, 0, 0]], [[hw, z0], [-hw, z0], [0, 0, -1]]].forEach(function (f) { var n = [f[2][0] * c + f[2][2] * s2, 0, -f[2][0] * s2 + f[2][2] * c]; D.quad(Pt(f[0][0], f[0][1], ya), Pt(f[1][0], f[1][1], ya), Pt(f[1][0], f[1][1], yb), Pt(f[0][0], f[0][1], yb), UV1, T0, litc('#12040a', n), n); });
       [[ya, [0, -1, 0]], [yb, [0, 1, 0]]].forEach(function (q) { D.quad(Pt(-hw, z0, q[0]), Pt(hw, z0, q[0]), Pt(hw, z1, q[0]), Pt(-hw, z1, q[0]), UV1, T0, litc('#12040a', q[1]), q[1]); });
-      var tr = [0.12, 0.1, 0.11]; [[-hw, -w / 2, ya, yb], [w / 2, hw, ya, yb]].forEach(function (q) { D.quad(Pt(q[0], z1, q[2]), Pt(q[1], z1, q[2]), Pt(q[1], z1, q[3]), Pt(q[0], z1, q[3]), UV1, T0, tr, [s2, 0, c]); }); [[ya, y0], [y1, yb]].forEach(function (q) { D.quad(Pt(-w / 2, z1, q[0]), Pt(w / 2, z1, q[0]), Pt(w / 2, z1, q[1]), Pt(-w / 2, z1, q[1]), UV1, T0, tr, [s2, 0, c]); }); })(); // the frame round it, in the same plane as the picture
+      var bk = -0.09; D.quad(Pt(-w / 2, bk, y0), Pt(w / 2, bk, y0), Pt(w / 2, bk, y1), Pt(-w / 2, bk, y1), UV1, T0, [0.03, 0.02, 0.025], [s2, 0, c]); /* update 223: a dark back panel 13 cm behind the picture, so what is behind the sign never shows through it */ var tr = [0.12, 0.1, 0.11]; [[-hw, -w / 2, ya, yb], [w / 2, hw, ya, yb]].forEach(function (q) { D.quad(Pt(q[0], z1, q[2]), Pt(q[1], z1, q[2]), Pt(q[1], z1, q[3]), Pt(q[0], z1, q[3]), UV1, T0, tr, [s2, 0, c]); }); [[ya, y0], [y1, yb]].forEach(function (q) { D.quad(Pt(-w / 2, z1, q[0]), Pt(w / 2, z1, q[0]), Pt(w / 2, z1, q[1]), Pt(-w / 2, z1, q[1]), UV1, T0, tr, [s2, 0, c]); }); })(); // the frame round it, in the same plane as the picture
       if (!M) return; /* update 210: the raised 3D lettering is off (his word: it made everything look worse); the flat painted sign shows again */ var flipU = uv[2] < uv[0], cwid = w / M.cw, chei = h / M.ch, ext = 0.045;
       if (!M.rects) { var rects = [], open = {}; for (var r = 0; r < M.ch; r++) { var row = M.cells[r], runs = [], c0 = -1; for (var c = 0; c <= M.cw; c++) { var on = c < M.cw && row[c]; if (on && c0 < 0) c0 = c; if ((!on || c === M.cw) && c0 >= 0) { runs.push([c0, c]); c0 = -1; } }
           var nopen = {}; runs.forEach(function (q) { var key = q[0] + ':' + q[1], o = open[key]; if (o) { o.r1 = r + 1; nopen[key] = o; } else { var mid = row[Math.floor((q[0] + q[1] - 1) / 2)] || row[q[0]]; o = { c0: q[0], c1: q[1], r0: r, r1: r + 1, col: [mid[0] / 510, mid[1] / 510, mid[2] / 510] }; rects.push(o); nopen[key] = o; } }); open = nopen; } M.rects = rects; } // runs of the same width stacked up are one block
@@ -14107,8 +14131,7 @@ var DRIVE198 = {
     RM.dec200 = null; boxC(m, 0, 0, d - 0.06, w, 0.14, d, '#3a2416'); boxC(m, 0, 0, 0, 0.06, 0.14, d, '#3a2416'); boxC(m, w - 0.06, 0, 0, w, 0.14, d, '#3a2416'); boxC(m, 0, 0, 0, w / 2 - 0.85, 0.14, 0.06, '#3a2416'); boxC(m, w / 2 + 0.85, 0, 0, w, 0.14, 0.06, '#3a2416');
     boxC(m, 0, 3.28, 0, w, 3.4, 0.1, '#e8e0d0'); boxC(m, 0, 3.28, d - 0.1, w, 3.4, d, '#e8e0d0'); boxC(m, 0, 3.28, 0, 0.1, 3.4, d, '#e8e0d0'); boxC(m, w - 0.1, 3.28, 0, w, 3.4, d, '#e8e0d0');
     [[w * 0.3, d / 2], [w * 0.75, d / 2]].forEach(function (q) { tub(m, [q[0], 3.4, q[1]], [q[0], 2.9, q[1]], 0.01, 0.01, '#12040a', 3); tub(m, [q[0], 2.9, q[1]], [q[0], 2.65, q[1]], 0.08, 0.34, '#2a2a2e', 10); ell(g, q[0], 2.66, q[1], 0.12, 0.06, 0.12, '#fff2c8', 6, 3); });
-    var tx = 0.35, tz = 6.5; boxC(m, tx, 0, tz - 1.3, tx + 0.6, 0.7, tz + 1.3, '#2a1a10'); boxC(m, tx + 0.12, 0.7, tz - 1.2, tx + 0.22, 2.0, tz + 1.2, '#0a0a10'); standQ(g, tx + 0.24, tz, Math.PI / 2, 2.3, 0.8, 1.92, TL('spraytv'), 1.6, 0.9); // the Seriph TV
-    boxC(m, tx + 0.1, 0.72, tz - 0.45, tx + 0.5, 0.82, tz + 0.1, '#f1e7d0'); boxC(m, tx + 0.22, 0.82, tz - 0.32, tx + 0.42, 0.84, tz - 0.2, '#c4121c'); // the SprayStation
+    var tx = 0.35, tz = 6.5; TVSTAND223(m, g, tx - 0.25, tx + 0.6, tz - 1.3, tz + 1.3, 0.7); RM.crt = { x: tx + 0.56, z: tz, y: 0.7, w: 2.4 }; // the Seriph TV, a CRT, and the SprayStation on its stand (update 223, tv223.js)
     var sx = 3.8; boxC(m, sx, 0, tz - 1.7, sx + 1.0, 0.5, tz + 1.7, '#5a0a14'); boxC(m, sx + 0.7, 0.5, tz - 1.7, sx + 1.0, 1.15, tz + 1.7, '#5a0a14'); boxC(m, sx, 0.5, tz - 1.7, sx + 1.0, 0.75, tz - 1.45, '#4a0a10'); boxC(m, sx, 0.5, tz + 1.45, sx + 1.0, 0.75, tz + 1.7, '#4a0a10'); boxC(m, sx + 0.1, 0.5, tz - 1.3, sx + 0.65, 0.62, tz - 0.05, '#7a1a24'); boxC(m, sx + 0.1, 0.5, tz + 0.05, sx + 0.65, 0.62, tz + 1.3, '#7a1a24'); boxC(m, 1.7, 0, tz - 0.6, 2.7, 0.42, tz + 0.6, '#3a2418'); // sofa, table
     var gx = 0.3, gz = tz + 2.2; boxC(m, gx, 0, gz, gx + 0.06, 1.8, gz + 1.4, '#3a2416'); boxC(m, gx, 0, gz, gx + 0.42, 1.8, gz + 0.05, '#3a2416'); boxC(m, gx, 0, gz + 1.35, gx + 0.42, 1.8, gz + 1.4, '#3a2416'); boxC(m, gx, 1.76, gz, gx + 0.42, 1.8, gz + 1.4, '#3a2416'); for (var s = 0; s < 4; s++) { boxC(m, gx + 0.02, 0.15 + s * 0.42, gz + 0.05, gx + 0.4, 0.18 + s * 0.42, gz + 1.35, '#5a3a20'); for (var c = 0; c < 9; c++) boxC(m, gx + 0.18, 0.18 + s * 0.42, gz + 0.1 + c * 0.14, gx + 0.38, 0.45 + s * 0.42, gz + 0.2 + c * 0.14, ['#c4121c', '#ffe36a', '#4adfff', '#7aff6a', '#ff7ab0', '#f1e7d0'][(c + s) % 6]); } // the game shelf
     var bx = w - 2.6, bz = d - 3.4; boxC(m, bx, 0, bz, w - 0.3, 0.55, d - 0.3, '#f1e7d0'); boxC(m, bx, 0.55, bz, w - 0.3, 0.62, d - 1.2, '#c4121c'); boxC(m, bx, 0, d - 0.4, w - 0.3, 1.3, d - 0.3, '#3a2416'); ell(m, bx + 0.6, 0.66, d - 0.8, 0.35, 0.1, 0.25, '#f1e7d0', 8, 3); ell(m, bx + 1.6, 0.66, d - 0.8, 0.35, 0.1, 0.25, '#f1e7d0', 8, 3); // the bed
@@ -14729,7 +14752,7 @@ var DRIVE198 = {
   HIPAINT.st213_radio = function (c) { c.fillStyle = '#060406'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#1a0408'; c.fillRect(4, 18, 56, 28); c.fillStyle = '#ff2630'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.fillText('CUM FM', 32, 31); c.fillStyle = '#ff8a90'; c.font = '6px "Archivo Narrow", sans-serif'; c.fillText('69.0', 32, 41); };
   var CAB = {}; function cab(type) { if (CAB[type] !== undefined) return CAB[type]; var t = VT[type], lo = t && LOFT[t.body], old = cabinOf(type); if (!old || !lo) return (CAB[type] = null);
     var L = t.len / 2, Wd = t.wid / 2, H = lo.cab ? 2.65 : t.hgt, zs = lo.st.filter(function (s) { return s[1] === 'H'; }).map(function (s) { return s[0] * L; }), zf = Math.max.apply(null, zs), zb = Math.min.apply(null, zs), low = lo.low, belt = lo.belt;
-    var m = new R3.Mesh(), g = new R3.Mesh(), fz = zf - 0.35, sy = low + 0.18, rear = (zf - zb > 1.3 || (t.body === 'saloon' && zf - zb > 1.1)) && !lo.cab, iw = Wd - 0.08, SEAT = '#2a1418', BOL = '#1a0a0e', TRIM = '#1c1014', DASH = '#100a0c', CH = '#8a8e96', dx = -Wd * 0.42;
+    var m = new R3.Mesh(), g = new R3.Mesh(), fz = zf - 0.35, sy = low + 0.18, rear = (zf - zb > 1.3 || (t.body === 'saloon' && zf - zb > 1.1)) && !lo.cab, iw = Wd - 0.17, /* update 223: everything inside sits well within the rounded body (the lining and the trims poked through the roof and doors) */ SEAT = '#2a1418', BOL = '#1a0a0e', TRIM = '#1c1014', DASH = '#100a0c', CH = '#8a8e96', dx = -Wd * 0.42;
     // floor (carpet) and pedals
     m.quad([-iw, low + 0.06, zb - 0.25], [-iw, low + 0.06, zf + 0.5], [iw, low + 0.06, zf + 0.5], [iw, low + 0.06, zb - 0.25], UV1, TL('carpet'), [0.16, 0.13, 0.14], [0, 1, 0]);
     [-0.12, 0.0, 0.12].forEach(function (o, i) { var px = dx + o, pz = fz + 0.62; boxC(m, px - 0.035, low + 0.08 + (i === 0 ? 0.04 : 0), pz - 0.01, px + 0.035, low + 0.2, pz + 0.03, '#2a2a2e'); });
@@ -14752,13 +14775,13 @@ var DRIVE198 = {
     tub(m, [0, low + 0.32, fz + 0.28], [0, low + 0.5, fz + 0.25], 0.013, 0.013, CH, 5); ell(m, 0, low + 0.52, fz + 0.25, 0.035, 0.04, 0.035, '#12040a', 6, 4); boxC(m, -0.04, low + 0.3, fz + 0.2, 0.04, low + 0.33, fz + 0.36, '#2a2a2e');
     tub(m, [0, low + 0.34, fz - 0.05], [0, low + 0.42, fz + 0.12], 0.02, 0.02, '#1a1a1e', 5); [-0.05, 0.05].forEach(function (x) { tub(m, [x, low + 0.361, fz - 0.22], [x, low + 0.362, fz - 0.22], 0.035, 0.035, '#060406', 8, { cap: 1 }); });
     // the doors: cards with armrests, handles, speakers, window switches, and a capping along the top
-    [-1, 1].forEach(function (s) { var x0 = s > 0 ? iw - 0.07 : -iw, x1 = s > 0 ? iw : -iw + 0.07; boxC(m, x0, low, zb - 0.1, x1, belt + 0.02, zf + 0.25, TRIM); boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, fz - 0.4, s > 0 ? iw : -iw + 0.13, belt - 0.24, fz + 0.25, '#3a1418');
+    [-1, 1].forEach(function (s) { var x0 = s > 0 ? iw - 0.07 : -iw, x1 = s > 0 ? iw : -iw + 0.07; boxC(m, x0, low + 0.1, zb + 0.05, x1, belt - 0.02, zf + 0.25, TRIM); boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, fz - 0.4, s > 0 ? iw : -iw + 0.13, belt - 0.24, fz + 0.25, '#3a1418');
       boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, fz + 0.12, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, fz + 0.2, CH); var spz = fz + 0.05; tub(m, [s * (iw - 0.07), low + 0.2, spz], [s * (iw - 0.075), low + 0.2, spz], 0.08, 0.08, '#0a0a0c', 10, { cap: 1 });
       boxC(m, s > 0 ? iw - 0.12 : -iw + 0.07, belt - 0.24, fz - 0.15, s > 0 ? iw - 0.07 : -iw + 0.12, belt - 0.235, fz - 0.05, '#4a4a52'); boxC(m, s > 0 ? iw - 0.09 : -iw, belt, zb - 0.1, s > 0 ? iw : -iw + 0.09, belt + 0.03, zf + 0.25, '#0e0809');
       if (rear) { boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, zb, s > 0 ? iw : -iw + 0.13, belt - 0.24, zb + 0.6, '#3a1418'); boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, zb + 0.6, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, zb + 0.68, CH); } });
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.06 : -iw, low, zf + 0.18, s > 0 ? iw : -iw + 0.06, belt + 0.02, zf + 0.58, TRIM); }); /* update 221: the footwell sides, so nothing shows through below the dash */
     // the roof lining, visors, the mirror, the A-pillars
-    var rl = H - 0.07; m.quad([-iw, rl, zb - 0.2], [iw, rl, zb - 0.2], [iw, rl, zf + 0.05], [-iw, rl, zf + 0.05], UV1, TL('white'), [0.24, 0.21, 0.22], [0, -1, 0]); boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
+    var rl = H - 0.15; m.quad([-iw + 0.12, rl, zb + 0.05], [iw - 0.12, rl, zb + 0.05], [iw - 0.12, rl, zf - 0.08], [-iw + 0.12, rl, zf - 0.08], UV1, TL('white'), [0.24, 0.21, 0.22], [0, -1, 0]); boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.46 : -iw + 0.1, rl - 0.03, zf - 0.02, s > 0 ? iw - 0.1 : -iw + 0.46, rl - 0.01, zf + 0.1, '#2a2226'); tub(m, [s * (iw - 0.06), belt + 0.04, zf + 0.5], [s * (iw - 0.1), rl - 0.02, zf + 0.02], 0.045, 0.04, '#1a1416', 6); });
     tub(m, [0, rl, zf - 0.02], [0, rl - 0.08, zf - 0.02], 0.012, 0.012, '#1a1a1e', 4); boxC(m, -0.13, rl - 0.14, zf - 0.04, 0.13, rl - 0.08, zf, '#1a1a1e'); boxC(g, -0.12, rl - 0.135, zf - 0.044, 0.12, rl - 0.085, zf - 0.041, '#3a4a5a');
     // the parcel shelf and the firewall, as before
@@ -15374,6 +15397,69 @@ var DRIVE198 = {
   window.PARTYBLIPS221 = function () { return TX.blips || []; };
 })();
 (function () { var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); try { (window.PARTYBLIPS221 ? PARTYBLIPS221() : []).forEach(function (b) { L.push({ x: b.x, z: b.z, c: '#2ad06a', icon: 'P', big: 1 }); }); } catch (e) {} return L; }; })();
+/* ---- update 223 (his report: "signs are flickering a lot more now"): the camera's near limit follows how far the camera is
+   from you (up to 1.2 m), which gives the depth test three times the precision at a distance, so faces close together
+   (signs on walls, windows, kerbs) stop fighting. ---- */
+(function () { var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); try { if (P && G.mode === 'play' && !G.interior && !(window.FP213 && FP213())) { var t = P.state === 'car' && P.veh ? P.veh : P, d = Math.hypot(CAM.x - t.x, CAM.y - ((t.y || 0) + 1.4), CAM.z - t.z), air = P.state === 'car' && P.veh && (P.veh.t.cls === 'plane' || P.veh.t.cls === 'heli'); window.GLNEAR = air ? 1.5 : clamp(d * 0.3, 0.4, 1.2); } } catch (e) {} return L; }; })();
+/* ---- update 223 (his asks: "greebos grotto looks too basic too, jonathan is invisible")
+   - Outside the Grotto: a cobbled path from the cave mouth with lanterns along it, GREEBO'S GROTTO on a carved sign, a
+     pie stall with a striped awning and pies on the counter, picnic tables with pies on them, flower beds, a huge cream
+     pie with a cherry sat on top of the hill, fairy lights over the mouth, and Sir Johnathan's own little cat flap door
+     at the bottom of his scratching tower. Warm light round it at night.
+   - Sir Johnathan shows: curled up asleep on his bed in the Grotto (tail swishing), and sat at the foot of his
+     scratching tower outside. ---- */
+(function () {
+  HIPAINT.sg_grotto223 = parkSign("GREEBO'S GROTTO", '#3a2410', '#ffe36a');
+  var gb = LMBUILD.grotto; LMBUILD.grotto = function (o, p) { gb.apply(this, arguments); var m = o.m, g = o.glow, y = p.h, X = p.x, Z = p.z;
+    function G(x, z) { return groundY(x, z); }
+    // the path
+    for (var k = 0; k < 12; k++) { var pz = Z + 7 + k * 1.1, px = X + Math.sin(k * 0.5) * 0.6; for (var c = -1; c <= 1; c++) { var sx = px + c * 0.75 + (k % 2) * 0.3, sy = G(sx, pz); ell(m, sx, sy + 0.02, pz, 0.36, 0.06, 0.42, ['#8a8478', '#9a9488', '#7a746a'][(k + c + 3) % 3], 6, 2); } }
+    // lanterns
+    [8.5, 12.5, 16.5].forEach(function (dz) { [-1, 1].forEach(function (s) { var lx = X + s * 2.0, lz = Z + dz, ly = G(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 1.6, lz], 0.05, 0.05, '#2a1a12', 5); boxC(m, lx - 0.16, ly + 1.6, lz - 0.16, lx + 0.16, ly + 1.65, lz + 0.16, '#2a1a12'); boxC(g, lx - 0.12, ly + 1.65, lz - 0.12, lx + 0.12, ly + 1.95, lz + 0.12, '#ffc860'); tub(m, [lx, ly + 1.95, lz], [lx, ly + 2.1, lz], 0.2, 0.02, '#2a1a12', 6, { cap0: 1 }); addPost(lx, lz, 0.12, ly, ly + 2); }); });
+    // the sign
+    sign(m, g, X - 5.5, Z + 15, 0, G(X - 5.5, Z + 15), 'sg_grotto223', 4.2);
+    // fairy lights over the mouth
+    for (var f = 0; f <= 16; f++) { var t = f / 16, a = Math.PI * t; ell(g, X - Math.cos(a) * 4.6, y + 4.1 + Math.sin(a) * 2.6, Z + 6.55, 0.07, 0.07, 0.07, ['#ff2630', '#ffe36a', '#7aff6a', '#4adfff'][f % 4], 4, 2); }
+    // the pie stall
+    var sx0 = X - 11, sz0 = Z + 9, sy0 = G(sx0, sz0); boxC(m, sx0 - 1.8, sy0, sz0 - 0.7, sx0 + 1.8, sy0 + 1.05, sz0 + 0.7, '#7a4a24'); boxC(m, sx0 - 1.9, sy0 + 1.05, sz0 - 0.8, sx0 + 1.9, sy0 + 1.12, sz0 + 0.8, '#c8a878');
+    [-1.7, 1.7].forEach(function (u) { [-0.6, 0.6].forEach(function (v) { tub(m, [sx0 + u, sy0 + 1.1, sz0 + v], [sx0 + u, sy0 + 2.6, sz0 + v], 0.05, 0.05, '#5a3a1a', 5); }); });
+    for (var st = 0; st < 8; st++) { var ax = sx0 - 2 + st * 0.5; m.quad([ax, sy0 + 2.6, sz0 - 0.9], [ax + 0.5, sy0 + 2.6, sz0 - 0.9], [ax + 0.5, sy0 + 2.35, sz0 + 1.3], [ax, sy0 + 2.35, sz0 + 1.3], UV1, TL('white'), st % 2 ? [0.62, 0.06, 0.08] : [0.62, 0.6, 0.55], [0, 0.95, 0.3]); }
+    for (var pi = 0; pi < 5; pi++) { var qx = sx0 - 1.4 + pi * 0.7; tub(m, [qx, sy0 + 1.12, sz0], [qx, sy0 + 1.22, sz0], 0.26, 0.24, '#d8a050', 10, { cap: 1 }); ell(m, qx, sy0 + 1.25, sz0, 0.2, 0.08, 0.2, '#fff6dc', 8, 3); } addBox(sx0 - 1.9, sz0 - 0.8, sx0 + 1.9, sz0 + 0.8, sy0, sy0 + 1.1);
+    // picnic tables
+    [[X + 6, Z + 11], [X + 9, Z + 15], [X + 5, Z + 18]].forEach(function (q) { var ty = G(q[0], q[1]); boxC(m, q[0] - 1.1, ty + 0.72, q[1] - 0.45, q[0] + 1.1, ty + 0.78, q[1] + 0.45, '#8a5a2a'); [-0.8, 0.8].forEach(function (s) { boxC(m, q[0] - 1.1, ty + 0.42, q[1] + s - 0.15, q[0] + 1.1, ty + 0.47, q[1] + s + 0.15, '#7a4a24'); boxC(m, q[0] + s * 1.1 - 0.06, ty, q[1] - 0.9, q[0] + s * 1.1 + 0.06, ty + 0.72, q[1] + 0.9, '#5a3a1a'); }); tub(m, [q[0] + 0.3, ty + 0.78, q[1]], [q[0] + 0.3, ty + 0.86, q[1]], 0.22, 0.2, '#d8a050', 10, { cap: 1 }); ell(m, q[0] + 0.3, ty + 0.88, q[1], 0.17, 0.06, 0.17, '#fff6dc', 8, 3); addBox(q[0] - 1.1, q[1] - 0.95, q[0] + 1.1, q[1] + 0.95, ty, ty + 0.8); });
+    // flower beds along the path
+    [[-3.6, 10], [3.6, 10], [-3.6, 14.5], [3.6, 14.5]].forEach(function (q) { var fx = X + q[0], fz = Z + q[1], fy = G(fx, fz); boxC(m, fx - 0.7, fy, fz - 1.4, fx + 0.7, fy + 0.25, fz + 1.4, '#5a3a24'); for (var fl = 0; fl < 10; fl++) { var ox = fx - 0.5 + (fl % 3) * 0.5, oz = fz - 1.2 + Math.floor(fl / 3) * 0.75; tub(m, [ox, fy + 0.25, oz], [ox, fy + 0.5, oz], 0.015, 0.015, '#2e6a26', 3); ell(m, ox, fy + 0.53, oz, 0.09, 0.06, 0.09, ['#ff2630', '#ffe36a', '#ff7ab0', '#f1e7d0'][fl % 4], 5, 3); } });
+    // the giant pie on the hill
+    var hy = y + 9.4, hz = Z - 6; tub(m, [X, hy, hz], [X, hy + 1.4, hz], 4.2, 3.9, '#d8a050', 18, { cap: 1 }); for (var r = 0; r < 18; r++) { var ra = r / 18 * 6.283; ell(m, X + Math.cos(ra) * 4.1, hy + 1.35, hz + Math.sin(ra) * 4.1, 0.55, 0.4, 0.55, '#b8803a', 6, 3); } ell(m, X, hy + 1.6, hz, 3.6, 0.7, 3.6, '#fff6dc', 14, 5); ell(m, X, hy + 2.5, hz, 0.6, 0.6, 0.6, '#c4121c', 10, 6); tub(m, [X, hy + 3, hz], [X + 0.3, hy + 3.8, hz], 0.05, 0.03, '#3a6a2a', 4);
+    // Sir Johnathan's cat flap
+    var tx = X + 12, tz = Z + 4, ty2 = G(tx, tz); boxC(m, tx - 0.4, ty2, tz + 0.55, tx + 0.4, ty2 + 0.6, tz + 0.65, '#3a2410'); ell(m, tx, ty2 + 0.3, tz + 0.66, 0.25, 0.25, 0.02, '#12040a', 10, 4);
+    o.lights = (o.lights || []).concat([{ x: X, y: y + 3, z: Z + 12, c: [1, 0.75, 0.4], r: 16 }]); p.cat223 = { x: tx + 0.2, z: tz + 1.3, y: ty2 }; o.r = Math.max(o.r || 0, 60); };
+  // the cat: outside at his tower, inside on his bed
+  var dws = drawWorldStuff; drawWorldStuff = function () { dws.apply(this, arguments); if (G.interior || typeof drawCat !== 'function' || G.catGone) return; POIS.forEach(function (p) { if (p.k !== 'grotto' || !p.cat223 || dist2(p.x, p.z, CAM.x, CAM.z) > 90 * 90) return; var c = p.cat223; drawCat(c.x, c.y, c.z, 0.4 + Math.sin(G.t * 0.3) * 0.3, 0, 0, 1); }); };
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior, R0 = I && ROOMS[I.key]; if (!R0 || R0.place !== 'grotto' || typeof drawCat !== 'function') return; var C = HOM3D.cat(); R3.draw(C.mesh, ATT, { m: MD(3, 0.32, 5, G.t * 0.05 + Math.sin(G.t * 0.7) * 0.08, -0.12, 0, CATSC * 0.8) }); };
+})();
+/* ---- update 223 (his report: the Bone Pit clinic is underwater, "in fact this whole area could look a lot better"): about
+   a third of the Bone Pit's dry ground sat below the water line, so the lake drowned it. All of that ground is lifted
+   clear of the water (keeping its shape, just higher), and the pit is dressed: giant rib cages arching out of the dirt,
+   skulls, scattered bones and leg bones, bone fences and a few smoking bonfires. ---- */
+(function () { var d = DIST.filter(function (q) { return q.id === 'bone'; })[0]; if (!d) return; var id = DIST.indexOf(d), n = 0;
+  for (var j = 0; j < MH; j++) for (var i = 0; i < MW; i++) { var t = j * MW + i; if (DM[t] !== id || isWaterK(KM[t])) continue; var h = HT[t]; if (h < WATERY + 0.5) { HT[t] = WATERY + 0.5 + Math.max(0, h + 4) * 0.08; n++; } }
+  window.BONE223 = { n: n, d: d }; })();
+(function () { var B = window.BONE223; if (!B) return; var MESH = null, d = B.d;
+  function bone(m, x, y, z, a, L, r) { var c = Math.cos(a), s = Math.sin(a); tub(m, [x - c * L / 2, y, z + s * L / 2], [x + c * L / 2, y, z - s * L / 2], r, r, '#e8dcc0', 6); [-1, 1].forEach(function (e) { ell(m, x + e * c * L / 2, y, z - e * s * L / 2, r * 1.9, r * 1.6, r * 1.9, '#efe4c8', 6, 4); }); }
+  function skull(m, x, y, z, a, k) { ell(m, x, y + 0.9 * k, z, 1.1 * k, 0.95 * k, 1.2 * k, '#efe4c8', 10, 7); ell(m, x + Math.sin(a) * 0.8 * k, y + 0.45 * k, z + Math.cos(a) * 0.8 * k, 0.7 * k, 0.45 * k, 0.6 * k, '#e8dcc0', 8, 4); [-1, 1].forEach(function (e) { ell(m, x + Math.sin(a) * 1.0 * k + Math.cos(a) * e * 0.42 * k, y + 1.0 * k, z + Math.cos(a) * 1.0 * k - Math.sin(a) * e * 0.42 * k, 0.28 * k, 0.3 * k, 0.12 * k, '#12040a', 6, 4); }); }
+  function ribs(m, x, y, z, a, k) { var c = Math.cos(a), s = Math.sin(a); tub(m, [x - c * 4 * k, y + 0.3, z + s * 4 * k], [x + c * 4 * k, y + 0.5, z - s * 4 * k], 0.35 * k, 0.3 * k, '#e8dcc0', 8); for (var r = 0; r < 7; r++) { var u = -3.3 + r * 1.1, bx = x + c * u * k, bz = z - s * u * k; [-1, 1].forEach(function (e) { var prev = [bx, y + 0.4, bz]; for (var q = 1; q <= 5; q++) { var an = q / 5 * Math.PI * 0.55, px = bx + s * e * Math.sin(an) * 3 * k, pz = bz + c * e * Math.sin(an) * 3 * k, py = y + 0.4 + (1 - Math.cos(an)) * 0.2 + Math.sin(an * 1.6) * 3.2 * k; tub(m, prev, [px, py, pz], 0.16 * k, 0.14 * k, '#efe4c8', 5); prev = [px, py, pz]; } }); } }
+  function build() { var m = new R3.Mesh(), g = new R3.Mesh(), rs = 0; function rnd() { rs++; return hash2(rs, 77, 223); }
+    function spot(R) { for (var k = 0; k < 40; k++) { var a = rnd() * 6.283, r = rnd() * R, x = d.cx + Math.cos(a) * r, z = d.cz + Math.sin(a) * r, kk = kAt(x, z); if (kk === K_ROAD || kk === K_BRIDGE || isWaterK(kk) || roadF(x, z) < 4 || near(BGRID, x, z, 6).length || CLINICS.some(function (c) { return dist2(c.x, c.z, x, z) < 22 * 22; }) || POIS.some(function (p) { return p.k !== 'clinic' && dist2(p.x, p.z, x, z) < 16 * 16; })) continue; return [x, z]; } return null; }
+    for (var i = 0; i < 5; i++) { var p = spot(150); if (p) { var y = groundY(p[0], p[1]); ribs(m, p[0], y - 0.3, p[1], rnd() * 6.283, 0.8 + rnd() * 0.6); addPost(p[0], p[1], 2.5, y, y + 3); } }
+    for (var i2 = 0; i2 < 7; i2++) { var p2 = spot(170); if (p2) { var y2 = groundY(p2[0], p2[1]); skull(m, p2[0], y2 - 0.2, p2[1], rnd() * 6.283, 0.8 + rnd() * 1.6); addPost(p2[0], p2[1], 1.2, y2, y2 + 2); } }
+    for (var i3 = 0; i3 < 90; i3++) { var p3 = spot(190); if (p3) bone(m, p3[0], groundY(p3[0], p3[1]) + 0.08, p3[1], rnd() * 6.283, 0.7 + rnd() * 1.4, 0.06 + rnd() * 0.06); }
+    for (var i4 = 0; i4 < 4; i4++) { var p4 = spot(140); if (!p4) continue; var y4 = groundY(p4[0], p4[1]); for (var b = 0; b < 8; b++) { var ab = b / 8 * 6.283; tub(m, [p4[0] + Math.cos(ab) * 0.8, y4, p4[1] + Math.sin(ab) * 0.8], [p4[0] + Math.cos(ab) * 0.1, y4 + 0.9, p4[1] + Math.sin(ab) * 0.1], 0.07, 0.05, '#e8dcc0', 5); } ell(g, p4[0], y4 + 0.35, p4[1], 0.45, 0.6, 0.45, '#ff6a10', 8, 5); ell(g, p4[0], y4 + 0.6, p4[1], 0.25, 0.4, 0.25, '#ffe36a', 6, 4); (B.fires = B.fires || []).push([p4[0], y4 + 1.2, p4[1]]); }
+    // bone fences along the roads through the pit
+    RE.forEach(function (E) { if (E.off) return; for (var s = 6; s < E.len - 6; s += 2.2) { [-1, 1].forEach(function (sd) { var q = edgeAt(E, s, sd > 0, E.w / 2 + 1.6); if (DIST[DM[Math.floor(q.z / CT) * MW + Math.floor(q.x / CT)]] !== d) return; var kq = kAt(q.x, q.z); if (kq === K_ROAD || kq === K_BRIDGE || isWaterK(kq)) return; var y = groundY(q.x, q.z); tub(m, [q.x, y, q.z], [q.x, y + 1.1, q.z], 0.07, 0.06, '#e8dcc0', 5); ell(m, q.x, y + 1.15, q.z, 0.12, 0.12, 0.12, '#efe4c8', 6, 3); if (Math.floor(s / 2.2) % 3 === 0) skull(m, q.x, y + 0.85, q.z, q.a || 0, 0.15); }); } });
+    MESH = { m: m.upload(), g: g.upload() }; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || dist2(d.cx, d.cz, CAM.x, CAM.z) > 420 * 420) return; if (!MESH) { if (typeof placeClinics === 'function') placeClinics(); build(); } R3.draw(MESH.m, ATT); R3.draw(MESH.g, ATT, { lit: false, tint: [1, 0.8 + 0.2 * Math.sin(G.t * 9), 0.8] }); if (G.dynLights && (G.time < 7 || G.time > 19)) (B.fires || []).forEach(function (f) { if (dist2(f[0], f[2], CAM.x, CAM.z) < 90 * 90) G.dynLights.push({ x: f[0], y: f[1], z: f[2], r: 9, c: [1, 0.5, 0.15], k: 1.2, life: 0.02 }); }); };
+})();
 
 /* ---------- update 222 (his asks): "i think we need an inventory system aswell where you can collect things for your homes
    and food for the fridge, maybe a cooking game where you can make different dishes that give different effects for a
@@ -15476,7 +15562,7 @@ var DRIVE198 = {
   function buttons(it) { if (!it) return []; var t = IT[it.id], L = [];
     if (U.mode === 'fridge') { L.push({ t: U.tab === 0 ? 'TAKE OUT' : 'PUT IN THE FRIDGE', f: function () { var a = U.tab === 0 ? fridge() : bag(), b2 = U.tab === 0 ? bag() : fridge(); a[it.id]--; if (!a[it.id]) delete a[it.id]; b2[it.id] = (b2[it.id] || 0) + 1; sfx.play('blip'); } }); if (it.n > 1) L.push({ t: U.tab === 0 ? 'TAKE ALL OUT' : 'PUT ALL IN', f: function () { var a = U.tab === 0 ? fridge() : bag(), b2 = U.tab === 0 ? bag() : fridge(); b2[it.id] = (b2[it.id] || 0) + a[it.id]; delete a[it.id]; sfx.play('blip'); } }); return L; }
     if (t.fx) L.push({ t: t.c === 'food' ? (/🥤|⚡|🧋/.test(t.ic) ? 'DRINK' : 'EAT') : t.c === 'dish' ? 'EAT' : 'USE', f: function () { take(it.id); apply(t.fx, t.c === 'dish' ? [1, 0.7, 1, 1.4][(SV.cookQ && SV.cookQ[it.id]) || 2] : 1); sfx.play('blip'); toast(t.n + (fxText(t.fx) ? ': ' + fxText(t.fx) : '') + '.'); } });
-    if (t.c === 'home') { var hk = homeKey(); L.push({ t: 'PLACE HERE', off: !hk, f: function () { if (!hk) { toast('Place it inside one of your homes.'); return; } place(it.id, hk); take(it.id); close(); } }); }
+    if (t.c === 'home') { var hk = homeKey(); L.push({ t: 'PLACE IN THIS HOME', off: !hk, f: function () { if (!hk) { toast('Place it inside one of your homes.'); return; } close(); placeStart(it.id, hk, null); } }); }
     L.push({ t: 'DROP ONE', f: function () { take(it.id); sfx.play('back'); } }); return L; }
   function draw() { var d = el(); if (U.mode === 'cook') { drawCookUI(); return; } var L = list(); U.sel = clamp(U.sel, 0, Math.max(0, L.length - 1)); var it = L[U.sel], t = it && IT[it.id], B = buttons(it); U.btn = clamp(U.btn, 0, Math.max(0, B.length - 1)); U.B = B;
     var tabs = U.mode === 'fridge' ? [['f', 'THE FRIDGE'], ['b', 'YOUR BAG']] : CATS;
@@ -15505,6 +15591,7 @@ var DRIVE198 = {
     if (U.on && !KIT.menuOpen()) KIT.menu({ cls: 'ui222', items: [] }); U.raf = requestAnimationFrame(loop); }
   window.BAG222 = function () { open('bag'); };
   /* ---- placing things in your home ---- */
+  var RGM = null; window.RING223 = function () { if (!RGM) { var m = new R3.Mesh(); ell(m, 0, 0, 0, 0.06, 0.02, 0.06, '#ffffff', 6, 2); RGM = m.upload(); } return RGM; };
   var DM = {}; function decoMesh(id) { if (DM[id]) return DM[id]; var m = new R3.Mesh(), g = new R3.Mesh();
     if (id === 'plant') { tub(m, [0, 0, 0], [0, 0.45, 0], 0.22, 0.28, '#8a4a2a', 10, { cap: 1 }); for (var k = 0; k < 8; k++) { var a = k * 0.8; tub(m, [0, 0.45, 0], [Math.cos(a) * 0.35, 1.0 + (k % 3) * 0.15, Math.sin(a) * 0.35], 0.03, 0.01, '#2e6a26', 4); ell(m, Math.cos(a) * 0.38, 1.02 + (k % 3) * 0.15, Math.sin(a) * 0.38, 0.12, 0.05, 0.08, '#3a8a2a', 6, 3); } }
     else if (id === 'lava') { tub(m, [0, 0, 0], [0, 0.18, 0], 0.12, 0.08, '#c8a040', 10, { cap0: 1 }); tub(g, [0, 0.18, 0], [0, 0.62, 0], 0.08, 0.06, '#ff3a20', 10); tub(m, [0, 0.62, 0], [0, 0.72, 0], 0.06, 0.03, '#c8a040', 10, { cap: 1 }); }
@@ -15518,8 +15605,41 @@ var DRIVE198 = {
     return (DM[id] = { m: m.upload(), g: g.upload() }); }
   function decos(hk) { SV.decor = SV.decor || {}; return SV.decor[hk] || (SV.decor[hk] = []); }
   function place(id, hk) { var a = P.a, x = P.x + Math.sin(a) * 1.2, z = P.z + Math.cos(a) * 1.2; decos(hk).push({ id: id, x: +x.toFixed(2), z: +z.toFixed(2), a: +(a + Math.PI).toFixed(2) }); toast(IT[id].n + ' placed. Walk up to it to pick it up again.'); refreshUses(); persist(); }
-  function refreshUses() { var hk = homeKey(); if (!hk || !G.indoorUses) return; G.indoorUses = G.indoorUses.filter(function (u) { return !u.deco222; }); decos(hk).forEach(function (q, i) { G.indoorUses.push({ deco222: 1, x: q.x, z: q.z, r: 1.0, label: 'PICK UP THE ' + IT[q.id].n.toUpperCase(), fn: function () { decos(hk).splice(decos(hk).indexOf(q), 1); add(q.id); toast(IT[q.id].n + ' back in your bag.'); refreshUses(); persist(); } }); }); }
-  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var hk = homeKey(); if (!hk || !SV.decor || !SV.decor[hk]) return; SV.decor[hk].forEach(function (q) { var M = decoMesh(q.id), y = 0, spin = q.id === 'disco' ? G.t * 0.6 : q.a; R3.draw(M.m, ATT, { m: MD(q.x, y, q.z, spin, 0, 0) }); R3.draw(M.g, ATT, { m: MD(q.x, y, q.z, spin, 0, 0), lit: false, tint: q.id === 'lava' ? [1, 0.7 + 0.3 * Math.sin(G.t * 1.3), 0.6] : [1, 1, 1] }); }); };
+  function refreshUses() { var hk = homeKey(); if (!hk || !G.indoorUses) return; G.indoorUses = G.indoorUses.filter(function (u) { return !u.deco222; }); decos(hk).forEach(function (q, i) { G.indoorUses.push({ deco222: 1, x: q.x, z: q.z, r: 1.1, label: 'MOVE THE ' + IT[q.id].n.toUpperCase(), fn: function () { KIT.menu({ title: IT[q.id].n, items: [{ label: 'MOVE IT', fn: function () { KIT.closeMenu(); placeStart(q.id, hk, q); } }, { label: 'PUT IT IN YOUR BAG', fn: function () { KIT.closeMenu(); decos(hk).splice(decos(hk).indexOf(q), 1); add(q.id); toast(IT[q.id].n + ' back in your bag.'); refreshUses(); persist(); } }, { label: 'BACK', back: true, fn: KIT.closeMenu }] }); } }); }); }
+  /* update 223 (his ask: "the placing furniture is broken you cant see where youre placing things, maybe it should be like a
+     isometric view and moving it freely"): PLACE puts the camera up over the room looking down at an angle, with the
+     thing you are placing under it as a ghost (green where it fits, red where it would sit in something). Move it with the
+     left stick, WASD or the arrow keys, or drag it with the mouse or a finger; turn it with LB / RB, Q / E or the mouse
+     wheel; A, Enter or a click puts it down; B or Esc cancels. Things already placed can be moved the same way. */
+  var RX = -1; window.__RX = function (v) { RX = v; };
+  var PL = null; window.PL223 = function () { return PL; };
+  function placeStart(id, hk, existing) { var I = G.interior; if (!I || !I.RM) return; var a = existing ? existing.a : P.a + Math.PI;
+    PL = { id: id, hk: hk, ex: existing, x: existing ? existing.x : P.x + Math.sin(P.a) * 1.6, z: existing ? existing.z : P.z + Math.cos(P.a) * 1.6, a: a, view: CAM.yaw, zoom: 9, keys: {}, pad: {}, drag: null };
+    if (existing) { var L0 = decos(hk), ix = L0.indexOf(existing); if (ix >= 0) L0.splice(ix, 1); } hint(true); }
+  function fits() { var I = G.interior, RM = I && I.RM; if (!RM || !PL) return false; var r = PL.id === 'rug' ? 0.2 : PL.id === 'tank' || PL.id === 'minibar' ? 0.65 : 0.45; if (PL.x < r || PL.z < r || PL.x > RM.w - r || PL.z > RM.d - r) return false; if (PL.id === 'rug' || PL.id === 'disco') return true;
+    return !(RM.boxes || []).some(function (b) { return PL.x + r > b[0] && PL.x - r < b[2] && PL.z + r > b[1] && PL.z - r < b[3]; }) && !decos(PL.hk).some(function (q) { return q.id !== 'rug' && q.id !== 'disco' && Math.hypot(q.x - PL.x, q.z - PL.z) < r + 0.4; }); }
+  function placeEnd(ok) { if (!PL) return; var q = PL; PL = null; hint(false); if (ok) { decos(q.hk).push({ id: q.id, x: +q.x.toFixed(2), z: +q.z.toFixed(2), a: +q.a.toFixed(2) }); if (!q.ex) take(q.id); sfx.play('coin'); toast(IT[q.id].n + ' placed.'); } else { if (q.ex) decos(q.hk).push(q.ex); sfx.play('back'); } refreshUses(); persist(); CAM.snap = 1; }
+  var HN = null; function hint(on) { if (!HN) { HN = document.createElement('div'); HN.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:61;display:none;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(14,5,8,.92);border:2px solid #c4121c;color:#f1e7d0;font:600 13px "Archivo Narrow",sans-serif;letter-spacing:1px;user-select:none'; document.body.appendChild(HN);
+      HN.innerHTML = '<span id="pl223n" style="font:20px \'Pirata One\',serif;margin-right:8px"></span><b class="sl2b" data-p="l" style="width:44px">⟲</b><b class="sl2b" data-p="r" style="width:44px">⟳</b><b class="sl2b" data-p="ok" style="width:90px;background:#1a6a2a;border-color:#5aff6a">PLACE</b><b class="sl2b" data-p="x" style="width:80px">CANCEL</b><span style="color:#a6968f;margin-left:8px" class="pl223h">STICK / WASD MOVE · DRAG · LB RB / Q E TURN</span>';
+      HN.querySelectorAll('[data-p]').forEach(function (b) { b.style.cssText += ';display:flex;align-items:center;justify-content:center;height:40px;border:2px solid #5a1a1e;border-radius:10px;background:#2a0c10;color:#f1e7d0;font:700 15px "Archivo Narrow",sans-serif;cursor:pointer;padding:0 8px'; }); HN.querySelector('[data-p=ok]').style.background = '#1a6a2a';
+      HN.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-p]'); if (!b || !PL) return; e.preventDefault(); e.stopPropagation(); var k = b.getAttribute('data-p'); if (k === 'l') PL.a -= Math.PI / 8; else if (k === 'r') PL.a += Math.PI / 8; else if (k === 'ok') { if (fits()) placeEnd(true); else toast('It will not fit there.'); } else placeEnd(false); }); }
+    HN.style.display = on ? 'flex' : 'none'; if (on) HN.querySelector('#pl223n').textContent = IT[PL.id].ic + ' ' + IT[PL.id].n; }
+  window.addEventListener('keydown', function (e) { if (!PL) return; e.stopImmediatePropagation(); e.preventDefault(); PL.keys[e.code] = 1; if (e.repeat) return; if (e.code === 'KeyQ') PL.a -= Math.PI / 8; else if (e.code === 'KeyE') PL.a += Math.PI / 8; else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') { if (fits()) placeEnd(true); else toast('It will not fit there.'); } else if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyX') placeEnd(false); }, true);
+  window.addEventListener('keyup', function (e) { if (!PL) return; e.stopImmediatePropagation(); PL.keys[e.code] = 0; }, true);
+  function onCanvas(e) { var t = e.target; return t && (t.tagName === 'CANVAS'); }
+  window.addEventListener('pointerdown', function (e) { if (!PL || !onCanvas(e)) return; PL.drag = [e.clientX, e.clientY, Date.now(), 0]; e.stopImmediatePropagation(); }, true);
+  window.addEventListener('pointermove', function (e) { if (!PL || !PL.drag) return; var dx = e.clientX - PL.drag[0], dy = e.clientY - PL.drag[1]; PL.drag[0] = e.clientX; PL.drag[1] = e.clientY; PL.drag[3] += Math.abs(dx) + Math.abs(dy); var k = PL.zoom / Math.max(300, innerHeight) * 1.6, c = Math.cos(PL.view), s = Math.sin(PL.view); PL.x += (dx * RX * c - dy * s) * k; PL.z += (-dx * RX * s - dy * c) * k; e.stopImmediatePropagation(); }, true);
+  window.addEventListener('pointerup', function (e) { if (!PL || !PL.drag) return; var moved = PL.drag[3]; PL.drag = null; e.stopImmediatePropagation(); if (moved < 6) { if (fits()) placeEnd(true); else toast('It will not fit there.'); } }, true);
+  window.addEventListener('wheel', function (e) { if (!PL) return; PL.a += (e.deltaY > 0 ? 1 : -1) * Math.PI / 16; e.preventDefault(); }, { passive: false, capture: true });
+  var dpP = drawPlayer; drawPlayer = function () { if (PL) return; return dpP.apply(this, arguments); };
+  var sfP = stepFoot; stepFoot = function (dt) { if (PL) { P.vx = P.vz = 0; P.sp = 0; return; } return sfP.apply(this, arguments); };
+  var sfun = stepFun; stepFun = function (dt) { sfun.apply(this, arguments); if (!PL) return; if (!G.interior) { placeEnd(false); return; } var mx = 0, mz = 0, K = PL.keys; if (K.KeyA || K.ArrowLeft) mx -= 1; if (K.KeyD || K.ArrowRight) mx += 1; if (K.KeyW || K.ArrowUp) mz += 1; if (K.KeyS || K.ArrowDown) mz -= 1;
+    var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var any = {}; for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue; var ax = p.axes[0] || 0, ay = p.axes[1] || 0; if (Math.abs(ax) > 0.2) mx += ax; if (Math.abs(ay) > 0.2) mz -= ay; var B = function (n) { return p.buttons[n] && p.buttons[n].pressed; }; if (B(14)) mx -= 1; if (B(15)) mx += 1; if (B(12)) mz += 1; if (B(13)) mz -= 1; if (B(0)) any.a = 1; if (B(1)) any.b = 1; if (B(4)) any.l = 1; if (B(5)) any.r = 1; }
+    if (any.l && !PL.pad.l) PL.a -= Math.PI / 8; if (any.r && !PL.pad.r) PL.a += Math.PI / 8; if (any.a && !PL.pad.a) { if (fits()) { PL.pad = {}; placeEnd(true); return; } toast('It will not fit there.'); } if (any.b && !PL.pad.b) { PL.pad = {}; placeEnd(false); return; } PL.pad = any;
+    var sp = 3 * dt, c = Math.cos(PL.view), s = Math.sin(PL.view); PL.x += (mx * RX * c + mz * s) * sp; PL.z += (-mx * RX * s + mz * c) * sp; var RM = G.interior.RM; PL.x = clamp(PL.x, 0.2, RM.w - 0.2); PL.z = clamp(PL.z, 0.2, RM.d - 0.2); };
+  var scP = stepCamera; stepCamera = function (dt) { var r = scP.apply(this, arguments); if (!PL) return r; var c = Math.cos(PL.view), s = Math.sin(PL.view), d = PL.zoom; CAM.x = PL.x - s * d * 0.62; CAM.z = PL.z - c * d * 0.62; CAM.y = Math.min(((ROOMS[G.interior.key] || {}).h || 4) - 0.3, d * 0.75); CAM.at = [PL.x, 0.3, PL.z]; CAM.snap = 1; return r; };
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var hk = homeKey(); if (PL && hk === PL.hk) { var Mg = decoMesh(PL.id), ok = fits(), tn = ok ? [0.6, 1.6, 0.6] : [1.8, 0.4, 0.4], Mx = MD(PL.x, 0, PL.z, PL.a, 0, 0); R3.draw(Mg.m, ATT, { m: Mx, tint: tn, alpha: 0.75 }); R3.draw(Mg.g, ATT, { m: Mx, lit: false, tint: tn, alpha: 0.75 }); var ring = 0.7; for (var rk = 0; rk < 16; rk++) { var ra = rk / 16 * 6.283 + G.t; R3.draw(Mg.g && RING223(), ATT, { m: MD(PL.x + Math.cos(ra) * ring, 0.03, PL.z + Math.sin(ra) * ring, 0, 0, 0), lit: false, tint: ok ? [0.4, 1.5, 0.5] : [1.6, 0.3, 0.3] }); } }
+    if (!SV.decor || !SV.decor[hk]) return; SV.decor[hk].forEach(function (q) { var M = decoMesh(q.id), y = 0, spin = q.id === 'disco' ? G.t * 0.6 : q.a; R3.draw(M.m, ATT, { m: MD(q.x, y, q.z, spin, 0, 0) }); R3.draw(M.g, ATT, { m: MD(q.x, y, q.z, spin, 0, 0), lit: false, tint: q.id === 'lava' ? [1, 0.7 + 0.3 * Math.sin(G.t * 1.3), 0.6] : [1, 1, 1] }); }); };
   /* ---- kitchens: the fridge and the cooker ---- */
   var es = enterShop; enterShop = function (id, homeId, special) { var r = es.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !G.indoorUses) return r; var hk = homeKey(); if (!hk) return r; var RM = I.RM, w = RM.w, d = RM.d, fr = null, ck = null;
     if (I.flat) { fr = { x: w - 1.2, z: 1.5 }; ck = { x: w - 1.2, z: 3.1 }; } else if (I.home) { var kx0 = w - 7.2; fr = { x: w - 0.75, z: d - 1.8 }; ck = { x: kx0 + 2.6, z: d - 1.6 }; } else if (I.id === 'motel212') { fr = { x: 1.2, z: d - 1.5 }; }
@@ -15627,6 +15747,141 @@ var DRIVE198 = {
     RM.x222 = { m: m.upload(), g: g.upload() }; return RM; };
   var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior, X = I && I.RM && I.RM.x222; if (!X) return; R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false }); };
   var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); var I = G.interior; if (I && I.RM && I.RM.x222 && L && L.fogR) L.fogR = [80, 160]; return L; }; })();
+
+/* ---------- update 223: CCN Editor's changes that go on once the city is laid out: the painted ground again (in case
+   anything since changed it), buildings removed (any building under a removed point) and added, places moved and
+   removed (the clinics too, once they are placed). ---------- */
+(function () { var E = window.CCNEDITS; if (!E) return;
+  try { (E.tiles || []).forEach(function (t) { var i = t[0], j = t[1]; if (i >= 0 && j >= 0 && i < MW && j < MH) { KM[j * MW + i] = t[2]; if (t[3] !== undefined && t[3] !== null) HT[j * MW + i] = t[3]; } }); } catch (e) {}
+  function gridDel(b) { for (var k in BGRID) { var L = BGRID[k]; if (!L || !L.indexOf) continue; var i = L.indexOf(b); if (i >= 0) L.splice(i, 1); } }
+  (E.bdel || []).forEach(function (q) { BLD.forEach(function (b) { if (b.solid && q[0] > b.x0 - 0.5 && q[0] < b.x1 + 0.5 && q[1] > b.z0 - 0.5 && q[1] < b.z1 + 0.5) { b.solid = false; b.gone223 = 1; gridDel(b); } }); });
+  (E.badd || []).forEach(function (q) { var x0 = Math.min(q[0], q[2]), x1 = Math.max(q[0], q[2]), z0 = Math.min(q[1], q[3]), z1 = Math.max(q[1], q[3]), g = Math.min(groundY(x0 + 0.5, z0 + 0.5), groundY(x1 - 0.5, z0 + 0.5), groundY(x0 + 0.5, z1 - 0.5), groundY(x1 - 0.5, z1 - 0.5));
+    var b = { i: BLD.length, x0: x0, z0: z0, x1: x1, z1: z1, h: q[4] || 8, style: q[5] || 'downtown', front: q[6] || 0, shop: '', y0: g, solid: true, ed223: 1 }; BLD.push(b); gridAdd(BGRID, b.x0, b.z0, b.x1, b.z1, b); });
+  function poiOps() { (E.pmove || []).forEach(function (q) { var best = null, bd = 9; POIS.forEach(function (p) { if (p.k !== q[0] || p.moved223) return; var d = Math.hypot(p.x - q[1], p.z - q[2]); if (d < bd) { bd = d; best = p; } }); if (!best) return; var dx = q[3] - best.x, dz = q[4] - best.z; best.x = q[3]; best.z = q[4]; if (best.x0 !== undefined) { best.x0 += dx; best.x1 += dx; best.z0 += dz; best.z1 += dz; } if (best.door) { best.door.x += dx; best.door.z += dz; } best.moved223 = 1; });
+    (E.pdel || []).forEach(function (q) { for (var i = POIS.length - 1; i >= 0; i--) { var p = POIS[i]; if (p.k === q[0] && Math.hypot(p.x - q[1], p.z - q[2]) < 3) { POIS.splice(i, 1); if (typeof CLINICS !== 'undefined') { var c = CLINICS.indexOf(p); if (c >= 0) CLINICS.splice(c, 1); } } } }); }
+  poiOps(); if (typeof placeClinics === 'function') { var pc = placeClinics; placeClinics = function () { var had = CLINICS.length; var r = pc.apply(this, arguments); if (!had && CLINICS.length) poiOps(); return r; }; }
+})();
+/* ---------- update 223: the props placed in CCN Editor (window.CCNEDITS.props), built into the world: street furniture
+   (benches, bins, lamps, bollards, hydrants, planters, phone boxes, bus stops, news stands, vending machines, kiosks,
+   wheelie bins, grit bins, posts, fences), trees and pines, bushes, flower beds, rocks, traffic cones and parked cars
+   you can take. Each one is solid. The notes in the editor are for Claude and are not shown in the game. ---------- */
+(function () { var E = window.CCNEDITS; if (!E || !E.props || !E.props.length) return;
+  var SF = { bench: 1, bin: 1, bollard: 1, bus: 1, hyd: 1, lamp: 0, meter: 1, news: 1, phone: 1, planter: 1, pole: 1, post: 1, vend: 1, kiosk: 1, wbins: 1, grit: 1, fence: 1 };
+  var R = { bench: 0.6, bin: 0.35, bollard: 0.2, bus: 1.2, hyd: 0.3, meter: 0.2, news: 0.5, phone: 0.6, planter: 0.6, pole: 0.15, post: 0.15, vend: 0.6, kiosk: 1.2, wbins: 0.8, grit: 0.5, fence: 0.9, tree: 0.4, pine: 0.4, rock: 0.9, bush: 0.6, cones: 0.3, flowers: 0 };
+  var CH = {}, CS2 = 64, cars = [];
+  function build(ci, cj) { var m = new R3.Mesh(), g = new R3.Mesh(), n = 0;
+    E.props.forEach(function (q) { if (Math.floor(q.x / CS2) !== ci || Math.floor(q.z / CS2) !== cj) return; var y = groundY(q.x, q.z), a = q.a || 0; n++;
+      if (q.k === 'car') return; if (q.k === 'lamp') return;
+      if (SF[q.k]) { try { sfDraw(m, q.k, q.x, y, q.z, a, g); } catch (e) {} }
+      else if (q.k === 'tree' || q.k === 'pine') tree(m, q.x, y, q.z, q.k === 'pine', q.s || 1);
+      else if (q.k === 'rock') { ell(m, q.x, y + 0.3, q.z, 1.1, 0.8, 0.9, '#6a6460', 7, 5); ell(m, q.x + 0.6, y + 0.2, q.z + 0.3, 0.6, 0.5, 0.6, '#7a746e', 6, 4); }
+      else if (q.k === 'bush') { for (var b = 0; b < 5; b++) { var ab = b * 1.26; ell(m, q.x + Math.cos(ab) * 0.35, y + 0.45 + (b % 2) * 0.15, q.z + Math.sin(ab) * 0.35, 0.5, 0.45, 0.5, b % 2 ? '#2e6a26' : '#3a7a2a', 7, 4); } }
+      else if (q.k === 'flowers') { for (var f = 0; f < 14; f++) { var ox = q.x + ((f % 4) - 1.5) * 0.4, oz = q.z + (Math.floor(f / 4) - 1.5) * 0.4; tub(m, [ox, y, oz], [ox, y + 0.3, oz], 0.015, 0.015, '#2e6a26', 3); ell(m, ox, y + 0.33, oz, 0.09, 0.06, 0.09, ['#ff2630', '#ffe36a', '#ff7ab0', '#f1e7d0'][f % 4], 5, 3); } }
+      else if (q.k === 'cones') { [-0.5, 0, 0.5].forEach(function (o) { var cx = q.x + Math.cos(a) * o, cz = q.z - Math.sin(a) * o; boxC(m, cx - 0.2, y, cz - 0.2, cx + 0.2, y + 0.04, cz + 0.2, '#ff6a10'); tub(m, [cx, y + 0.04, cz], [cx, y + 0.7, cz], 0.15, 0.02, '#ff6a10', 8); tub(m, [cx, y + 0.3, cz], [cx, y + 0.42, cz], 0.1, 0.09, '#f1e7d0', 8); }); } });
+    return n ? { m: m.n ? m.upload() : null, g: g.n ? g.upload() : null } : { m: null, g: null }; }
+  /* solid */
+  E.props.forEach(function (q) { var r = R[q.k]; if (!r || q.k === 'car') return; var y = 0; try { y = groundY(q.x, q.z); } catch (e) {} addPost(q.x, q.z, r, y, y + (q.k === 'tree' || q.k === 'pine' ? 6 : 1.4)); if (q.k === 'car') cars.push(q); });
+  E.props.forEach(function (q) { if (q.k === 'car') cars.push({ q: q, v: null }); });
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var ci0 = Math.floor(CAM.x / CS2), cj0 = Math.floor(CAM.z / CS2);
+    for (var dj = -3; dj <= 3; dj++) for (var di = -3; di <= 3; di++) { var k = (ci0 + di) + ',' + (cj0 + dj); if (!CH[k]) CH[k] = build(ci0 + di, cj0 + dj); var C = CH[k]; if (C.m) R3.draw(C.m, ATT); if (C.g) R3.draw(C.g, ATT, { lit: false }); }
+    cars.forEach(function (c) { if (c.v && VEH.indexOf(c.v) >= 0 && !c.v.dead) return; c.v = null; var q = c.q, d2 = dist2(q.x, q.z, P.x, P.z); if (d2 > 150 * 150 || d2 < 30 * 30) return; for (var i = 0; i < VEH.length; i++) if (dist2(VEH[i].x, VEH[i].z, q.x, q.z) < 6) return; var tp = VT[q.t] ? q.t : 'saloon'; c.v = makeVeh(tp, q.x, q.z, q.a || 0, { col: q.c || 0 }); c.v.parked = 1; }); };
+})();
+
+/* ---------- update 223 (his ask): the Seriph TV.
+   1. The game fills the TV's screen: no gaps above or below. The game is drawn at its own shape (16:9) and the screen in
+      the frame is squarer, so the picture is scaled to fill the screen's height, a little wider than the screen (the
+      sides tuck under the bezel) and a little taller in shape, like an old set. The game's own buttons along the top
+      (sound, pause, the on-screen controls switch) are hidden inside the TV.
+   2. A real CRT telly, modelled on the frame (assets/tv-frame.webp): the front is the frame itself (the bezel, the
+      droplet, the dial panel with VHF and UHF, the three buttons and the red light, the speaker grille), with the curved
+      glass sat back in it, a deep cabinet behind in the same scuffed black and red, the tube's housing tapering off the
+      back with vents, rabbit-ear aerials on top, on a TV stand with the SprayStation on its shelf. It is the telly in the
+      Clubhouse, the flat and every house you buy, and the camera goes in to it until the frame on screen is exactly
+      where the 3D frame was. ---------- */
+(function () {
+  var FR = { l: 168 / 1671, r: 1336 / 1671, t: 67 / 941, b: 834 / 941 }; // the screen hole in the frame picture
+  var ASP = 941 / 1671;
+  /* ---- 1: the game fills the screen ---- */
+  var CSS = '#top,#mute,#pauseBtn,#hsTouchTgl{display:none!important}';
+  function hook() { var SB = window.SB198; if (!SB || !SB.f || SB.f.hook223) return; SB.f.hook223 = 1;
+    SB.f.addEventListener('load', function () { try { var d = SB.f.contentDocument; if (!d || !d.head) return; var st = d.createElement('style'); st.textContent = CSS; d.head.appendChild(st); } catch (e) {} SB.f.style.transform = ''; }); }
+  function fill() { var SB = window.SB198; if (!SB || !SB.f) return; var f = SB.f; if (SB.phase !== 'game' || f.style.display === 'none') { if (f.style.transform) f.style.transform = ''; return; }
+    try { var d = f.contentDocument; if (!d || !d.body) return; var best = null, ba = 0; [].forEach.call(d.querySelectorAll('canvas'), function (c) { var r = c.getBoundingClientRect(); if (r.width * r.height > ba && getComputedStyle(c).display !== 'none') { ba = r.width * r.height; best = c; } }); if (!best) return;
+      var FW = f.clientWidth, FH = f.clientHeight; if (!FW || !FH) return; var r = best.getBoundingClientRect(), cw = r.width, ch = r.height, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (getComputedStyle(best).objectFit === 'contain' && best.width && best.height) { var k = Math.min(r.width / best.width, r.height / best.height); cw = best.width * k; ch = best.height * k; }
+      if (cw < 10 || ch < 10) return; var ca = cw / ch, fa = FW / FH, sx = 1, sy = 1;
+      if (ca > fa * 1.01) { sy = FH / ch; sx = Math.max(FW / cw, 1 + (sy - 1) * 0.5); } // bars above and below: fill the height, half the difference as width (the sides tuck under the bezel)
+      else if (ca < fa * 0.99) { sx = FW / cw; sy = Math.max(FH / ch, 1 + (sx - 1) * 0.5); } // bars at the sides: fill the width
+      else { sx = FW / cw; sy = FH / ch; }
+      var tx = FW / 2 - sx * cx, ty = FH / 2 - sy * cy, T = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
+      if (f.style.transformOrigin !== '0px 0px') f.style.transformOrigin = '0 0'; if (f.style.transform !== T) f.style.transform = T; } catch (e) {} }
+  setInterval(function () { hook(); fill(); }, 250);
+
+  /* ---- 2: the telly ---- */
+  var FIM = new Image(), FTEX = null, GTEX = null, STEX = null, GRC = null; FIM.src = '../assets/tv-frame.webp';
+  function texes() { if (FTEX || !FIM.complete || !FIM.naturalWidth) return !!FTEX; FTEX = R3.texture(FIM);
+    // the scuffed black and red of the case, taken off the frame's bottom edge, for the sides, top and back
+    GRC = document.createElement('canvas'); GRC.width = 512; GRC.height = 128; var g = GRC.getContext('2d'); g.drawImage(FIM, 260, 880, 1000, 52, 0, 0, 512, 128); g.globalAlpha = 0.5; g.drawImage(FIM, 1450, 470, 150, 40, 0, 0, 512, 128); g.globalAlpha = 1; GTEX = R3.texture(GRC);
+    var S = document.createElement('canvas'); S.width = 512; S.height = 340; var c = S.getContext('2d'), gr = c.createRadialGradient(256, 150, 20, 256, 170, 330); gr.addColorStop(0, '#1c0a10'); gr.addColorStop(1, '#020102'); c.fillStyle = gr; c.fillRect(0, 0, 512, 340);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 54px "Pirata One", serif'; c.globalAlpha = 0.85; c.fillStyle = '#c4121c'; var tw = c.measureText('SPRAY').width, tw2 = c.measureText('STATION').width, x0 = 256 - (tw + tw2) / 2; c.textAlign = 'left'; c.fillText('SPRAY', x0, 160); c.fillStyle = '#e8dcc4'; c.fillText('STATION', x0 + tw, 160);
+    c.globalAlpha = 0.5; c.font = '600 16px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8b8a8'; c.fillText('PRESS START', 256, 210); c.globalAlpha = 1;
+    c.fillStyle = 'rgba(0,0,0,.28)'; for (var y = 0; y < 340; y += 3) c.fillRect(0, y, 512, 1);
+    var rf = c.createLinearGradient(0, 0, 512, 340); rf.addColorStop(0, 'rgba(255,255,255,.10)'); rf.addColorStop(0.35, 'rgba(255,255,255,0)'); c.fillStyle = rf; c.fillRect(0, 0, 512, 340); STEX = R3.texture(S); return true; }
+  var T1 = [0, 0, 1, 1], U = function (a, b, c, d, e, f, g, h) { return [a, b, c, d, e, f, g, h]; };
+  function q(m, a, b, c, d, uv, n, k) { m.quad(a, b, c, d, uv, T1, lit(n, k || 1.05), n, 0); }
+  var MESH = {};
+  /* the model, facing +z, its front's bottom middle at the origin; W = width of the front */
+  function build(W) { var key = W.toFixed(2); if (MESH[key]) return MESH[key]; var H = W * ASP, fr = new R3.Mesh(), bd = new R3.Mesh(), sc = new R3.Mesh(), pl = new R3.Mesh();
+    function X(u) { return (u - 0.5) * W; } function Y(v) { return (1 - v) * H; }
+    // the front: the frame picture (its screen hole is see-through)
+    q(fr, [X(0), Y(1), 0], [X(1), Y(1), 0], [X(1), Y(0), 0], [X(0), Y(0), 0], U(0.0005, 0.999, 0.9995, 0.999, 0.9995, 0.0005, 0.0005, 0.0005), [0, 0, 1], 1.15);
+    // the glass: curved, sat back in the bezel
+    var u0 = FR.l - 0.006, u1 = FR.r + 0.006, v0 = FR.t - 0.008, v1 = FR.b + 0.008, NX = 12, NY = 8, back = -0.05 * W / 2.3, bulge = 0.032 * W / 2.3;
+    function gz(i, j) { var a = i / NX * 2 - 1, b = j / NY * 2 - 1; return back + bulge * (1 - a * a * 0.85) * (1 - b * b * 0.85); }
+    for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) { var ua = u0 + (u1 - u0) * i / NX, ub = u0 + (u1 - u0) * (i + 1) / NX, va = v0 + (v1 - v0) * j / NY, vb = v0 + (v1 - v0) * (j + 1) / NY, sa = i / NX * 0.998 + 0.001, sb = (i + 1) / NX * 0.998 + 0.001, ta = j / NY * 0.998 + 0.001, tb = (j + 1) / NY * 0.998 + 0.001;
+      q(sc, [X(ua), Y(vb), gz(i, j + 1)], [X(ub), Y(vb), gz(i + 1, j + 1)], [X(ub), Y(va), gz(i + 1, j)], [X(ua), Y(va), gz(i, j)], U(sa, tb, sb, tb, sb, ta, sa, ta), [0, 0, 1], 1.0); }
+    // the tunnel between the bezel and the glass
+    var T0 = '#050203'; boxC(bd, X(u0) - 0.02, Y(v1), back - 0.02, X(u0), Y(v0), -0.002, T0); boxC(bd, X(u1), Y(v1), back - 0.02, X(u1) + 0.02, Y(v0), -0.002, T0); boxC(bd, X(u0), Y(v1) - 0.02, back - 0.02, X(u1), Y(v1), -0.002, T0); boxC(bd, X(u0), Y(v0), back - 0.02, X(u1), Y(v0) + 0.02, -0.002, T0);
+    // the cabinet behind the front, in the case's scuffed finish
+    var D1 = 0.30 * W / 2.3, hx = W / 2, rr = 0.025 * W;
+    q(pl, [hx, 0, -0.001], [hx, 0, -D1], [hx, H, -D1], [hx, H, -0.001], U(0.001, 0.999, 0.6, 0.999, 0.6, 0.001, 0.001, 0.001), [1, 0, 0], 0.95); // the sides
+    q(pl, [-hx, 0, -D1], [-hx, 0, -0.001], [-hx, H, -0.001], [-hx, H, -D1], U(0.4, 0.999, 0.999, 0.999, 0.999, 0.001, 0.4, 0.001), [-1, 0, 0], 0.95);
+    q(pl, [-hx, H, -0.001], [hx, H, -0.001], [hx, H, -D1], [-hx, H, -D1], U(0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001), [0, 1, 0], 1.1); // the top
+    q(pl, [-hx, 0.002, -D1], [hx, 0.002, -D1], [hx, 0.002, -0.001], [-hx, 0.002, -0.001], U(0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001), [0, -1, 0], 0.6);
+    q(pl, [hx, 0, -D1], [-hx, 0, -D1], [-hx, H, -D1], [hx, H, -D1], U(0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001), [0, 0, -1], 0.7); // the back of the cabinet
+    // the front's edge, a rounded lip round the frame
+    tub(bd, [-hx, H, -0.004], [hx, H, -0.004], rr * 0.5, rr * 0.5, '#1a0a0c', 6); tub(bd, [-hx, 0.01, -0.004], [hx, 0.01, -0.004], rr * 0.5, rr * 0.5, '#1a0a0c', 6); tub(bd, [-hx, 0, -0.004], [-hx, H, -0.004], rr * 0.5, rr * 0.5, '#1a0a0c', 6); tub(bd, [hx, 0, -0.004], [hx, H, -0.004], rr * 0.5, rr * 0.5, '#1a0a0c', 6);
+    // the tube's housing tapering off the back, with vents
+    var D2 = 0.36 * W / 2.3, cyb = H * 0.5, bw0 = W * 0.44, bh0 = H * 0.44, bw1 = W * 0.24, bh1 = H * 0.28, z0 = -D1, z1 = -D1 - D2, BC = '#140a0c';
+    function bq(a, b, c, d, n) { bd.quad(a, b, c, d, UV1, TL('white'), litc(BC, n, 1), n, 0); }
+    bq([-bw0, cyb + bh0, z0], [bw0, cyb + bh0, z0], [bw1, cyb + bh1, z1], [-bw1, cyb + bh1, z1], [0, 0.9, -0.4]); bq([bw0, cyb - bh0, z0], [-bw0, cyb - bh0, z0], [-bw1, cyb - bh1, z1], [bw1, cyb - bh1, z1], [0, -0.9, -0.4]);
+    bq([bw0, cyb + bh0, z0], [bw0, cyb - bh0, z0], [bw1, cyb - bh1, z1], [bw1, cyb + bh1, z1], [0.9, 0, -0.4]); bq([-bw0, cyb - bh0, z0], [-bw0, cyb + bh0, z0], [-bw1, cyb + bh1, z1], [-bw1, cyb - bh1, z1], [-0.9, 0, -0.4]);
+    bq([bw1, cyb - bh1, z1], [-bw1, cyb - bh1, z1], [-bw1, cyb + bh1, z1], [bw1, cyb + bh1, z1], [0, 0, -1]);
+    for (var v = 0; v < 6; v++) { var k = (v + 1) / 7, zz = z0 + (z1 - z0) * k, ww = bw0 + (bw1 - bw0) * k, yy = cyb + bh0 + (bh1 - bh0) * k; boxC(bd, -ww * 0.6, yy - 0.004, zz - 0.012, ww * 0.6, yy + 0.008, zz + 0.012, '#050203'); }
+    boxC(bd, -bw1 * 0.5, cyb - bh1 * 0.4, z1 - 0.02, bw1 * 0.5, cyb + bh1 * 0.2, z1, '#0a0506'); tub(bd, [bw1 * 0.6, cyb - bh1 * 0.6, z1], [bw1 * 0.6, cyb - bh1 * 0.6, z1 - 0.05], 0.012, 0.012, '#2a2a2e', 5); // the plate and the lead
+    // feet
+    [[-hx * 0.8, -D1 * 0.2], [hx * 0.8, -D1 * 0.2], [-hx * 0.8, -D1 * 0.85], [hx * 0.8, -D1 * 0.85]].forEach(function (f) { boxC(bd, f[0] - 0.05, -0.02, f[1] - 0.04, f[0] + 0.05, 0.0, f[1] + 0.04, '#0a0506'); });
+    // rabbit ears on top
+    var ay = H, az = -D1 * 0.55; ell(bd, 0, ay + 0.03, az, 0.12 * W / 2.3, 0.04, 0.08, '#1a0a0c', 10, 4); boxC(bd, -0.05, ay, az - 0.04, 0.05, ay + 0.02, az + 0.04, '#120608');
+    [[-1, 0.55], [1, 0.4]].forEach(function (e) { var tx = e[0] * Math.sin(e[1]) * 0.75 * W / 2.3, ty = ay + 0.06 + Math.cos(e[1]) * 0.75 * W / 2.3; tub(bd, [e[0] * 0.03, ay + 0.06, az], [tx, ty, az - 0.08], 0.008, 0.005, '#8a8a90', 4); ell(bd, tx, ty, az - 0.08, 0.016, 0.016, 0.016, '#b0b0b8', 5, 3); });
+    return (MESH[key] = { fr: fr.upload(), bd: bd.upload(), sc: sc.upload(), pl: pl.upload(), W: W, H: H }); }
+  /* ---- a TV stand with an open shelf, the SprayStation on it ---- */
+  window.TVSTAND223 = function (m, gl, x0, x1, z0, z1, h, acc) { var C = '#2a1a10', C2 = '#1e1208';
+    boxC(m, x0, h - 0.06, z0, x1, h, z1, C); boxC(m, x0, 0.06, z0, x1, 0.1, z1, C); boxC(m, x0, 0, z0, x0 + 0.04, h, z1, C2); boxC(m, x0, 0, z0, x1, h, z0 + 0.05, C); boxC(m, x0, 0, z1 - 0.05, x1, h, z1, C);
+    var zm = (z0 + z1) / 2; boxC(m, x0, 0.1, zm - 0.025, x1 - 0.02, h - 0.06, zm + 0.025, C);
+    [[x0 + 0.05, z0 + 0.06], [x1 - 0.05, z0 + 0.06], [x0 + 0.05, z1 - 0.06], [x1 - 0.05, z1 - 0.06]].forEach(function (f) { boxC(m, f[0] - 0.03, 0, f[1] - 0.03, f[0] + 0.03, 0.06, f[1] + 0.03, '#120a06'); });
+    // the SprayStation on the shelf, a pad beside it, a few cartridges on the other side
+    var cx = (x0 + x1) / 2 + 0.03, cz = zm - (zm - z0) / 2; boxC(m, cx - 0.2, 0.1, cz - 0.3, cx + 0.2, 0.2, cz + 0.3, '#f1e7d0'); boxC(m, cx + 0.2, 0.13, cz - 0.24, cx + 0.205, 0.17, cz - 0.04, '#12040a'); boxC(m, cx - 0.06, 0.2, cz - 0.2, cx + 0.12, 0.215, cz + 0.2, '#c4121c');
+    if (gl) boxC(gl, cx + 0.205, 0.15, cz + 0.12, cx + 0.21, 0.165, cz + 0.2, acc || '#ff2630');
+    var kz = zm + (z1 - zm) / 2; for (var i = 0; i < 4; i++) boxC(m, cx - 0.12, 0.1, kz - 0.3 + i * 0.13, cx + 0.12, 0.42, kz - 0.2 + i * 0.13, ['#c4121c', '#12040a', '#ffe36a', '#4a2a6a'][i]); };
+  /* ---- where the telly stands: RM.crt = { x: front, z: middle, y: bottom, w: width } (facing +x) ---- */
+  window.CRTSCREEN223 = function (c) { var W = c.w, H = W * ASP, uc = (FR.l + FR.r) / 2, vc = (FR.t + FR.b) / 2; // the screen, for the channel picture in the houses
+    return { x: c.x - 0.012, z: c.z - (uc - 0.5) * W, w: (FR.r - FR.l + 0.012) * W, y0: c.y + (1 - FR.b - 0.008) * H, y1: c.y + (1 - FR.t + 0.008) * H }; };
+  window.CRTCAM223 = function (c) { var W = c.w, H = W * ASP, asp = (window.innerWidth || 16) / (window.innerHeight || 9), t = Math.tan(1.05 / 2), d = Math.max(H / 2 / t, W / 2 / (t * asp)), cy = c.y + H / 2;
+    return [c.x + d, cy, c.z, [c.x, cy, c.z]]; };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); var I = G.interior, c = I && I.RM && I.RM.crt; if (!c || !texes()) return; var M = build(c.w), mm = MD(c.x, c.y, c.z, Math.PI / 2, 0, 0);
+    R3.draw(M.bd, ATT, { m: mm }); R3.draw(M.pl, GTEX, { m: mm }); R3.draw(M.sc, STEX, { m: mm, lit: false }); R3.draw(M.fr, FTEX, { m: mm }); };
+})();
 
 </script>
 </body></html>
