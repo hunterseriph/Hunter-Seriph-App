@@ -2136,6 +2136,7 @@ var EJCP_RECT = { x0: 1960, z0: 2264, x1: 2036, z1: 2332 }, EJCP = {};
     w_shop: function (p) { p.fill('#2a2024'); win(p, 2, 6, 28, 22, '#3a3020', '#12040a'); p.rect(0, 0, 32, 5, '#c4121c'); p.rect(0, 4, 32, 1, '#12040a'); },
     w_house: function (p) { p.fill('#c8b8a0'); for (var y = 0; y < 32; y += 3) p.rect(0, y, 32, 1, '#a8987e'); win(p, 9, 8, 14, 13, '#2a3440', '#f1e7d0'); p.rect(8, 21, 16, 2, '#f1e7d0'); },
     w_house2: function (p) { p.fill('#7a3a30'); for (var r = 0; r < 8; r++) for (var b = -1; b < 5; b++) { var x = b * 8 + (r % 2 ? 4 : 0); p.rect(x, r * 4, 7, 3, shade('#8a4434', 0.8 + p.rnd() * 0.3)); } win(p, 9, 8, 14, 13, '#2a3440', '#f1e7d0'); },
+    w_motel: function (p) { p.fill('#7a3a30'); for (var r = 0; r < 8; r++) for (var b = -1; b < 5; b++) { var x = b * 8 + (r % 2 ? 4 : 0); p.rect(x, r * 4, 7, 3, shade('#8a4434', 0.8 + p.rnd() * 0.3)); } }, /* update 212: the motel's brick with no painted window (its real doors and lit windows clashed with it) */
     w_shed: function (p) { p.fill('#5a5e62'); for (var x = 0; x < 32; x += 4) { p.rect(x, 0, 2, 32, '#6a6e72'); p.rect(x + 2, 0, 1, 32, '#4a4e52'); } p.speck(['#7a4a2a', '#8a5a30'], 50); p.rect(0, 28, 32, 4, '#3a3e42'); },
     w_lab: function (p) { p.fill('#d8dcdc'); p.rect(0, 0, 32, 1, '#b8bcbc'); win(p, 2, 8, 28, 10, '#2a4a58', '#a8acac'); p.rect(0, 26, 32, 2, '#3ad0c0'); p.speck(['#c8cccc'], 40); },
     w_dock: function (p) { p.fill('#4a3a30'); for (var x = 0; x < 32; x += 8) p.rect(x, 0, 1, 32, '#2a201a'); p.rect(0, 14, 32, 2, '#2a201a'); p.speck(['#5a4a3a', '#3a2a20', '#6a4a2a'], 140); },
@@ -2565,7 +2566,7 @@ var LMBUILD = {
   cove: function (o, p) { var y = p.h; // a wrecked pirate ship on the sand
     var sx = p.x + 8, sz = p.z + 10, sy = groundY(sx, sz); tub(o.m, [sx - 10, sy + 1, sz], [sx + 10, sy + 1.6, sz], 3, 2.2, '#4a3018', 8, { T: TL('plank') }); boxC(o.m, sx - 9, sy + 3, sz - 2.6, sx + 8, sy + 3.4, sz + 2.6, '#5a3a20'); tub(o.m, [sx, sy + 3, sz], [sx + 1, sy + 16, sz], 0.3, 0.2, '#3a2412', 6); standQ(o.m, sx + 0.6, sz, Math.PI / 2, 6, sy + 8, sy + 14, TL('plank'), 0.7); addBox(sx - 10, sz - 3, sx + 10, sz + 3, sy, sy + 3.4).top = 1; o.r = 50; },
   hut: function (o, p) { var y = groundY(p.x, p.z); boxT(o.m, p.x - 2.5, y, p.z - 2.5, p.x + 2.5, y + 3, p.z + 2.5, { wall: 'plank', noTop: 1, u: 2, v: 3 }); tub(o.m, [p.x, y + 3, p.z], [p.x, y + 6, p.z], 4.2, 0, '#c8a858', 8, { cap: 1 }); standQ(o.m, p.x, p.z + 2.55, 0, 1.2, y, y + 2.2, TL('black'), 0.6); addBox(p.x - 2.5, p.z - 2.5, p.x + 2.5, p.z + 2.5, y - 1, y + 3); o.r = 20; },
-  manhole: function (o, p) { var y = groundY(p.x, p.z) + 0.04; tub(o.m, [p.x, y, p.z], [p.x, y + 0.02, p.z], 0.8, 0.8, '#3a3a3e', 10, { T: TL('grate'), cap: 1 }); o.r = 10; },
+  manhole: function (o, p) { var y = groundY(p.x, p.z) + 0.075; /* update 212: clear of the road surface so it does not flicker */ tub(o.m, [p.x, y, p.z], [p.x, y + 0.02, p.z], 0.8, 0.8, '#3a3a3e', 10, { T: TL('grate'), cap: 1 }); o.r = 10; },
   outfall: function (o, p) { var y = 0.5; boxT(o.m, p.x - 6, y - 2, p.z - 10, p.x + 6, y + 6, p.z - 6, { wall: 'concrete', top: 'grass' }); tub(o.m, [p.x, y + 1.8, p.z - 6], [p.x, y + 1.8, p.z - 5], 2.4, 2.4, '#2a2a2a', 10); standQ(o.m, p.x, p.z - 4.9, 0, 4.2, y, y + 3.8, TL('bars'), 0.6); o.r = 30; },
   helipad: function (o, p) { var y = p.h + 0.05; if (p.roof) { var b = null; near(BGRID, p.x, p.z, 40).forEach(function (q) { if (!b || q.h > b.h) b = q; }); if (b) { p.x = (b.x0 + b.x1) / 2; p.z = (b.z0 + b.z1) / 2; p.h = b.y0 + b.h + (b.style === 'downtown' && b.h > 34 ? 0 : 0.7); y = p.h + 0.05; if (b.h > 34) { p.h = b.y0 + b.h; y = p.h + 0.05; } } }
     tub(o.m, [p.x, y, p.z], [p.x, y + 0.02, p.z], 6, 6, '#3a3a3e', 16, { cap: 1 }); for (var k = 0; k < 3; k++) boxC(o.m, p.x - 2 + (k === 1 ? 0 : 0), y + 0.03, p.z - 3, p.x - 1.4, y + 0.04, p.z + 3, '#ffe36a'); boxC(o.m, p.x + 1.4, y + 0.03, p.z - 3, p.x + 2, y + 0.04, p.z + 3, '#ffe36a'); boxC(o.m, p.x - 1.4, y + 0.03, p.z - 0.3, p.x + 1.4, y + 0.04, p.z + 0.3, '#ffe36a'); o.r = 30; },
@@ -2974,7 +2975,7 @@ var LMC = {
     for (var t = 0; t < 3; t++) { var tx = X - 6 + t * 4, tz = Z + 8; tub(o.m, [tx, y, tz], [tx, y + 0.75, tz], 0.05, 0.05, '#c8ccd0', 5); tub(o.m, [tx, y + 0.75, tz], [tx, y + 0.8, tz], 0.7, 0.7, '#c4121c', 10, { cap: 1 }); tub(o.m, [tx, y + 0.8, tz], [tx, y + 2.6, tz], 0.04, 0.04, '#c8ccd0', 4); tub(o.m, [tx, y + 2.6, tz], [tx, y + 3.1, tz], 1.6, 0.05, t % 2 ? '#c4121c' : '#f1e7d0', 8); addPost(tx, tz, 0.8, y, y + 1); }
     o.r = 50; o.lights = [{ x: X, y: y + 3, z: Z + 6, c: [1, 0.5, 0.8], r: 14 }]; },
   motel: function (o, p) { var y = p.h, X = p.x, Z = p.z; // two wings round the car park, a walkway roof, a pool
-    function wing(x0, z0, x1, z1, face) { boxT(o.m, x0, y - 1, z0, x1, y + 3.4, z1, { wall: 'w_house2', top: 'roofs', u: 3, v: 3.4 }); addBox(x0, z0, x1, z1, y - 2, y + 3.4); var along = face === 'z'; var n = Math.floor((along ? x1 - x0 : z1 - z0) / 4);
+    function wing(x0, z0, x1, z1, face) { boxT(o.m, x0, y - 1, z0, x1, y + 3.4, z1, { wall: 'w_motel', top: 'roofs', u: 3, v: 3.4 }); addBox(x0, z0, x1, z1, y - 2, y + 3.4); var along = face === 'z'; var n = Math.floor((along ? x1 - x0 : z1 - z0) / 4);
       for (var k = 0; k < n; k++) { if (along) { var dx = x0 + 2 + k * 4; standQ(o.m, dx, z1 + 0.05, 0, 1.1, y, y + 2.2, TL('door'), 1); standQ(o.glow, dx + 1.3, z1 + 0.05, 0, 1, y + 1, y + 2, TL('litwin'), 1.2, 0.5); } else { var dz = z0 + 2 + k * 4; standQ(o.m, x1 + 0.05, dz, Math.PI / 2, 1.1, y, y + 2.2, TL('door'), 1); standQ(o.glow, x1 + 0.05, dz + 1.3, Math.PI / 2, 1, y + 1, y + 2, TL('litwin'), 1.2, 0.5); } }
       if (along) boxC(o.m, x0, y + 2.9, z1, x1, y + 3.1, z1 + 2, '#7a3a30'); else boxC(o.m, x1, y + 2.9, z0, x1 + 2, y + 3.1, z1, '#7a3a30'); }
     wing(X - 14, Z - 14, X + 14, Z - 7, 'z'); wing(X - 14, Z - 7, X - 7, Z + 12, 'x');
@@ -3288,7 +3289,7 @@ function softPiece(M0, NAT, i, j, k, d, h) {
 
 /* ---- the steaming grates in the road get a grate drawn under them (the steam came out of nothing) ---- */
 (function () { var bd = bridgeDress; bridgeDress = function (M0, x0, z0, CS, first) { bd(M0, x0, z0, CS, first); if (typeof steamSpots !== 'function') return;
-  steamSpots().forEach(function (s) { if (!s.grate || s.x < x0 || s.x >= x0 + CS || s.z < z0 || s.z >= z0 + CS) return; var y = groundY(s.x, s.z) + 0.045; tub(M0, [s.x, y - 0.03, s.z], [s.x, y, s.z], 0.75, 0.75, '#2a2a2e', 12, { T: TL('grate'), cap: 1 }); tub(M0, [s.x, y - 0.03, s.z], [s.x, y + 0.012, s.z], 0.82, 0.82, '#1a1a1e', 12); }); }; })();
+  steamSpots().forEach(function (s) { if (!s.grate || s.x < x0 || s.x >= x0 + CS || s.z < z0 || s.z >= z0 + CS) return; var y = groundY(s.x, s.z) + 0.085; /* update 212: above the tarmac (it flickered level with it) */ tub(M0, [s.x, y - 0.03, s.z], [s.x, y, s.z], 0.75, 0.75, '#2a2a2e', 12, { T: TL('grate'), cap: 1 }); tub(M0, [s.x, y - 0.03, s.z], [s.x, y + 0.012, s.z], 0.82, 0.82, '#1a1a1e', 12); }); }; })();
 
 /* ---- the houses you can buy: each its own walls, roof and front, and a garage beside it you drive into ---- */
 var HOMELOOK = [['w_home0', 'roofh0'], ['w_home1', 'roofh1'], ['w_home2', 'roofh3'], ['w_home3', 'roofh2'], ['w_home4', 'roofh4']];
@@ -6112,7 +6113,7 @@ function drawWorld(look) {
     if (C2.fr && sheetTex()) R3.draw(C2.fr, sheetTex()); if (C2.wat) R3.draw(C2.wat, ATT, { tint: [1, 1, 1], water: 1 }); /* update 163: the water and the Jizz River flow */
     if (C2.glow) R3.draw(C2.glow, ATT, { offset: 3, /* update 200: signs win over anything that pokes through them */ lit: false, tint: night ? [1.1, 1.1, 1.1] : [0.85, 0.85, 0.85] });
     if (C2.night && dl < 0.6) R3.draw(C2.night, ATT, { lit: false, alpha: clamp((0.6 - dl) * 3, 0, 1) }); }
-  LMK.forEach(function (o) { if (!inView(o.x, o.z, o.r)) return; if (o.m) R3.draw(o.m, ATT); if (o.glow) R3.draw(o.glow, ATT, { lit: false }); if (o.fr && sheetTex()) R3.draw(o.fr, sheetTex()); o.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), cull: q.cull, lit: q.lit, rim: q.rim }); }); (o.glowParts || []).forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), lit: false }); }); });
+  LMK.forEach(function (o) { if (!inView(o.x, o.z, o.r)) return; if (o.m) R3.draw(o.m, ATT); if (o.glow) R3.draw(o.glow, ATT, { lit: false, offset: 3 }); if (o.fr && sheetTex()) R3.draw(o.fr, sheetTex()); o.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), cull: q.cull, lit: q.lit, rim: q.rim }); }); (o.glowParts || []).forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), lit: false }); }); });
 }
 var SHTEX2 = null;
 function sheetTex() { if (!SHTEX2 && KIT.sheetReady) SHTEX2 = R3.texture(KIT.sheet); return SHTEX2; }
@@ -8158,8 +8159,7 @@ LMBUILD.clinic = function (o, p) { o.r = 26; var R = p.R || 6, big = R >= 9.5, F
   if (big) { bx(8.3, -1.0, 2.3, 3.5, y - 1.5, y + 3.3, '#ddd8ce', 'clinicpanel'); bx(8.3, -1.0, 2.4, 3.6, y + 3.3, y + 3.55, '#3a3438'); bx(8.33, -1.0, 2.33, 3.53, y + 2.4, y + 2.75, '#b8101a');
   var Rd = at(8.3, 2.53); standQ(m, Rd[0], Rd[1], a, 3.4, y, y + 2.35, TL('shutter'), 1.0);
   [[7.0], [9.6]].forEach(function (q) { var r = at(q[0], 2.7); ell(gl, r[0], y + 2.6, r[1], 0.14, 0.07, 0.07, '#ffb040', 6, 2); });
-  var Am = at(8.3, 6.0); car3(m, Am[0], Am[1], a, y, '#f1e7d0'); boxR(m, Am[0], Am[1], a, 0.92, 0.6, y + 1.52, y + 1.62, '#c4121c');
-  ell(gl, Am[0], y + 1.72, Am[1], 0.25, 0.08, 0.12, '#ff2630', 6, 2); addOBB(Am[0], Am[1], a, 1.0, 2.2, y, y + 1.7);
+  var Am = at(8.3, 6.0); p.amb212 = { x: Am[0], z: Am[1], a: a, y: y }; /* update 212 (his ask: "the car needs to be drivable"): a real ambulance is parked here now (home212.js), not a model */
   // yellow hatching in the bay
   for (var h = 0; h < 4; h++) bx(8.3, 4.0 + h * 1.0, 1.6, 0.08, y + 0.06, y + 0.075, '#e0a020'); var Cw = at(8.3, -1.0); addOBB(Cw[0], Cw[1], a, 2.35, 3.55, y - 2, y + 3.6); }
   // a bench by the door and a bin
@@ -13753,7 +13753,7 @@ var DRIVE198 = {
     for (var yy = 0; yy < ph; yy += 2) for (var xx = 0; xx < pw; xx += 2) { var c = px(xx, yy), kk = (c[0] >> 5) + ',' + (c[1] >> 5) + ',' + (c[2] >> 5); cnt[kk] = (cnt[kk] || 0) + 1; if (cnt[kk] > bn) { bn = cnt[kk]; best = c; } } // the sign's own colour: the most common one
     var cells = []; for (var cy = 0; cy < ch; cy++) { var row = []; for (var cx = 0; cx < cw; cx++) { var c = px(cx * step + (step >> 1), cy * step + (step >> 1)), d = Math.abs(c[0] - best[0]) + Math.abs(c[1] - best[1]) + Math.abs(c[2] - best[2]); row.push(c[3] > 100 && d > 150 ? c : null); } cells.push(row); }
     return (MASK[key] = { cw: cw, ch: ch, cells: cells, bg: best }); }
-  var sq = standQ; standQ = function (m, cx, cz, a, w, y0, y1, T, k, g, u) { sq.apply(this, arguments); if (!D || !window.ATL) return; var nm = nameOf(T); if (!nm || !RE.test(nm)) return;
+  var sq = standQ; standQ = function (m, cx, cz, a, w, y0, y1, T, k, g, u) { var nm = window.ATL ? nameOf(T) : null; if (!nm || !RE.test(nm)) { sq.apply(this, arguments); return; } /* update 212 (his: "signs are still flickering"): a sign stands 2.5 cm proud of its box and the wall, so they never fight over the same depth */ sq.call(this, m, cx + Math.sin(a) * 0.025, cz + Math.cos(a) * 0.025, a, w, y0, y1, T, k, g, u); if (!D) return;
     try { var nx = Math.sin(a), nz = Math.cos(a), ux = Math.cos(a), uz = -Math.sin(a), uv = u || UV1, M = null, dep = 0.16, h = y1 - y0;
       boxR(D, cx - nx * (dep / 2 + 0.006), cz - nz * (dep / 2 + 0.006), a, w / 2 + 0.05, dep / 2, y0 - 0.05, y1 + 0.05, '#12040a'); // the sign box and its trim
       if (!M) return; /* update 210: the raised 3D lettering is off (his word: it made everything look worse); the flat painted sign shows again */ var flipU = uv[2] < uv[0], cwid = w / M.cw, chei = h / M.ch, ext = 0.045;
@@ -14369,6 +14369,7 @@ var DRIVE198 = {
   var sd = sfDraw; sfDraw = function (m, kind, x, y, z, a, g) { if (kind !== 'fence') return sd.apply(this, arguments); var c = Math.cos(a), s = Math.sin(a); function L(lx) { return [x + lx * c, z - lx * s]; }
     [-1.25, 1.25].forEach(function (k) { var p = L(k); boxR(m, p[0], p[1], a, 0.07, 0.07, y - 0.1, y + 1.0, '#5a3a20', 'plank'); boxR(m, p[0], p[1], a, 0.085, 0.085, y + 1.0, y + 1.04, '#4a2e18'); });
     [0.38, 0.78].forEach(function (h) { var p = L(0); boxR(m, p[0], p[1], a, 1.3, 0.035, y + h, y + h + 0.11, '#7a5230', 'plank'); }); };
+  var PG = null; function nearPOI(x, z) { if (!PG) { PG = {}; (window.POIS || []).forEach(function (q) { var r = (q.R || q.r || 10) + 22; for (var gx = Math.floor((q.x - r) / 32); gx <= Math.floor((q.x + r) / 32); gx++) for (var gz = Math.floor((q.z - r) / 32); gz <= Math.floor((q.z + r) / 32); gz++) (PG[gx + ',' + gz] = PG[gx + ',' + gz] || []).push([q.x, q.z, r]); }); } var L = PG[Math.floor(x / 32) + ',' + Math.floor(z / 32)]; return !!(L && L.some(function (q) { return Math.hypot(x - q[0], z - q[1]) < q[2]; })); } /* no fences across the paths and drives of the clinics, farms, motel and the rest */
   function natGround(k) { return k === K_GRASS || k === K_FIELD || k === K_FOREST || k === K_DIRT || k === K_SAND; }
   var bs = buildStreet; buildStreet = function (M0, GLOW, x0, z0, CS, lamps, first) { var r = bs.apply(this, arguments);
     var seen = {}; near(EGRID, x0 + CS / 2, z0 + CS / 2, CS * 0.75).forEach(function (E) { if (seen[E.__ri] || E.off) return; seen[E.__ri] = 1; var hw = E.w / 2, step = 2.6;
@@ -14376,7 +14377,7 @@ var DRIVE198 = {
           if (on > 0.55) continue; var mm = s % 46; if (mm > 40) continue; /* runs of about forty metres, with gaps */
           var p = edgeAt(E, s + step / 2, false, sd2 * off); if (p.x < x0 || p.x >= x0 + CS || p.z < z0 || p.z >= z0 + CS) continue;
           var a0 = RN[E.a], a1 = RN[E.b]; if (Math.hypot(p.x - a0.x, p.z - a0.z) < 16 || Math.hypot(p.x - a1.x, p.z - a1.z) < 16) continue;
-          if (!natGround(kAt(p.x, p.z)) || roadF(p.x, p.z) < 1.2 || bldAt(p.x, p.z)) continue; var far = edgeAt(E, s + step / 2, false, sd2 * (off + 4)); if (kAt(far.x, far.z) === K_PAVE || isWaterK(kAt(far.x, far.z))) continue;
+          if (!natGround(kAt(p.x, p.z)) || roadF(p.x, p.z) < 1.2 || bldAt(p.x, p.z) || nearPOI(p.x, p.z)) continue; var far = edgeAt(E, s + step / 2, false, sd2 * (off + 4)); if (kAt(far.x, far.z) === K_PAVE || isWaterK(kAt(far.x, far.z))) continue;
           var y = groundY(p.x, p.z), a = Math.atan2(p.dx, p.dz) + Math.PI / 2; if (Math.abs(groundY(p.x + p.dx * 1.3, p.z + p.dz * 1.3) - groundY(p.x - p.dx * 1.3, p.z - p.dz * 1.3)) > 0.9) continue;
           var kp = kpDraw('fence', p.x, y, p.z, a); if (kp === false) continue; if (!kp) sfDraw(M0, 'fence', p.x, y, p.z, a, GLOW); if (first) addPost(p.x, p.z, 0.9, y, y + 1.05, kp || undefined); } }); });
     return r; };
@@ -14401,6 +14402,183 @@ var DRIVE198 = {
   var BU = {}; window.boatUnder212 = function (x, z) { var k = Math.floor(x / CT) + ',' + Math.floor(z / CT); if (BU[k] !== undefined) return BU[k]; var b = typeof bridgeY200 === 'function' ? bridgeY200(x, z) : null; return (BU[k] = b !== null && b - WATERY > 2.0); };
   (function () { if (typeof BSPAN === 'undefined') return; BSPAN.forEach(function (S) { var P2 = S.pts; if (!P2) return; var hw = S.hw || 5;
       for (var q = 0; q < P2.length; q++) { var p = P2[q], k = kAt(p.x, p.z); if (k !== K_BRIDGE && !isWaterK(k)) continue; [1, -1].forEach(function (sg) { var x = p.x - p.dz * (hw + 0.35) * sg, z = p.z + p.dx * (hw + 0.35) * sg; addPost(x, z, 0.32, p.y - 0.15, p.y + 1.2); }); } }); })();
+})();
+
+/* ---------- update 212c (his asks) ----------
+   - "one of these rooms should be buyable as a home": Room 7 at the Sticky Sheets Motel is for sale ($8,000). Once it
+     is yours: GO HOME: ROOM 7, a little room with a bed (sleep and save), a sofa and a telly.
+   - "your home should be visible on the map and the mini map has an icon for the closest one": every home you have
+     (houses, Room 7, and online your flat over your shop) is a green house on the map, and the little map always
+     shows the nearest one (on its edge when it is far away, pointing the way).
+   - "the hospitals need to be done up some more with paths leading up to it ... the car needs to be drivable and have a
+     better model for it, making there 2 vehicles you can do the paramedic missions with": every clinic gets a paved
+     path from its door to the road and a drive to its ambulance bay; the ambulance in the bay is a real one you can
+     take, with a red and yellow chequered livery and a light bar on the roof that flashes with the siren. There is a
+     second paramedic vehicle, the Paramedic Response Car (same livery), parked at every clinic and the hospital, and
+     PARAMEDIC runs from the phone work in either. ---- */
+(function () {
+  /* ---- Room 7 ---- */
+  ROOMS.motel212 = { wall: 'wallpaper', floor: 'carpet', keeper: null, props: ['bed', 'sofa', 'tv', 'table'], w: 8, d: 9, h: 2.8, save: 1 };
+  function room7() { var p = typeof poisOf === 'function' ? poisOf('motel')[0] : null; if (!p) return null; var y = p.h || groundY(p.x, p.z); return { x: p.x + 4, z: p.z - 7 + 0.05, a: 0, y: y }; }
+  function enterRoom7() { var d = room7(); if (!d) return; var RM = IMESH.motel212 || (IMESH.motel212 = roomMesh('motel212'));
+    G.fade = 1.2; G.interior = { id: 'motel212', key: 'motel212', RM: RM, door: d, exitX: d.x, exitZ: d.z + 1.3, exitA: 0 };
+    P.x = RM.w / 2; P.z = 1.6; P.y = 0; P.a = 0; P.vx = P.vz = 0; CAM.yaw = 0; CAM.pit = -0.42; CAM.x = P.x; CAM.z = 0.6; CAM.y = 2.4; CAM.snap = 1;
+    G.indoorUses = [{ x: RM.w / 2, z: 0.5, r: 1.6, label: 'LEAVE', fn: leaveShop }, { x: RM.w / 2, z: RM.d - 2.2, r: 1.8, label: 'SLEEP AND SAVE', fn: sleepSave }]; bigText('ROOM 7', 'The Sticky Sheets Motel', '#ff2630', 2); }
+  var ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments); var d = room7(); if (!d || !G.uses) return r;
+    if (SV.motel212) G.uses.push({ x: d.x, z: d.z + 0.8, r: 1.8, label: 'GO HOME: ROOM 7', blip: 'house', icon: 'H', fn: enterRoom7 });
+    else G.uses.push({ x: d.x, z: d.z + 0.8, r: 1.8, label: 'FOR SALE: ROOM 7 ($8,000)', icon: '$', fn: function () { KIT.confirm({ title: 'Room 7, Sticky Sheets Motel', sub: 'Your own room. Sleep and save here any time. The sheets come as they are.', price: 8000, have: Math.floor(SV.money), unit: '$', yes: function () { if (SV.money < 8000) { toast('Not enough money.'); return; } money(-8000); SV.motel212 = 1; KIT.closeMenu(); toast('Room 7 is yours. Do not lift the mattress.'); worldSetup(); persist(); }, no: KIT.closeMenu }); } });
+    return r; };
+  /* ---- your homes on the maps ---- */
+  function homes() { var L = []; try { (SV.houses || []).forEach(function (id) { var h = HOUSES.filter(function (q) { return q.id === id; })[0]; if (h) { var d = doorOf(h.b); L.push({ x: d.x, z: d.z }); } }); } catch (e) {}
+    if (SV.motel212) { var r7 = room7(); if (r7) L.push({ x: r7.x, z: r7.z }); }
+    var O = window.ONL; if (O && O.on && O.me) { var s = CAST[O.me.char] && CAST[O.me.char].shop; s = SHOPS[s] ? s : 'club'; if (SHOPS[s]) { var d2 = doorOf(SHOPS[s].b); L.push({ x: d2.x, z: d2.z }); } } return L; }
+  var RADAR = 0, bl = blipList; blipList = function () { var L = bl.apply(this, arguments), H = homes(); if (!H.length) return L;
+    if (RADAR) { var px = P.state === 'car' && P.veh ? P.veh.x : P.x, pz = P.state === 'car' && P.veh ? P.veh.z : P.z; H.sort(function (a, b) { return Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz); }); H = [H[0]]; }
+    H.forEach(function (h) { L.push({ x: h.x, z: h.z, c: '#7aff6a', big: 1, icon: 'H', home212: 1 }); }); return L; };
+  function glyph(ctx, x, y, s) { ctx.fillStyle = '#12040a'; ctx.beginPath(); ctx.moveTo(x, y - s - 1.5); ctx.lineTo(x + s + 1.5, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s, y + s + 1); ctx.lineTo(x - s, y + s + 1); ctx.lineTo(x - s, y); ctx.lineTo(x - s - 1.5, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7aff6a'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y - 0.3); ctx.lineTo(x + s * 0.75, y - 0.3); ctx.lineTo(x + s * 0.75, y + s * 0.8); ctx.lineTo(x - s * 0.75, y + s * 0.8); ctx.lineTo(x - s * 0.75, y - 0.3); ctx.lineTo(x - s, y - 0.3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#12040a'; ctx.fillRect(x - s * 0.22, y + s * 0.2, s * 0.44, s * 0.6); }
+  var dr = drawRadar; drawRadar = function (x, y, r) { RADAR = 1; try { dr.apply(this, arguments); } finally { RADAR = 0; } var H = homes(); if (!H.length || !P) return;
+    var px = P.state === 'car' && P.veh ? P.veh.x : P.x, pz = P.state === 'car' && P.veh ? P.veh.z : P.z, zoom = P.state === 'car' && P.veh && Math.abs(P.veh.sp) > 15 ? 0.55 : 0.85, rot = CAM.yaw; H.sort(function (a, b) { return Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz); });
+    var h = H[0], dx = (h.x - px) / CT * zoom, dz = (h.z - pz) / CT * zoom, c = Math.cos(rot + Math.PI), s = Math.sin(rot + Math.PI), rx = dx * c - dz * s, rz = dx * s + dz * c, d = Math.hypot(rx, rz); if (d > r - 6) { rx *= (r - 6) / d; rz *= (r - 6) / d; } glyph(KIT.ctx, x + rx, y + rz, 4); };
+  if (typeof drawMap === 'function') { var dm = drawMap; drawMap = function () { var r = dm.apply(this, arguments); window.MAPHOMES212 = homes().length; return r; }; }
+  /* ---- clinics: paths, an ambulance you can take and a response car ---- */
+  VT.paramedic = { n: 'Paramedic Response Car', cls: 'car', top: 50, acc: 11, grip: 7.8, len: 4.6, wid: 1.8, hgt: 1.45, col: ['#f4f0e6'], cost: 0, body: 'saloon', amb: 1 };
+  if (typeof EXTRAPRICE !== 'undefined') EXTRAPRICE.paramedic = 18000;
+  if (typeof JOBS !== 'undefined' && JOBS.para) JOBS.para.need = ['ambulance', 'paramedic'];
+  HIPAINT.st212_batt = function (c) { for (var x = 0; x < 64; x += 8) for (var y = 0; y < 2; y++) { c.fillStyle = ((x / 8 + y) % 2) ? '#ffd23a' : '#c4121c'; c.fillRect(x, 20 + y * 12, 8, 12); } c.fillStyle = '#f4f0e6'; c.fillRect(0, 18, 64, 2); c.fillRect(0, 44, 64, 2); };
+  var LIV = {}; function livery(type) { if (LIV[type]) return LIV[type]; var t = VT[type], lo = LOFT[t.body] || { low: 0.38, belt: 0.95 }, m = new R3.Mesh(), g = new R3.Mesh(), L = t.len / 2, Wd = t.wid / 2 + 0.02, T = TL('st212_batt'), van = t.body === 'van';
+    var y0 = lo.low + 0.12, y1 = Math.min(lo.belt - 0.04, y0 + (van ? 0.5 : 0.36)), z0 = -L * (van ? 0.9 : 0.66), z1 = L * (van ? 0.55 : 0.66), U = [0, 46 / 64, 1, 46 / 64, 1, 18 / 64, 0, 18 / 64], k = [0.55, 0.55, 0.55];
+    [-1, 1].forEach(function (s) { var x = s * Wd; for (var zz = z0; zz < z1 - 0.01; zz += 0.8) { var za = zz, zb = Math.min(z1, zz + 0.8); if (s > 0) m.quad([x, y0, za], [x, y0, zb], [x, y1, zb], [x, y1, za], U, T, k, [1, 0, 0]); else m.quad([x, y0, zb], [x, y0, za], [x, y1, za], [x, y1, zb], U, T, k, [-1, 0, 0]); } });
+    var top = (t.hgt || 1.45) + 0.01, bz = van ? L * 0.35 : -L * 0.05; boxC(m, -0.62, top, bz - 0.14, 0.62, top + 0.05, bz + 0.14, '#2a2a2e'); boxC(m, -0.6, top + 0.05, bz - 0.12, 0.6, top + 0.15, bz + 0.12, '#1a1a1e');
+    var lb = { r: [], b: [] }; [-0.42, -0.14, 0.14, 0.42].forEach(function (x, i) { var q = new R3.Mesh(); boxC(q, x - 0.13, top + 0.055, bz - 0.11, x + 0.13, top + 0.145, bz + 0.11, i % 2 ? '#ff2630' : '#4a8aff'); (i % 2 ? lb.r : lb.b).push(q.upload()); });
+    if (van) { boxC(m, -0.4, 1.3, -L - 0.012, 0.4, 1.9, -L - 0.004, '#c4121c'); boxC(m, -0.08, 1.38, -L - 0.02, 0.08, 1.82, -L - 0.012, '#f4f0e6'); boxC(m, -0.3, 1.52, -L - 0.02, 0.3, 1.68, -L - 0.012, '#f4f0e6'); }
+    return (LIV[type] = { m: m.upload(), lb: lb }); }
+  var dv = drawVeh; drawVeh = function (v) { dv(v); if (v.dead || (v.type !== 'ambulance' && v.type !== 'paramedic')) return; if ((v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z) > 120 * 120) return;
+    var M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll), Lv = livery(v.type), on = (v === (P && P.veh) && (G.sirenOn || G.job)) || v.ai && v.ai.siren; R3.draw(Lv.m, ATT, { m: M, tint: [0.85, 0.85, 0.85] });
+    var ph = Math.floor(G.t * 6) % 2; Lv.lb.r.forEach(function (q) { R3.draw(q, ATT, { m: M, lit: !on || !ph ? true : false, tint: on && ph ? [1.6, 1.6, 1.6] : [0.45, 0.45, 0.45] }); }); Lv.lb.b.forEach(function (q) { R3.draw(q, ATT, { m: M, lit: !on || ph ? true : false, tint: on && !ph ? [1.6, 1.6, 1.6] : [0.45, 0.45, 0.45] }); });
+    if (on) G.dynLights && G.dynLights.push({ x: v.x, y: v.y + 2.6, z: v.z, r: 9, c: ph ? [1, 0.1, 0.1] : [0.2, 0.4, 1], k: 1.2 }); };
+  /* the paths and drives, laid on the ground in the clinic's own mesh */
+  var LB = LMBUILD.clinic; LMBUILD.clinic = function (o, p) { var r = LB.apply(this, arguments); try { var m = o.m, a = p.a, y = p.y, c = Math.cos(a), s = Math.sin(a), fx = Math.sin(a), fz = Math.cos(a), R = p.R || 6, big = R >= 9.5, FR = Math.min(9.0, R + 0.7);
+      function at(u, v) { return [p.x + c * u + fx * v, p.z - s * u + fz * v]; }
+      function lane(u, w, tile, hex) { var st = at(u, FR - 0.2), rd = nearestRoad(st[0] + fx * 2, st[1] + fz * 2, 70); if (!rd) return; var ex = rd.x, ez = rd.z, L = Math.hypot(ex - st[0], ez - st[1]) - (rd.E.w / 2) + 0.3; if (L < 0.5 || L > 60) return;
+        var dx = (ex - st[0]) / (L + rd.E.w / 2 - 0.3), dz = (ez - st[1]) / (L + rd.E.w / 2 - 0.3), nx = -dz * w / 2, nz = dx * w / 2;
+        for (var t = 0; t < L; t += 1.0) { var t1 = Math.min(L, t + 1.0), A = [st[0] + dx * t, st[1] + dz * t], B = [st[0] + dx * t1, st[1] + dz * t1];
+          var P0 = [A[0] - nx, groundY(A[0] - nx, A[1] - nz) + 0.06, A[1] - nz], P1 = [A[0] + nx, groundY(A[0] + nx, A[1] + nz) + 0.06, A[1] + nz], P2 = [B[0] + nx, groundY(B[0] + nx, B[1] + nz) + 0.06, B[1] + nz], P3 = [B[0] - nx, groundY(B[0] - nx, B[1] - nz) + 0.06, B[1] - nz];
+          m.quad(P0, P1, P2, P3, [0, 0, w / 2, 0, w / 2, 0.5, 0, 0.5], TL(tile), litc(hex, [0, 1, 0]), [0, 1, 0]);
+          [-1, 1].forEach(function (sd) { var ex0 = A[0] + nx * sd * 1.04, ez0 = A[1] + nz * sd * 1.04, ex1 = B[0] + nx * sd * 1.04, ez1 = B[1] + nz * sd * 1.04; boxC(m, Math.min(ex0, ex1) - 0.06, groundY(ex0, ez0), Math.min(ez0, ez1) - 0.06, Math.max(ex0, ex1) + 0.06, groundY(ex0, ez0) + 0.1, Math.max(ez0, ez1) + 0.06, '#9a968e'); }); } }
+      lane(0, 2.6, 'paver', '#a8a49c'); if (big) lane(8.3, 3.6, 'tarmac' in (ATL.slots || {}) ? 'tarmac' : 'paver', '#5a5a5e');
+      p.resp212 = big ? { x: at(-6.8, FR - 2.6)[0], z: at(-6.8, FR - 2.6)[1], a: a + Math.PI / 2 } : { x: at(5.2, FR + 1.8)[0], z: at(5.2, FR + 1.8)[1], a: a + Math.PI / 2 }; } catch (e) {} return r; };
+  /* parked ones near you: the ambulance in each bay, a response car at each clinic and at the hospital */
+  var SPOTS = null; function spots() { if (SPOTS) return SPOTS; if (typeof CLINICS === 'undefined') return []; var L = [];
+    CLINICS.forEach(function (C) { if (C.amb212) L.push({ type: 'ambulance', x: C.amb212.x, z: C.amb212.z, a: C.amb212.a }); if (C.resp212) L.push({ type: 'paramedic', x: C.resp212.x, z: C.resp212.z, a: C.resp212.a });
+      if (C.k === 'hosp' && C.door) { var rd = nearestRoad(C.door.x, C.door.z, 40); if (rd) { var ox = rd.x + (C.door.x - rd.x) / (rd.d || 1) * (rd.E.w / 2 - 1.4), oz = rd.z + (C.door.z - rd.z) / (rd.d || 1) * (rd.E.w / 2 - 1.4); L.push({ type: 'ambulance', x: ox, z: oz, a: rd.E ? Math.atan2(rd.dx || 0, rd.dz || 1) : 0 }); L.push({ type: 'paramedic', x: ox + (rd.dx || 0) * 7, z: oz + (rd.dz || 0) * 7, a: Math.atan2(rd.dx || 0, rd.dz || 1) }); } } });
+    if (L.length) SPOTS = L; return L; }
+  var tick = 0, dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P || (tick = (tick + 1) % 30)) return;
+    spots().forEach(function (S) { var d = Math.hypot(S.x - P.x, S.z - P.z); if (d > 160) return; if (S.v && VEH.indexOf(S.v) >= 0 && !S.v.dead) return; if (S.v && d < 70) return; /* you took it: a new one comes when you are away */
+      var v = makeVeh(S.type, S.x, S.z, S.a, { col: 0 }); if (v) { v.rest = 1; S.v = v; } }); };
+})();
+
+/* ---------- update 212d: TB'S SUCK N' FUCK (his ask: "needs a huge update, try and replicate the picture with red neon
+   lights, make it a cool smooth look, high quality visuals, brothers load songs on a crackly radio on the inside, you can
+   hear it a little outside the building, really do it up and make it look cool, the coolest building in cum city")
+   - The flat picture on the front is gone; the front is built for real after it: glossy black cladding, a deep sign
+     box across the top with TB'S and SUCK 'N' FUCK in red neon (painted sharp at 1024 pixels, with the glow round the
+     tubes) and the lightning bolts, the BAR box by the door, the door outlined in neon, DON'T MIND THE STAINS under it.
+   - 3D neon tubes on top of that: round the sign box, up both sides of the front, the door frame, a strip along the roof
+     line, and a vertical BAR blade sign sticking out from the wall, lit on both sides. Each tube has a soft red halo.
+   - A black canopy over the door with a neon rim and downlights, a red carpet out to the pavement between brass posts
+     and red velvet ropes, and a BROTHERS LOAD LIVE neon in the window.
+   - At night the pavement in front glows red, and the neon buzzes now and then.
+   - Inside: the neon sign over the bar, red neon strips round the walls, and Brothers Load songs on an old crackly radio
+     (Piggy Bussy and Shot Rope). You can hear it faintly from the street outside. ---- */
+(function () {
+  var cv = null, TEX = null; function canvas() { if (cv) return cv; cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; var g = cv.getContext('2d');
+    g.fillStyle = '#050304'; g.fillRect(0, 0, 1024, 512);
+    function neon(fn, col, core, w) { g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = col; g.shadowBlur = 34; g.strokeStyle = col; g.lineWidth = w * 2.2; g.globalAlpha = 0.55; fn(); g.globalAlpha = 1; g.shadowBlur = 16; g.lineWidth = w; fn(); g.shadowBlur = 4; g.strokeStyle = core; g.lineWidth = Math.max(1.5, w * 0.38); fn(); g.restore(); }
+    function txt(s, x, y, font, al, maxW) { return function () { g.font = font; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; var w = g.measureText(s).width; if (maxW && w > maxW) { g.save(); var ox = al === 'center' ? x : x; g.translate(ox, y); g.scale(maxW / w, 1); g.strokeText(s, 0, 0); g.restore(); } else g.strokeText(s, x, y); }; }
+    function bolt(x, y, k) { return function () { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 34 * k, y + 62 * k); g.lineTo(x + 12 * k, y + 64 * k); g.lineTo(x + 42 * k, y + 132 * k); g.lineTo(x - 4 * k, y + 56 * k); g.lineTo(x + 18 * k, y + 54 * k); g.lineTo(x - 6 * k, y); g.closePath(); g.stroke(); }; }
+    // the main sign (0..1024 x 0..300)
+    neon(bolt(34, 52, 1.35), '#ff1a2a', '#ffd6dc', 7); neon(bolt(950, 70, 1.05), '#ff1a2a', '#ffd6dc', 6);
+    neon(txt("TB'S", 112, 212, 'bold 170px Georgia, "Times New Roman", serif', 'left', 370), '#ff1a2a', '#ffe0e4', 9);
+    neon(txt('SUCK', 530, 140, 'italic bold 118px "Archivo Narrow", Impact, sans-serif', 'left', 380), '#ff1a2a', '#ffe0e4', 7);
+    neon(txt("'N' FUCK", 530, 252, 'italic bold 118px "Archivo Narrow", Impact, sans-serif', 'left', 390), '#ff1a2a', '#ffe0e4', 7);
+    neon(function () { g.beginPath(); g.moveTo(530, 164); g.lineTo(920, 164); g.stroke(); }, '#ff1a2a', '#ffd6dc', 4);
+    neon(txt("DON'T MIND THE STAINS", 512, 292, 'bold 30px "Archivo Narrow", sans-serif', 'center'), '#ff6a8a', '#fff0f2', 2.4);
+    // BAR in its box (0..512 x 300..512)
+    neon(function () { var x = 40, y = 330, w = 430, h = 160, r = 34; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.stroke(); }, '#ff1a2a', '#ffd6dc', 6);
+    neon(txt('BAR', 255, 465, 'bold 128px Georgia, serif', 'center'), '#ff1a2a', '#ffe0e4', 7);
+    // BROTHERS LOAD LIVE (512..1024 x 300..512)
+    neon(txt('BROTHERS', 768, 385, 'bold 62px "Archivo Narrow", sans-serif', 'center'), '#ffb030', '#fff4d0', 4);
+    neon(txt('LOAD', 768, 452, 'bold 62px "Archivo Narrow", sans-serif', 'center'), '#ffb030', '#fff4d0', 4);
+    neon(txt('~ LIVE ~', 768, 500, 'italic bold 40px "Archivo Narrow", sans-serif', 'center'), '#ff1a2a', '#ffd6dc', 3);
+    return cv; }
+  function tex() { if (!TEX) TEX = R3.texture(canvas(), true); return TEX; }
+  function band(y0, y1, x0, x1) { return [x0 / 1024, y1 / 512, x1 / 1024, y1 / 512, x1 / 1024, y0 / 512, x0 / 1024, y0 / 512]; }
+  var FULL = [0, 0, 1, 1];
+  /* ---- the front ---- */
+  var B = null, MS = null; function front() { var b = SHOPS.tb && SHOPS.tb.b; if (!b) return null; var d = doorOf(b), a = d.a, nx = Math.sin(a), nz = Math.cos(a), alongX = Math.abs(nz) > Math.abs(nx);
+    var wall = alongX ? (nz < 0 ? b.z0 : b.z1) : (nx < 0 ? b.x0 : b.x1), cx = alongX ? d.x : wall, cz = alongX ? wall : d.z, wid = alongX ? b.x1 - b.x0 : b.z1 - b.z0; return { b: b, a: a, nx: nx, nz: nz, ux: Math.cos(a), uz: -Math.sin(a), cx: cx, cz: cz, W: Math.min(wid - 1.2, 13), y: b.y0, h: b.h }; }
+  function build() { var F = front(); if (!F) return null; var m = new R3.Mesh(), g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), y0 = F.y, W = F.W, H = Math.min(F.h - 0.6, 7.8);
+    function P(u, v, y) { return [F.cx + F.ux * u + F.nx * v, y0 + y, F.cz + F.uz * u + F.nz * v]; }
+    function box(mm, u0, u1, v0, v1, ya, yb, hex) { var a = P((u0 + u1) / 2, (v0 + v1) / 2, 0); boxR(mm, a[0], a[2], F.a, (u1 - u0) / 2, (v1 - v0) / 2, y0 + ya, y0 + yb, hex); }
+    function face(mm, u0, u1, ya, yb, v, uv, col) { var nn = [F.nx, 0, F.nz]; mm.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), uv, FULL, col || [0.5, 0.5, 0.5], nn); }
+    function tube(pts, r) { for (var i = 0; i < pts.length - 1; i++) { var A = P(pts[i][0], pts[i][1], pts[i][2]), Bq = P(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]); tub(g, A, Bq, r, r, '#ffc8d0', 6); tub(halo, A, Bq, r * 3.2, r * 3.2, '#ff1a2a', 6); } }
+    // cladding and the sign box
+    box(m, -W / 2, W / 2, 0, 0.32, -0.4, H * 0.52, '#0a0709'); var sy0 = H * 0.52, sy1 = H; box(m, -W / 2 + 0.15, W / 2 - 0.15, 0, 0.6, sy0, sy1, '#08060a');
+    box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy0 - 0.06, sy0, '#8a8e96'); box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy1, sy1 + 0.06, '#8a8e96');
+    face(n, -W / 2 + 0.4, W / 2 - 0.4, sy0 + 0.15, sy1 - 0.15, 0.605, band(0, 300, 0, 1024)); // TB'S SUCK 'N' FUCK
+    tube([[-W / 2 + 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy0 + 0.08]], 0.03);
+    [-1, 1].forEach(function (s) { tube([[s * (W / 2 - 0.08), 0.36, 0.1], [s * (W / 2 - 0.08), 0.36, sy0 - 0.1]], 0.028); });
+    // the door: dark glass, chrome, the neon frame; BAR in its box beside it; the window neon on the other side
+    box(m, -1.2, 1.2, 0.32, 0.36, 0, 2.7, '#1a1016'); box(m, -1.1, -0.02, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, 0.02, 1.1, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, -0.1, -0.06, 0.38, 0.44, 0.9, 1.6, '#c8ccd0'); box(m, 0.06, 0.1, 0.38, 0.44, 0.9, 1.6, '#c8ccd0');
+    box(g, -1.06, -0.06, 0.375, 0.377, 0.12, 2.5, '#3a0610'); box(g, 0.06, 1.06, 0.375, 0.377, 0.12, 2.5, '#3a0610');
+    tube([[-1.32, 0.42, 0.05], [-1.32, 0.42, 2.84], [1.32, 0.42, 2.84], [1.32, 0.42, 0.05]], 0.028);
+    var bu = -W / 4 - 0.6; box(m, bu - 1.45, bu + 1.45, 0.32, 0.4, 1.0, 2.4, '#060405'); face(n, bu - 1.4, bu + 1.4, 1.03, 2.37, 0.405, band(320, 500, 30, 480));
+    var wu = W / 4 + 0.6; box(m, wu - 1.6, wu + 1.6, 0.32, 0.36, 0.7, 2.6, '#0e0c12'); face(n, wu - 1.3, wu + 1.3, 0.9, 2.45, 0.365, band(305, 510, 560, 980)); box(g, wu - 1.6, wu + 1.6, 0.362, 0.364, 0.7, 0.74, '#5a0a14');
+    // the canopy
+    box(m, -2.0, 2.0, 0.32, 2.2, 2.95, 3.2, '#060405'); tube([[-2.0, 2.24, 2.95], [2.0, 2.24, 2.95]], 0.026); tube([[-2.0, 0.4, 2.93], [-2.0, 2.2, 2.93]], 0.022); tube([[2.0, 0.4, 2.93], [2.0, 2.2, 2.93]], 0.022);
+    [-1.2, 0, 1.2].forEach(function (u) { var q = P(u, 1.4, 2.93); ell(g, q[0], q[1], q[2], 0.12, 0.02, 0.12, '#fff0e0', 8, 2); });
+    // the blade sign: BAR down the side, lit both sides
+    var bl = W / 2 - 0.5; box(m, bl - 0.08, bl + 0.08, 0.3, 1.8, sy1 + 0.2, Math.min(F.h - 0.2, sy1 + 4.2), '#060405');
+    [1, -1].forEach(function (s) { var Q = function (v, y) { return P(bl + s * 0.09, v, y); }, nn = [F.ux * s, 0, F.uz * s], yb = sy1 + 0.4, yt = Math.min(F.h - 0.4, sy1 + 4.0);
+      n.quad(s > 0 ? Q(0.4, yb) : Q(1.7, yb), s > 0 ? Q(1.7, yb) : Q(0.4, yb), s > 0 ? Q(1.7, yt) : Q(0.4, yt), s > 0 ? Q(0.4, yt) : Q(1.7, yt), band(330, 490, 120, 390), FULL, [0.5, 0.5, 0.5], nn); });
+    tube([[bl, 1.84, sy1 + 0.2], [bl, 1.84, Math.min(F.h - 0.2, sy1 + 4.2)]], 0.026);
+    // the roof line
+    tube([[-W / 2, 0.08, F.h - 0.25], [W / 2, 0.08, F.h - 0.25]], 0.03);
+    // the red carpet, brass posts and velvet ropes
+    var rd = nearestRoad(F.cx + F.nx * 3, F.cz + F.nz * 3, 20), cl = rd ? Math.max(1.5, Math.min(4.5, rd.d - rd.E.w / 2 - 0.6 + 3)) : 3.2;
+    for (var v = 0.45; v < cl; v += 0.5) { var A0 = P(-0.85, v, 0), A1 = P(0.85, v, 0), A2 = P(0.85, v + 0.5, 0), A3 = P(-0.85, v + 0.5, 0); [A0, A1, A2, A3].forEach(function (q) { q[1] = standY(q[0], q[2], q[1] + 1) + 0.035; }); m.quad(A0, A1, A2, A3, [0, 0, 1, 0, 1, 1, 0, 1], TL('velvet'), [0.62, 0.08, 0.1], [0, 1, 0]); }
+    var posts = []; [-1.25, 1.25].forEach(function (u) { [0.9, cl - 0.2].forEach(function (v) { var q = P(u, v, 0); q[1] = standY(q[0], q[2], q[1] + 1); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.95, q[2]], 0.035, 0.035, '#c8a040', 6); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.04, q[2]], 0.16, 0.16, '#a88030', 8, { cap: 1 }); ell(m, q[0], q[1] + 0.99, q[2], 0.06, 0.06, 0.06, '#e0c060', 6, 3); posts.push(q); }); });
+    [[0, 1], [2, 3]].forEach(function (pr) { var a = posts[pr[0]], b = posts[pr[1]], prev = null; for (var k = 0; k <= 8; k++) { var t = k / 8, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.86 - Math.sin(t * Math.PI) * 0.22, a[2] + (b[2] - a[2]) * t]; if (prev) tub(m, prev, q, 0.03, 0.03, '#a00a18', 5); prev = q; } });
+    var c1 = P(0, 0.2, 0); return { m: m.upload(), g: g.upload(), halo: halo.upload(), n: n.upload(), x: c1[0], z: c1[2], y: c1[1], F: F }; }
+  /* hide the old flat picture (and its sign) on TB's front */
+  var bd = building; building = function (m, night, fr, glow, b, lamps) { if (b && b.shop === 'tb' && typeof FACOF !== 'undefined') { var keep = FACOF.tb; FACOF.tb = null; try { return bd.apply(this, arguments); } finally { FACOF.tb = keep; } } return bd.apply(this, arguments); };
+  function buzz(t) { var s = Math.sin(t * 0.7) + Math.sin(t * 1.9); return s > 1.85 ? (Math.sin(t * 60) > 0 ? 0.35 : 1) : 1; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P) return; if (!B) { if (!SHOPS.tb) return; var F0 = front(); if (!F0 || Math.hypot(P.x - F0.cx, P.z - F0.cz) > 260) return; B = build(); if (!B) return; }
+    if ((B.x - CAM.x) * (B.x - CAM.x) + (B.z - CAM.z) * (B.z - CAM.z) > 300 * 300) return; var k = buzz(G.t), night = G.time < 6.5 || G.time > 19.5;
+    R3.draw(B.m, ATT); R3.draw(B.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(B.halo, ATT, { lit: false, add: true, alpha: (night ? 0.28 : 0.14) * k }); R3.draw(B.n, tex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] });
+    if (night && G.dynLights) G.dynLights.push({ x: B.x + B.F.nx * 2.5, y: B.y + 2.6, z: B.z + B.F.nz * 2.5, r: 11, c: [1, 0.12, 0.18], k: 1.3 * k }); };
+  /* ---- inside ---- */
+  var IM = {}; function inside(RM) { var key = RM.w + 'x' + RM.d; if (IM[key]) return IM[key]; var g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), w = RM.w, d = RM.d, h = (RM.R && RM.R.h) || RM.h || 3.6, yt = Math.min(h - 0.25, 3.3);
+    [[[0.08, yt, 0.08], [w - 0.08, yt, 0.08]], [[w - 0.08, yt, 0.08], [w - 0.08, yt, d - 0.08]], [[w - 0.08, yt, d - 0.08], [0.08, yt, d - 0.08]], [[0.08, yt, d - 0.08], [0.08, yt, 0.08]]].forEach(function (s) { tub(g, s[0], s[1], 0.025, 0.025, '#ffc8d0', 6); tub(halo, s[0], s[1], 0.09, 0.09, '#ff1a2a', 6); });
+    var sw = Math.min(4.4, w - 1), z = d - 0.8, y0 = 1.72; n.quad([w / 2 + sw / 2, y0, z], [w / 2 - sw / 2, y0, z], [w / 2 - sw / 2, y0 + sw / 3.4, z], [w / 2 + sw / 2, y0 + sw / 3.4, z], band(0, 300, 0, 1024), FULL, [0.5, 0.5, 0.5], [0, 0, -1]);
+    return (IM[key] = { g: g.upload(), halo: halo.upload(), n: n.upload() }); }
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior; if (!I || I.id !== 'tb' || !I.RM) return; var M2 = inside(I.RM), k = buzz(G.t);
+    R3.draw(M2.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(M2.halo, ATT, { lit: false, add: true, alpha: 0.3 * k }); R3.draw(M2.n, tex(), { lit: false, offset: 2 }); };
+  /* ---- the crackly radio: Brothers Load ---- */
+  var AU = null; function radio() { if (AU) return AU; var L = window.CCNRADIO && CCNRADIO.bl; if (!L || !L.length) return null; var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { var ctx = new AC(), el = new Audio(), src = ctx.createMediaElementSource(el), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), sh = ctx.createWaveShaper(), gain = ctx.createGain(), ng = ctx.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 3400; var cur = new Float32Array(256); for (var i = 0; i < 256; i++) { var x = i / 128 - 1; cur[i] = Math.tanh(x * 2.2); } sh.curve = cur;
+      src.connect(hp); hp.connect(lp); lp.connect(sh); sh.connect(gain); gain.connect(ctx.destination); gain.gain.value = 0;
+      var nb = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), dd = nb.getChannelData(0); for (var j = 0; j < dd.length; j++) { dd[j] = (Math.random() * 2 - 1) * 0.035 + (Math.random() < 0.0009 ? (Math.random() * 2 - 1) * 0.9 : 0); }
+      var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; var nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2200; ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ng.gain.value = 0; ns.start();
+      var order = L.slice().sort(function () { return Math.random() - 0.5; }), idx = 0; function next() { el.src = order[idx++ % order.length]; el.play().catch(function () {}); } el.addEventListener('ended', next); el.addEventListener('error', function () { setTimeout(next, 500); });
+      AU = { ctx: ctx, el: el, gain: gain, ng: ng, next: next, on: false }; } catch (e) { AU = false; } return AU; }
+  setInterval(function () { if (!window.G || !P || !SHOPS.tb) return; var F = front(); if (!F) return; var I = G.interior, inTB = I && I.id === 'tb', d = Math.hypot(P.x - F.cx, P.z - F.cz), vol = inTB ? 0.55 : !I && d < 32 ? 0.13 * (1 - d / 32) : 0;
+    if (sfx.muted || document.hidden || G.mode === 'title') vol = 0; if (vol <= 0 && !(AU && AU.on)) return; var A = radio(); if (!A) return;
+    if (vol > 0 && !A.on) { A.on = true; try { A.ctx.resume(); } catch (e) {} if (!A.el.src) A.next(); else A.el.play().catch(function () {}); }
+    if (vol <= 0 && A.on && !(d < 45 && !I)) { A.on = false; A.el.pause(); }
+    var t = A.ctx.currentTime; A.gain.gain.setTargetAtTime(vol, t, 0.4); A.ng.gain.setTargetAtTime(vol * 0.9, t, 0.4); }, 250);
 })();
 
 </script>

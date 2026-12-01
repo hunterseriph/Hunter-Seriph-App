@@ -29,6 +29,7 @@
   var sd = sfDraw; sfDraw = function (m, kind, x, y, z, a, g) { if (kind !== 'fence') return sd.apply(this, arguments); var c = Math.cos(a), s = Math.sin(a); function L(lx) { return [x + lx * c, z - lx * s]; }
     [-1.25, 1.25].forEach(function (k) { var p = L(k); boxR(m, p[0], p[1], a, 0.07, 0.07, y - 0.1, y + 1.0, '#5a3a20', 'plank'); boxR(m, p[0], p[1], a, 0.085, 0.085, y + 1.0, y + 1.04, '#4a2e18'); });
     [0.38, 0.78].forEach(function (h) { var p = L(0); boxR(m, p[0], p[1], a, 1.3, 0.035, y + h, y + h + 0.11, '#7a5230', 'plank'); }); };
+  var PG = null; function nearPOI(x, z) { if (!PG) { PG = {}; (window.POIS || []).forEach(function (q) { var r = (q.R || q.r || 10) + 22; for (var gx = Math.floor((q.x - r) / 32); gx <= Math.floor((q.x + r) / 32); gx++) for (var gz = Math.floor((q.z - r) / 32); gz <= Math.floor((q.z + r) / 32); gz++) (PG[gx + ',' + gz] = PG[gx + ',' + gz] || []).push([q.x, q.z, r]); }); } var L = PG[Math.floor(x / 32) + ',' + Math.floor(z / 32)]; return !!(L && L.some(function (q) { return Math.hypot(x - q[0], z - q[1]) < q[2]; })); } /* no fences across the paths and drives of the clinics, farms, motel and the rest */
   function natGround(k) { return k === K_GRASS || k === K_FIELD || k === K_FOREST || k === K_DIRT || k === K_SAND; }
   var bs = buildStreet; buildStreet = function (M0, GLOW, x0, z0, CS, lamps, first) { var r = bs.apply(this, arguments);
     var seen = {}; near(EGRID, x0 + CS / 2, z0 + CS / 2, CS * 0.75).forEach(function (E) { if (seen[E.__ri] || E.off) return; seen[E.__ri] = 1; var hw = E.w / 2, step = 2.6;
@@ -36,7 +37,7 @@
           if (on > 0.55) continue; var mm = s % 46; if (mm > 40) continue; /* runs of about forty metres, with gaps */
           var p = edgeAt(E, s + step / 2, false, sd2 * off); if (p.x < x0 || p.x >= x0 + CS || p.z < z0 || p.z >= z0 + CS) continue;
           var a0 = RN[E.a], a1 = RN[E.b]; if (Math.hypot(p.x - a0.x, p.z - a0.z) < 16 || Math.hypot(p.x - a1.x, p.z - a1.z) < 16) continue;
-          if (!natGround(kAt(p.x, p.z)) || roadF(p.x, p.z) < 1.2 || bldAt(p.x, p.z)) continue; var far = edgeAt(E, s + step / 2, false, sd2 * (off + 4)); if (kAt(far.x, far.z) === K_PAVE || isWaterK(kAt(far.x, far.z))) continue;
+          if (!natGround(kAt(p.x, p.z)) || roadF(p.x, p.z) < 1.2 || bldAt(p.x, p.z) || nearPOI(p.x, p.z)) continue; var far = edgeAt(E, s + step / 2, false, sd2 * (off + 4)); if (kAt(far.x, far.z) === K_PAVE || isWaterK(kAt(far.x, far.z))) continue;
           var y = groundY(p.x, p.z), a = Math.atan2(p.dx, p.dz) + Math.PI / 2; if (Math.abs(groundY(p.x + p.dx * 1.3, p.z + p.dz * 1.3) - groundY(p.x - p.dx * 1.3, p.z - p.dz * 1.3)) > 0.9) continue;
           var kp = kpDraw('fence', p.x, y, p.z, a); if (kp === false) continue; if (!kp) sfDraw(M0, 'fence', p.x, y, p.z, a, GLOW); if (first) addPost(p.x, p.z, 0.9, y, y + 1.05, kp || undefined); } }); });
     return r; };
