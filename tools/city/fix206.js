@@ -48,3 +48,10 @@
     RM.dec206 = { m: m.upload(), g: g.upload() }; } catch (e) { } return RM; };
   var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !I.RM.dec206) return; R3.draw(I.RM.dec206.m, ATT); R3.draw(I.RM.dec206.g, ATT, { lit: false }); };
 })();
+/* ---- update 207 (his ask: "make it so you can buy a drink at them"): every vending machine sells a Cum Cola for $3
+   (it asks first): it puts back some health and you are faster on your feet for a bit. ---- */
+(function () { var V = {};
+  function use(p) { return { x: p[0], z: p[1], r: 1.3, label: 'BUY A CUM COLA ($3)', vend207: 1, fn: function () { KIT.confirm({ title: 'Cum Cola', sub: 'Ice cold. Mostly cola.', price: 3, have: Math.floor(SV.money), unit: '$', yes: function () { KIT.closeMenu(); if (SV.money < 3) { toast('Not enough money.'); return; } money(-3); P.hp = Math.min(SV.maxHp || 100, P.hp + 15); G.stim = Math.max(G.stim || 0, 20); sfx.play('coin'); toast('Clunk. Fizz. +15 health, and a spring in your step.'); }, no: KIT.closeMenu }); } }; }
+  window.vendSpot207 = function (p) { var k = Math.round(p[0]) + ',' + Math.round(p[1]); if (V[k]) return; V[k] = p; if (G.uses) G.uses.push(use(p)); };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.uses && !G.uses.v207) { G.uses.v207 = 1; var have = {}; G.uses.forEach(function (u) { if (u.vend207) have[Math.round(u.x) + ',' + Math.round(u.z)] = 1; }); for (var k in V) if (!have[k]) G.uses.push(use(V[k])); } };
+})();
