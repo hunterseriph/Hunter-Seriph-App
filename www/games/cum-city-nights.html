@@ -6440,9 +6440,10 @@ function stepRadio(dt) {
 }
 /* the characters' lines in missions: TB's own recordings where they exist (Psycho Nightmare's), the browser's voices for the rest */
 var VOICE = { tb: { pitch: 0.4, rate: 0.85 }, lab: { pitch: 0.9, rate: 1.1 }, greebo: { pitch: 1.3, rate: 1.1 }, spermaid: { pitch: 1.5, rate: 1.05 }, amy: { pitch: 1.4, rate: 1.1 }, saba: { pitch: 0.7, rate: 0.9 }, harold: { pitch: 1.1, rate: 1.15 }, pulsar: { pitch: 1.6, rate: 1.0 }, bates: { pitch: 0.8, rate: 0.85 }, beeb: { pitch: 0.6, rate: 0.95 } };
+function pnFile212(id) { var m = window.PNVOICE; return m && !m.indexOf && typeof m[id] === 'string' ? m[id] : 'pn-voice/' + id + '.mp3'; } // update 212: the file named in pn-voice/voices.js (it may not be an .mp3)
 function voiceLine(who, text) {
   if (who === 'steve' || SV.voiceOff) return; if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
-  if (who === 'tb') { var i = TBQUOTES2.indexOf(text); if (i >= 0 && window.PNVOICE) { var id = 'tb' + (i < 9 ? '0' : '') + (i + 1); if (window.PNVOICE.indexOf ? window.PNVOICE.indexOf(id) >= 0 : window.PNVOICE[id]) { try { var a = new Audio('pn-voice/' + id + '.mp3'); a.play().catch(function () {}); return; } catch (e) {} } } }
+  if (who === 'tb') { var i = TBQUOTES2.indexOf(text); if (i >= 0 && window.PNVOICE) { var id = 'tb' + (i < 9 ? '0' : '') + (i + 1); if (window.PNVOICE.indexOf ? window.PNVOICE.indexOf(id) >= 0 : window.PNVOICE[id]) { try { var a = new Audio(pnFile212(id)); a.play().catch(function () {}); return; } catch (e) {} } } if (i >= 0) return; } // update 212: TB's own lines are only ever his recordings, never a computer voice
   var v = VOICE[who] || { pitch: 1, rate: 1 }; speak(text, { pitch: v.pitch, rate: v.rate, id: who });
 }
 
@@ -6475,7 +6476,7 @@ var _sayV = say;
 say = function (p, txt) { _sayV(p, txt); if (!p.said || SV.voiceOff || G.cut || p.cutWho) return; var d = Math.hypot(p.x - P.x, p.z - P.z); if (d > 18 || G.t < VOX.barkT) return;
   if ((G.interior ? G.interior.id : null) !== (p.inside || null)) return;
   var vi = Math.floor((p.id || 0) * 97) % 3, who = p.who && CAST[p.who] ? p.who : (p.cop ? 'cop' : ((p.id || 0) < 0.5 ? 'pedM' : 'pedF') + vi), f = p.who === 'tb' ? null : voiceFile(who, p.said) || (who.indexOf('ped') === 0 ? voiceFile('pedM' + vi, p.said) || voiceFile('pedF' + vi, p.said) : null); // update 184: a character only ever speaks in their own voice
-  if (p.who === 'tb') { var i = TBQUOTES2.indexOf(p.said); if (i >= 0) f = 'pn-voice/tb' + (i < 9 ? '0' : '') + (i + 1) + '.mp3'; }
+  if (p.who === 'tb') { var i = TBQUOTES2.indexOf(p.said); if (i >= 0) f = pnFile212('tb' + (i < 9 ? '0' : '') + (i + 1)); }
   if (!f) return; VOX.barkT = G.t + 1.2; playFile(f, Math.max(0.15, 1 - d / 20), 'bark'); };
 document.addEventListener('visibilitychange', function () { if (document.hidden) ['line', 'bark', 'radio'].forEach(function (k) { if (VOX[k]) { VOX[k].pause(); VOX[k] = null; } }); });
 (function () { var s = document.createElement('script'); s.src = 'ccn-voice/voices.js'; s.onerror = function () {}; document.head.appendChild(s); })();
@@ -13301,7 +13302,13 @@ var DRIVE198 = {
   window.sfSpot200 = function (t, kind, px, pz, nx, nz, off, r, fixed) { var ci = Math.floor(px / 4), cj = Math.floor(pz / 4), di, dj, L, k;
     for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (L[k].t === t) return [L[k].x, L[k].z]; }
     if (WALL[kind] !== undefined && !fixed) { var hit = null; for (var s = off + 0.25; s < off + 9; s += 0.25) { var x = r.x + nx * s, z = r.z + nz * s; if (kAt(x, z) !== K_PAVE || bldAt(x, z)) { hit = s; break; } }
-      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2; ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
+      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2;
+        /* update 212 (his ask: "the news stands and vending machines are in front of store fronts too much they need to be off to the side"): slide along the wall to the end of the shop front, where two shops meet or at the corner */
+        var bq = bldAt(r.x + nx * (hit + 0.4), r.z + nz * (hit + 0.4)), SIDE = { vend: 0.5, news: 0.3, kiosk: 0.92, cabinet: 0.48, mapboard: 0.75 };
+        if (bq && SIDE[kind]) { var ax = Math.abs(nx) < Math.abs(nz), p0 = ax ? px : pz, e0 = ax ? bq.x0 : bq.z0, e1 = ax ? bq.x1 : bq.z1, e = Math.abs(p0 - e0) < Math.abs(p0 - e1) ? e0 : e1, out = e === e0 ? -1 : 1, dx2 = r.x + nx * (hit + 0.4), dz2 = r.z + nz * (hit + 0.4);
+          var nb = ax ? bldAt(e + out * 0.7, dz2) : bldAt(dx2, e + out * 0.7), tgt = nb && nb !== bq ? e : e - out * (SIDE[kind] + 0.2);
+          if (Math.abs(tgt - p0) < 7) { var qx = ax ? tgt : px, qz = ax ? pz : tgt; if (kAt(qx, qz) === K_PAVE && !bldAt(qx, qz)) { px = qx; pz = qz; } } }
+        ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
     var rr = SR[kind] || 0.6; for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (Math.hypot(L[k].x - px, L[k].z - pz) < L[k].r + rr) return null; }
     (SPOT[ci + ',' + cj] = SPOT[ci + ',' + cj] || []).push({ t: t, x: px, z: pz, r: rr }); return [px, pz]; };
 })();
@@ -14174,7 +14181,11 @@ var DRIVE198 = {
    - your lines are said in your own character's voice, under your own name, and the ones about being the mayor are
      reworded for you (Sounds like a job for Amy, Put it on my tab, Job done. Amy out...);
    - everyone else calls you by your name instead of Cumhead or Mister Mayor (Alright, Amy?), every one recorded.
-   The radio still talks about Mayor Cumhead: he is still the mayor. This file also runs in node to list the lines. ---- */
+   The radio still talks about Mayor Cumhead: he is still the mayor. This file also runs in node to list the lines.
+   update 212 (his asks: "TB needs to have just the voice lines I gave him, when people are talking to TB, instead of
+   saying 'TB's boys...' they say something like 'God damn TB! Your boys...'. The pronunciation of TB is 'Teebee'"):
+   online, TB (you or the TB in the street) only ever says his own recorded lines, and people talk to you as TB
+   ("God damn TB! Your boys..."). Every recorded line with TB in it is said Teebee now. ---- */
 (function (root) {
   var MINE = {
     'Yeah, hi. I need a Spooger. Where am I? Look for the droplet in the nice shirt.': 'Yeah, hi. I need a Spooger. Where am I? Look for {N}. You cannot miss me.',
@@ -14199,26 +14210,128 @@ var DRIVE198 = {
     'You have made many choices, mayor.': 'You have made many choices, {N}.',
     'Easy, Neigh-Neigh. He is a friend of the Mayor.': 0, 'Hi, I just want to say, the mayor nearly ran me over on the pavement.': 0
   };
+  var TBYOU = {"TB's boys took it towards the docks. Bring it back. Do not open the back.": "God damn TB! Your boys took it towards the docks. Bring it back. Do not open the back.", "TB's gimps are squatting in the Cumstruction Site, scaring my customers off. Here is a Cream Pistol.": "God damn TB! Your gimps are squatting in the Cumstruction Site, scaring my customers off. Here is a Cream Pistol.", "TB wants you to drop his pills round the red light district. Four customers. Do NOT take any.": "TB, your pills need dropping round the red light district. Four customers. Do NOT take any.", "Brothers Load are playing the docks and TB is on the bill. He has to be there in four minutes and he cannot drive. Look at him.": "Brothers Load are playing the docks and you are on the bill, TB. You have to be there in four minutes. Go!", "That was Shot Rope. TB cried. I cried. The pills cried.": "That was Shot Rope. You cried, TB. I cried. The pills cried.", "This is it. Saba is bringing guns. Amy is bringing chilli. TB is bringing... himself.": "This is it. Saba is bringing guns. Amy is bringing chilli. TB, you are bringing... yourself.", "TB's boys. It has to be. I'm coming with you. Nobody takes Sir Johnathan.": "God damn TB! It has to be your boys. I'm coming with you. Nobody takes Sir Johnathan.", "One of TB's gimps has been caught at the Blood Factory. Take him to the station in a squad car.": "God damn TB! One of your gimps has been caught at the Blood Factory. Take him to the station in a squad car.", "A crate of TB's pills fell off a boat at the docks and split open. Six bags of evidence, everywhere.": "God damn TB! A crate of your pills fell off a boat at the docks and split open. Six bags of evidence, everywhere.", "TB says he has five more customers in Cum Hills. One at a time, follow the GPS. Do not take any yourself.": "TB, you have five more customers in Cum Hills. One at a time, follow the GPS. Do not take any yourself.", "TB is throwing a pill party at the Clubhouse... no, outside his bar. Rival dealers want to crash it. Keep them out.": "TB, you are throwing a pill party outside your bar. Rival dealers want to crash it. Keep them out.", "Pushers are selling fake Silly Pills at the docks. Chalk and sadness. TB is upset. Look at him, he is upset.": "Pushers are selling fake Silly Pills at the docks. Chalk and sadness. Look at you, TB. You are upset.", "Someone nicked TB's stash in an ice cream van. It plays Greensleeves. You will hear it coming.": "God damn TB! Someone nicked your stash in an ice cream van. It plays Greensleeves. You will hear it coming.", "TB has a grudge against four squad cars outside the station. As sheriff I cannot condone this. As a friend, here is a lighter.": "TB, you have a grudge against four squad cars outside the station. As sheriff I cannot condone this. As a friend, here is a lighter.", "Last one. TB wants to see the Crimson Moon Altar on the peak. He says it is spiritual. Drive him. Do not let him drive.": "Last one, TB. You want to see the Crimson Moon Altar on the peak. Spiritual, you say. Off you go.", "That was beautiful. He cried. Or sweated. Hard to tell with TB.": "That was beautiful. You cried. Or sweated. Hard to tell with you, TB.", "Hear that? We are on the radio. Everywhere. Even in TB's bathroom.": "Hear that, TB? We are on the radio. Everywhere. Even in your bathroom.", "Mister Mayor. TB's boys have nicked a prototype from the Blood Factory and taken it down the docks. A grappling hook. They call it the Fapling Hook.": "God damn TB! Your boys have nicked a prototype from the Blood Factory and taken it down the docks. A grappling hook. They call it the Fapling Hook.", "TB says his gimps drank the tea. Now they are zombies. He says you cannot tell the difference. I can tell the difference. One of them ate a bin.": "TB, your gimps drank the tea. Now they are zombies. You say nobody can tell the difference. I can tell the difference. One of them ate a bin.", "TB is the messiest thing in the city. Every robot is coming for him. He says let them try. He is drinking lotion to make it harder.": "TB, you are the messiest thing in the city. Every robot is coming for you. Let them try, you say. Stop drinking the lotion.", "TB says Blumhead put goo in his pills. Three goo tankers are driving round the Blood Factory. TB wants them gone. He used a word for them.": "God damn TB! Blumhead put goo in your pills. Three goo tankers are driving round the Blood Factory. Get rid of them.", "TB says not all his gimps turned. Three are hiding in a crate at the docks. He wants them back. Alive. Ish.": "TB, not all your gimps turned. Three are hiding in a crate at the docks. Get them back. Alive. Ish.", "The dead broke into TB's pill store at the Blood Factory. They are eating the pills. The pills are making them faster.": "God damn TB! The dead broke into your pill store at the Blood Factory. They are eating the pills. The pills are making them faster.", "The pills are safe. TB has taken some to celebrate. Do not look at his eyes.": "The pills are safe. TB, you have taken some to celebrate. I am not looking at your eyes.", "TB has an ice cream van. He says the chimes call the dead out of the cemetery. He is right. He wants you to drive it. He cannot drive. Look at him.": "TB, your ice cream van chimes call the dead out of the cemetery. Drive it round. Try not to crash it.", "Brothers Load are playing a gig for the survivors at the Drive-In. TB is on the bill again. The dead heard the soundcheck.": "Brothers Load are playing a gig for the survivors at the Drive-In. You are on the bill again, TB. The dead heard the soundcheck.", "Shot Rope to a crowd of the living and the dead. TB says it was his best crowd. He cried again.": "Shot Rope to a crowd of the living and the dead. Your best crowd, TB. You cried again.", "TB has made lotion bombs. Lotion gets in their joints. He made them with his own lotion. Please wear gloves.": "God damn TB! You made lotion bombs with your own lotion. Lotion gets in their joints. I am wearing gloves.", "The robots think the gimps are robots, because of the suits. TB wants to use this. The gimps need to get into Spunk Brain Labs.": "The robots think your gimps are robots, TB, because of the suits. Use it. The gimps need to get into Spunk Brain Labs.", "The gimps are in. The robots welcomed them. TB is jealous.": "The gimps are in, TB. The robots welcomed them. You are jealous, aren't you.", "The robots have put a price on TB's head. For being too dirty. He is very proud. Now they are coming for him at the docks.": "God damn TB! The robots have put a price on your head. For being too dirty. Now they are coming for you at the docks.", "Brothers Load are playing an acoustic gig for the resistance at the Drive-In, so the robots cannot hear it. TB is on the tambourine. Badly. Loudly.": "Brothers Load are playing an acoustic gig for the resistance at the Drive-In, so the robots cannot hear it. You are on the tambourine, TB. Badly. Loudly.", "TB says the goo pills turn you purple and make you love Blumhead. He took one. He is fine. He is slightly purple. He wants the rest gone from the docks.": "TB, the goo pills turn you purple and make you love Blumhead. You took one. You are slightly purple. Get the rest gone from the docks.", "Blumhead turned TB's gimps into goons. TB says nobody turns his gimps but him. They are at the Blood Factory.": "God damn TB! Blumhead turned your gimps into goons. Nobody turns your gimps but you. They are at the Blood Factory.", "The gimps are gimps again. TB is so happy he gave them the day off. Ten minutes of it.": "The gimps are gimps again, TB. You were so happy you gave them the day off. Ten minutes of it.", "TB has challenged Blumhead to a fight. Blumhead sent goons. TB is waiting at the Crimson Moon Altar. Get there before he gets hurt. Or hurts himself.": "God damn TB! You challenged Blumhead to a fight. Blumhead sent goons. They are waiting at the Crimson Moon Altar. Get there.", "TB says he won. He did not fight. You did. He is still celebrating.": "You won, TB. Well. Somebody did. Keep celebrating.", "Shot Rope at the end of the world. TB sang. I cried. The goons cried. Even the goo cried.": "Shot Rope at the end of the world. You sang, TB. I cried. The goons cried. Even the goo cried.", "The goo is in the beer, lad. Purple beer. I would not serve it to TB. There are clean barrels at the docks.": "The goo is in the beer, lad. Purple beer. I would not serve it to you, TB. There are clean barrels at the docks.", "Two vans full of TB's boys just robbed my shop, my friend. I drive, you shoot. Hitless, of course.": "God damn TB! Two vans full of your boys just robbed my shop, my friend. I drive, you shoot. Hitless, of course.", "TB has four cars parked in the red light district. He said, and I quote, \"where the fuck do you think you're goin? Prick!\". So we torch them.": "TB, you have four cars parked in the red light district. You said, and I quote, \"where the fuck do you think you're goin? Prick!\". So we torch them."};
   var RADIO = { hs: 1, bl: 1, po: 1, talk: 1, news: 1, traffic: 1, weather: 1, sports: 1, ss: 1, blumhead: 1, cumhead: 1 };
   function theirs(text) { if (text in THEIRS) return THEIRS[text] || text; return text.replace(/Hail, Mayor Cumhead/g, 'Hail, {N}').replace(/Mayor Cumhead/g, '{N}').replace(/Mister Mayor/g, '{N}').replace(/\b[Tt]he mayor\b(?!'s ball)/g, '{N}').replace(/\bCumhead\b(?!'s Castle)/g, '{N}'); }
   /* (who, text) as it should be for a player who is `me` called `name`; returns [who, text] */
-  function rw(who, text, me, name) { if (!me || me === 'cumhead' || !text) return [who, text];
-    if (who === 'cumhead') return [me, (MINE[text] || text).replace(/\{N\}/g, name)];
+  var TBQ = root.TBQUOTES2 || null; function tbq(text) { var Q = TBQ || root.TBQUOTES2; if (!Q || Q.indexOf(text) >= 0) return text; var h = 0; for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0; return Q[h % Q.length]; }
+  function rw(who, text, me, name) { if (!me || !text) return [who, text];
+    if (who === 'tb') return ['tb', tbq(text)]; // update 212: online, TB only ever says the lines Hunter gave him
+    if (me === 'cumhead') return [who, text];
+    if (who === 'cumhead') return me === 'tb' ? ['tb', tbq(text)] : [me, (MINE[text] || text).replace(/\{N\}/g, name)];
+    if (me === 'tb' && TBYOU[text]) text = TBYOU[text];
     if (RADIO[who]) return [who, text]; var t = theirs(text); return [who, t === text ? text : t.replace(/\{N\}/g, name)]; }
   /* every recording the online mode needs, for node */
-  function lines(all, cast) { var out = []; Object.keys(cast).forEach(function (me) { all.forEach(function (l) { if (l[0] !== 'cumhead' && (RADIO[l[0]] || !/cumhead|mayor/i.test(l[1]))) return; var r = rw(l[0], l[1], me, cast[me]); if (r[0] !== l[0] || r[1] !== l[1]) out.push(r); }); }); return out; }
+  function lines(all, cast) { var out = []; Object.keys(cast).forEach(function (me) { all.forEach(function (l) { if (l[0] === 'tb' || (l[0] !== 'cumhead' && (RADIO[l[0]] || !(/cumhead|mayor/i.test(l[1]) || (me === 'tb' && TBYOU[l[1]]))))) return; var r = rw(l[0], l[1], me, cast[me]); if (r[0] !== 'tb' && (r[0] !== l[0] || r[1] !== l[1])) out.push(r); }); }); return out; }
   root.ONLRW = { rw: rw, lines: lines };
   if (typeof module !== 'undefined') module.exports = root.ONLRW;
   if (typeof window === 'undefined' || !window.ONL) return;
   /* ---- in the game ---- */
   var O = window.ONL;
-  function me() { return O.on && O.me && O.me.char !== 'cumhead' ? O.me.char : null; }
+  function me() { return O.on && O.me && O.me.char ? O.me.char : null; }
   function nameOf(k) { return CAST[k] ? CAST[k].name : k; }
   var vl = voiceLine; voiceLine = function (who, text) { var m = me(); if (m) { var r = rw(who, text, m, nameOf(m)); who = r[0]; text = r[1]; } return vl.call(this, who, text); };
   var st = subtitle; subtitle = function (nm, text) { var m = me(); if (m && typeof text === 'string') { var who = nm === CAST.cumhead.name ? 'cumhead' : Object.keys(CAST).filter(function (k) { return CAST[k].name === nm; })[0] || ''; var r = rw(who, text, m, nameOf(m)); if (who === 'cumhead') arguments[0] = nameOf(m); arguments[1] = r[1]; } return st.apply(this, arguments); };
   var sy = say; say = function (p, txt) { var m = me(); if (m && txt) arguments[1] = rw(p.who || 'ped', txt, m, nameOf(m))[1]; return sy.apply(this, arguments); };
   if (typeof liveLineDur === 'function') { var ld = liveLineDur; liveLineDur = function (who, s) { var m = me(); if (m) { var r = rw(who, s, m, nameOf(m)); who = r[0]; s = r[1]; } return ld.call(this, who, s); }; }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---------- update 212: street furniture, proper models (his asks: "The news stands are facing the wrong way, and the
+   news stands and vending machines are in front of store fronts too much they need to be off to the side. the vending
+   machines look weird, theyre flickering too much and the titles in the wrong position, it should have a logo on it,
+   look branded, modern and cool. ... alot of things are just big boxes")
+   - The Cum Cola machine is rebuilt: a black cabinet with red side panels and light strips, the lit Cum Cola logo across
+     the top, a glass front full of cans (one picture, nothing behind it to flicker), a touch screen and card reader,
+     and the pickup flap. Nothing sits on top of anything else any more, so it does not flicker.
+   - The news kiosk faces the road now (its hatch faced the wall): a green kiosk with a lit NEWS & SNACKS sign on the
+     roof, a striped awning over the hatch, a counter, a roller shutter, the shelves inside and magazine racks each side.
+   - The newspaper box is a proper one: on a post, a window showing today's Cum City News, a coin slot and a handle.
+   - Wheelie bins are bin shaped (wider at the top, lids, handles, wheels), the utility cabinets have doors, vents and
+     a warning sticker, the grit bins have a humped lid.
+   - Vending machines, newspaper boxes, kiosks, cabinets and map boards stand at the end of a shop front (where two
+     shops meet, or at the corner) instead of in front of the windows and doors. ---- */
+(function () {
+  /* ---- the pictures ---- */
+  HIPAINT.st212_cola = function (c) { var g = c.createLinearGradient(0, 20, 0, 44); g.addColorStop(0, '#ff2630'); g.addColorStop(0.55, '#c4121c'); g.addColorStop(1, '#7a0810'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(0, 22, 64, 2); c.fillStyle = '#12040a'; c.fillRect(0, 41, 64, 2);
+    c.fillStyle = '#f1e7d0'; c.beginPath(); c.moveTo(9, 24.5); c.quadraticCurveTo(14, 31, 13, 34); c.quadraticCurveTo(12, 38.5, 9, 38.5); c.quadraticCurveTo(6, 38.5, 5, 34); c.quadraticCurveTo(4, 31, 9, 24.5); c.fill();
+    c.fillStyle = '#12040a'; c.fillRect(7, 33, 1.2, 1.4); c.fillRect(9.8, 33, 1.2, 1.4);
+    c.save(); c.translate(38.5, 33.5); c.transform(1, 0, -0.18, 1, 0, 0); c.font = 'bold 10.5px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.2; c.strokeStyle = '#5a0a10'; c.strokeText('Cum Cola', 0, 0, 40); c.fillStyle = '#ffffff'; c.fillText('Cum Cola', 0, 0, 40); c.restore();
+    c.strokeStyle = '#f1e7d0'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(20, 38.6); c.quadraticCurveTo(38, 41.5, 58, 37.4); c.stroke(); };
+  HIPAINT.st212_cans = function (c) { c.fillStyle = '#0a0a10'; c.fillRect(0, 0, 64, 64); var g = c.createLinearGradient(13, 0, 51, 0); g.addColorStop(0, '#1a2030'); g.addColorStop(0.5, '#2a3448'); g.addColorStop(1, '#1a2030'); c.fillStyle = g; c.fillRect(13, 0, 38, 64);
+    var COL = [['#c4121c', '#f1e7d0'], ['#12040a', '#ff2630'], ['#f1e7d0', '#c4121c'], ['#ffd040', '#12040a'], ['#4adfff', '#12040a']];
+    for (var r = 0; r < 5; r++) { var y = 3 + r * 12; c.fillStyle = '#8a8e96'; c.fillRect(13, y + 10, 38, 1.2); for (var q = 0; q < 6; q++) { var k = COL[(r + (q > 2 ? 1 : 0)) % COL.length], x = 14.5 + q * 6;
+      c.fillStyle = k[0]; c.fillRect(x, y + 1.5, 4.4, 8.5); c.fillStyle = k[1]; c.fillRect(x, y + 4.5, 4.4, 2); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x + 0.6, y + 1.5, 0.8, 8.5); c.fillStyle = '#c8ccd0'; c.fillRect(x + 0.4, y + 1, 3.6, 0.8); }
+      c.fillStyle = '#ffe36a'; c.fillRect(15, y + 11, 6, 0.9); c.fillRect(33, y + 11, 6, 0.9); }
+    var s = c.createLinearGradient(13, 0, 40, 64); s.addColorStop(0, 'rgba(255,255,255,0.16)'); s.addColorStop(0.4, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(255,255,255,0.05)'); c.fillStyle = s; c.fillRect(13, 0, 38, 64); };
+  HIPAINT.st212_screen = function (c) { c.fillStyle = '#06121e'; c.fillRect(0, 0, 64, 64); var g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#0e4a7a'); g.addColorStop(1, '#06223a'); c.fillStyle = g; c.fillRect(4, 4, 56, 56);
+    c.fillStyle = '#f1e7d0'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.fillText('TAP TO PAY', 32, 20); c.fillStyle = '#c4121c'; c.fillRect(14, 28, 36, 12); c.fillStyle = '#ffffff'; c.font = 'bold 8px "Archivo Narrow", sans-serif'; c.fillText('$3  ICE COLD', 32, 37); c.fillStyle = '#4adfff'; c.fillRect(20, 46, 24, 2); c.fillRect(24, 51, 16, 2); };
+  HIPAINT.st212_news = function (c) { c.fillStyle = '#ece6d8'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#12040a'; c.fillRect(3, 3, 58, 11); c.fillStyle = '#f1e7d0'; c.font = 'bold 6.5px Georgia, serif'; c.textAlign = 'center'; c.fillText('CUM CITY NEWS', 32, 11, 56);
+    c.fillStyle = '#c4121c'; c.font = 'bold 7.5px "Archivo Narrow", sans-serif'; c.fillText('MAYOR IN PANTS', 32, 23, 56); c.fillStyle = '#12040a'; c.font = 'bold 6px "Archivo Narrow", sans-serif'; c.fillText('AT 3AM SHOCK', 32, 30.5);
+    c.fillStyle = '#5a4a4e'; c.fillRect(5, 35, 26, 22); c.fillStyle = '#f1e7d0'; c.beginPath(); c.moveTo(18, 38); c.quadraticCurveTo(24, 45, 23, 49); c.quadraticCurveTo(22, 54, 18, 54); c.quadraticCurveTo(14, 54, 13, 49); c.quadraticCurveTo(12, 45, 18, 38); c.fill();
+    c.fillStyle = '#8a8288'; for (var i = 0; i < 9; i++) c.fillRect(34, 36 + i * 2.4, i % 3 === 2 ? 18 : 25, 1); c.fillStyle = '#12040a'; c.fillRect(3, 59, 58, 1.2); };
+  HIPAINT.st212_kiosk = function (c) { c.fillStyle = '#12040a'; c.fillRect(0, 0, 64, 64); var g = c.createLinearGradient(0, 23, 0, 41); g.addColorStop(0, '#2e6a3a'); g.addColorStop(1, '#173a20'); c.fillStyle = g; c.fillRect(0, 23, 64, 18);
+    c.fillStyle = '#ffe36a'; c.fillRect(0, 23, 64, 1.2); c.fillRect(0, 39.8, 64, 1.2); c.fillStyle = '#f1e7d0'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEWS & SNACKS', 32, 32.5, 60); };
+  HIPAINT.st212_kin = function (c) { c.fillStyle = '#1a1210'; c.fillRect(0, 0, 64, 64); var CO = ['#c4121c', '#ffe36a', '#f1e7d0', '#4adfff', '#ff7ab0', '#7aff6a', '#ff8a30'];
+    for (var r = 0; r < 4; r++) { var y = 4 + r * 15; c.fillStyle = '#5a3a20'; c.fillRect(0, y + 12, 64, 2); for (var q = 0; q < 12; q++) { c.fillStyle = CO[(q * 3 + r) % CO.length]; var w = 3 + (q % 3), h = 6 + ((q + r) % 4) * 1.5; c.fillRect(2 + q * 5.2, y + 12 - h, w, h); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(2 + q * 5.2, y + 12 - h, w, 1); } }
+    var l = c.createRadialGradient(32, 10, 2, 32, 30, 50); l.addColorStop(0, 'rgba(255,230,170,0.25)'); l.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = l; c.fillRect(0, 0, 64, 64); };
+  HIPAINT.st212_awn = function (c) { for (var x = 0; x < 64; x += 8) { c.fillStyle = '#c4121c'; c.fillRect(x, 0, 4, 64); c.fillStyle = '#f1e7d0'; c.fillRect(x + 4, 0, 4, 64); } c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(0, 56, 64, 8); };
+  HIPAINT.st212_mags = function (c) { c.fillStyle = '#2a2a2e'; c.fillRect(0, 0, 64, 64); var CO = ['#c4121c', '#f1e7d0', '#12040a', '#ff7ab0', '#ffe36a', '#4adfff'];
+    for (var r = 0; r < 3; r++) for (var q = 0; q < 2; q++) { var x = 3 + q * 31, y = 2 + r * 21; c.fillStyle = CO[(r * 2 + q) % CO.length]; c.fillRect(x, y, 27, 19); c.fillStyle = CO[(r * 2 + q + 2) % CO.length]; c.fillRect(x + 2, y + 2, 23, 4); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x + 4, y + 8, 12, 9); c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(x + 18, y + 9, 7, 1); c.fillRect(x + 18, y + 12, 6, 1); } };
+  HIPAINT.st212_warn = function (c) { c.fillStyle = '#ffd040'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#12040a'; c.beginPath(); c.moveTo(32, 8); c.lineTo(58, 54); c.lineTo(6, 54); c.closePath(); c.fill(); c.fillStyle = '#ffd040'; c.beginPath(); c.moveTo(32, 18); c.lineTo(50, 49); c.lineTo(14, 49); c.closePath(); c.fill(); c.fillStyle = '#12040a'; c.beginPath(); c.moveTo(34, 24); c.lineTo(27, 37); c.lineTo(32, 37); c.lineTo(29, 46); c.lineTo(37, 33); c.lineTo(32, 33); c.closePath(); c.fill(); };
+  function band(y0, y1, x0, x1) { x0 = x0 || 0; x1 = x1 || 64; return [x0 / 64, y1 / 64, x1 / 64, y1 / 64, x1 / 64, y0 / 64, x0 / 64, y0 / 64]; }
+  var NEW = { vend: 1, news: 1, kiosk: 1, wbins: 1, cabinet: 1, grit: 1 };
+  /* a box that is wider at the top (bins): local half sizes at the bottom and top */
+  function taper(m, Lp, a, b0, d0, b1, d1, y0, y1, hex) { var P = function (lx, y, lz) { var p = Lp(lx, lz); return [p[0], y, p[1]]; }, T = TL('white'), c = Math.cos(a), s = Math.sin(a);
+    function face(p0, p1, p2, p3, nl) { var n = [nl[0] * c + nl[2] * s, nl[1], -nl[0] * s + nl[2] * c]; m.quad(p0, p1, p2, p3, UV1, T, litc(hex, n), n); }
+    var sl = (d1 - d0) / (y1 - y0), sw = (b1 - b0) / (y1 - y0);
+    face(P(-b0, y0, d0), P(b0, y0, d0), P(b1, y1, d1), P(-b1, y1, d1), [0, -sl, 1]); face(P(b0, y0, -d0), P(-b0, y0, -d0), P(-b1, y1, -d1), P(b1, y1, -d1), [0, -sl, -1]);
+    face(P(b0, y0, d0), P(b0, y0, -d0), P(b1, y1, -d1), P(b1, y1, d1), [1, -sw, 0]); face(P(-b0, y0, -d0), P(-b0, y0, d0), P(-b1, y1, d1), P(-b1, y1, -d1), [-1, -sw, 0]); }
+  var sd = sfDraw; sfDraw = function (m, kind, x, y, z, a, g) { if (!NEW[kind]) return sd.apply(this, arguments); var c = Math.cos(a), s = Math.sin(a), G = g || m; function L(lx, lz) { return [x + lx * c + lz * s, z - lx * s + lz * c]; }
+    function B(mm, lx, lz, hw, hd, y0, y1, hex, t) { var p = L(lx, lz); boxR(mm, p[0], p[1], a, hw, hd, y + y0, y + y1, hex, t); }
+    function F(mm, lx0, lx1, y0, y1, lz, tile, k, uv) { var p = L((lx0 + lx1) / 2, lz); standQ(mm, p[0], p[1], a, lx1 - lx0, y + y0, y + y1, TL(tile), k || 1.15, 0, uv); }
+    if (kind === 'vend') {
+      B(m, 0, 0, 0.47, 0.39, 0, 0.06, '#0a0a0c'); B(m, 0, 0, 0.48, 0.4, 0.06, 1.98, '#141418'); B(m, 0, 0, 0.5, 0.42, 1.98, 2.05, '#c4121c'); B(m, 0, 0, 0.47, 0.39, 2.05, 2.07, '#12040a');
+      [-1, 1].forEach(function (sg) { B(m, sg * 0.486, 0, 0.006, 0.38, 0.1, 1.94, '#c4121c'); B(G, sg * 0.494, 0.37, 0.004, 0.012, 0.12, 1.92, '#ff2630'); });
+      F(G, -0.45, 0.45, 1.6, 1.94, 0.406, 'st212_cola', 1.5, band(21, 44)); // the lit logo
+      F(G, -0.4, 0.2, 0.52, 1.52, 0.406, 'st212_cans', 1.35, band(0, 64, 13, 51)); // the glass front full of cans
+      B(m, -0.1, 0.415, 0.33, 0.015, 1.52, 1.56, '#3a3a42'); B(m, -0.1, 0.415, 0.33, 0.015, 0.48, 0.52, '#3a3a42'); B(m, -0.415, 0.415, 0.015, 0.015, 0.48, 1.56, '#3a3a42'); B(m, 0.215, 0.415, 0.015, 0.015, 0.48, 1.56, '#3a3a42');
+      B(m, 0.34, 0.403, 0.11, 0.003, 0.48, 1.56, '#08080a'); F(G, 0.25, 0.43, 1.18, 1.46, 0.408, 'st212_screen', 1.3); B(m, 0.34, 0.42, 0.05, 0.016, 0.92, 1.04, '#2a2a30'); B(G, 0.34, 0.437, 0.02, 0.002, 1.0, 1.02, '#7aff6a');
+      B(m, 0.34, 0.42, 0.03, 0.012, 0.74, 0.8, '#8a8e96'); B(m, -0.1, 0.403, 0.3, 0.003, 0.14, 0.4, '#040405'); B(m, -0.1, 0.418, 0.28, 0.012, 0.17, 0.37, '#1e1e24'); B(m, -0.1, 0.432, 0.12, 0.004, 0.33, 0.35, '#8a8e96');
+      if (window.vendSpot207) vendSpot207(L(0, 0.95), a); return; }
+    if (kind === 'news') {
+      var p0 = L(0, 0); tub(m, [p0[0], y, p0[1]], [p0[0], y + 0.02, p0[1]], 0.2, 0.2, '#2a2a2e', 8, { cap: 1 }); tub(m, [p0[0], y, p0[1]], [p0[0], y + 0.32, p0[1]], 0.045, 0.045, '#3a3a40', 8);
+      B(m, 0, 0, 0.27, 0.22, 0.32, 1.02, '#c4121c'); B(m, 0, -0.02, 0.28, 0.24, 1.02, 1.06, '#8a0a12'); B(m, 0, 0.226, 0.23, 0.006, 0.44, 0.94, '#12040a');
+      F(m, -0.21, 0.21, 0.46, 0.92, 0.234, 'st212_news', 1.2); B(m, 0, 0.245, 0.09, 0.012, 0.4, 0.425, '#c8ccd0'); B(m, 0.18, 0.226, 0.05, 0.012, 0.96, 1.0, '#2a2a2e'); B(m, 0.18, 0.24, 0.02, 0.003, 0.975, 0.985, '#8a8e96'); return; }
+    if (kind === 'kiosk') {
+      B(m, 0, 0, 0.86, 0.66, 0, 0.12, '#0e1a12'); B(m, 0, 0, 0.84, 0.64, 0.12, 2.3, '#1e4a2a'); [-0.84, 0.84].forEach(function (sx) { B(m, sx, 0.64, 0.03, 0.03, 0.12, 2.3, '#12301a'); B(m, sx, -0.64, 0.03, 0.03, 0.12, 2.3, '#12301a'); });
+      for (var k = -2; k <= 2; k++) { B(m, 0.86, k * 0.25, 0.012, 0.01, 0.2, 2.2, '#163a20'); B(m, -0.86, k * 0.25, 0.012, 0.01, 0.2, 2.2, '#163a20'); }
+      B(m, 0, 0.642, 0.62, 0.004, 0.94, 1.86, '#06060a'); F(G, -0.6, 0.6, 0.98, 1.84, 0.648, 'st212_kin', 1.25); // the hatch and the shelves
+      B(m, 0, 0.75, 0.68, 0.12, 0.9, 0.96, '#c8ccd0'); B(m, 0, 0.66, 0.66, 0.035, 1.86, 2.02, '#8a8e96'); for (var sh = 0; sh < 4; sh++) B(m, 0, 0.697, 0.66, 0.003, 1.88 + sh * 0.035, 1.89 + sh * 0.035, '#5a5e66');
+      var aw = L(0, 0.66), aw2 = L(0, 1.18), wx = c * 0.82, wz = -s * 0.82, nA = [s * 0.4, 0.92, c * 0.4], T = TL('st212_awn');
+      m.quad([aw2[0] - wx, y + 1.98, aw2[1] - wz], [aw2[0] + wx, y + 1.98, aw2[1] + wz], [aw[0] + wx, y + 2.24, aw[1] + wz], [aw[0] - wx, y + 2.24, aw[1] - wz], UV1, T, lit(nA, 1.2), nA);
+      m.quad([aw[0] - wx, y + 2.24, aw[1] - wz], [aw[0] + wx, y + 2.24, aw[1] + wz], [aw2[0] + wx, y + 1.98, aw2[1] + wz], [aw2[0] - wx, y + 1.98, aw2[1] - wz], UV1, T, lit([0, -1, 0], 0.7), [0, -1, 0]);
+      B(m, 0, 1.18, 0.82, 0.01, 1.84, 1.98, '#c4121c');
+      B(m, 0, 0, 0.92, 0.72, 2.3, 2.4, '#0e1a12'); B(m, 0, 0.05, 0.82, 0.07, 2.4, 2.82, '#12040a'); F(G, -0.8, 0.8, 2.43, 2.8, 0.123, 'st212_kiosk', 1.5, band(22, 42));
+      [-1, 1].forEach(function (sx) { B(m, sx * 0.76, 0.76, 0.1, 0.07, 0.15, 0.95, '#2a2a2e'); F(m, sx * 0.76 - 0.09, sx * 0.76 + 0.09, 0.2, 0.92, 0.832, 'st212_mags', 1.15); });
+      return; }
+    if (kind === 'wbins') { [-0.68, 0, 0.68].forEach(function (k, i) { var col = ['#2a6a2a', '#2a4a8a', '#2a2a2e'][i], lid = ['#1e5020', '#1e3a70', '#18181c'][i], Lp = function (lx, lz) { return L(k + lx, lz); };
+        taper(m, Lp, a, 0.25, 0.29, 0.29, 0.34, y + 0.05, y + 0.95, col); B(m, k, 0, 0.255, 0.295, 0.0, 0.06, '#18181c');
+        B(m, k, 0.01, 0.31, 0.37, 0.95, 1.0, lid); B(m, k, 0.37, 0.25, 0.012, 0.9, 0.99, lid); B(m, k, -0.36, 0.3, 0.02, 0.92, 0.97, '#12040a');
+        var h0 = L(k - 0.2, -0.39), h1 = L(k + 0.2, -0.39); tub(m, [h0[0], y + 0.9, h0[1]], [h1[0], y + 0.9, h1[1]], 0.02, 0.02, '#12040a', 5);
+        [-1, 1].forEach(function (sg) { var w = L(k + sg * 0.27, -0.27), w2 = L(k + sg * 0.32, -0.27); tub(m, [w[0], y + 0.1, w[1]], [w2[0], y + 0.1, w2[1]], 0.1, 0.1, '#0a0a0c', 10, { cap: 1, cap0: 1 }); });
+        for (var r = 0; r < 2; r++) B(m, k, 0.0, 0.282, 0.322, 0.62 + r * 0.16, 0.64 + r * 0.16, lid); }); return; }
+    if (kind === 'cabinet') {
+      B(m, 0, 0, 0.47, 0.22, 0, 0.08, '#2a3a2a'); B(m, 0, 0, 0.45, 0.2, 0.08, 1.22, '#4a5a4a'); B(m, 0, -0.01, 0.48, 0.23, 1.22, 1.27, '#3a4a3a'); B(m, 0, -0.01, 0.46, 0.21, 1.27, 1.29, '#2a3a2a');
+      B(m, 0, 0.203, 0.004, 0.004, 0.12, 1.18, '#1a221a'); [-0.06, 0.06].forEach(function (hx) { B(m, hx, 0.212, 0.012, 0.012, 0.62, 0.76, '#c8ccd0'); });
+      for (var v = 0; v < 5; v++) { B(m, -0.24, 0.203, 0.14, 0.006, 0.95 + v * 0.04, 0.965 + v * 0.04, '#2a3a2a'); B(m, 0.24, 0.203, 0.14, 0.006, 0.95 + v * 0.04, 0.965 + v * 0.04, '#2a3a2a'); }
+      F(m, 0.18, 0.32, 0.5, 0.64, 0.207, 'st212_warn', 1.15); return; }
+    if (kind === 'grit') {
+      taper(m, L, a, 0.42, 0.28, 0.46, 0.31, y, y + 0.6, '#e0b020'); B(m, 0, 0, 0.48, 0.33, 0.6, 0.64, '#c8961a');
+      var e0 = L(-0.47, -0.02), e1 = L(0.47, -0.02); tub(m, [e0[0], y + 0.62, e0[1]], [e1[0], y + 0.62, e1[1]], 0.3, 0.3, '#d0a018', 12, { cap: 1, cap0: 1 });
+      B(m, 0, 0.0, 0.43, 0.29, 0.0, 0.62, '#e0b020'); B(m, 0, 0.32, 0.18, 0.01, 0.3, 0.42, '#12040a'); return; }
+  };
+})();
 
 </script>
 </body></html>

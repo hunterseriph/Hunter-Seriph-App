@@ -51,7 +51,7 @@ def key(who, text):
         out = abc[n % 36] + out; n //= 36
         if not n: break
     return 'v' + out
-SAYAS = [('Kaya', 'Kai-ya'), ('KAYA', 'Kai-ya'), ('Spooger', 'Spoojer'), ('SPOOGER', 'Spoojer'), ('spooger', 'spoojer')]  # update 198: Spooger has a soft g (Spoojer)  # update 162: how names are said (he said Kaya is pronounced kai-ya)
+SAYAS = [('TB', 'Teebee'), ('Kaya', 'Kai-ya'), ('KAYA', 'Kai-ya'), ('Spooger', 'Spoojer'), ('SPOOGER', 'Spoojer'), ('spooger', 'spoojer')]  # update 212: TB is said Teebee  # update 198: Spooger has a soft g (Spoojer)  # update 162: how names are said (he said Kaya is pronounced kai-ya)
 def speak(text, v, out):
     for a, b in SAYAS: text = text.replace(a, b)
     model, sp, slow, pitch, fx = v; raw = out + '.raw.wav'

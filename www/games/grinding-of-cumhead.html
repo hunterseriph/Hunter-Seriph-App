@@ -1348,7 +1348,7 @@ function pauseMenu() {
 music.songs.grtitle = { bpm: 92, beats: 4, vol: 0.9, wet: 0.55, lead: 'organlead', bass: 'drone', acc: 'bell', drums: 'slow', chords: 'Am F C E Am F Dm E',
   mel: 'e5 - - - a5 - - - | c6 - b5 - a5 - f5 - | g5 - - - e5 - c5 - | g#5 - - - b5 - - - | a5 - - - c6 - e6 - | f6 - e6 - c6 - a5 - | d6 - c6 - a5 - f5 - | e5 - - - - - . .' };
 
-KIT.start({ w: W, h: H, update: update, draw: draw, onPause: pauseMenu,
+KIT.start({ w: W, h: H, update: update, draw: draw, onPause: pauseMenu, onSelect: function () { if (window.grMapToggle) grMapToggle(); },
   pad: { sticks: true, btns: [{ k: 'bomb', label: 'B', sub: 'BOMB', cls: 'gold' }] },
   padKeys: { l: 'a', r: 'd', u: 'w', d: 's', a: 'k', b: 'l', x: 'j', y: 'i', lb: 'e', rb: 'e' } });
 titleMenu();
@@ -1622,5 +1622,35 @@ enterRoom = (function (orig) { return function (c, fromDir) {
   for (var s = 0; s <= 30; s += 6) { var px = P.x + into[0] * s, py = P.y + into[1] * s; clear(px - 9, py - 9); clear(px + 9, py - 9); clear(px - 9, py + 9); clear(px + 9, py + 9); }
 }; })(enterRoom);
 
+
+/* ---------- update 212 (his ask: "a way to temporarily expand the map more while playing"): the big map. Press Select
+   (View/Back) on a controller, M or Tab on a keyboard, or tap the little map in the corner: the floor's map opens big in
+   the middle while you keep playing, with every room you have seen, where you are (flashing), the doors between rooms
+   and what each room is. The same again closes it, and it closes itself on a new floor. ---------- */
+(function () {
+  var big = false, flr = -1;
+  var COL = { boss: '#ff2630', treasure: '#ffe36a', shop: '#7dff3a', secret: '#7a8aff', curse: '#b04aff', sacrifice: '#ff6a9a', shrine: '#7dff9a', vault: '#ffb040', arcade: '#4adfff', challenge: '#ff8a30', miniboss: '#ff7a5a' };
+  var NAME = { boss: 'BOSS', treasure: 'ITEM', shop: 'SHOP', secret: 'SECRET', curse: 'CURSE', sacrifice: 'SACRIFICE', shrine: 'SHRINE', vault: 'VAULT', arcade: 'ARCADE', challenge: 'CHALLENGE', miniboss: 'MINIBOSS' };
+  window.grMapToggle = function () { if (G.mode === 'title' || !run || KIT.menuOpen()) { big = false; return; } big = !big; flr = run.floor; try { sfx.play('select'); } catch (e) {} };
+  window.__grmap = function () { return big; };
+  var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!big || !run) return; if (run.floor !== flr) { big = false; return; }
+    var L = run.rooms.list.filter(function (c) { return c.seen; }); if (!L.length) return;
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; L.forEach(function (c) { x0 = Math.min(x0, c.gx); y0 = Math.min(y0, c.gy); x1 = Math.max(x1, c.gx); y1 = Math.max(y1, c.gy); });
+    var nx = x1 - x0 + 1, ny = y1 - y0 + 1, cw = Math.min(34, Math.floor(300 / nx)), ch = Math.min(22, Math.floor(170 / ny), Math.round(cw * 0.66)), gap = Math.max(3, Math.round(cw * 0.18)), MW = nx * cw, MH = ny * ch, ox = Math.round((W - MW) / 2), oy = Math.round((H - MH) / 2) + 4;
+    var Ls = L.filter(function (c) { return COL[c.type]; }).length ? 1 : 0, pw = Math.max(MW + 32, 300); PAN = [W / 2 - pw / 2, oy - 28, W / 2 + pw / 2, oy + MH + 40]; KIT.panel(W / 2 - pw / 2, oy - 28, pw, MH + 68, { fill: 'rgba(14,7,8,0.88)' });
+    text('FLOOR ' + (run.floor + 1) + '  MAP', W / 2 - pw / 2 + 12, oy - 20, { size: 8, col: '#ff2630' }); text('SELECT / M / TAP', W / 2 + pw / 2 - 12, oy - 19, { size: 6, col: '#a6968f', align: 'right' });
+    L.forEach(function (c) { var x = ox + (c.gx - x0) * cw, y = oy + (c.gy - y0) * ch;
+      for (var d in c.doors) { var o = c.doors[d]; if (!o.seen) continue; if (o.gx > c.gx) R('#6a5a5e', x + cw - gap, y + ch / 2 - 1, gap * 2, 3); if (o.gy > c.gy) R('#6a5a5e', x + cw / 2 - 1, y + ch - gap, 3, gap * 2); } });
+    var me = Math.floor(KIT.t * 4) % 2;
+    L.forEach(function (c) { var x = ox + (c.gx - x0) * cw + gap / 2, y = oy + (c.gy - y0) * ch + gap / 2, w = cw - gap, h = ch - gap;
+      R('#12040a', x - 1, y - 1, w + 2, h + 2); R(c === room ? (me ? '#f1e7d0' : '#c8b8a8') : c.visited ? '#5a4a4e' : '#2e2226', x, y, w, h); R('rgba(255,255,255,0.1)', x, y, w, 1);
+      var ic = COL[c.type]; if (ic) { var s2 = Math.max(4, Math.min(w, h) - 6); R(ic, x + (w - s2) / 2, y + (h - s2) / 2, s2, s2); }
+      if (c.cleared && c.type !== 'normal' && ic) R('rgba(0,0,0,0.35)', x, y, w, h); });
+    var lx0 = W / 2 - pw / 2 + 12, lx = lx0, ly = oy + MH + 10, seenT = {}; L.forEach(function (c) { if (COL[c.type]) seenT[c.type] = 1; });
+    [['#f1e7d0', 'YOU']].concat(Object.keys(seenT).map(function (t) { return [COL[t], NAME[t]]; })).forEach(function (q) { var wq = 14 + q[1].length * 6; if (lx + wq > W / 2 + pw / 2 - 8) { lx = lx0; ly += 12; } R(q[0], lx, ly, 5, 5); text(q[1], lx + 8, ly, { size: 6, col: '#a6968f' }); lx += wq; }); };
+  window.addEventListener('keydown', function (e) { if ((e.code === 'KeyM' || e.code === 'Tab') && run && G.mode !== 'title' && !KIT.menuOpen()) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) grMapToggle(); } }, true);
+  var PAN = null; window.addEventListener('pointerdown', function (e) { var cv = document.getElementById('c'); if (!cv || !run || G.mode === 'title' || KIT.menuOpen()) return; var r = cv.getBoundingClientRect(), s2 = Math.min(r.width / W, r.height / H), x = (e.clientX - r.left - (r.width - W * s2) / 2) / s2, y = (e.clientY - r.top - (r.height - H * s2) / 2) / s2;
+    if ((x > 380 && x < W && y > 30 && y < 112) || (big && PAN && x > PAN[0] && x < PAN[2] && y > PAN[1] && y < PAN[3])) { e.preventDefault(); e.stopPropagation(); grMapToggle(); } }, true);
+})();
 </script>
 </body></html>

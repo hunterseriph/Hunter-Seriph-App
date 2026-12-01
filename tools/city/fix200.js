@@ -235,7 +235,13 @@
   window.sfSpot200 = function (t, kind, px, pz, nx, nz, off, r, fixed) { var ci = Math.floor(px / 4), cj = Math.floor(pz / 4), di, dj, L, k;
     for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (L[k].t === t) return [L[k].x, L[k].z]; }
     if (WALL[kind] !== undefined && !fixed) { var hit = null; for (var s = off + 0.25; s < off + 9; s += 0.25) { var x = r.x + nx * s, z = r.z + nz * s; if (kAt(x, z) !== K_PAVE || bldAt(x, z)) { hit = s; break; } }
-      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2; ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
+      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2;
+        /* update 212 (his ask: "the news stands and vending machines are in front of store fronts too much they need to be off to the side"): slide along the wall to the end of the shop front, where two shops meet or at the corner */
+        var bq = bldAt(r.x + nx * (hit + 0.4), r.z + nz * (hit + 0.4)), SIDE = { vend: 0.5, news: 0.3, kiosk: 0.92, cabinet: 0.48, mapboard: 0.75 };
+        if (bq && SIDE[kind]) { var ax = Math.abs(nx) < Math.abs(nz), p0 = ax ? px : pz, e0 = ax ? bq.x0 : bq.z0, e1 = ax ? bq.x1 : bq.z1, e = Math.abs(p0 - e0) < Math.abs(p0 - e1) ? e0 : e1, out = e === e0 ? -1 : 1, dx2 = r.x + nx * (hit + 0.4), dz2 = r.z + nz * (hit + 0.4);
+          var nb = ax ? bldAt(e + out * 0.7, dz2) : bldAt(dx2, e + out * 0.7), tgt = nb && nb !== bq ? e : e - out * (SIDE[kind] + 0.2);
+          if (Math.abs(tgt - p0) < 7) { var qx = ax ? tgt : px, qz = ax ? pz : tgt; if (kAt(qx, qz) === K_PAVE && !bldAt(qx, qz)) { px = qx; pz = qz; } } }
+        ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
     var rr = SR[kind] || 0.6; for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (Math.hypot(L[k].x - px, L[k].z - pz) < L[k].r + rr) return null; }
     (SPOT[ci + ',' + cj] = SPOT[ci + ',' + cj] || []).push({ t: t, x: px, z: pz, r: rr }); return [px, pz]; };
 })();
