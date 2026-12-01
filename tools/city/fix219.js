@@ -369,13 +369,27 @@
   function loc(v, x, z) { var c = Math.cos(v.a), s = Math.sin(v.a), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; }
   function wld(v, lx, lz) { var c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; }
   function blocked(v, A, B, hw, hl) { for (var k = 1; k < 12; k++) { var t = k / 12 * 0.88, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t; if (Math.abs(x) < hw && Math.abs(z) < hl) return true; } return false; }
+  /* update 222 (his report: "the path finding broke when trying to get in the car and it stopped my character being able to
+     move"): the route is planned once when you start (round the nearer end of the car, corner by corner), followed with
+     the walls in mind, and if anything stops you for a moment you are put at the door. B (or C on a keyboard), or pushing
+     the stick hard away, lets you stop trying to get in. */
+  function plan(v, from, door) { var Lp = loc(v, from[0], from[1]), Ld = loc(v, door[0], door[1]), hw = v.t.wid / 2 + 0.3, hl = v.t.len / 2 + 0.3; if (!blocked(v, Lp, Ld, hw, hl)) return [];
+    var HW = v.t.wid / 2 + 0.8, HL = v.t.len / 2 + 0.8, ds = Ld[0] >= 0 ? 1 : -1, zs = Lp[1] >= 0 ? 1 : -1, ps = Lp[0] >= 0 ? 1 : -1, pts = [];
+    if (Math.abs(Lp[0]) >= hw && ps !== ds) pts.push([ps * HW, zs * HL]); pts.push([ds * HW, zs * HL]); return pts; }
   var se = stepEnter; stepEnter = function (dt) { var E = P.ent, v = E && E.v;
-    if (E && v && !v.dead && E.ph === 'walk' && v.t && (v.t.cls === 'car' || v.t.cls === 'heli' || v.t.cls === 'plane')) { E.round = (E.round || 0) + dt; var D = doorPt(v), Lp = loc(v, P.x, P.z), Ld = loc(v, D.x, D.z), hw = v.t.wid / 2 + 0.3, hl = v.t.len / 2 + 0.3;
-      if (E.round < 6 && blocked(v, Lp, Ld, hw, hl)) { var HW = v.t.wid / 2 + 0.75, HL = v.t.len / 2 + 0.75, zs = Lp[1] >= 0 ? 1 : -1, wp = Math.abs(Lp[0]) < hw ? [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL] : [(Lp[0] >= 0 ? 1 : -1) * HW, zs * HL];
-        if (Math.hypot(wp[0] - Lp[0], wp[1] - Lp[1]) < 0.35) wp = [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL];
-        var W = wld(v, wp[0], wp[1]), dx = W[0] - P.x, dz = W[1] - P.z, d = Math.hypot(dx, dz) || 1, spd = Math.min(d / dt, 5.2), k = Math.pow(0.03, dt); v.vx *= k; v.vz *= k; v.sp *= k;
-        P.x += dx / d * spd * dt; P.z += dz / d * spd * dt; P.a = Math.atan2(dx, dz); P.sp = spd; P.ph += dt * spd * 2.4; P.y = standY(P.x, P.z, P.y + 1); E.t = Math.min(E.t, 0.5); return; } }
+    if (E) { E.all = (E.all || 0) + dt; if (E.all > 12) { P.state = 'foot'; P.ent = null; if (v && v.ai) v.ai.hold = 0; return; } } /* never stuck getting in */
+    if (E && v && !v.dead && E.ph === 'walk' && v.t) {
+      if (E.t > 0.15 && (gpPressed(1) || KIT.pressed('x'))) { P.state = 'foot'; P.ent = null; P.sp = 0; if (v.ai) v.ai.hold = 0; toast('Stopped.'); return; }
+      if (v.t.cls === 'car' || v.t.cls === 'heli' || v.t.cls === 'plane') { if (!E.path) { var D0 = doorPt(v); E.path = plan(v, [P.x, P.z], [D0.x, D0.z]); E.pv = [v.x, v.z, v.a]; E.round = 0; E.stuck = 0; }
+        if (Math.hypot(v.x - E.pv[0], v.z - E.pv[1]) > 1.5 || Math.abs(angDiff(v.a, E.pv[2])) > 0.4) { var D1 = doorPt(v); E.path = plan(v, [P.x, P.z], [D1.x, D1.z]); E.pv = [v.x, v.z, v.a]; }
+        E.round += dt; if (E.path.length && E.round < 5) { var wp = E.path[0], W = wld(v, wp[0], wp[1]), dx = W[0] - P.x, dz = W[1] - P.z, d = Math.hypot(dx, dz);
+          if (d < 0.3) { E.path.shift(); return; } var spd = Math.min(d / dt, 5.2), k = Math.pow(0.03, dt); v.vx *= k; v.vz *= k; v.sp *= k; var nx = P.x + dx / d * spd * dt, nz = P.z + dz / d * spd * dt;
+          if (collide(nx, nz, 0.3, P.y, 1.7).hit) { E.stuck += dt; if (E.stuck > 0.6) E.path = []; } else { E.stuck = 0; P.x = nx; P.z = nz; }
+          P.a = Math.atan2(dx, dz); P.sp = spd; P.ph += dt * spd * 2.4; P.y = standY(P.x, P.z, P.y + 1); E.t = 0.3; return; }
+        if (E.round > 7) { var D2 = doorPt(v); P.x = D2.x; P.z = D2.z; } } }
     return se.apply(this, arguments); };
+  /* the Fapling Hook: B (or C) lets go */
+  var sfh = stepFoot; stepFoot = function (dt) { var H = window.HOOK; if (H && H.mode !== 'fly' && (gpPressed(1) || KIT.pressed('x'))) { if (H.hit && H.hit.ped && H.mode === 'yank') H.hit.ped.ctl = null; window.HOOK = null; P.hookPull = 0; P.roofV = null; P.vy = Math.min(P.vy || 0, 0); P.ground = 0; return sfh.call(this, dt); } return sfh.apply(this, arguments); };
 })();
 /* ---- update 221 (his ask, his screenshot by the Ejaculand station: "this section is really poorly done and should be neater
    with no stray bits and no overlapping, you seem to just put straight bits when paths can bend"): the paths from the
