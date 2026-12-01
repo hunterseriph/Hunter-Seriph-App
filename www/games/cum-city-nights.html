@@ -3599,18 +3599,19 @@ function loftBody(m, t, c, o) {
   var S = o.st.map(function (s) { var top = s[1] === 'H' ? H : s[1] === 'H-' ? H - 0.12 : s[1]; return { z: s[0] * L, top: top, w: s[2], k: s[3] }; });
   function sec(s) { // the +x half of a cross-section, bottom to top
     var cab = s.top > belt + 0.2, w = Wd * s.w, bl = Math.min(belt, s.top - 0.02), tw = cab ? 0.78 : 0.9;
-    return [[w * 0.93, low], [w, low + 0.18], [w, bl], [w - 0.05, Math.min(bl + 0.05, s.top)], [w * tw, s.top - (cab ? 0.07 : 0.02)], [w * tw - 0.14, s.top]]; }
+    /* update 205 (the 3D overhaul, stage 4: rounder cars): the rocker curls under, the doors bulge out a little, the shoulder rolls over and the roof edge is rounded */
+    var y1 = low + 0.18, top = s.top, g0 = Math.min(bl + 0.05, top), P = [[w * 0.88, low], [w * 0.97, low + 0.07], [w, y1], [w * 1.012, y1 + (bl - y1) * 0.5], [w, bl], [w - 0.05, g0], [w * tw, top - (cab ? 0.07 : 0.02)], [w * tw - 0.06, top - (cab ? 0.015 : 0.005)], [w * tw - 0.15, top]]; P[5].gl = 1; return P; }
   var gz = o.glass ? [o.glass[0] * L, o.glass[1] * L] : [-L, L];
   function Q(a, b, cc, d, col, gl) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l];
     var mx = (a[0] + b[0] + cc[0] + d[0]) / 4, my = (a[1] + b[1] + cc[1] + d[1]) / 4; if (n[0] * mx + n[1] * (my - (low + belt) / 2) < 0) n = [-n[0], -n[1], -n[2]];
     (gl && o._gm ? o._gm : m).quad(a, b, cc, d, UV1, TL(gl ? 'w_glass' : 'white'), litc(col, n, gl ? 1.2 : 1), n); }
   for (var i = 0; i < S.length - 1; i++) {
     var A = S[i], B = S[i + 1], pa = sec(A), pb = sec(B), cabSeg = Math.max(A.top, B.top) > belt + 0.3, zin = (A.z + B.z) / 2 > gz[0] && (A.z + B.z) / 2 < gz[1];
-    [-1, 1].forEach(function (sd) { for (var j = 0; j < 5; j++) { var g = j === 3 && cabSeg && zin && A.top > belt + 0.1 && B.top > belt + 0.1; Q([sd * pa[j][0], pa[j][1], A.z], [sd * pb[j][0], pb[j][1], B.z], [sd * pb[j + 1][0], pb[j + 1][1], B.z], [sd * pa[j + 1][0], pa[j + 1][1], A.z], j === 0 ? trim : g ? glassC : c, g); } });
-    var gtop = A.k === 'g'; Q([pa[5][0], pa[5][1], A.z], [pb[5][0], pb[5][1], B.z], [-pb[5][0], pb[5][1], B.z], [-pa[5][0], pa[5][1], A.z], gtop ? glassC : c, gtop);
+    [-1, 1].forEach(function (sd) { for (var j = 0; j < pa.length - 1; j++) { var g = pa[j].gl && cabSeg && zin && A.top > belt + 0.1 && B.top > belt + 0.1; Q([sd * pa[j][0], pa[j][1], A.z], [sd * pb[j][0], pb[j][1], B.z], [sd * pb[j + 1][0], pb[j + 1][1], B.z], [sd * pa[j + 1][0], pa[j + 1][1], A.z], j === 0 ? trim : g ? glassC : c, g); } });
+    var gtop = A.k === 'g', nt = pa.length - 1; Q([pa[nt][0], pa[nt][1], A.z], [pb[nt][0], pb[nt][1], B.z], [-pb[nt][0], pb[nt][1], B.z], [-pa[nt][0], pa[nt][1], A.z], gtop ? glassC : c, gtop);
     Q([pa[0][0], pa[0][1], A.z], [pb[0][0], pb[0][1], B.z], [-pb[0][0], pb[0][1], B.z], [-pa[0][0], pa[0][1], A.z], trim); }
   [S[0], S[S.length - 1]].forEach(function (s, e) { var p = sec(s), cz = s.z, cy = (low + s.top) / 2, n = [0, 0, e ? -1 : 1]; // the nose and the tail, closed with a fan
-    for (var j = 0; j < 6; j++) { var q = p[j], r = p[(j + 1) % 6]; if (j === 5) { m.quad([q[0], q[1], cz], [-q[0], q[1], cz], [-p[0][0], p[0][1], cz], [p[0][0], p[0][1], cz], UV1, TL('white'), litc(c, n), n); break; }
+    for (var j = 0; j < p.length; j++) { var q = p[j], r = p[(j + 1) % p.length]; if (j === p.length - 1) { m.quad([q[0], q[1], cz], [-q[0], q[1], cz], [-p[0][0], p[0][1], cz], [p[0][0], p[0][1], cz], UV1, TL('white'), litc(c, n), n); break; }
       m.quad([q[0], q[1], cz], [r[0], r[1], cz], [-r[0], r[1], cz], [-q[0], q[1], cz], UV1, TL('white'), litc(c, n), n); } });
   return { S: S, sec: sec, L: L, Wd: Wd, H: H };
 }
@@ -3634,11 +3635,11 @@ function carDetails(m, t, c, o, F, wr) {
   if (!o.glass) { [-1, 1].forEach(function (s) { var x = s * (Wd + 0.005), n = [s, 0, 0]; boxC(m, s * (Wd + 0.02) - 0.07, belt + 0.02, cf + 0.18, s * (Wd + 0.16) + 0.07 * s * 0, belt + 0.14, cf + 0.32, c); boxC(m, s * (Wd + 0.1) - 0.04, belt + 0.03, cf + 0.19, s * (Wd + 0.1) + 0.04, belt + 0.13, cf + 0.31, '#9aa4b0');
       [cf + 0.15, mid, cb - 0.05].forEach(function (z) { m.quad([x, low + 0.2, z - 0.012], [x, low + 0.2, z + 0.012], [x, belt, z + 0.012], [x, belt, z - 0.012], UV1, TL('white'), litc(D, n), n); });
       boxC(m, s * (Wd + 0.01) - 0.02, belt - 0.12, mid + 0.1, s * (Wd + 0.01) + 0.02, belt - 0.08, mid + 0.3, chrome); boxC(m, s * (Wd + 0.01) - 0.02, belt - 0.12, cb + 0.15, s * (Wd + 0.01) + 0.02, belt - 0.08, cb + 0.35, chrome);
-      var sp = F.sec({ z: mid, top: F.H, w: 1 }); tub(m, [s * sp[3][0], sp[3][1], mid], [s * sp[4][0], sp[4][1], mid], 0.05, 0.05, c, 5); }); }
+      var sp = F.sec({ z: mid, top: F.H, w: 1 }); tub(m, [s * sp[5][0], sp[5][1], mid], [s * sp[6][0], sp[6][1], mid], 0.05, 0.05, c, 5); }); }
   else [-1, 1].forEach(function (s) { boxC(m, s * (Wd + 0.02) - 0.06, belt + 0.05, L * o.glass[1] - 0.25, s * (Wd + 0.14) + 0.0, belt + 0.25, L * o.glass[1] - 0.12, D); var x = s * (Wd + 0.005), n = [s, 0, 0], zd = L * o.glass[0]; m.quad([x, low + 0.25, zd - 0.012], [x, low + 0.25, zd + 0.012], [x, F.H - 0.15, zd + 0.012], [x, F.H - 0.15, zd - 0.012], UV1, TL('white'), litc(D, n), n); boxC(m, s * (Wd + 0.01) - 0.02, belt - 0.1, zd + 0.15, s * (Wd + 0.01) + 0.02, belt - 0.06, zd + 0.35, chrome); });
   return { cf: cf, cb: cb };
 }
-function wheelMesh(wh, r, w) { var T = TL('tyre'); tub(wh, [-w / 2, 0, 0], [w / 2, 0, 0], r, r, '#1a1a1c', 14, { T: T });
+function wheelMesh(wh, r, w) { var T = TL('tyre'); tub(wh, [-w * 0.4, 0, 0], [w * 0.4, 0, 0], r, r, '#1a1a1c', 18, { T: T }); [-1, 1].forEach(function (s) { tub(wh, [s * w * 0.4, 0, 0], [s * w / 2, 0, 0], r, r * 0.93, '#141416', 18); }); /* update 205: a rounder tyre with shoulders */
   [-1, 1].forEach(function (s) { var x = s * w / 2, n = [s, 0, 0]; tub(wh, [x, 0, 0], [x + s * 0.002, 0, 0], r * 0.97, r * 0.97, '#0e0c0e', 14, { cap: 1 });
     tub(wh, [x, 0, 0], [x + s * 0.012, 0, 0], r * 0.62, r * 0.62, '#b8bcc4', 12, { cap: 1 });
     for (var k = 0; k < 5; k++) { var a = k / 5 * 6.283, a2 = a + 0.5; wh.quad([x + s * 0.016, Math.sin(a) * r * 0.16, Math.cos(a) * r * 0.16], [x + s * 0.016, Math.sin(a) * r * 0.58, Math.cos(a) * r * 0.58], [x + s * 0.016, Math.sin(a2) * r * 0.58, Math.cos(a2) * r * 0.58], [x + s * 0.016, Math.sin(a2) * r * 0.16, Math.cos(a2) * r * 0.16], UV1, TL('white'), litc('#3a3a40', n), n); }
@@ -13725,6 +13726,25 @@ var DRIVE198 = {
     for (var c = 0; c < 3; c++) ell(m, px + Math.cos(c * 2.1) * 0.22, py - 0.25, pz + Math.sin(c * 2.1) * 0.22, 0.16, 0.18, 0.16, '#5a3a1a', 5, 3);
     for (var k = 0; k < 7; k++) { var fa = k / 7 * 6.283 + r, L = 2.6 + (k % 2) * 0.5, prev = [px, py, pz]; for (var sgm = 1; sgm <= 4; sgm++) { var t = sgm / 4, cx = px + Math.cos(fa) * L * t, cz = pz + Math.sin(fa) * L * t, cy = py + 0.5 * t - 1.6 * t * t, w = 0.55 * Math.sin(t * Math.PI) + 0.08, nx = -Math.sin(fa) * w, nz = Math.cos(fa) * w;
         m.quad([prev[0] - nx, prev[1], prev[2] - nz], [prev[0] + nx, prev[1], prev[2] + nz], [cx + nx, cy - 0.12, cz + nz], [cx - nx, cy - 0.12, cz - nz], UV1, TL('leaves'), litc('#3a7a2a', [0, 1, 0]), [0, 1, 0]); tub(m, prev, [cx, cy, cz], 0.035, 0.03, '#4a6a2a', 3); prev = [cx, cy, cz]; } } };
+})();
+
+/* ---------- update 205 ---------- */
+/* ---- the 3D overhaul, stage 4: vehicles and street furniture.
+   - cars (the shapes are in loftBody): the sills curl under, the doors bulge out a touch, the shoulder under the
+     windows rolls over and the roof edge is rounded, so the bodies read as pressed metal instead of boxes; tyres are
+     rounder with shoulders.
+   - phone boxes get real glazing bars across every pane; benches get curled iron arms and feet; street lamps get a
+     glass lantern with a cap and finial; bus shelters get a frame round the glass, a gutter on the roof and a
+     timetable case; bins get a lid lip and a handle. ---- */
+(function () {
+  var sd = sfDraw; sfDraw = function (m, kind, x, y, z, a, h) { var r = sd.apply(this, arguments); try { var c = Math.cos(a), s = Math.sin(a), D = '#12040a'; function L(lx, lz) { return [x + lx * c + lz * s, z - lx * s + lz * c]; }
+      if (kind === 'phone') { var w = 0.48; [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(function (q) { var p = L(q[0] * (w + 0.035), q[1] * (w + 0.035)), fa = a + (q[0] ? Math.PI / 2 : 0); for (var g = 0; g < 4; g++) boxR(m, p[0], p[1], fa, w * 0.9, 0.015, y + 0.57 + g * 0.47, y + 0.6 + g * 0.47, '#c4121c'); [-1, 0, 1].forEach(function (e) { var ex = Math.cos(fa) * e * w * 0.3, ez = -Math.sin(fa) * e * w * 0.3; boxR(m, p[0] + ex, p[1] + ez, fa, 0.015, 0.015, y + 0.57, y + 2.0, '#c4121c'); }); }); }
+      else if (kind === 'bench') { [-0.85, 0.85].forEach(function (k) { var p = L(k, 0.05), q = L(k, -0.2); tub(m, [q[0], y + 0.5, q[1]], [p[0], y + 0.68, p[1]], 0.025, 0.025, D, 5); tub(m, [p[0], y + 0.68, p[1]], [p[0], y + 0.45, p[1]], 0.025, 0.025, D, 5); ell(m, p[0], y + 0.68, p[1], 0.04, 0.04, 0.04, D, 5, 3); var f1 = L(k, 0.22), f2 = L(k, -0.26); ell(m, f1[0], y + 0.02, f1[1], 0.06, 0.03, 0.06, D, 5, 2); ell(m, f2[0], y + 0.02, f2[1], 0.06, 0.03, 0.06, D, 5, 2); }); }
+      else if (kind === 'lamp' && r) { var lx = r.x, ly = r.y + 0.08, lz = r.z; [0, 1, 2, 3].forEach(function (k) { var q = k / 4 * 6.283 + a; tub(m, [lx + Math.cos(q) * 0.24, ly - 0.25, lz + Math.sin(q) * 0.24], [lx + Math.cos(q) * 0.2, ly + 0.15, lz + Math.sin(q) * 0.2], 0.012, 0.012, D, 3); }); tub(m, [lx, ly - 0.27, lz], [lx, ly - 0.32, lz], 0.27, 0.12, D, 8, { cap: 1 }); ell(m, lx, ly - 0.36, lz, 0.04, 0.05, 0.04, '#c8a040', 5, 3); }
+      else if (kind === 'bus') { var bw = 1.9, bk = L(0, -0.5); [0.33, 2.32].forEach(function (yy) { boxR(m, bk[0], bk[1], a, bw * 0.62 + 0.04, 0.03, y + yy, y + yy + 0.05, '#2a2226'); }); [-1, 1].forEach(function (e) { var pe = L(e * bw * 0.62, -0.5); boxR(m, pe[0], pe[1], a, 0.03, 0.03, y + 0.33, y + 2.37, '#2a2226'); });
+        var gt = L(0, 0.75); tub(m, [L(-bw - 0.15, 0.78)[0], y + 2.56, L(-bw - 0.15, 0.78)[1]], [L(bw + 0.15, 0.78)[0], y + 2.56, L(bw + 0.15, 0.78)[1]], 0.06, 0.06, '#3a3a3e', 6); var tt = L(-bw + 1.4, -0.46); boxR(m, tt[0], tt[1], a, 0.3, 0.03, y + 1.2, y + 1.75, '#c8c8d0'); boxR(m, L(-bw + 1.4, -0.44)[0], L(-bw + 1.4, -0.44)[1], a, 0.26, 0.01, y + 1.24, y + 1.71, '#f1e7d0'); }
+      else if (kind === 'bin') { tub(m, [x, y + 0.85, z], [x, y + 0.9, z], 0.33, 0.33, '#14161a', 12, { cap: 1 }); var hd = L(0, 0.32); boxR(m, hd[0], hd[1], a, 0.08, 0.03, y + 0.78, y + 0.82, '#c8a040'); }
+    } catch (e) {} return r; };
 })();
 
 </script>
