@@ -21,18 +21,20 @@
   /* ---- the save: online keeps its own ---- */
   var kSave = KIT.save; KIT.save = function (k, v) { return kSave.call(this, O.on && k === 'ccn-save' ? 'ccn-online' : k, v); };
   var STORY = null;
-  function enterWorld(ch) { STORY = SV; var s = KIT.load('ccn-online', null); if (!s) { s = freshSave(); s.money = 2000; } s.intro = 1; s.chapter = 'one'; s.pos = null; SV = s; O.on = true; O.me = { id: rid(10), char: ch, name: (window.HSProfile && HSProfile.name('')) || CAST[ch].name, dev: dev() };
+  function enterWorld(ch, fresh) { STORY = SV; var s = fresh ? null : KIT.load('ccn-online', null); if (!s) { s = freshSave(); s.money = 2000; } s.onlChar = ch; s.intro = 1; s.chapter = 'one'; s.pos = null; SV = s; O.on = true; O.me = { id: rid(10), char: ch, name: (window.HSProfile && HSProfile.name('')) || CAST[ch].name, dev: dev() };
     startGame(false); P.rig = (CAST[ch] && CAST[ch].rig) || ch; G.chapter = 'one'; var sh = SHOPS[CAST[ch] && CAST[ch].shop] || SHOPS.club; if (sh && sh.b) { var d = doorOf(sh.b); P.x = d.x + Math.sin(d.a) * 3; P.z = d.z + Math.cos(d.a) * 3; P.y = groundY(P.x, P.z); P.a = d.a; CAM.snap = 1; }
-    bigText('CUM CITY ONLINE', 'Joining the world...', '#c4121c', 3); join(); }
+    if (O.onEnter) O.onEnter(ch, !!fresh); persist(); bigText('CUM CITY ONLINE', 'Joining the world...', '#c4121c', 3); join(); }
+  O.enterWorld = enterWorld; O.sha = sha; O.OWNER = OWNER;
   function leaveWorld() { netDown(); O.on = false; O.players = {}; if (STORY) SV = STORY; STORY = null; titleMenu(); }
   /* ---- the menus ---- */
   function pickMenu() { var items = Object.keys(CAST).filter(function (k) { return ['blumhead', 'worker', 'steve', 'knight', 'spooge'].indexOf(k) < 0; }).map(function (k) { return { label: CAST[k].name + (k === 'cumhead' ? '  (OWNER)' : ''), fn: function () { k === 'cumhead' ? ownerCode() : enterWorld(k); } }; });
     KIT.menu({ title: 'Cum City Online', sub: 'Pick who you are. You live at their place. Up to ' + MAX + ' in the world.', grid: true, items: items.concat([{ label: 'BACK', back: true, fn: titleMenu }]) }); }
+  O.ownerCode = function () { ownerCode(); };
   function ownerCode() { KIT.menu({ title: 'Owner Only', sub: 'Only Hunter Seriph plays as Cumhead.', html: '<input id="ccnoCode" type="password" autocomplete="off" style="width:100%;font:18px sans-serif;padding:8px;box-sizing:border-box">', items: [{ label: 'ENTER', fn: function () { var el = document.getElementById('ccnoCode'), v = el ? el.value : '';
-        sha('ccno:' + v).then(function (h) { if (h === OWNER) { try { localStorage.setItem('ccno-owner', h); } catch (e) {} enterWorld('cumhead'); } else { toast('That is not the code.'); } }, function () { toast('This device cannot check the code.'); }); } }, { label: 'BACK', back: true, fn: pickMenu }] });
+        sha('ccno:' + v).then(function (h) { if (h === OWNER) { try { localStorage.setItem('ccno-owner', h); } catch (e) {} (O.ownerOk || function () { enterWorld('cumhead'); })(); } else { toast('That is not the code.'); } }, function () { toast('This device cannot check the code.'); }); } }, { label: 'BACK', back: true, fn: function () { O.selBack ? O.selBack() : pickMenu(); } }] });
     var el = document.getElementById('ccnoCode'); if (el) { el.addEventListener('keydown', function (e) { e.stopPropagation(); }); setTimeout(function () { try { el.focus(); } catch (e) {} }, 50); }
-    try { var saved = localStorage.getItem('ccno-owner'); if (saved === OWNER) { KIT.closeMenu(); enterWorld('cumhead'); } } catch (e) {} }
-  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Cum City Nights' && o.items && !o.ccno) { o.ccno = 1; var at = o.items.findIndex(function (it) { return it && /ONLINE CO-OP/.test(it.label); }); o.items.splice(at < 0 ? 1 : at, 0, { label: 'CUM CITY ONLINE', cls: 'hot', fn: pickMenu }); }
+    try { var saved = localStorage.getItem('ccno-owner'); if (saved === OWNER) { KIT.closeMenu(); (O.ownerOk || function () { enterWorld('cumhead'); })(); } } catch (e) {} }
+  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Cum City Nights' && o.items && !o.ccno) { o.ccno = 1; var at = o.items.findIndex(function (it) { return it && /ONLINE CO-OP/.test(it.label); }); o.items.splice(at < 0 ? 1 : at, 0, { label: 'CUM CITY ONLINE', cls: 'hot', fn: function () { O.mainMenu ? O.mainMenu() : pickMenu(); } }); }
     if (o && o.title === 'Paused' && O.on && o.items && !o.ccno) { o.ccno = 1; o.sub = 'Cum City Online · ' + (1 + Object.keys(O.players).length) + '/' + MAX + ' · ' + (O.role === 'host' ? 'you are the host' : 'ping ' + Math.round(O.rtt) + ' ms'); o.items = o.items.filter(function (it) { return it && !/MYSTERY|SAVE AND QUIT|LEAVE CO-OP/.test(it.label); }); o.items.push({ label: 'LEAVE CUM CITY ONLINE', fn: function () { persist(); leaveWorld(); } }); }
     return km.apply(this, arguments); };
   /* ---- the network ---- */

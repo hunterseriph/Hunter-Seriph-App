@@ -3697,7 +3697,7 @@ function nextWeapon(d) { var i = WORDER.indexOf(P.wpn); for (var k = 0; k < WORD
 /* the stick, turned by the camera */
 function moveInput() { var s = KIT.stick(0), c = Math.cos(CAM.yaw), sn = Math.sin(CAM.yaw); return { x: s.x * -c + -s.y * sn, z: s.x * sn + -s.y * c, m: Math.min(1, Math.hypot(s.x, s.y)), raw: s }; }
 function stepFoot(dt) {
-  var mi = moveInput(), run = KIT.held('b') || KIT.held('run'), swim = P.swim, top = (swim ? 2.6 : run ? 7.2 : 3.2) * (G.stim > 0 ? 1.25 : 1), drunk = G.drunk || 0;
+  var mi = moveInput(), run = KIT.held('b') || KIT.held('run'), swim = P.swim, top = (swim ? 2.6 : run ? 7.2 : 3.2) * (G.stim > 0 ? 1.25 : 1) * (window.RUNMUL210 ? RUNMUL210() : 1), drunk = G.drunk || 0;
   if (drunk > 0.2) { mi.x += Math.sin(G.t * 1.7) * drunk * 0.6; mi.z += Math.cos(G.t * 1.3) * drunk * 0.6; }
   if (P.ragT > 0) { P.ragT -= dt; mi.m = 0; }
   if (G.cut || G.talk) mi.m = 0;
@@ -3853,7 +3853,7 @@ function stepVehicle(v, inp, dt) {
   if (cl === 'heli') return stepHeli(v, inp, dt);
   if (cl === 'plane') return stepPlane(v, inp, dt);
   var f = [Math.sin(v.a), Math.cos(v.a)], r = [Math.cos(v.a), -Math.sin(v.a)], fs = v.vx * f[0] + v.vz * f[1], ls = v.vx * r[0] + v.vz * r[1];
-  var boat = cl === 'boat', top = t.top * (G.boost && v === (P && P.veh) ? 1.25 : 1), grip = t.grip * (inp.hand ? 0.22 : 1) * (G.weather === 'rain' || G.weather === 'storm' ? 0.75 : 1) * (G.weather === 'snow' ? 0.55 : 1);
+  var boat = cl === 'boat', top = t.top * (G.boost && v === (P && P.veh) ? 1.25 : 1) * (window.DRVMUL210 && v === (P && P.veh) ? DRVMUL210() : 1), grip = t.grip * (inp.hand ? 0.22 : 1) * (G.weather === 'rain' || G.weather === 'storm' ? 0.75 : 1) * (G.weather === 'snow' ? 0.55 : 1);
   var gk = kAt(v.x, v.z), off = !boat && !isHardK(gk) && !t.offroad ? 0.7 : 1;
   if (boat) { var onW = isWaterK(gk); if (!onW) { inp = { thr: 0, brk: 0, steer: 0 }; fs *= 0.9; } }
   // throttle, brakes, reverse
@@ -13536,34 +13536,42 @@ var DRIVE198 = {
    - eat 10 loads in one game of Sperm Snake and FLAPPY LOAD unlocks: tap, press A, Space or Up to flap the little load
      through the gaps in the pipes. Get through 10 pipes in one go and SPUNK STACK unlocks: drop each sliding slab onto
      the tower, whatever hangs over is sliced off, land it dead on for a perfect (the slab grows back a little).
-   - both keep your best, get faster as you go, and the locked apps on the phone say what unlocks them. ---- */
+   - both keep your best, get faster as you go, and the locked apps on the phone say what unlocks them.
+   update 210: they are unlocked by the Lost Loads on the map instead (10 each), with three more: CUM CATCH (30), LOAD RUNNER (40) and SPERM BREAKER (50). ---- */
 (function () {
+  var PGS = [['flappy', 'Flappy Load', 10], ['stack', 'Spunk Stack', 20], ['catch', 'Cum Catch', 30], ['runner', 'Load Runner', 40], ['breaker', 'Sperm Breaker', 50]];
   PIC2.flappy = ['#2a5a8a', '#0e1a2a', '<rect x="38" y="0" width="10" height="20" fill="#3a9a3a"/><rect x="38" y="36" width="10" height="24" fill="#3a9a3a"/><path d="M20 22 q8 -14 12 8 q2 10 -8 10 q-10 0 -4 -18z" fill="#f1e7d0"/><circle cx="25" cy="30" r="1.6" fill="#12040a"/>'];
   PIC2.stack = ['#5a2a6a', '#14081a', '<rect x="14" y="40" width="32" height="7" fill="#c4121c"/><rect x="16" y="32" width="28" height="7" fill="#ff7ab0"/><rect x="18" y="24" width="24" height="7" fill="#ffe36a"/><rect x="20" y="16" width="20" height="7" fill="#f1e7d0"/>'];
+  PIC2['catch'] = ['#8a1a20', '#1a0408', '<path d="M30 6 q6 8 5 12 q-1 5 -5 5 q-4 0 -5 -5 q-1 -4 5 -12z" fill="#ffd040"/><path d="M16 26 q4 6 3 9 q-1 3 -3 3 q-3 0 -3 -3 q-1 -3 3 -9z" fill="#f1e7d0"/><path d="M14 40 h32 l-4 14 h-24z" fill="#f1e7d0"/><rect x="13" y="38" width="34" height="3" fill="#ffe36a"/>'];
+  PIC2.runner = ['#3a1a5a', '#12081e', '<rect x="0" y="44" width="60" height="16" fill="#2a2226"/><rect x="8" y="51" width="8" height="2" fill="#ffe36a"/><rect x="30" y="51" width="8" height="2" fill="#ffe36a"/><path d="M44 44 l5 -12 l5 12z" fill="#ff6a10"/><path d="M20 14 q7 9 6 13 q-1 5 -6 5 q-5 0 -6 -5 q-1 -4 6 -13z" fill="#f1e7d0"/><rect x="17" y="24" width="2" height="2" fill="#12040a"/><rect x="21" y="24" width="2" height="2" fill="#12040a"/>'];
+  PIC2.breaker = ['#5a0a14', '#14081a', '<rect x="6" y="8" width="14" height="6" fill="#f1e7d0"/><rect x="23" y="8" width="14" height="6" fill="#ff7ab0"/><rect x="40" y="8" width="14" height="6" fill="#c4121c"/><rect x="14" y="17" width="14" height="6" fill="#ffe36a"/><rect x="31" y="17" width="14" height="6" fill="#f1e7d0"/><ellipse cx="33" cy="36" rx="4" ry="3" fill="#f1e7d0"/><path d="M29 36 q-4 3 -8 0" stroke="#e0cc9a" stroke-width="1.5" fill="none"/><rect x="18" y="48" width="24" height="5" fill="#c4121c"/>'];
   PIC2.lock = ['#2a2a2e', '#0e0708', '<rect x="18" y="28" width="24" height="18" rx="3" fill="#a6968f"/><path d="M22 28 v-6 a8 8 0 0 1 16 0 v6" stroke="#a6968f" stroke-width="4" fill="none"/>'];
   var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && !/snake/.test(o.cls) && o.items && !o.pg200) { var i = -1; o.items.forEach(function (it, k) { if (it && /Sperm Snake/.test(it.label || '')) i = k; });
-      if (i >= 0) { o.pg200 = 1; var a = SV.pgFlappy ? { label: picon2('flappy') + 'Flappy Load', cls: 'app', fn: function () { pgOpen('flappy'); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast('Eat 10 loads in one game of Sperm Snake to unlock this.'); } };
-        var b = SV.pgStack ? { label: picon2('stack') + 'Spunk Stack', cls: 'app', fn: function () { pgOpen('stack'); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast(SV.pgFlappy ? 'Get through 10 pipes in one go in Flappy Load to unlock this.' : 'Unlock Flappy Load first.'); } };
-        o.items.splice(i + 1, 0, a, b); } } return km.apply(this, arguments); };
+      if (i >= 0) { o.pg200 = 1; var got = lostN(); o.items.splice.apply(o.items, [i + 1, 0].concat(PGS.map(function (q) { return got >= q[2] ? { label: picon2(q[0]) + q[1], cls: 'app', fn: function () { pgOpen(q[0]); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast('Find ' + q[2] + ' Lost Loads round Cum City to unlock this (you have ' + got + ').'); } }; }))); } } return km.apply(this, arguments); };
+  /* update 210 (his fix: "i meant the lost loads that are collectable on the main map, theres 50 lost loads in total so
+     there should be up to 5 Mini games on the phone"): every 10 Lost Loads found on the map unlocks the next phone game */
+  function lostN() { return Object.keys((window.SV && SV.packages) || {}).length; }
+  var tp = takePickup; takePickup = function (q) { var was = q && q.k === 'package' ? lostN() : -1; tp.apply(this, arguments); if (was < 0) return; var now = lostN(); PGS.forEach(function (g) { if (was < g[2] && now >= g[2]) setTimeout(function () { toast(now + ' Lost Loads! ' + g[1].toUpperCase() + ' is unlocked on your phone.', 5); sfx.play('coin'); }, 2600); }); };
   /* the pad, read here (padkit stays out of the way while a game is open) */
   var prevB = {}; function padEdge() { var out = {}, gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) { var g = gp[i]; if (!g) continue; [0, 1, 12].forEach(function (b) { var on = g.buttons[b] && g.buttons[b].pressed, k = i + ':' + b; if (on && !prevB[k]) out[b] = 1; prevB[k] = on; }); if ((g.axes[1] || 0) < -0.6) { if (!prevB[i + ':up']) out.up = 1; prevB[i + ':up'] = 1; } else prevB[i + ':up'] = 0; } return out; }
-  function watch() { requestAnimationFrame(watch); if (SNK) { var e = padEdge(); if (e[1]) { SNK = null; phoneOpen(); return; } if (SNK.score >= 10 && !SV.pgFlappy) { SV.pgFlappy = 1; persist(); toast('10 loads! FLAPPY LOAD is unlocked on your phone.'); sfx.play('coin'); } } else if (!PG) padEdge(); }
+  function watch() { requestAnimationFrame(watch); if (SNK) { var e = padEdge(); if (e[1]) { SNK = null; phoneOpen(); return; } } else if (!PG) padEdge(); }
   requestAnimationFrame(watch);
   var PG = null; window.PGON200 = 0;
-  window.pgOpen = function (k) { var best = k === 'flappy' ? SV.pgFlappyBest || 0 : SV.pgStackBest || 0;
-    KIT.menu({ cls: 'phone snake', title: k === 'flappy' ? 'Flappy Load' : 'Spunk Stack', sub: 'Best ' + best, html: (typeof pbar2 === 'function' ? pbar2() : phoneBar()) + '<div class="snk"><canvas id="pgC" width="192" height="192" style="touch-action:none"></canvas></div>', items: [{ label: '‹ Apps', back: true, cls: 'pback', fn: function () { pgClose(); phoneOpen(); } }] });
-    PG = { k: k, t: 0, last: 0, st: 'wait', score: 0, best: best }; window.PGON200 = 1; if (k === 'flappy') flReset(); else stReset();
-    var c = document.getElementById('pgC'); if (c) c.addEventListener('pointerdown', function (e) { e.preventDefault(); act(); });
+  function bestKey(k) { return k === 'flappy' ? 'pgFlappyBest' : k === 'stack' ? 'pgStackBest' : 'pgBest_' + k; } function nameOf(k) { return PGS.filter(function (q) { return q[0] === k; })[0][1]; }
+  window.pgOpen = function (k) { var best = SV[bestKey(k)] || 0;
+    KIT.menu({ cls: 'phone snake', title: nameOf(k), sub: 'Best ' + best, html: (typeof pbar2 === 'function' ? pbar2() : phoneBar()) + '<div class="snk"><canvas id="pgC" width="192" height="192" style="touch-action:none"></canvas></div>', items: [{ label: '‹ Apps', back: true, cls: 'pback', fn: function () { pgClose(); phoneOpen(); } }] });
+    PG = { k: k, t: 0, last: 0, st: 'wait', score: 0, best: best }; window.PGON200 = 1; GAMES[k].reset();
+    var c = document.getElementById('pgC'); if (c) { c.addEventListener('pointerdown', function (e) { e.preventDefault(); PG.touch = toX(c, e); act(); }); c.addEventListener('pointermove', function (e) { if (e.buttons || e.pointerType === 'touch') PG.touch = toX(c, e); }); }
     requestAnimationFrame(loop); };
   function pgClose() { PG = null; window.PGON200 = 0; }
   window.addEventListener('keydown', function (e) { if (!PG) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') { act(); e.preventDefault(); e.stopPropagation(); } if (e.code === 'Escape' || e.code === 'Backspace') { pgClose(); phoneOpen(); e.preventDefault(); e.stopPropagation(); } }, true);
-  function act() { if (!PG) return; if (PG.st === 'over') { if (PG.t > 0.6) pgOpen(PG.k); return; } if (PG.st === 'wait') PG.st = 'play'; if (PG.k === 'flappy') { PG.vy = -3.2; sfx.play('jump'); } else stDrop(); }
-  function over() { if (PG.st === 'over') return; PG.st = 'over'; PG.t = 0; sfx.play('hurt'); if (PG.k === 'flappy') { if (PG.score > (SV.pgFlappyBest || 0)) SV.pgFlappyBest = PG.score; if (PG.score >= 10 && !SV.pgStack) { SV.pgStack = 1; toast('10 pipes! SPUNK STACK is unlocked on your phone.'); } } else if (PG.score > (SV.pgStackBest || 0)) SV.pgStackBest = PG.score; persist(); }
+  function act() { if (!PG) return; if (PG.st === 'over') { if (PG.t > 0.6) pgOpen(PG.k); return; } if (PG.st === 'wait') PG.st = 'play'; GAMES[PG.k].act(); }
+  function over() { if (PG.st === 'over') return; PG.st = 'over'; PG.t = 0; sfx.play('hurt'); if (PG.score > (SV[bestKey(PG.k)] || 0)) SV[bestKey(PG.k)] = PG.score; persist(); }
   /* FLAPPY LOAD */
   function flReset() { PG.y = 90; PG.vy = 0; PG.pipes = []; PG.next = 0.8; PG.spd = 62; PG.ang = 0; }
   function flStep(dt) { if (PG.st !== 'play') { PG.y = 90 + Math.sin(PG.t * 3) * 6; return; } PG.vy += 11 * dt; PG.y += PG.vy * 60 * dt; PG.spd = 62 + PG.score * 2.2; PG.next -= dt;
     if (PG.next <= 0) { var gap = Math.max(62, 92 - PG.score * 1.6); PG.pipes.push({ x: 200, gy: 40 + Math.random() * (192 - 80 - gap), gap: gap, done: 0 }); PG.next = 1.55 - Math.min(0.5, PG.score * 0.02); }
-    PG.pipes.forEach(function (p) { p.x -= PG.spd * dt; if (!p.done && p.x + 24 < 48) { p.done = 1; PG.score++; sfx.play('coin'); if (PG.score === 10 && !SV.pgStack) { SV.pgStack = 1; persist(); toast('10 pipes! SPUNK STACK is unlocked on your phone.'); } } if (48 + 8 > p.x && 48 - 8 < p.x + 24 && (PG.y - 7 < p.gy || PG.y + 7 > p.gy + p.gap)) over(); }); PG.pipes = PG.pipes.filter(function (p) { return p.x > -30; });
+    PG.pipes.forEach(function (p) { p.x -= PG.spd * dt; if (!p.done && p.x + 24 < 48) { p.done = 1; PG.score++; sfx.play('coin'); } if (48 + 8 > p.x && 48 - 8 < p.x + 24 && (PG.y - 7 < p.gy || PG.y + 7 > p.gy + p.gap)) over(); }); PG.pipes = PG.pipes.filter(function (p) { return p.x > -30; });
     if (PG.y > 184 || PG.y < -20) over(); }
   function flDraw(x, c, ts) { var g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, '#1a0d2a'); g.addColorStop(1, '#4a1420'); x.fillStyle = g; x.fillRect(0, 0, 192, 192); x.fillStyle = 'rgba(255,255,255,0.4)'; for (var s = 0; s < 18; s++) x.fillRect((s * 47 - ts / 40) % 192 + (s * 47 - ts / 40 < 0 ? 192 : 0), (s * 31) % 140, 1, 1);
     x.fillStyle = '#2a0a10'; for (var b = 0; b < 8; b++) { var bx = ((b * 30 - ts / 25) % 240 + 240) % 240 - 24, bh = 30 + (b * 37) % 40; x.fillRect(bx, 192 - bh, 26, bh); }
@@ -13583,11 +13591,59 @@ var DRIVE198 = {
     if (PG.perfect >= 2 && PG.st === 'play') { x.fillStyle = '#ffe36a'; x.font = '7px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText('PERFECT x' + PG.perfect, 96, 30); } }
   function loop(ts) { if (!PG) return; var c = document.getElementById('pgC'); if (!c) { pgClose(); return; } var dt = PG.last ? Math.min(0.05, (ts - PG.last) / 1000) : 0; PG.last = ts; PG.t += dt;
     var e = padEdge(); if (e[1]) { pgClose(); phoneOpen(); return; } if (e[0] || e[12] || e.up) act();
-    if (PG.st !== 'over') { if (PG.k === 'flappy') flStep(dt); else stStep(dt); } else if (PG.k === 'stack') stStep(dt);
-    var x = c.getContext('2d'); if (PG.k === 'flappy') flDraw(x, c, ts); else stDraw(x, c, ts);
+    PG.ax = axis(); if (PG.st !== 'over') GAMES[PG.k].step(dt); else if (PG.k === 'stack') stStep(dt);
+    var x = c.getContext('2d'); GAMES[PG.k].draw(x, c, ts);
     x.fillStyle = '#f1e7d0'; x.font = '12px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText(String(PG.score), 96, 22);
-    if (PG.st !== 'play') { x.fillStyle = 'rgba(7,4,5,0.75)'; x.fillRect(0, 70, 192, 52); x.fillStyle = PG.st === 'over' ? '#ff2630' : '#ffe36a'; x.font = '9px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? 'GAME OVER  ' + PG.score : PG.k === 'flappy' ? 'TAP TO FLAP' : 'TAP TO DROP', 96, 92); x.fillStyle = '#f1e7d0'; x.font = '6px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? (PG.t > 0.6 ? 'TAP OR A: AGAIN   B: APPS' : '') : 'A / SPACE / TAP   B: APPS', 96, 110); }
+    if (PG.st !== 'play') { x.fillStyle = 'rgba(7,4,5,0.75)'; x.fillRect(0, 70, 192, 52); x.fillStyle = PG.st === 'over' ? '#ff2630' : '#ffe36a'; x.font = '9px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? 'GAME OVER  ' + PG.score : GAMES[PG.k].hint, 96, 92); x.fillStyle = '#f1e7d0'; x.font = '6px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? (PG.t > 0.6 ? 'TAP OR A: AGAIN   B: APPS' : '') : GAMES[PG.k].help || 'A / SPACE / TAP   B: APPS', 96, 110); }
     requestAnimationFrame(loop); }
+
+  /* ---- update 210: the five phone games share one player; three new ones ---- */
+  var HELD = {}; window.addEventListener('keydown', function (e) { if (!PG) return; HELD[e.code] = 1; if (/^(ArrowLeft|ArrowRight|KeyA|KeyD|ArrowDown|KeyS)$/.test(e.code)) { e.preventDefault(); e.stopPropagation(); } }, true); window.addEventListener('keyup', function (e) { HELD[e.code] = 0; }, true);
+  function axis() { var a = 0, gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) { var g = gp[i]; if (!g) continue; if (Math.abs(g.axes[0] || 0) > 0.25) a = g.axes[0]; if (g.buttons[14] && g.buttons[14].pressed) a = -1; if (g.buttons[15] && g.buttons[15].pressed) a = 1; } if (HELD.ArrowLeft || HELD.KeyA) a = -1; if (HELD.ArrowRight || HELD.KeyD) a = 1; if (a) PG.touch = null; return a; }
+  function toX(c, e) { var r = c.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 192; }
+  function steer(x, w, sp, dt) { if (PG.touch != null) x += Math.max(-sp * dt, Math.min(sp * dt, PG.touch - w / 2 - x)); else x += PG.ax * sp * dt; return Math.max(0, Math.min(192 - w, x)); }
+  function load(x, cx, cy, s, col) { x.save(); x.translate(cx, cy); x.scale(s, s); x.fillStyle = col || '#f1e7d0'; x.beginPath(); x.moveTo(0, -9); x.quadraticCurveTo(7, 0, 6, 4); x.quadraticCurveTo(4, 9, 0, 9); x.quadraticCurveTo(-4, 9, -6, 4); x.quadraticCurveTo(-7, 0, 0, -9); x.fill(); x.fillStyle = '#12040a'; x.fillRect(-3, 1, 2, 2); x.fillRect(1, 1, 2, 2); x.restore(); }
+  function sky(x, a, b) { var g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 192, 192); }
+  var GAMES = {
+    flappy: { reset: flReset, step: flStep, draw: flDraw, hint: 'TAP TO FLAP', act: function () { PG.vy = -3.2; sfx.play('jump'); } },
+    stack: { reset: stReset, step: stStep, draw: stDraw, hint: 'TAP TO DROP', act: function () { stDrop(); } },
+    /* CUM CATCH: slide the cup, catch the loads, golden ones are worth 5, never catch a Blumhead bomb. Miss 3 loads and it is over. */
+    'catch': { hint: 'CATCH THE LOADS', help: 'STICK / ARROWS / DRAG   B: APPS', act: function () { },
+      reset: function () { PG.cx = 76; PG.drops = []; PG.next = 0.6; PG.lives = 3; PG.fx = []; },
+      step: function (dt) { if (PG.st === 'wait') { if (PG.ax || PG.touch != null) PG.st = 'play'; else return; } var lvl = PG.score / 25; PG.cx = steer(PG.cx, 40, 220, dt); PG.next -= dt;
+        if (PG.next <= 0) { var r = Math.random(), k = r < 0.12 + Math.min(0.2, lvl * 0.04) ? 'bomb' : r > 0.93 ? 'gold' : 'load'; PG.drops.push({ x: 10 + Math.random() * 172, y: -10, k: k, v: 55 + lvl * 18 + Math.random() * 20, w: Math.random() * 6 }); PG.next = Math.max(0.28, 0.85 - lvl * 0.08); }
+        PG.drops.forEach(function (d) { d.y += d.v * dt; d.w += dt * 3; if (!d.gone && d.y > 166 && d.y < 182 && d.x > PG.cx - 4 && d.x < PG.cx + 44) { d.gone = 1; if (d.k === 'bomb') { PG.lives = 0; PG.fx.push({ x: d.x, y: 170, t: 0, s: 'BOOM' }); over(); } else { var v = d.k === 'gold' ? 5 : 1; PG.score += v; sfx.play('coin'); PG.fx.push({ x: d.x, y: 160, t: 0, s: '+' + v }); } }
+          if (!d.gone && d.y > 196) { d.gone = 1; if (d.k !== 'bomb') { PG.lives--; sfx.play('blip'); if (PG.lives <= 0) over(); } } }); PG.drops = PG.drops.filter(function (d) { return !d.gone; }); PG.fx.forEach(function (f) { f.t += dt; }); PG.fx = PG.fx.filter(function (f) { return f.t < 0.7; }); },
+      draw: function (x, c, ts) { sky(x, '#0e0a1e', '#3a0a14'); x.fillStyle = '#1a0810'; x.fillRect(0, 182, 192, 10);
+        PG.drops.forEach(function (d) { if (d.k === 'bomb') { x.fillStyle = '#12040a'; x.beginPath(); x.arc(d.x, d.y, 7, 0, 6.3); x.fill(); x.strokeStyle = '#c4121c'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ffb040'; x.fillRect(d.x + 3, d.y - 11 + Math.sin(ts / 50) * 1, 2, 3); } else load(x, d.x + Math.sin(d.w) * 2, d.y, 0.9, d.k === 'gold' ? '#ffd040' : '#f1e7d0'); });
+        x.fillStyle = '#c4121c'; x.beginPath(); x.moveTo(PG.cx, 166); x.lineTo(PG.cx + 40, 166); x.lineTo(PG.cx + 35, 182); x.lineTo(PG.cx + 5, 182); x.fill(); x.fillStyle = '#ff2630'; x.fillRect(PG.cx - 2, 164, 44, 3); x.fillStyle = '#f1e7d0'; x.font = '6px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText('CUM', PG.cx + 20, 177);
+        for (var l = 0; l < 3; l++) load(x, 178 - l * 12, 10, 0.55, l < PG.lives ? '#f1e7d0' : '#3a2a2e'); x.textAlign = 'center'; PG.fx.forEach(function (f) { x.fillStyle = f.s === 'BOOM' ? '#ff2630' : '#ffe36a'; x.fillText(f.s, f.x, f.y - f.t * 30); }); } },
+    /* LOAD RUNNER: the load runs through the city, tap to jump (tap again in the air for a second jump) over cones and bins. */
+    runner: { hint: 'TAP TO JUMP', act: function () { if (PG.st !== 'play') return; if (PG.y >= 150 || PG.jumps < 2) { PG.vy = PG.y >= 150 ? -230 : -190; PG.jumps = PG.y >= 150 ? 1 : 2; sfx.play('jump'); } },
+      reset: function () { PG.y = 150; PG.vy = 0; PG.jumps = 0; PG.obs = []; PG.next = 1.2; PG.spd = 90; PG.dist = 0; PG.sc = 0; },
+      step: function (dt) { if (PG.st !== 'play') return; PG.spd = 90 + PG.dist / 40; PG.dist += PG.spd * dt; PG.score = Math.floor(PG.dist / 20); PG.sc += PG.spd * dt; PG.vy += 620 * dt; PG.y = Math.min(150, PG.y + PG.vy * dt); if (PG.y >= 150) { PG.vy = 0; PG.jumps = 0; }
+        PG.next -= dt; if (PG.next <= 0) { var k = ['cone', 'bin', 'cone', 'barrier'][Math.floor(Math.random() * 4)]; PG.obs.push({ x: 200, k: k, w: k === 'barrier' ? 26 : k === 'bin' ? 14 : 10, h: k === 'barrier' ? 14 : k === 'bin' ? 20 : 14 }); PG.next = Math.max(0.55, 1.4 - PG.dist / 3000) + Math.random() * 0.6; }
+        PG.obs.forEach(function (o) { o.x -= PG.spd * dt; if (48 + 7 > o.x + 2 && 48 - 7 < o.x + o.w - 2 && PG.y + 9 > 160 - o.h + 2) over(); }); PG.obs = PG.obs.filter(function (o) { return o.x > -30; }); },
+      draw: function (x, c, ts) { sky(x, '#12081e', '#4a1420'); var sc = PG.sc || 0; x.fillStyle = '#c4121c'; x.beginPath(); x.arc(150, 40, 16, 0, 6.3); x.fill();
+        for (var b = 0; b < 9; b++) { var bx = ((b * 28 - sc * 0.3) % 252 + 252) % 252 - 30, bh = 40 + (b * 53) % 50; x.fillStyle = '#1e0a14'; x.fillRect(bx, 160 - bh, 26, bh); x.fillStyle = '#ffd890'; for (var w = 0; w < 4; w++) if ((b + w) % 3) x.fillRect(bx + 4 + (w % 2) * 10, 160 - bh + 6 + Math.floor(w / 2) * 12, 4, 5); }
+        x.fillStyle = '#2a2226'; x.fillRect(0, 160, 192, 32); x.fillStyle = '#ffe36a'; for (var r = 0; r < 8; r++) x.fillRect(((r * 30 - sc) % 240 + 240) % 240 - 20, 176, 14, 2);
+        PG.obs.forEach(function (o) { var y = 160 - o.h; if (o.k === 'cone') { x.fillStyle = '#ff6a10'; x.beginPath(); x.moveTo(o.x, 160); x.lineTo(o.x + o.w / 2, y); x.lineTo(o.x + o.w, 160); x.fill(); x.fillStyle = '#f1e7d0'; x.fillRect(o.x + 2, y + 7, o.w - 4, 2); } else if (o.k === 'bin') { x.fillStyle = '#3a4a3a'; x.fillRect(o.x, y, o.w, o.h); x.fillStyle = '#2a3a2a'; x.fillRect(o.x - 1, y, o.w + 2, 3); } else { x.fillStyle = '#c4121c'; x.fillRect(o.x, y, o.w, 5); x.fillStyle = '#f1e7d0'; for (var s2 = 0; s2 < 3; s2++) x.fillRect(o.x + 2 + s2 * 9, y, 4, 5); x.fillStyle = '#8a8a90'; x.fillRect(o.x + 2, y + 5, 2, o.h - 5); x.fillRect(o.x + o.w - 4, y + 5, 2, o.h - 5); } });
+        var bob = PG.y >= 150 && PG.st === 'play' ? Math.abs(Math.sin(ts / 70)) * 2 : 0; load(x, 48, PG.y - bob, 1, '#f1e7d0'); if (PG.y >= 150 && PG.st === 'play') { x.fillStyle = '#12040a'; x.fillRect(44 + Math.sin(ts / 60) * 3, 159, 3, 2); x.fillRect(50 - Math.sin(ts / 60) * 3, 159, 3, 2); } } },
+    /* SPERM BREAKER: bounce the swimmer off the paddle and smash the wall; clear it and a faster wall comes in. 3 lives. */
+    breaker: { hint: 'TAP OR A TO LAUNCH', help: 'STICK / ARROWS / DRAG   A: LAUNCH', act: function () { if (PG.st === 'play' && PG.stuck) { PG.stuck = 0; PG.bvx = 60 * (Math.random() < 0.5 ? -1 : 1); PG.bvy = -110 - PG.lvl * 12; } },
+      reset: function () { PG.px = 76; PG.lives = 3; PG.lvl = 0; brWall(); PG.stuck = 1; },
+      step: function (dt) { if (PG.st !== 'play') return; PG.px = steer(PG.px, 40, 200, dt); if (PG.stuck) { PG.bx = PG.px + 20; PG.by = 172; return; } var n = 3; for (var it = 0; it < n; it++) { var d = dt / n; PG.bx += PG.bvx * d; PG.by += PG.bvy * d;
+          if (PG.bx < 3) { PG.bx = 3; PG.bvx = Math.abs(PG.bvx); } if (PG.bx > 189) { PG.bx = 189; PG.bvx = -Math.abs(PG.bvx); } if (PG.by < 22) { PG.by = 22; PG.bvy = Math.abs(PG.bvy); }
+          if (PG.bvy > 0 && PG.by > 174 && PG.by < 182 && PG.bx > PG.px - 3 && PG.bx < PG.px + 43) { var off = (PG.bx - PG.px - 20) / 20, sp = Math.hypot(PG.bvx, PG.bvy) * 1.01; PG.bvx = off * sp * 0.8; PG.bvy = -Math.sqrt(Math.max(400, sp * sp - PG.bvx * PG.bvx)); sfx.play('blip'); }
+          for (var i = 0; i < PG.bricks.length; i++) { var b = PG.bricks[i]; if (b.hp <= 0) continue; if (PG.bx > b.x - 3 && PG.bx < b.x + 22 + 3 && PG.by > b.y - 3 && PG.by < b.y + 8 + 3) { b.hp--; PG.score += b.hp ? 1 : 2; sfx.play('coin'); var cx = PG.bx - (b.x + 11), cy = PG.by - (b.y + 4); if (Math.abs(cx) / 11 > Math.abs(cy) / 4) PG.bvx = cx > 0 ? Math.abs(PG.bvx) : -Math.abs(PG.bvx); else PG.bvy = cy > 0 ? Math.abs(PG.bvy) : -Math.abs(PG.bvy); break; } } }
+        if (PG.by > 196) { PG.lives--; sfx.play('hurt'); if (PG.lives <= 0) { over(); return; } PG.stuck = 1; }
+        if (!PG.bricks.some(function (b) { return b.hp > 0; })) { PG.lvl++; PG.score += 20; brWall(); PG.stuck = 1; sfx.play('coin'); } },
+      draw: function (x, c, ts) { sky(x, '#14081a', '#2a0a14'); var CL = ['#f1e7d0', '#ff7ab0', '#c4121c', '#ffe36a']; PG.bricks.forEach(function (b) { if (b.hp <= 0) return; x.fillStyle = CL[(b.hp - 1) % CL.length]; x.fillRect(b.x, b.y, 22, 8); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(b.x, b.y + 6, 22, 2); });
+        x.fillStyle = '#c4121c'; x.fillRect(PG.px, 178, 40, 6); x.fillStyle = '#ff2630'; x.fillRect(PG.px, 178, 40, 2);
+        var a = Math.atan2(PG.bvy || -1, PG.bvx || 0); x.save(); x.translate(PG.bx, PG.by); x.rotate(a); x.fillStyle = '#f1e7d0'; x.beginPath(); x.ellipse(0, 0, 4, 3, 0, 0, 6.3); x.fill(); x.strokeStyle = '#e0cc9a'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-4, 0); x.quadraticCurveTo(-8, Math.sin(ts / 40) * 3, -12, 0); x.stroke(); x.restore();
+        for (var l = 0; l < 3; l++) load(x, 178 - l * 12, 10, 0.55, l < PG.lives ? '#f1e7d0' : '#3a2a2e'); x.fillStyle = '#ffe36a'; x.font = '6px "Press Start 2P", monospace'; x.textAlign = 'left'; x.fillText('WALL ' + (PG.lvl + 1), 4, 12); } }
+  };
+  function brWall() { PG.bricks = []; var rows = Math.min(7, 4 + PG.lvl); for (var r = 0; r < rows; r++) for (var k = 0; k < 8; k++) { if (PG.lvl % 2 && (r + k) % 5 === 0) continue; PG.bricks.push({ x: 2 + k * 23.7, y: 24 + r * 11, hp: Math.min(4, 1 + Math.floor((rows - 1 - r) / 2) + (PG.lvl > 2 ? 1 : 0)) }); } PG.bx = PG.px + 20; PG.by = 172; PG.bvx = 0; PG.bvy = 0; }
 })();
 
 /* ---------- update 201 ---------- */
@@ -13832,18 +13888,20 @@ var DRIVE198 = {
   /* ---- the save: online keeps its own ---- */
   var kSave = KIT.save; KIT.save = function (k, v) { return kSave.call(this, O.on && k === 'ccn-save' ? 'ccn-online' : k, v); };
   var STORY = null;
-  function enterWorld(ch) { STORY = SV; var s = KIT.load('ccn-online', null); if (!s) { s = freshSave(); s.money = 2000; } s.intro = 1; s.chapter = 'one'; s.pos = null; SV = s; O.on = true; O.me = { id: rid(10), char: ch, name: (window.HSProfile && HSProfile.name('')) || CAST[ch].name, dev: dev() };
+  function enterWorld(ch, fresh) { STORY = SV; var s = fresh ? null : KIT.load('ccn-online', null); if (!s) { s = freshSave(); s.money = 2000; } s.onlChar = ch; s.intro = 1; s.chapter = 'one'; s.pos = null; SV = s; O.on = true; O.me = { id: rid(10), char: ch, name: (window.HSProfile && HSProfile.name('')) || CAST[ch].name, dev: dev() };
     startGame(false); P.rig = (CAST[ch] && CAST[ch].rig) || ch; G.chapter = 'one'; var sh = SHOPS[CAST[ch] && CAST[ch].shop] || SHOPS.club; if (sh && sh.b) { var d = doorOf(sh.b); P.x = d.x + Math.sin(d.a) * 3; P.z = d.z + Math.cos(d.a) * 3; P.y = groundY(P.x, P.z); P.a = d.a; CAM.snap = 1; }
-    bigText('CUM CITY ONLINE', 'Joining the world...', '#c4121c', 3); join(); }
+    if (O.onEnter) O.onEnter(ch, !!fresh); persist(); bigText('CUM CITY ONLINE', 'Joining the world...', '#c4121c', 3); join(); }
+  O.enterWorld = enterWorld; O.sha = sha; O.OWNER = OWNER;
   function leaveWorld() { netDown(); O.on = false; O.players = {}; if (STORY) SV = STORY; STORY = null; titleMenu(); }
   /* ---- the menus ---- */
   function pickMenu() { var items = Object.keys(CAST).filter(function (k) { return ['blumhead', 'worker', 'steve', 'knight', 'spooge'].indexOf(k) < 0; }).map(function (k) { return { label: CAST[k].name + (k === 'cumhead' ? '  (OWNER)' : ''), fn: function () { k === 'cumhead' ? ownerCode() : enterWorld(k); } }; });
     KIT.menu({ title: 'Cum City Online', sub: 'Pick who you are. You live at their place. Up to ' + MAX + ' in the world.', grid: true, items: items.concat([{ label: 'BACK', back: true, fn: titleMenu }]) }); }
+  O.ownerCode = function () { ownerCode(); };
   function ownerCode() { KIT.menu({ title: 'Owner Only', sub: 'Only Hunter Seriph plays as Cumhead.', html: '<input id="ccnoCode" type="password" autocomplete="off" style="width:100%;font:18px sans-serif;padding:8px;box-sizing:border-box">', items: [{ label: 'ENTER', fn: function () { var el = document.getElementById('ccnoCode'), v = el ? el.value : '';
-        sha('ccno:' + v).then(function (h) { if (h === OWNER) { try { localStorage.setItem('ccno-owner', h); } catch (e) {} enterWorld('cumhead'); } else { toast('That is not the code.'); } }, function () { toast('This device cannot check the code.'); }); } }, { label: 'BACK', back: true, fn: pickMenu }] });
+        sha('ccno:' + v).then(function (h) { if (h === OWNER) { try { localStorage.setItem('ccno-owner', h); } catch (e) {} (O.ownerOk || function () { enterWorld('cumhead'); })(); } else { toast('That is not the code.'); } }, function () { toast('This device cannot check the code.'); }); } }, { label: 'BACK', back: true, fn: function () { O.selBack ? O.selBack() : pickMenu(); } }] });
     var el = document.getElementById('ccnoCode'); if (el) { el.addEventListener('keydown', function (e) { e.stopPropagation(); }); setTimeout(function () { try { el.focus(); } catch (e) {} }, 50); }
-    try { var saved = localStorage.getItem('ccno-owner'); if (saved === OWNER) { KIT.closeMenu(); enterWorld('cumhead'); } } catch (e) {} }
-  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Cum City Nights' && o.items && !o.ccno) { o.ccno = 1; var at = o.items.findIndex(function (it) { return it && /ONLINE CO-OP/.test(it.label); }); o.items.splice(at < 0 ? 1 : at, 0, { label: 'CUM CITY ONLINE', cls: 'hot', fn: pickMenu }); }
+    try { var saved = localStorage.getItem('ccno-owner'); if (saved === OWNER) { KIT.closeMenu(); (O.ownerOk || function () { enterWorld('cumhead'); })(); } } catch (e) {} }
+  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Cum City Nights' && o.items && !o.ccno) { o.ccno = 1; var at = o.items.findIndex(function (it) { return it && /ONLINE CO-OP/.test(it.label); }); o.items.splice(at < 0 ? 1 : at, 0, { label: 'CUM CITY ONLINE', cls: 'hot', fn: function () { O.mainMenu ? O.mainMenu() : pickMenu(); } }); }
     if (o && o.title === 'Paused' && O.on && o.items && !o.ccno) { o.ccno = 1; o.sub = 'Cum City Online · ' + (1 + Object.keys(O.players).length) + '/' + MAX + ' · ' + (O.role === 'host' ? 'you are the host' : 'ping ' + Math.round(O.rtt) + ' ms'); o.items = o.items.filter(function (it) { return it && !/MYSTERY|SAVE AND QUIT|LEAVE CO-OP/.test(it.label); }); o.items.push({ label: 'LEAVE CUM CITY ONLINE', fn: function () { persist(); leaveWorld(); } }); }
     return km.apply(this, arguments); };
   /* ---- the network ---- */
@@ -13996,6 +14054,171 @@ var DRIVE198 = {
   /* no second you: the story version of your character keeps out of the way while you are online */
   var dfx = drawFx; drawFx = function () { if (O.on && O.me && !G.interior) for (var i = PEDS.length - 1; i >= 0; i--) { var p = PEDS[i]; if (p.who && (p.who === O.me.char || Object.keys(O.players).some(function (k) { return O.players[k].char === p.who; }))) PEDS.splice(i, 1); } dfx.apply(this, arguments); };
 })();
+
+/* ---------- update 210: CUM CITY ONLINE, new game / continue and the character select ----------
+   (his ask: "when selecting cum city online, it should be a new game/continue game, if you select new game it should
+   bring up the select a character menu, make the select a character menu show their model, their stats, their passive
+   ability, and a little bit of lore behind the character. make there a secret way aswell to select cumhead like he
+   doesnt show up on the list. i want the menu to look nice. the new game has a are you sure screen when selecting new
+   game. selecting continue brings you back to the character you was playing as.")
+   - CUM CITY ONLINE opens its own menu: CONTINUE (who you were and how long you have played) and NEW GAME, which
+     always asks first and then opens the character select.
+   - The select: the character stands in front of their own place at night, turning slowly, and the panel beside them
+     shows their name, where they live, five stats, their passive and a bit about them. The roster is below; moving
+     over a name (stick, d-pad, mouse) changes who is stood there.
+   - The stats and the passive are real while you play online: HEALTH (max health), SPEED (running), STRENGTH (hits),
+     DRIVING (top speed) and STYLE (money earned), and each passive does what it says.
+   - Cumhead is not on the list. The secret: on the select, press LB, RB, LB, RB on a controller, type CUMHEAD on a
+     keyboard, or tap the little droplet by the title 5 times. Then the owner code (asked once per device). ---- */
+(function () {
+  var O = window.ONL; if (!O || !O.enterWorld) return;
+  /* [health, speed, strength, driving, style], passive [name, what it does, effect], lore */
+  var C = {
+    cumhead: [[5, 4, 4, 4, 5], ['Main Character', 'Earns 25% more money and takes 25% less damage.', { cash: 1.25, def: 0.75 }], 'The cream droplet who runs the Clubhouse and the face on every poster in Cum City. Half the city loves him, the other half owes him money. He has seen Blumhead off before and he would do it again.'],
+    tb: [[3, 3, 5, 2, 3], ['Fuck Muck', 'Hits do double damage.', { dmg: 2 }], 'Runs TB\'s Suck n\' Fuck and says whatever comes into that head, usually at full volume. Nobody has ever won an argument with TB, mostly because nobody understood the argument.'],
+    lab: [[4, 3, 3, 3, 3], ['At Your Service', 'Every crime brings half the heat.', { heat: 0.5 }], 'Shithead Laboozie, at your service. Keeps the Clubhouse ticking over and knows every back way out of it. The cops have a file on Shithead Laboozie that nobody can read.'],
+    greebo: [[4, 2, 3, 3, 3], ['Mystery Filling', 'Health slowly comes back on its own.', { regen: 1.2 }], 'Bakes the cream pies at Greebo\'s Gourmet Goonery. Do not ask what is in them. People who asked are still not sure they wanted the answer.'],
+    spermaid: [[5, 2, 2, 3, 4], ['Sanctum Blessing', '+50 max health.', { hp: 50 }], 'Keeps the Sanctum Stall open for anyone who wanders in, and calls everyone sweetie. The safest place in Cum City is wherever Spermaid is.'],
+    amy: [[3, 4, 3, 3, 3], ['Dynamite', 'Runs 15% faster.', { run: 1.15 }], 'Amy\'s Willy Chilli comes three ways: mild, hot or dynamite. Amy has only ever eaten the dynamite, and moves like it.'],
+    saba: [[3, 3, 3, 4, 3], ['Hitless', 'Takes 30% less damage.', { def: 0.7 }], 'Saba\'s Hitless Hemporium sells to anyone, but Saba only respects a hitless run. Takes nothing on the chin because nothing gets near the chin.'],
+    joff: [[3, 3, 4, 3, 2], ['Fight Me', 'Hits do 50% more damage.', { dmg: 1.5 }], 'Joff puts pineapple on every pizza at the Pineapple Pizzaria and will fight anyone who says otherwise. Has fought most of the city. Has not lost the argument yet.'],
+    beeb: [[4, 2, 3, 3, 4], ['First One\'s Warm', 'Earns 20% more money.', { cash: 1.2 }], 'Uncle Beeb pulls the pints at the Tavern and has heard every secret in Cum City across that bar. The first one is always warm. The rest cost extra.'],
+    harold: [[3, 2, 2, 3, 4], ['Mad Tea', 'Health comes back quickly on its own.', { regen: 2 }], 'Hosts the Mad Tea Party every day, all day. Potions, tea, same thing really. Nobody has ever left Harold\'s feeling worse than they came in.'],
+    kaya: [[3, 5, 2, 3, 3], ['On the Coffee', 'Runs 20% faster.', { run: 1.2 }], 'Kaya runs the coffee side of the Cum Café and drinks most of it. Kaya does not walk anywhere.'],
+    elden: [[4, 3, 3, 3, 3], ['On the Grill', 'Takes 20% less damage.', { def: 0.8 }], 'Elden works the grill at the Cum Café. Years over a hot flat top and nothing burns Elden any more.'],
+    ali: [[3, 3, 4, 3, 3], ['Garlic Breath', 'Hits do 25% more damage and she takes 10% less.', { dmg: 1.25, def: 0.9 }], 'Ali runs Ali\'s Garlic Grub, where everything is better with garlic. She can smell trouble coming three streets away, and trouble can smell her.'],
+    potbelly: [[4, 2, 3, 3, 3], ['Free Play', '15% off everything you buy.', { shop: 0.85 }], 'Potbelly keeps the Arcade\'s cabinets free to play and knows every high score on them. Has never paid full price for anything in their life.'],
+    pulsar: [[3, 3, 2, 3, 5], ['Just Vibes', '20% off everything you buy.', { shop: 0.8 }], 'PulsarOctopus makes the music Cum City moves to, live from PulsarOctopus Beats. Just vibes, free of charge, and somehow everyone gives Pulsar a discount back.'],
+    bonjo: [[3, 3, 3, 4, 4], ['Let Me Get the Door', 'Cars go 12% faster.', { drive: 1.12 }], 'Bonjo runs the BJ Boutique with perfect manners, and always gets the door. Also always gets there first.'],
+    t: [[3, 3, 3, 5, 4], ['Hussy Hauler', 'Cars go 15% faster.', { drive: 1.15 }], 'T runs T\'s Hussy House and treats every guest like a darling. Drives like the house is on fire.'],
+    jessiah: [[5, 2, 3, 3, 3], ['Hollow Man', '+40 max health.', { hp: 40 }], 'An empty stomach makes a hollow man, and Jessiah does not let anyone leave hollow. Built like the kitchen, and about as hard to knock down.'],
+    natty: [[3, 3, 5, 3, 3], ['A Blade With Bite', 'Hits do 40% more damage.', { dmg: 1.4 }], 'Nattyboro enchants blades for a living. A blade without a bite is merely a stick, and Nattyboro does not carry sticks.'],
+    judge: [[3, 3, 3, 3, 4], ['Light or Shadow', 'Every crime brings 40% less heat.', { heat: 0.6 }], 'Judgement sells spells of light and shadow, and both have a price. The cops never quite remember seeing Judgement there.'],
+    fate: [[3, 3, 3, 3, 5], ['Stacked Deck', 'Earns 30% more money.', { cash: 1.3 }], 'Stacked Fate deals at his own table, and the deck was never yours. He always seems to know how the next hand goes.'],
+    bates: [[4, 3, 3, 3, 3], ['Inner Peace', 'Health comes back on its own.', { regen: 1.6 }], 'Master Bates keeps an Emporium and a very clear head. One must clear one\'s head before one proceeds.']
+  };
+  var ORDER = Object.keys(C).filter(function (k) { return k !== 'cumhead' && CAST[k]; }), STN = ['HEALTH', 'SPEED', 'STRENGTH', 'DRIVING', 'STYLE'];
+  function homeOf(k) { var s = CAST[k] && CAST[k].shop; return SHOPS[s] ? s : 'club'; }
+  /* ---- what the stats and passive do while you play online ---- */
+  var FX = {}; function fx(n, d) { return O.on && FX[n] !== undefined ? FX[n] : d; }
+  O.onEnter = function (ch, fresh) { var c = C[ch] || C.greebo, st = c[0], e = c[1][2]; FX = { run: (0.94 + st[1] * 0.03) * (e.run || 1), drive: (0.94 + st[3] * 0.03) * (e.drive || 1), dmg: (0.85 + st[2] * 0.075) * (e.dmg || 1), cash: (0.95 + st[4] * 0.025) * (e.cash || 1), def: e.def || 1, shop: e.shop || 1, heat: e.heat || 1, regen: e.regen || 0 };
+    var hp = 70 + st[0] * 10 + (e.hp || 0); if (fresh || !SV.onlHpBase) { SV.maxHp = hp; SV.onlHpBase = hp; } else if (SV.onlHpBase !== hp) { SV.maxHp += hp - SV.onlHpBase; SV.onlHpBase = hp; } P.hp = SV.maxHp; };
+  window.RUNMUL210 = function () { return fx('run', 1); }; window.DRVMUL210 = function () { return fx('drive', 1); };
+  var mo = money; money = function (n) { if (O.on && n) n = Math.round(n * (n > 0 ? fx('cash', 1) : fx('shop', 1))); return mo.call(this, n); };
+  var hpd = hurtPed; hurtPed = function (p, dmg, by) { if (by === P && O.on) arguments[1] = dmg * fx('dmg', 1); return hpd.apply(this, arguments); };
+  var hpl = hurtPlayer; hurtPlayer = function (dmg) { if (O.on) arguments[0] = dmg * fx('def', 1); return hpl.apply(this, arguments); };
+  var cr = crime; crime = function (k, x, z, mul) { if (O.on) arguments[3] = (mul || 1) * fx('heat', 1); return cr.apply(this, arguments); };
+  var lastT = 0, dfx = drawFx; drawFx = function () { var t = G.t, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t; if (O.on && P && fx('regen', 0) && P.hp > 0 && P.hp < SV.maxHp && !(P.hurtT > 0)) P.hp = Math.min(SV.maxHp, P.hp + fx('regen', 0) * dt); return dfx.apply(this, arguments); };
+  /* ---- the menus ---- */
+  function saved() { var s = KIT.load('ccn-online', null); return s && s.onlChar ? s : null; }
+  function isOwner() { try { return localStorage.getItem('ccno-owner') === O.OWNER; } catch (e) { return false; } }
+  O.mainMenu = function () { CS = null; var s = saved(); KIT.menu({ cls: 'clear', title: 'Cum City Online', sub: 'One world, up to 15 players. Everyone lives at their own place.', items: [
+    s ? { label: 'CONTINUE', sub: (s.onlChar === 'cumhead' ? 'Cumhead' : CAST[s.onlChar].name) + ' · $' + Math.floor(s.money || 0).toLocaleString('en-GB') + ' · Day ' + (s.day || 1), cls: 'hot', def: true, fn: function () { if (s.onlChar === 'cumhead' && !isOwner()) { O.ownerOk = function () { O.enterWorld('cumhead'); }; O.selBack = O.mainMenu; O.ownerCode(); return; } O.enterWorld(s.onlChar); } } : null,
+    { label: 'NEW GAME', cls: s ? '' : 'hot', fn: function () { KIT.confirm({ title: 'Start a New Game?', sub: s ? 'Your online character, money, flat and everything in it will be gone.' : 'You will pick who you are in Cum City Online.', yesLabel: 'Yes, start new', yes: select, no: O.mainMenu }); } },
+    { label: 'BACK', back: true, fn: titleMenu }] }); };
+  O.selBack = select;
+  var CS = null;
+  function bars(v) { var h = ''; for (var i = 0; i < 5; i++) h += '<i class="' + (i < v ? 'on' : '') + '"></i>'; return h; }
+  function info(k) { var c = C[k], sh = SHOPS[homeOf(k)];
+    return '<div class="csn">' + (k === 'cumhead' ? 'Cumhead' : CAST[k].name) + '</div><div class="csh">Lives over ' + (sh ? sh.name : 'The Clubhouse') + '</div>' +
+      '<div class="css">' + STN.map(function (n, i) { return '<div class="csr"><b>' + n + '</b><span>' + bars(c[0][i]) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="csp"><small>PASSIVE</small><b>' + c[1][0] + '</b><p>' + c[1][1] + '</p></div><p class="csl">' + c[2] + '</p>'; }
+  function select() { buildAtlas(); buildCityRigs(); buildLandmarks(); var first = CS && CS.k || ORDER[0];
+    KIT.menu({ cls: 'csel210', title: 'Who Are You?', html: '<div class="csdrop" title=""></div><div id="csInfo">' + info(first) + '</div>', grid: true,
+      items: ORDER.map(function (k) { return { label: '<em data-k="' + k + '"></em>' + CAST[k].name, def: k === first, fn: function () { pick(k); } }; }).concat([{ label: 'BACK', back: true, fn: O.mainMenu }]) });
+    CS = { k: first, t: 0, seq: [], taps: 0, cut: 1 };
+    var dr = document.querySelector('#menu .csdrop'); if (dr) dr.addEventListener('click', function () { if (++CS.taps >= 5) secret(); });
+    document.querySelectorAll('#menu .mbtn').forEach(function (b) { var e = b.querySelector('[data-k]'); if (e) b.addEventListener('mouseenter', function () { show(e.getAttribute('data-k')); }); }); }
+  function show(k) { if (!CS || CS.k === k) return; CS.k = k; CS.t = 0; CS.cut = 1; var el = document.getElementById('csInfo'); if (el) el.innerHTML = info(k); }
+  function pick(k) { KIT.confirm({ title: 'Play as ' + CAST[k].name + '?', sub: 'You live over ' + (SHOPS[homeOf(k)] ? SHOPS[homeOf(k)].name : 'The Clubhouse') + '. ' + C[k][1][0] + ': ' + C[k][1][1], yesLabel: 'Play', yes: function () { CS = null; O.enterWorld(k, true); }, no: function () { CS.k = k; select(); } }); }
+  function secret() { if (!CS) return; CS.seq = []; CS.taps = 0; sfx.play('coin'); O.ownerOk = function () { CS = { k: 'cumhead', t: 0, cut: 1 }; KIT.confirm({ title: 'Play as Cumhead?', sub: 'Owner only. You live over The Clubhouse. Main Character: ' + C.cumhead[1][1], yesLabel: 'Play', yes: function () { CS = null; O.enterWorld('cumhead', true); }, no: function () { CS = null; select(); } }); }; O.selBack = select; O.ownerCode(); }
+  /* the secret: LB RB LB RB, or type CUMHEAD */
+  var prev = {}; function padSeq() { if (!CS || !document.querySelector('#menu.csel210')) return; var gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) { var g = gp[i]; if (!g) continue; [4, 5].forEach(function (b) { var on = g.buttons[b] && g.buttons[b].pressed, key = i + ':' + b; if (on && !prev[key]) { CS.seq.push(b); CS.seq = CS.seq.slice(-4); if (CS.seq.join() === '4,5,4,5') secret(); } prev[key] = on; }); } }
+  var typed = ''; window.addEventListener('keydown', function (e) { if (!CS || !document.querySelector('#menu.csel210') || !e.key || e.key.length !== 1) return; typed = (typed + e.key.toUpperCase()).slice(-7); if (typed === 'CUMHEAD') { typed = ''; secret(); } });
+  /* who has the focus: their model and info */
+  (function watch() { requestAnimationFrame(watch); if (!CS) return; padSeq(); var m = document.querySelector('#menu.csel210'); if (!m) return; var f = m.querySelector('.mbtn.hs-focus') || (document.activeElement && document.activeElement.closest && document.activeElement.closest('#menu .mbtn')), e = f && f.querySelector('[data-k]'); if (e && f !== CS.lastF) { CS.lastF = f; show(e.getAttribute('data-k')); } })();
+  /* the stage: the character outside their own place at night */
+  var dtb = drawTitleBack; drawTitleBack = function () { if (!CS || !RIGS[(CAST[CS.k] && CAST[CS.k].rig) || CS.k]) { if (G.dynLights && G.dynLights.cs210) G.dynLights = []; return dtb.apply(this, arguments); }
+    var sh = SHOPS[homeOf(CS.k)], d = doorOf(sh.b), ox = Math.sin(d.a), oz = Math.cos(d.a), sx = Math.cos(d.a), sz = -Math.sin(d.a), X = d.x + ox * 3, Z = d.z + oz * 3, Y = groundY(X, Z), port = KIT.H > KIT.W;
+    CS.t += 1 / 60; var cd = port ? 5.2 : 3.7, side = port ? 0 : 1.4, cx = X + ox * cd + sx * side, cz = Z + oz * cd + sz * side, ax = X + sx * side * 0.95, az = Z + sz * side * 0.95;
+    updateChunks(X, Z, 3); G.time = 21.5; var look = worldLook(); R3.begin([look.fog[0], look.fog[1], look.fog[2]]); R3.setCam([cx, Y + 1.55, cz], [ax, Y + (port ? 0.6 : 0.95), az], 1.0);
+    G.dynLights = [{ x: X + ox * 2.2, y: Y + 2.6, z: Z + oz * 2.2, r: 7, c: [1, 0.85, 0.75], k: 1.4 }, { x: X - ox * 1.2 + sx * 1.6, y: Y + 2.2, z: Z - oz * 1.2 + sz * 1.6, r: 5, c: [1, 0.15, 0.2], k: 1.2 }]; G.dynLights.cs210 = 1;
+    drawSky(look); drawWorld(look);
+    var Q = pose0(), b = Math.sin(CS.t * 2.2); Q.y = b * 0.012; Q.sh[0] = [0.05 + b * 0.03, 0.12]; Q.sh[1] = [0.05 - b * 0.03, 0.12]; Q.hy = Math.sin(CS.t * 0.7) * 0.15;
+    var yaw = d.a + Math.sin(CS.t * 0.5) * 0.55; try { drawPerson(rigOf(CS.k), X, Y, Z, yaw, Q, { still: 1 }); } catch (e) {}
+    if (CS.cut > 0) { CS.cut = Math.max(0, CS.cut - 1 / 20); var cx2 = KIT.ctx; cx2.fillStyle = 'rgba(0,0,0,' + CS.cut + ')'; cx2.fillRect(0, 0, KIT.W, KIT.H); } };
+  var css = document.createElement('style'); css.textContent =
+    '#menu.csel210{background:linear-gradient(90deg,rgba(5,3,4,0) 38%,rgba(5,3,4,.7) 60%)!important;backdrop-filter:none!important;justify-content:flex-end!important}' +
+    '#menu.csel210 .mbox{position:relative;width:min(460px,50vw);margin-right:2vw;max-height:96vh;overflow-y:auto;background:linear-gradient(180deg,rgba(20,6,10,.95),rgba(8,4,5,.95));border:2px solid #c4121c;box-shadow:0 0 34px rgba(196,18,28,.4);padding-top:14px}' +
+    '#menu.csel210 h1{font-family:"Pirata One",serif;letter-spacing:2px;font-size:22px;color:#a6968f;margin:0 0 6px;text-transform:uppercase}' +
+    '#menu.csel210 .csdrop{float:right;margin:6px 4px 0 0;width:16px;height:22px;background:#f1e7d0;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;clip-path:polygon(50% 0,100% 62%,92% 88%,50% 100%,8% 88%,0 62%);opacity:.55;cursor:default}' +
+    '#menu.csel210 .csn{font-family:"Pirata One",serif;font-size:40px;line-height:1;color:#f1e7d0;text-shadow:0 0 14px rgba(196,18,28,.8),2px 2px 0 #5a0a10}' +
+    '#menu.csel210 .csh{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#ff2630;margin:4px 0 10px}' +
+    '#menu.csel210 .css{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-bottom:10px}#menu.csel210 .csr{display:flex;justify-content:space-between;align-items:center}' +
+    '#menu.csel210 .csr b{font-size:10px;letter-spacing:1px;color:#a6968f}#menu.csel210 .csr span{display:flex;gap:3px}' +
+    '#menu.csel210 .csr i{width:12px;height:8px;background:#2a1418;transform:skewX(-20deg)}#menu.csel210 .csr i.on{background:linear-gradient(180deg,#ff2630,#a80e18);box-shadow:0 0 6px rgba(255,38,48,.6)}' +
+    '#menu.csel210 .csp{border-left:3px solid #ffe36a;background:rgba(255,227,106,.07);padding:6px 10px;margin-bottom:8px}#menu.csel210 .csp small{display:block;font-size:9px;letter-spacing:2px;color:#ffe36a}' +
+    '#menu.csel210 .csp b{display:block;font-size:15px;color:#f1e7d0}#menu.csel210 .csp p{margin:2px 0 0;font-size:12px;color:#e8d8c8}' +
+    '#menu.csel210 .csl{font-size:12px;line-height:1.45;color:#c8b8b0;font-style:italic;margin:0 0 10px;min-height:52px}' +
+    '#menu.csel210 .mlist.grid{grid-template-columns:repeat(4,1fr);gap:4px}#menu.csel210 .mbtn{padding:6px 3px;font-size:10px;min-height:0;line-height:1.2}#menu.csel210 .mbtn[data-back]{grid-column:1/-1}' +
+    '@media (max-aspect-ratio:1/1){#menu.csel210{justify-content:center!important;align-items:flex-end!important;background:linear-gradient(180deg,rgba(5,3,4,0) 35%,rgba(5,3,4,.75) 55%)!important}#menu.csel210 .mbox{width:96vw;margin:0 0 1vh;max-height:60%}#menu.csel210 .csn{font-size:30px}#menu.csel210 .mlist.grid{grid-template-columns:repeat(3,1fr)}#menu.csel210 .csl{min-height:0}}';
+  document.head.appendChild(css);
+  /* the title menu can open before this code runs: open it again so CUM CITY ONLINE is on it from the start */
+  if (G.mode === 'title' && !P && document.querySelector('#menu .mlogo') && !/CUM CITY ONLINE/.test(document.getElementById('menu').textContent)) titleMenu();
+})();
+
+/* ---------- update 210: CUM CITY ONLINE, who is talking and who is spoken to ----------
+   (his ask: "on cum city online, everyone is refering to the player as cumhead or the mayor, and then the player is
+   responding as if they are cumhead, we need more voiced lines so it matches who is talking and who is being spoken to")
+   Online, when you are not Cumhead:
+   - your lines are said in your own character's voice, under your own name, and the ones about being the mayor are
+     reworded for you (Sounds like a job for Amy, Put it on my tab, Job done. Amy out...);
+   - everyone else calls you by your name instead of Cumhead or Mister Mayor (Alright, Amy?), every one recorded.
+   The radio still talks about Mayor Cumhead: he is still the mayor. This file also runs in node to list the lines. ---- */
+(function (root) {
+  var MINE = {
+    'Yeah, hi. I need a Spooger. Where am I? Look for the droplet in the nice shirt.': 'Yeah, hi. I need a Spooger. Where am I? Look for {N}. You cannot miss me.',
+    'Hi, Spooger Eats? I would like something brought to me. Look for the droplet in the nice shirt.': 'Hi, Spooger Eats? I would like something brought to me. Look for {N}. You cannot miss me.',
+    'Nobody outruns the mayor in his own city.': 'Nobody outruns me in my own city.',
+    'Buckle up, Cum City. The mayor is driving.': 'Buckle up, Cum City. {N} is driving.',
+    'Mayor\'s orders: they\'re done.': '{N}\'s orders: they\'re done.',
+    'Delivered hot, delivered fast. That\'s the mayor\'s promise.': 'Delivered hot, delivered fast. That\'s a {N} promise.',
+    'Special delivery from the mayor himself.': 'Special delivery from {N}.',
+    'Sounds like a job for the mayor.': 'Sounds like a job for {N}.',
+    'Any time. That\'s what the mayor\'s for.': 'Any time. That\'s what I\'m here for.',
+    'Put it on the mayor\'s tab.': 'Put it on my tab.',
+    'Job done. Mayor out.': 'Job done. {N} out.',
+    'Not bad for a droplet in a nice shirt.': 'Not bad, if I say so myself.',
+    'And they said the mayor never does anything.': 'And they said {N} never does anything.',
+    'I will be at the Clubhouse if you need me.': 'You know where to find me.'
+  };
+  var THEIRS = {
+    'While you were away the place went to the dogs. Somebody has to get it back in line, and the mayor is the man for the job.': 'While you were away the place went to the dogs. Somebody has to get it back in line, and {N} is the one for the job.',
+    'It is in Cum City, Mister Mayor. Look at you. You are the mayor.': 'It is in Cum City, {N}. Look at you. You are Cum City.',
+    'The mayor\'s ball. At your castle. I need the limo there by midnight with me in it.': 'The mayor\'s ball. At the castle. I need the limo there by midnight with me in it.',
+    'You have made many choices, mayor.': 'You have made many choices, {N}.',
+    'Easy, Neigh-Neigh. He is a friend of the Mayor.': 0, 'Hi, I just want to say, the mayor nearly ran me over on the pavement.': 0
+  };
+  var RADIO = { hs: 1, bl: 1, po: 1, talk: 1, news: 1, traffic: 1, weather: 1, sports: 1, ss: 1, blumhead: 1, cumhead: 1 };
+  function theirs(text) { if (text in THEIRS) return THEIRS[text] || text; return text.replace(/Hail, Mayor Cumhead/g, 'Hail, {N}').replace(/Mayor Cumhead/g, '{N}').replace(/Mister Mayor/g, '{N}').replace(/\b[Tt]he mayor\b(?!'s ball)/g, '{N}').replace(/\bCumhead\b(?!'s Castle)/g, '{N}'); }
+  /* (who, text) as it should be for a player who is `me` called `name`; returns [who, text] */
+  function rw(who, text, me, name) { if (!me || me === 'cumhead' || !text) return [who, text];
+    if (who === 'cumhead') return [me, (MINE[text] || text).replace(/\{N\}/g, name)];
+    if (RADIO[who]) return [who, text]; var t = theirs(text); return [who, t === text ? text : t.replace(/\{N\}/g, name)]; }
+  /* every recording the online mode needs, for node */
+  function lines(all, cast) { var out = []; Object.keys(cast).forEach(function (me) { all.forEach(function (l) { if (l[0] !== 'cumhead' && (RADIO[l[0]] || !/cumhead|mayor/i.test(l[1]))) return; var r = rw(l[0], l[1], me, cast[me]); if (r[0] !== l[0] || r[1] !== l[1]) out.push(r); }); }); return out; }
+  root.ONLRW = { rw: rw, lines: lines };
+  if (typeof module !== 'undefined') module.exports = root.ONLRW;
+  if (typeof window === 'undefined' || !window.ONL) return;
+  /* ---- in the game ---- */
+  var O = window.ONL;
+  function me() { return O.on && O.me && O.me.char !== 'cumhead' ? O.me.char : null; }
+  function nameOf(k) { return CAST[k] ? CAST[k].name : k; }
+  var vl = voiceLine; voiceLine = function (who, text) { var m = me(); if (m) { var r = rw(who, text, m, nameOf(m)); who = r[0]; text = r[1]; } return vl.call(this, who, text); };
+  var st = subtitle; subtitle = function (nm, text) { var m = me(); if (m && typeof text === 'string') { var who = nm === CAST.cumhead.name ? 'cumhead' : Object.keys(CAST).filter(function (k) { return CAST[k].name === nm; })[0] || ''; var r = rw(who, text, m, nameOf(m)); if (who === 'cumhead') arguments[0] = nameOf(m); arguments[1] = r[1]; } return st.apply(this, arguments); };
+  var sy = say; say = function (p, txt) { var m = me(); if (m && txt) arguments[1] = rw(p.who || 'ped', txt, m, nameOf(m))[1]; return sy.apply(this, arguments); };
+  if (typeof liveLineDur === 'function') { var ld = liveLineDur; liveLineDur = function (who, s) { var m = me(); if (m) { var r = rw(who, s, m, nameOf(m)); who = r[0]; s = r[1]; } return ld.call(this, who, s); }; }
+})(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
 </body></html>
