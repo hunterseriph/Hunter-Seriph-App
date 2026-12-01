@@ -1926,6 +1926,11 @@ var BLD = CITY.bld.map(function (b, i) {
   var x0 = b[0] * CT, z0 = b[1] * CT, x1 = b[2] * CT, z1 = b[3] * CT, g = Math.min(groundY(x0 + 0.5, z0 + 0.5), groundY(x1 - 0.5, z0 + 0.5), groundY(x0 + 0.5, z1 - 0.5), groundY(x1 - 0.5, z1 - 0.5));
   return { i: i, x0: x0 + 0.4, z0: z0 + 0.4, x1: x1 - 0.4, z1: z1 - 0.4, h: b[4], style: b[5], front: b[6], shop: b[7], y0: g, solid: b[4] > 0 };
 });
+(function () { /* update 200 (his ask: "the houses should be facing the road really"): every house turns its front (door, path, drive, fence) to the nearest road */
+  function kk(x, z) { var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return -1; return KM[j * MW + i]; }
+  BLD.forEach(function (b) { if (b.style !== 'house' && b.style !== 'suburb') return; var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, S = [[cx, b.z0, 0, -1], [b.x1, cz, 1, 0], [cx, b.z1, 0, 1], [b.x0, cz, -1, 0]], best = -1, bd = 1e9;
+    S.forEach(function (q, s) { for (var d = 0.6; d < 24; d += 0.5) { var k = kk(q[0] + q[2] * d, q[1] + q[3] * d); if (k === K_ROAD || k === K_PAVE || k === K_BRIDGE) { if (d < bd - 0.01) { bd = d; best = s; } return; } } });
+    if (best >= 0) b.front = best; }); })();
 (function () { // update 156: buildings that share a wall touch (the 0.8 m slits between them looked wrong); only open sides stay inset
   var R = CITY.bld;
   var near = {}; R.forEach(function (b, i) { var k = Math.floor(b[0] / 16) + ',' + Math.floor(b[1] / 16); (near[k] = near[k] || []).push(i); });
@@ -2381,7 +2386,8 @@ function carpark(m, b) { // painted bays and a few dead cars
 function building(m, night, fr, glow, b, lamps) {
   var sty = BSTY[b.style] || BSTY.downtown, h = b.h, y0 = b.y0 - 1, yt = b.y0 + h, r = hash2(b.i, 7, 1), wall = b.wallX || sty.wall[Math.floor(r * sty.wall.length)];
   if (b.style === 'frame') { // the half-built towers of the site: storeys of concrete slab on posts, the frame texture between
-    for (var f = 0; f * 3.5 < h; f++) { var fy = b.y0 + f * 3.5; boxC(m, b.x0, fy - 0.3, b.z0, b.x1, fy, b.z1, '#8a8a86'); [[b.x0, b.z0], [b.x1 - 0.5, b.z0], [b.x0, b.z1 - 0.5], [b.x1 - 0.5, b.z1 - 0.5]].forEach(function (c) { boxC(m, c[0], fy, c[1], c[0] + 0.5, fy + 3.5, c[1] + 0.5, '#8a8a86'); }); }
+    var gTop = b.y0; for (var gx = b.x0; gx <= b.x1; gx += 2) for (var gz = b.z0; gz <= b.z1; gz += 2) gTop = Math.max(gTop, groundY(gx, gz)); /* update 200: the bottom slab sits on top of the highest ground under it (the dirt came up through it) */
+    for (var f = 0; f * 3.5 < h; f++) { var fy = f ? b.y0 + f * 3.5 : gTop + 0.08; boxC(m, b.x0, f ? fy - 0.3 : b.y0 - 0.8, b.z0, b.x1, fy, b.z1, '#8a8a86'); [[b.x0, b.z0], [b.x1 - 0.5, b.z0], [b.x0, b.z1 - 0.5], [b.x1 - 0.5, b.z1 - 0.5]].forEach(function (c) { boxC(m, c[0], fy, c[1], c[0] + 0.5, fy + 3.5, c[1] + 0.5, '#8a8a86'); }); }
     boxT(m, b.x0 + 0.05, b.y0, b.z0 + 0.05, b.x1 - 0.05, yt, b.z1 - 0.05, { wall: 'w_frame', noTop: 1 }); return;
   }
   if (b.style === 'house' || b.style === 'suburb') { // walls, a pitched roof along the long side, chimney, door, garden hedge
@@ -2391,7 +2397,7 @@ function building(m, night, fr, glow, b, lamps) {
     boxC(m, b.x1 - 1.6, yt + 0.5, b.z0 + 1, b.x1 - 1, yt + 3.2, b.z0 + 1.6, '#6a3a30');
     var F = frontFace(b), dm = [(F.L[0] + F.R[0]) / 2 + F.n[0] * 0.05, (F.L[1] + F.R[1]) / 2 + F.n[2] * 0.05]; standQ(m, dm[0], dm[1], F.a, 1.1, b.y0, b.y0 + 2.2, TL('door'), 1);
     if (b.shop && b.shop.indexOf('home') === 0 && !(SV && SV.houses && HOUSES.some(function (h) { return h.b === b && SV.houses.indexOf(h.id) >= 0; }))) { var sx = dm[0] + F.n[0] * 2.6, sz = dm[1] + F.n[2] * 2.6; boxC(m, sx - 0.05, b.y0, sz - 0.05, sx + 0.05, b.y0 + 1.6, sz + 0.05, '#5a3a20'); standQ(m, sx + F.n[0] * 0.08, sz + F.n[2] * 0.08, F.a, 1.3, b.y0 + 1.0, b.y0 + 2.1, TL('sign_home'), 1.2, 0.2); }
-    if (hash2(b.i, 3, 3) < 0.6) [[b.x0 - 1.5, b.z0 - 1.5, b.x1 + 1.5, b.z0 - 1.2], [b.x0 - 1.5, b.z1 + 1.2, b.x1 + 1.5, b.z1 + 1.5]].forEach(function (q, qi) { if ((qi === 0 && b.front === 0) || (qi === 1 && b.front === 2)) return; var gy = groundY((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); boxT(m, q[0], gy, q[1], q[2], gy + 1.0, q[3], { wall: 'hedge', top: 'hedge', u: 2, v: 1 }); });
+    if (false) /* update 200: the old hedges ran straight across the drives; the garden's own fence or hedge (houseDress) leaves gaps for the path and the drive */ [].forEach(function (q, qi) { if ((qi === 0 && b.front === 0) || (qi === 1 && b.front === 2)) return; var gy = groundY((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); boxT(m, q[0], gy, q[1], q[2], gy + 1.0, q[3], { wall: 'hedge', top: 'hedge', u: 2, v: 1 }); });
     windowsAtNight(night, b, 1, wall); return;
   }
   // the ground floor (a shop front band) and the floors above
@@ -12421,7 +12427,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
           var dr = S.P(tc + 4.4, 1.0); [0, 0.7].forEach(function (o2, j) { tub(m, [dr[0] + cs * o2, y0, dr[1] - sn * o2], [dr[0] + cs * o2, y0 + 0.9, dr[1] - sn * o2], 0.3, 0.3, j ? '#1a4a9a' : '#c4121c', 8, { cap: 1 }); });
           var fk = S.P(tc + 0.6, 2.6); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.9, 0.6, y0 + 0.3, y0 + 1.2, '#e0b020'); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.55, 0.55, y0 + 1.2, y0 + 2.2, '#2a2e32'); var fm = S.P(tc + 0.6, 3.3); boxR(m, fm[0], fm[1], a, 0.5, 0.06, y0, y0 + 2.4, '#3a3a3e'); boxR(m, fm[0], fm[1] , a, 0.45, 0.45, y0 + 0.1, y0 + 0.16, '#5a5a5e');
           if (first) { var f1 = S.P(tc - 0.6, 1.8), f2 = S.P(tc + 1.8, 3.6); addBox(f1[0], f1[1], f2[0], f2[1], y0, y0 + 2.2); } } }
-      if (s === 0 || s === 2) { var sw = Math.min(26, L * 0.45), sg = S.P(L / 2, 0.14); standQ(m, sg[0], sg[1], a, sw, y0 + h - 3.6, y0 + h - 0.7, TL('dk_sign' + ((nm + s) % NAMES.length)), 1.15); } } }
+      if (s === 0 || s === 2) { var sw = Math.min(26, L * 0.45), sg = S.P(L / 2, 0.16), dtop = L < 14 ? y0 : y0 + Math.min(5.4, h - 1.2) + 0.5, sy0 = Math.max(dtop + 0.5, y0 + h - 3.4), sy1 = sy0 + Math.min(2.9, sw / 9); if (sy1 > y0 + h - 0.3) { sy0 = y0 + h + 0.3; sy1 = sy0 + Math.min(2.9, sw / 9); var p1 = S.P(L / 2 - sw * 0.35, 0.3), p2 = S.P(L / 2 + sw * 0.35, 0.3); [p1, p2].forEach(function (pp) { boxR(m, pp[0], pp[1], a, 0.1, 0.1, y0 + h - 0.2, sy0 + 0.2, '#2a2e32'); }); } /* update 200: the sign sits above the doors (on the roof if there is no room), and is drawn from a high resolution sign sheet */ if (window.dkSign200) dkSign200(b.i * 4 + s, sg[0], sg[1], a, sw, sy0, sy1, (nm + s) % NAMES.length, NAMES[(nm + s) % NAMES.length]); else standQ(m, sg[0], sg[1], a, sw, sy0, sy1, TL('dk_sign' + ((nm + s) % NAMES.length)), 1.15); } } }
   var bd = building; building = function (m, night, fr, glow, b, lamps) { var r = bd.apply(this, arguments); try { if (b && b.style === 'docks' && !b.shop && !b.hall && !(window.CH196 && CH196.ruined && CH196.ruined(b))) dress(m, glow, b); } catch (e) {} return r; };
 })();
 /* ---- update 198, the monorail (his asks: "the monorail tracks need to loop", "give the option to look around while
@@ -12451,7 +12457,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     var m = new R3.Mesh(), startD = Math.abs(se - ss), endD = Lp.len - Math.abs(se - ss);
     for (var d = startD; d < endD; d += 1.6) { var A = Lp.at(d), B = Lp.at(Math.min(endD, d + 1.6)), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, hl = Math.hypot(B.x - A.x, B.z - A.z) / 2 + 0.05, ya = A.yaw;
       boxR(m, mx, mz, ya, SPZBW, hl, y - SPZBH, y - 0.24, '#b4aca2'); boxR(m, mx, mz, ya, SPZBW + 0.06, hl, y - 0.24, y, '#6a6a72'); boxR(m, mx, mz, ya, SPZBW + 0.07, hl, y - 0.62, y - 0.5, L.col); }
-    for (var d2 = startD + 8; d2 < endD - 4; d2 += 18) { var Q = Lp.at(d2), gy = groundY(Q.x, Q.z); tub(m, [Q.x, gy - 0.5, Q.z], [Q.x, y - SPZBH, Q.z], 0.55, 0.45, '#a8a098', 10, { cap: 1 }); boxR(m, Q.x, Q.z, Q.yaw, 1.2, 0.7, y - SPZBH - 0.6, y - SPZBH, '#a8a098'); }
+    for (var d2 = startD + 6, lastP = -99; d2 < endD - 4; d2 += 2) { var Q = Lp.at(d2), gy = groundY(Q.x, Q.z), kq = kAt(Q.x, Q.z); if (d2 - lastP < 18 || kq === K_ROAD || kq === K_BRIDGE || roadF(Q.x, Q.z) < 1.2 || isWaterK(kq)) continue; lastP = d2; /* update 200: never in a road */ tub(m, [Q.x, gy - 0.5, Q.z], [Q.x, y - SPZBH, Q.z], 0.55, 0.45, '#a8a098', 10, { cap: 1 }); boxR(m, Q.x, Q.z, Q.yaw, 1.2, 0.7, y - SPZBH - 0.6, y - SPZBH, '#a8a098'); }
     Lp.mesh = m.upload(); LOOPS[key] = Lp; return Lp; }
   window.SPZLOOPS198 = LOOPS;
   /* the trains go round the loops */
@@ -12561,7 +12567,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
   /* the foliage: built for the ground round you as you go, dropped again behind you */
   var FOL = [], NATK = {}; [K_GRASS, K_PARK, K_FIELD, K_FOREST].forEach(function (k) { NATK[k] = 1; });
   function tuft(m, x, y, z, h, a, c0, c1) { var c = Math.cos(a) * 0.22, s = Math.sin(a) * 0.22, T = TL('white'); c0 = litc(c0, [0, 1, 0], 0.75); c1 = litc(c1, [0, 1, 0], 0.95); m.quad([x - c, y, z - s], [x + c, y, z + s], [x + c * 0.4, y + h, z + s * 0.4], [x - c * 0.4, y + h, z - s * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); m.quad([x + s, y, z - c], [x - s, y, z + c], [x - s * 0.4, y + h, z + c * 0.4], [x + s * 0.4, y + h, z - c * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); }
-  function buildFol(ci, cj) { var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0;
+  function buildFol(ci, cj) { if (window.buildFol200) return buildFol200(ci, cj); var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0;
     for (var tz = 0; tz < CS; tz += CT) for (var tx = 0; tx < CS; tx += CT) { var cx = x0 + tx + CT / 2, cz = z0 + tz + CT / 2, k = kAt(cx, cz); if (!NATK[k]) continue;
       var cnt = k === K_FIELD ? 10 : k === K_FOREST ? 6 : 8; for (var i = 0; i < cnt; i++) { var r1 = hash2(Math.round(cx * 7 + i * 13), Math.round(cz * 5 - i * 7), 3), r2 = hash2(Math.round(cz * 3 + i), Math.round(cx * 11 - i * 3), 5), x = x0 + tx + r1 * CT, z = z0 + tz + r2 * CT, y = groundY(x, z) - 0.02, r3 = hash2(i, Math.round(x * 3), Math.round(z * 3));
         if (r3 < 0.06) { var fc = ['#ffe36a', '#ff7ab0', '#f1e7d0', '#c04aff', '#ff4a3a'][Math.floor(r3 * 80) % 5]; tuft(m, x, y, z, 0.32, r1 * 6, '#2a4a1e', '#3a6a2a'); ell(m, x, y + 0.34, z, 0.07, 0.04, 0.07, fc, 5, 2); n++; }
@@ -12591,7 +12597,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     for (var k = 0; k < 8; k++) { var a = k / 8 * 6.283, rx = (x1 - x0) / 2 - i2, rz = (z1 - z0) / 2 - i2; boxC(m, cx + Math.cos(a) * rx - 0.3, yT, cz + Math.sin(a) * rz - 0.3, cx + Math.cos(a) * rx + 0.3, yT + 7, cz + Math.sin(a) * rz + 0.3, '#8a8e96'); } // the crown's fins
     boxC(m, x0 + i2, yT + 6.6, z0 + i2, x1 - i2, yT + 7.2, z1 - i2, '#5a5e66'); tub(m, [cx, yT, cz], [cx, yT + 26, cz], 0.6, 0.1, '#c8ccd4', 8); ell(glow, cx, yT + 26.3, cz, 0.45, 0.45, 0.45, '#ff2630', 6, 4); // the spire
     [[x0 + i1, z0 + i1], [x1 - i1, z0 + i1], [x0 + i1, z1 - i1], [x1 - i1, z1 - i1]].forEach(function (q) { ell(glow, q[0], yB + 0.3, q[1], 0.3, 0.3, 0.3, '#ff2630', 5, 3); });
-    var D = doorOf(b); if (D) { var dx = Math.sin(D.a), dz = Math.cos(D.a); boxR(glow, D.x - dx * 1.05, D.z - dz * 1.05, D.a, 3.2, 0.05, y0 + 0.2, y0 + 3.6, '#ffe8b0'); boxR(m, D.x - dx * 0.4, D.z - dz * 0.4, D.a, 4.2, 1.2, y0 + 4.0, y0 + 4.35, '#2a2e34'); }
+    var D = doorOf(b); if (D) { var dx = Math.sin(D.a), dz = Math.cos(D.a); /* update 200: the lit lobby panel came out as a pure white slab over the shop fronts, taken out */ boxR(m, D.x - dx * 0.4, D.z - dz * 0.4, D.a, 4.2, 1.2, y0 + 4.0, y0 + 4.35, '#2a2e34'); }
     if (b.sign198) { var sw = Math.min(30, (x1 - x0) - 2 * i2); [0, 1, 2, 3].forEach(function (s) { var p = s === 0 ? [cx, z0 + i2 - 0.12, Math.PI] : s === 2 ? [cx, z1 - i2 + 0.12, 0] : s === 1 ? [x1 - i2 + 0.12, cz, Math.PI / 2] : [x0 + i2 - 0.12, cz, -Math.PI / 2]; standQ(glow, s % 2 ? p[0] : p[0], s % 2 ? p[1] : p[1], p[2], Math.min(sw, s % 2 ? (z1 - z0) - 2 * i2 : sw), yT - 9, yT - 2, TL('tw198_sign'), 1.2); }); }
   } catch (e) {} return r; };
   /* the aircraft lights blink */
@@ -13049,6 +13055,384 @@ var DRIVE198 = {
   var lg = liveGen; liveGen = function (L, st) { if (st.id !== 'ss') return lg.apply(this, arguments); L.count = (L.count || 0) + 1; var real = radReal(st);
     if (!real || L.count % 4 === 0) { var line = radioDeal('djss', RADIO2.dj.ss), d = liveLineDur('ss', line); return { k: 'talk', parts: [{ who: 'ss', s: line, at: 0.3, d: d }], bed: null, dur: d + 0.8 }; }
     var src = radioDeal('realss', real); return { k: 'real', src: src, dur: (window.CCNRADIO_DUR && CCNRADIO_DUR[src]) || 200 }; };
+})();
+
+/* ---------- update 200: fixes ---------- */
+/* ---- update 200 (his ask: "theres alot of foliage on the road and all over ejaculand which shouldnt be there, and the
+   grass could look much much better and placed way better"): the ULTRA foliage is rebuilt. Nothing grows on or near a
+   road or pavement, on a park path, inside a building's footprint or anywhere in Ejaculand. The grass grows in clumps
+   and patches (thick in places, thin in others, never an even spray) and each clump is a painted tuft of fine blades
+   instead of two flat green cards. Flowers come in little patches of one colour, ferns and bushes keep to the woods and
+   the edges. The ground grass is repainted at full resolution: fine blades, clover and dry strands. ---- */
+(function () {
+  function wrapX(c, f) { [-64, 0, 64].forEach(function (ox) { [-64, 0, 64].forEach(function (oy) { c.save(); c.translate(ox, oy); f(); c.restore(); }); }); }
+  HIPAINT.grass = function (c, r) { c.fillStyle = '#35602a'; c.fillRect(0, 0, 64, 64);
+    for (var i = 0; i < 26; i++) { var x = r() * 64, y = r() * 64, rr = 6 + r() * 12, col = ['rgba(30,70,24,0.35)', 'rgba(70,110,40,0.3)', 'rgba(90,100,40,0.22)'][i % 3]; wrapX(c, function () { c.fillStyle = col; c.beginPath(); c.arc(x, y, rr, 0, 6.283); c.fill(); }); }
+    for (var k = 0; k < 900; k++) { var bx = r() * 64, by = r() * 64, h = 2 + r() * 4, lean = (r() - 0.5) * 2.5, g = r(), col2 = g < 0.08 ? '#8a8a3a' : g < 0.45 ? '#2a5220' : g < 0.8 ? '#4a8034' : '#62983e';
+      wrapX(c, function () { c.strokeStyle = col2; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + lean, by - h); c.stroke(); }); }
+    for (var q = 0; q < 10; q++) { var cx = r() * 64, cy = r() * 64; wrapX(c, function () { c.fillStyle = '#3e7a2e'; for (var l = 0; l < 3; l++) { c.beginPath(); c.arc(cx + Math.cos(l * 2.1) * 1.3, cy + Math.sin(l * 2.1) * 1.3, 1.3, 0, 6.283); c.fill(); } }); } };
+  function tuftPaint(cols, dry, flower) { return function (c, r) { c.clearRect(0, 0, 64, 64);
+    for (var i = 0; i < 46; i++) { var x0 = 8 + r() * 48, h = 26 + r() * 36, lean = (x0 - 32) * 0.5 + (r() - 0.5) * 14, w = 1.6 + r() * 2.2, col = r() < dry ? '#a8984a' : cols[Math.floor(r() * cols.length)];
+      c.fillStyle = col; c.beginPath(); c.moveTo(x0 - w, 64); c.quadraticCurveTo(x0 + lean * 0.4, 64 - h * 0.6, x0 + lean, 64 - h); c.quadraticCurveTo(x0 + lean * 0.4 + w * 0.5, 64 - h * 0.55, x0 + w, 64); c.fill(); }
+    if (flower) for (var f = 0; f < 6; f++) { var fx = 10 + r() * 44, fy = 10 + r() * 24; c.strokeStyle = '#2a5a22'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + (r() - 0.5) * 6, 64); c.stroke(); c.fillStyle = flower; for (var p = 0; p < 5; p++) { c.beginPath(); c.arc(fx + Math.cos(p * 1.26) * 2.4, fy + Math.sin(p * 1.26) * 2.4, 2.1, 0, 6.283); c.fill(); } c.fillStyle = '#ffe36a'; c.beginPath(); c.arc(fx, fy, 1.4, 0, 6.283); c.fill(); } }; }
+  HIPAINT.fol200_a = tuftPaint(['#2a5220', '#3a6a2a', '#4a8034', '#5a9440', '#24481c'], 0.04);
+  HIPAINT.fol200_b = tuftPaint(['#3a6a2a', '#5a8a3a', '#6a9440', '#4a7a30'], 0.25);
+  HIPAINT.fol200_c = tuftPaint(['#6a6a2a', '#8a8a3a', '#a89a48', '#7a7034'], 0.5);
+  ['#ff7ab0', '#ffe36a', '#f1e7d0', '#c04aff', '#ff4a3a'].forEach(function (fc, i) { HIPAINT['fol200_f' + i] = tuftPaint(['#2a5220', '#3a6a2a', '#4a8034'], 0.05, fc); });
+  HIPAINT.fol200_fern = function (c, r) { c.clearRect(0, 0, 64, 64); for (var k = 0; k < 7; k++) { var a = -1.3 + k * 0.43, L = 30 + r() * 8; c.strokeStyle = '#1e3a18'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(32, 64); c.quadraticCurveTo(32 + Math.sin(a) * L * 0.6, 64 - Math.cos(a) * L * 0.7, 32 + Math.sin(a) * L, 64 - Math.cos(a) * L * 0.9); c.stroke();
+      for (var t = 0.2; t < 1; t += 0.1) { var px = 32 + Math.sin(a) * L * t, py = 64 - Math.cos(a) * L * 0.9 * t - Math.sin(t * 3) * 4, s = (1 - t) * 7 + 1.5; c.fillStyle = t < 0.5 ? '#2a5a22' : '#3e7a2e'; c.beginPath(); c.ellipse(px, py, s, 1.4, a + 1.2, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(px, py, s, 1.4, a - 1.2 + 3.14, 0, 6.283); c.fill(); } } };
+  // a smooth patchiness field: 0 bare .. 1 thick
+  function vn(x, z, s, sd) { var fx = x / s, fz = z / s, i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j; tx = tx * tx * (3 - 2 * tx); tz = tz * tz * (3 - 2 * tz);
+    var a = hash2(i, j, sd), b = hash2(i + 1, j, sd), c = hash2(i, j + 1, sd), d = hash2(i + 1, j + 1, sd); return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz; }
+  var EJ = null; function ejId() { if (EJ === null) EJ = DISTID.ejac === undefined ? -1 : DISTID.ejac; return EJ; }
+  function blocked(x, z) { var t = Math.floor(z / CT) * MW + Math.floor(x / CT); if (DM[t] === ejId()) return true; var k = KM[t]; if (!(k === K_GRASS || k === K_PARK || k === K_FIELD || k === K_FOREST)) return true;
+    if (roadF(x, z) < 3.4) return true; if (typeof onParkPath === 'function' && onParkPath(x, z, 1.0)) return true;
+    var B = near(BGRID, x, z, 3); for (var i = 0; i < B.length; i++) { var b = B[i]; if (x > b.x0 - 1.2 && x < b.x1 + 1.2 && z > b.z0 - 1.2 && z < b.z1 + 1.2) return true; }
+    var S = near(SOLID, x, z, 1.5); for (var s = 0; s < S.length; s++) { var o = S[s]; if (o.post ? Math.hypot(x - o.x, z - o.z) < o.r + 0.4 : (x > o.x0 - 0.4 && x < o.x1 + 0.4 && z > o.z0 - 0.4 && z < o.z1 + 0.4)) return true; }
+    return false; }
+  function card(m, x, y, z, w, h, a, T, sh) { var c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, lo = [0.3 * sh, 0.34 * sh, 0.28 * sh], hi = [0.52 * sh, 0.56 * sh, 0.46 * sh], U = [0, 1, 1, 1, 1, 0, 0, 0];
+    m.quad([x - c, y, z - s], [x + c, y, z + s], [x + c, y + h, z + s], [x - c, y + h, z - s], U, T, [lo, lo, hi, hi], [0, 1, 0]); }
+  window.buildFol200 = function (ci, cj) { var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0, TA = [TL('fol200_a'), TL('fol200_b'), TL('fol200_c')];
+    for (var tz = 0; tz < CS; tz += CT) for (var tx = 0; tx < CS; tx += CT) { var cx = x0 + tx + CT / 2, cz = z0 + tz + CT / 2, t = Math.floor(cz / CT) * MW + Math.floor(cx / CT), k = KM[t]; if (DM[t] === ejId()) continue; if (!(k === K_GRASS || k === K_PARK || k === K_FIELD || k === K_FOREST)) continue; if (roadF(cx, cz) < 2) continue;
+      var dens = vn(cx, cz, 14, 61) * 0.7 + vn(cx, cz, 5, 62) * 0.3; dens = Math.max(0, (dens - 0.3) / 0.7); if (k === K_FIELD) dens = 0.4 + dens * 0.6; var cnt = Math.round(dens * (k === K_FOREST ? 7 : 11)); if (!cnt) continue;
+      var clumps = 1 + Math.floor(hash2(t, 3, 70) * 3);
+      for (var i = 0; i < cnt; i++) { var cl = i % clumps, ccx = x0 + tx + 0.6 + hash2(t, cl, 71) * (CT - 1.2), ccz = z0 + tz + 0.6 + hash2(t, cl, 72) * (CT - 1.2), rr = 0.25 + hash2(t, i, 73) * 0.9, aa = hash2(t, i, 74) * 6.283, x = ccx + Math.cos(aa) * rr, z = ccz + Math.sin(aa) * rr;
+        if (blocked(x, z)) continue; var y = groundY(x, z) - 0.03, r3 = hash2(t, i, 75), a = hash2(t, i, 76) * 3.1416, sh = 0.85 + hash2(t, i, 77) * 0.3;
+        if (k === K_FOREST && r3 < 0.35) { var T2 = TL('fol200_fern'), s2 = 0.9 + r3; card(m, x, y, z, s2, s2 * 0.8, a, T2, sh); card(m, x, y, z, s2, s2 * 0.8, a + 1.571, T2, sh); n++; continue; }
+        if (r3 < 0.07 && k !== K_FOREST) { var fT = TL('fol200_f' + Math.floor(vn(cx, cz, 9, 63) * 5) % 5); card(m, x, y, z, 0.7, 0.55, a, fT, sh); card(m, x, y, z, 0.7, 0.55, a + 1.571, fT, sh); n++; continue; }
+        var T = TA[k === K_FIELD ? 2 : (vn(x, z, 7, 64) > 0.68 ? 1 : 0)], h = (k === K_FIELD ? 0.7 : 0.35) + hash2(t, i, 78) * (k === K_FIELD ? 0.5 : 0.35), w = h * 1.5;
+        card(m, x, y, z, w, h, a, T, sh); card(m, x, y, z, w, h, a + 2.09, T, sh); card(m, x, y, z, w, h, a + 4.19, T, sh); n++; } }
+    return n ? m.upload() : null; };
+})();
+/* ---- update 200 (his ask: "ejaculand needs to feel more like a theme park"): the big empty lawns between the rides are
+   filled. Picnic courts (a food kiosk, picnic tables under red and cream parasols), bouncy castles, little carousels
+   that turn with their horses going up and down, giant inflatable Cumheads bobbing on their ropes with bunches of
+   balloons, Ejaculand photo boards, ticket booths with queue rails, bandstands with speakers and coloured lights, and
+   topiary gardens with flower beds. Each one is placed on open lawn, clear of the paths, the rides, the lake and each
+   other, with the trees cleared from under it, and they are solid. ---- */
+(function () {
+  var EJ = DISTID.ejac; if (EJ === undefined) return;
+  [['pk_cones', 'CREAM CONES', '#ff9ab4', '#12040a'], ['pk_fries', 'LOADED FRIES', '#ffe36a', '#c4121c'], ['pk_slush', 'SPUNKY SLUSH', '#4adfff', '#12040a'], ['pk_donut', 'DOUGHNUTS', '#c4121c', '#f1e7d0'], ['pk_bouncy', 'BOUNCY CASTLE', '#12040a', '#ffe36a'], ['pk_ticket', 'TICKETS', '#c4121c', '#ffe36a']].forEach(function (s) { HIPAINT[s[0]] = parkSign(s[1], s[2], s[3]); });
+  HIPAINT.ej200_photo = function (c) { var g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#ff4a8a'); g.addColorStop(1, '#c4121c'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ffe36a'; c.font = '13px "Pirata One", serif'; c.textAlign = 'center'; c.fillText('EJACULAND', 32, 14); c.fillStyle = '#12040a'; c.beginPath(); c.ellipse(32, 38, 9, 11, 0, 0, 6.283); c.fill(); c.fillStyle = '#f1e7d0'; c.font = '7px "Archivo Narrow", sans-serif'; c.fillText('PUT YOUR FACE HERE', 32, 60); };
+  var PL = [], R = { x0: 1e9, z0: 1e9, x1: 0, z1: 0 };
+  for (var t = 0; t < KM.length; t++) if (DM[t] === EJ) { var i = t % MW, j = (t / MW) | 0; R.x0 = Math.min(R.x0, i * CT); R.x1 = Math.max(R.x1, i * CT); R.z0 = Math.min(R.z0, j * CT); R.z1 = Math.max(R.z1, j * CT); }
+  var BIG = { coaster: 70, flume: 50, ferris: 26, bigtop: 26, dropper: 14, carousel: 16, clock: 14, gate: 26 };
+  function clearOf(x, z, r) { for (var dz = -r; dz <= r; dz += CT) for (var dx = -r; dx <= r; dx += CT) { var tt = Math.floor((z + dz) / CT) * MW + Math.floor((x + dx) / CT), k = KM[tt]; if (DM[tt] !== EJ || !(k === K_PARK || k === K_GRASS)) return false; }
+    for (var q = 0; q < POIS.length; q++) { var p = POIS[q]; if (Math.abs(p.x - x) > 120 || Math.abs(p.z - z) > 120) continue; if (p.park) { if (Math.abs(p.x - x) < (p.w || 24) / 2 + r + 4 && Math.abs(p.z - z) < (p.d || 16) / 2 + r + 4) return false; } else if (Math.hypot(p.x - x, p.z - z) < (BIG[p.k] || 12) + r) return false; }
+    if (x > 2028 && x < 2068 && z > 2550 && z < 2575) return false; // the lakeside stall row
+    for (var s = 0; s < PL.length; s++) if (Math.hypot(PL[s].x - x, PL[s].z - z) < PL[s].r + r + 5) return false; return true; }
+  var KINDS = ['picnic', 'bouncy', 'minicar', 'inflate', 'topiary', 'photo', 'ticket', 'stage', 'picnic', 'minicar', 'inflate', 'bouncy'], n = 0;
+  for (var z = R.z0 + 10; z < R.z1 - 10; z += 13) for (var x = R.x0 + 10; x < R.x1 - 10; x += 13) { var jx = x + (hash2(x, z, 81) - 0.5) * 6, jz = z + (hash2(x, z, 82) - 0.5) * 6, kind = KINDS[(n + Math.floor(hash2(x, z, 83) * 5)) % KINDS.length], r = kind === 'picnic' || kind === 'topiary' ? 8 : kind === 'bouncy' || kind === 'stage' ? 7 : 6;
+    if (!clearOf(jx, jz, r)) continue; var pq = POIS.filter(function (p) { return p.park && Math.abs(p.x - jx) < 200 && Math.abs(p.z - jz) < 200; }), face = 0, bd = 1e9; // face the nearest path
+    for (var a = 0; a < 8; a++) { var ang = a * Math.PI / 4; for (var d = 4; d < 40; d += 2) { var tt = Math.floor((jz + Math.cos(ang) * d) / CT) * MW + Math.floor((jx + Math.sin(ang) * d) / CT); if (PARKPATH[tt]) { if (d < bd) { bd = d; face = ang; } break; } } }
+    PL.push({ x: jx, z: jz, r: r, k: kind, a: face, s: n }); n++;
+    for (var dz2 = -r; dz2 <= r; dz2 += CT) for (var dx2 = -r; dx2 <= r; dx2 += CT) { var ct = Math.floor((jz + dz2) / CT) * MW + Math.floor((jx + dx2) / CT); CLR[ct] = 1; } }
+  window.EJ200 = PL;
+  var M = null;
+  function build() { var m = new R3.Mesh(), g = new R3.Mesh(), parts = [];
+    PL.forEach(function (o) { var x = o.x, z = o.z, y = groundY(x, z), a = o.a, c = Math.cos(a), s = Math.sin(a); function L(u, v) { return [x + u * c + v * s, z - u * s + v * c]; }
+      if (o.k === 'picnic') { var sg = ['pk_cones', 'pk_fries', 'pk_slush', 'pk_donut'][o.s % 4], f = L(0, 3.5); parkStall(m, g, f[0], groundY(f[0], f[1]), f[1], a, sg, ['#ff7ab0', '#ffe36a', '#4adfff', '#c4121c'][o.s % 4]); addBox(f[0] - 1.7, f[1] - 1.7, f[0] + 1.7, f[1] + 1.7, y - 1, y + 2.6);
+        [[-4, -2], [0, -3], [4, -2]].forEach(function (q, i) { var p = L(q[0], q[1]), py = groundY(p[0], p[1]); boxR(m, p[0], p[1], a, 0.9, 0.4, py + 0.7, py + 0.78, '#7a5030', 'plank'); [-0.7, 0.7].forEach(function (u) { var b = [p[0] + c * u, p[1] - s * u]; boxR(m, b[0], b[1], a, 0.08, 0.35, py, py + 0.7, '#5a3a20'); });
+          [-0.65, 0.65].forEach(function (v) { var b = [p[0] + s * v, p[1] + c * v]; boxR(m, b[0], b[1], a, 0.9, 0.15, py + 0.42, py + 0.48, '#7a5030', 'plank'); }); tub(m, [p[0], py + 0.78, p[1]], [p[0], py + 2.4, p[1]], 0.04, 0.04, '#f1e7d0', 5);
+          for (var w = 0; w < 8; w++) { var a0 = w / 8 * 6.283, a1 = (w + 1) / 8 * 6.283; m.tri([p[0], py + 2.7, p[1]], [p[0] + Math.cos(a1) * 1.4, py + 2.25, p[1] + Math.sin(a1) * 1.4], [p[0] + Math.cos(a0) * 1.4, py + 2.25, p[1] + Math.sin(a0) * 1.4], [0, 0, 1, 0, 0, 1], TL('white'), litc(w % 2 ? '#f1e7d0' : '#c4121c', [0, 1, 0]), [0, 1, 0]); }
+          addBox(p[0] - 1, p[1] - 0.9, p[0] + 1, p[1] + 0.9, py, py + 0.8); }); }
+      else if (o.k === 'bouncy') { boxR(m, x, z, a, 4, 4, y, y + 0.7, '#c4121c'); [[-1, 0], [1, 0], [0, -1]].forEach(function (q) { var p = L(q[0] * 3.7, q[1] * 3.7); boxR(m, p[0], p[1], a + (q[1] ? Math.PI / 2 : 0), q[1] ? 0.35 : 0.35, q[1] ? 4 : 4, y + 0.7, y + 2.6, q[0] ? '#ffe36a' : '#4adfff'); });
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var p = L(q[0] * 3.7, q[1] * 3.7); tub(m, [p[0], y, p[1]], [p[0], y + 3.6, p[1]], 0.65, 0.65, '#ff4a8a', 10, { cap: 1 }); tub(m, [p[0], y + 3.6, p[1]], [p[0], y + 5, p[1]], 0.8, 0.02, '#ffe36a', 10); });
+        var sgp = L(0, -4.1); standQ(g, sgp[0], sgp[1], a + Math.PI, 5, y + 2.7, y + 3.7, TL('pk_bouncy'), 1.2, 0.4, [0, 0.69, 1, 0.69, 1, 0.31, 0, 0.31]); addBox(x - 4.5, z - 4.5, x + 4.5, z + 4.5, y - 1, y + 0.7); }
+      else if (o.k === 'minicar') { tub(m, [x, y, z], [x, y + 0.4, z], 4.2, 4.2, '#c4121c', 16, { cap: 1 }); var tp = new R3.Mesh(); tub(tp, [0, 0.4, 0], [0, 3.4, 0], 0.25, 0.25, '#ffe36a', 8); tub(tp, [0, 0.4, 0], [0, 0.45, 0], 4, 4, '#f1e7d0', 16, { cap: 1 }); tub(tp, [0, 3.4, 0], [0, 4.6, 0], 4.4, 0.2, '#ff4a8a', 16); tub(tp, [0, 3.35, 0], [0, 3.45, 0], 4.4, 4.4, '#ffe36a', 16, { cap0: 1 });
+        var hs = new R3.Mesh(); for (var h = 0; h < 6; h++) { var ha = h / 6 * 6.283, hx = Math.cos(ha) * 3, hz = Math.sin(ha) * 3; tub(tp, [hx, 0.45, hz], [hx, 3.35, hz], 0.04, 0.04, '#c8c8d0', 4); }
+        for (var h2 = 0; h2 < 6; h2++) { var hb = h2 / 6 * 6.283, mx = Math.cos(hb) * 3, mz = Math.sin(hb) * 3, hc = ['#f1e7d0', '#ffe36a', '#ff7ab0', '#4adfff', '#c04aff', '#7aff6a'][h2], hm = new R3.Mesh(), ta = -hb;
+          ell(hm, 0, 0, 0, 0.25, 0.3, 0.6, hc, 8, 5); ell(hm, 0, 0.35, 0.55, 0.15, 0.25, 0.2, hc, 6, 4); [[-0.15, -0.35], [0.15, -0.35], [-0.15, 0.35], [0.15, 0.35]].forEach(function (l) { tub(hm, [l[0], -0.1, l[1]], [l[0], -0.6, l[1] * 1.3], 0.05, 0.04, hc, 4); }); var hmu = hm.upload();
+          (function (mx, mz, ta, k) { parts.push({ m: hmu, f: function (T) { var sp = T * 0.6, cx2 = Math.cos(sp), sx2 = Math.sin(sp), wx = x + mx * cx2 - mz * sx2, wz = z + mx * sx2 + mz * cx2; return MD(wx, y + 1.5 + Math.sin(T * 2 + k) * 0.35, wz, ta - sp, 0, 0); } }); })(mx, mz, ta + Math.PI / 2, h2); }
+        var tpu = tp.upload(); parts.push({ m: tpu, f: function (T) { return MD(x, y, z, -T * 0.6, 0, 0); } }); addPost(x, z, 4.2, y, y + 4.5); }
+      else if (o.k === 'inflate') { var im = new R3.Mesh(); ell(im, 0, 3.2, 0, 2.4, 2.6, 2.4, '#f1e7d0', 14, 10, { tip: 3 }); ell(im, -0.8, 3.6, 2.1, 0.45, 0.6, 0.2, '#12040a', 8, 5); ell(im, 0.8, 3.6, 2.1, 0.45, 0.6, 0.2, '#12040a', 8, 5); ell(im, -0.7, 3.75, 2.25, 0.14, 0.18, 0.08, '#ffffff', 6, 3); ell(im, 0.9, 3.75, 2.25, 0.14, 0.18, 0.08, '#ffffff', 6, 3); ell(im, 0, 2.5, 2.3, 0.5, 0.2, 0.15, '#c4121c', 8, 4);
+        var imu = im.upload(); parts.push({ m: imu, f: function (T) { return MD(x, y + 3 + Math.sin(T * 0.9 + o.s) * 0.4, z, a + Math.sin(T * 0.4 + o.s) * 0.25, 0, Math.sin(T * 0.7 + o.s) * 0.06); } });
+        [-1.6, 1.6].forEach(function (u) { var p = L(u, 0); boxR(m, p[0], p[1], a, 0.3, 0.3, y, y + 0.4, '#3a3a3e'); tub(m, [p[0], y + 0.4, p[1]], [x + (p[0] - x) * 0.3, y + 3.6, z + (p[1] - z) * 0.3], 0.02, 0.02, '#c8c8d0', 4); });
+        for (var b = 0; b < 9; b++) { var bp = L(3 + Math.cos(b) * 0.6, 1 + Math.sin(b * 1.7) * 0.6), by = y + 2.6 + (b % 3) * 0.45; tub(m, [bp[0], y + 1, bp[1]], [bp[0], by, bp[1]], 0.01, 0.01, '#c8c8d0', 3); ell(m, bp[0], by + 0.25, bp[1], 0.24, 0.3, 0.24, ['#c4121c', '#ffe36a', '#4adfff', '#ff7ab0', '#7aff6a', '#c04aff'][b % 6], 8, 5); }
+        var cp = L(3, 1); boxR(m, cp[0], cp[1], a, 0.6, 0.4, y, y + 1, '#c4121c'); addBox(x - 2, z - 2, x + 2, z + 2, y, y + 7); addPost(cp[0], cp[1], 0.6, y, y + 1); }
+      else if (o.k === 'topiary') { for (var q2 = 0; q2 < 14; q2++) { var qa = q2 / 14 * 6.283; if (Math.abs(Math.sin((qa - a) / 2)) < 0.18) continue; var hx2 = x + Math.sin(qa) * 6.5, hz2 = z + Math.cos(qa) * 6.5; boxR(m, hx2, hz2, qa, 1.5, 0.45, groundY(hx2, hz2), groundY(hx2, hz2) + 1.1, '#2a5a22', 'hedge'); addBox(hx2 - 0.8, hz2 - 0.8, hx2 + 0.8, hz2 + 0.8, y, y + 1.1); }
+        tub(m, [x, y, z], [x, y + 0.6, z], 1.6, 1.6, '#c8c0b0', 12, { cap: 1 }); ell(m, x, y + 2.2, z, 1.2, 1.5, 1.2, '#2e6a26', 10, 8, { tip: 1.6 }); addPost(x, z, 1.7, y, y + 4);
+        [[-3.2, 0], [3.2, 0], [0, 3.2], [0, -3.2]].forEach(function (q, i) { var p = L(q[0], q[1]); tub(m, [p[0], y, p[1]], [p[0], y + 0.3, p[1]], 1.1, 1.1, '#5a3a20', 10, { cap: 1 }); for (var fl = 0; fl < 7; fl++) ell(m, p[0] + Math.cos(fl) * 0.6, y + 0.42, p[1] + Math.sin(fl * 1.3) * 0.6, 0.18, 0.12, 0.18, ['#ff7ab0', '#ffe36a', '#c04aff', '#ff4a3a'][(i + fl) % 4], 6, 3); });
+        [[-1, 1], [1, 1]].forEach(function (q) { var p = L(q[0] * 4.6, q[1] * 4.6); sfDraw(m, 'bench', p[0], groundY(p[0], p[1]), p[1], a + Math.PI, g); }); }
+      else if (o.k === 'photo') { boxR(m, x, z, a, 1.6, 0.1, y, y + 2.6, '#3a2418'); var fp = L(0, 0.12); standQ(g, fp[0], fp[1], a, 3, y + 0.1, y + 2.5, TL('ej200_photo'), 1.2, 0.3); var bp2 = L(0, -0.12); standQ(m, bp2[0], bp2[1], a + Math.PI, 3, y + 0.1, y + 2.5, TL('pk_ticket'), 1.0); addBox(x - 1.7, z - 0.4, x + 1.7, z + 0.4, y, y + 2.6);
+        for (var fq = 0; fq < 4; fq++) { var fp2 = L(-3 + fq * 2, -2.5); tub(m, [fp2[0], y, fp2[1]], [fp2[0], y + 5, fp2[1]], 0.05, 0.05, '#c8c8d0', 5); m.quad([fp2[0], y + 5, fp2[1]], [fp2[0], y + 4.2, fp2[1]], [fp2[0] + c * 1.2, y + 4.6, fp2[1] - s * 1.2], [fp2[0] + c * 1.2, y + 4.6, fp2[1] - s * 1.2], UV1, TL('white'), litc(['#c4121c', '#ffe36a', '#4adfff', '#ff7ab0'][fq], [s, 0, c]), [s, 0, c]); addPost(fp2[0], fp2[1], 0.1, y, y + 5); } }
+      else if (o.k === 'ticket') { boxR(m, x, z, a, 1.3, 1.1, y, y + 2.4, '#c4121c'); var w0 = L(0, 1.12); boxR(m, w0[0], w0[1], a, 0.9, 0.02, y + 1.0, y + 1.9, '#2a3a4a'); boxR(m, x, z, a, 1.5, 1.3, y + 2.4, y + 2.6, '#ffe36a'); tub(m, [x, y + 2.6, z], [x, y + 3.6, z], 1.3, 0.05, '#c4121c', 8); var sg2 = L(0, 1.32); standQ(g, sg2[0], sg2[1], a, 2.4, y + 2.6, y + 3.2, TL('pk_ticket'), 1.2, 0.4, [0, 0.69, 1, 0.69, 1, 0.31, 0, 0.31]); addBox(x - 1.4, z - 1.4, x + 1.4, z + 1.4, y, y + 2.6);
+        for (var rq = 0; rq < 4; rq++) [-0.9, 0.9].forEach(function (u) { var p0 = L(u, 2 + rq * 1.5), p1 = L(u, 3.5 + rq * 1.5); tub(m, [p0[0], y, p0[1]], [p0[0], y + 1, p0[1]], 0.04, 0.04, '#c8c8d0', 5); if (rq < 3) tub(m, [p0[0], y + 0.95, p0[1]], [p1[0], y + 0.95, p1[1]], 0.05, 0.05, '#c4121c', 5); }); }
+      else if (o.k === 'stage') { tub(m, [x, y, z], [x, y + 1, z], 5, 5, '#f1e7d0', 8, { cap: 1 }); for (var pq2 = 0; pq2 < 8; pq2++) { var pa = pq2 / 8 * 6.283, px = x + Math.cos(pa) * 4.6, pz = z + Math.sin(pa) * 4.6; tub(m, [px, y + 1, pz], [px, y + 4.5, pz], 0.12, 0.12, '#f1e7d0', 6); ell(g, px, y + 4.3, pz, 0.15, 0.15, 0.15, ['#c4121c', '#ffe36a', '#4adfff', '#ff7ab0'][pq2 % 4], 6, 3); addPost(px, pz, 0.15, y, y + 4.5); }
+        tub(m, [x, y + 4.5, z], [x, y + 6.5, z], 5.4, 0.2, '#c4121c', 8); tub(m, [x, y + 6.5, z], [x, y + 7.2, z], 0.25, 0.05, '#ffe36a', 6); [-2, 2].forEach(function (u) { var p = L(u, -2.5); boxR(m, p[0], p[1], a, 0.5, 0.4, y + 1, y + 2.6, '#12040a'); var sp = L(u, -2.08); ell(m, sp[0], y + 2.1, sp[1], 0.3, 0.3, 0.05, '#3a3a3e', 8, 3); ell(m, sp[0], y + 1.4, sp[1], 0.2, 0.2, 0.05, '#3a3a3e', 8, 3); });
+        addBox(x - 3.6, z - 3.6, x + 3.6, z + 3.6, y - 1, y + 1); }
+    });
+    M = { m: m.upload(), g: g.upload(), parts: parts }; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !PL.length || !P) return; if (Math.abs(P.x - 2080) > 520 || Math.abs(P.z - 2600) > 520) { if (!(Math.abs(CAM.x - 2080) < 520 && Math.abs(CAM.z - 2600) < 520)) return; }
+    if (!M) build(); R3.draw(M.m, ATT); R3.draw(M.g, ATT, { lit: false }); var T = G.t; M.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T) }); }); };
+})();
+/* ---- update 200 (his ask: "these signs are a bit low quality and this ones going through a door ... we need high res
+   textures"): the big signs along the dock sheds are painted onto their own sheet at 1024 x 112 pixels each (they were
+   stretched from a little square), the lettering is sharp at any distance. They sit above the roller doors now, or up
+   on the roof on two posts when the shed is too low for both. The skyscraper's CUM CITY sign and the mall's sign use the
+   same sheet. ---- */
+(function () {
+  var SW = 1024, SH = 112, ROWS = 18, cv = null, TEX = null, slots = {}, nslot = 0, LIST = {}, MESH = null, dirty = true;
+  function sheet() { if (cv) return cv; cv = document.createElement("canvas"); cv.width = SW; cv.height = 2048; return cv; }
+  function slot(key, paint) { if (slots[key]) return slots[key]; var i = nslot++; if (i >= ROWS) i = ROWS - 1; var c = sheet().getContext('2d'); c.save(); c.translate(0, i * SH); c.beginPath(); c.rect(0, 0, SW, SH); c.clip(); paint(c, SW, SH); c.restore(); TEX = null;
+    slots[key] = [1 / SW, (i * SH + 1) / 2048, (SW - 2) / SW, (SH - 2) / 2048]; return slots[key]; }
+  function wordSign(txt, bg, fg, font) { return function (c, w, h) { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.fillRect(0, 6, w, 8); c.fillRect(0, h - 14, w, 8); c.font = (font || 'bold 64px "Archivo Narrow", sans-serif'); c.textAlign = 'center'; c.textBaseline = 'middle'; var tw = c.measureText(txt).width, k = Math.min(1.6, (w - 60) / tw); c.save(); c.translate(w / 2, h / 2 + 2); c.scale(k, 1.15); c.fillText(txt, 0, 0); c.restore();
+    var g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.18)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }; }
+  window.dkSign200 = function (id, x, z, a, w, y0, y1, ni, N) { var T = slot('dk' + ni, wordSign(N[0], N[1], N[2])); LIST[id] = { x: x, z: z, a: a, w: w, y0: y0, y1: y1, T: T }; dirty = true; };
+  function build() { if (MESH) MESH.free(); var m = new R3.Mesh(); Object.keys(LIST).forEach(function (k) { var q = LIST[k], c = Math.cos(q.a), s = Math.sin(q.a), dx = c * q.w / 2, dz = -s * q.w / 2, n = [s, 0, c], T = q.T, U = [0, 1, 1, 1, 1, 0, 0, 0];
+      m.quad([q.x - dx, q.y0, q.z - dz], [q.x + dx, q.y0, q.z + dz], [q.x + dx, q.y1, q.z + dz], [q.x - dx, q.y1, q.z - dz], U, [T[0], T[1], T[2], T[3]], lit(n, 1.15), n); }); MESH = m.n ? m.upload() : null; dirty = false; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; if (dirty) build(); if (!MESH) return; if (!TEX) TEX = R3.texture(sheet(), true); R3.draw(MESH, TEX); };
+})();
+/* ---- update 200 (his ask: "the bridges still have weird mechanics and cars are driving through them sometimes"): a car
+   could drop under a deck where the ramp rose more than a step in one frame (and then drove along under it, through
+   the bridge). Anything standing or driving inside a bridge's width now takes the deck's height straight from the
+   bridge's own centre line, so cars, bikes, people and the traffic always ride on top of it, and the ramps are smooth. ---- */
+(function () {
+  var SP = null; function spans() { if (SP) return SP; SP = []; BSPAN.forEach(function (S) { var P2 = S.pts; if (!P2 || P2.length < 2) return; var x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; P2.forEach(function (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }); SP.push({ P: P2, hw: S.hw || 5, x0: x0 - 8, z0: z0 - 8, x1: x1 + 8, z1: z1 + 8 }); }); return SP; }
+  window.bridgeY200 = function (x, z) { var L = spans(), best = null, bd = 1e9; for (var i = 0; i < L.length; i++) { var S = L[i]; if (x < S.x0 || x > S.x1 || z < S.z0 || z > S.z1) continue; var P2 = S.P;
+      for (var k = 0; k < P2.length - 1; k++) { var a = P2[k], b = P2[k + 1], vx = b.x - a.x, vz = b.z - a.z, l2 = vx * vx + vz * vz || 1, t = ((x - a.x) * vx + (z - a.z) * vz) / l2; if (t < -0.02 || t > 1.02) continue; t = clamp(t, 0, 1);
+        var px = a.x + vx * t, pz = a.z + vz * t, d = Math.hypot(x - px, z - pz); if (d > S.hw + 0.4 || d >= bd) continue; var y = a.y + (b.y - a.y) * t + 0.05; if (isNaN(y)) continue; bd = d; best = y; } } return best; };
+  var mv = makeVeh; makeVeh = function () { var v = mv.apply(this, arguments); if (v && v.t && v.t.cls !== 'boat' && v.t.cls !== 'heli') { var b = bridgeY200(v.x, v.z); if (b !== null && b > v.y) v.y = b; } return v; };
+  var sy = standY; standY = function (x, z, y) { var g = sy.apply(this, arguments); if (G.interior) return g; var b = bridgeY200(x, z); return b !== null && b > g - 0.05 && (y === undefined || y > b - 6) ? Math.max(g, b) : g; };
+})();
+/* ---- update 200 (from his list: "the plane models are entirely too basic and the hitboxes need updating"):
+   - the Skyload (the little prop plane) is rebuilt: a rounded fuselage that narrows to the tail, a cheat line down
+     each side, a bubble canopy and side windows, tapered wings with a little dihedral, ailerons and red and green
+     wingtip lights, a tailplane, a swept fin, a spinner on the nose, exhaust stubs and proper landing gear legs.
+   - the Cumcorde (the jet) is rebuilt: a long pointed fuselage with a row of cabin windows each side, a cockpit, delta
+     wings, four engines under them with dark intakes, a tall swept fin and its own gear legs.
+   - hitboxes: a plane is no longer one 2.5 m circle. Its nose, tail and both wingtips are checked against buildings,
+     posts and trees (a wing clipping a lamp on the taxiway stops you; a wing into a building at flying speed is a crash),
+     and cars can no longer drive through a parked plane (its fuselage and wings are solid to them), and a plane
+     taxiing into a car stops. ---- */
+(function () {
+  function loft(m, secs, segs, colF) { for (var i = 0; i < secs.length - 1; i++) { var A = secs[i], B = secs[i + 1]; for (var k = 0; k < segs; k++) { var a0 = k / segs * 6.2832, a1 = (k + 1) / segs * 6.2832;
+        function V(S, a) { return [Math.cos(a) * S[1], S[2] + Math.sin(a) * S[1] * (S[3] || 1), S[0]]; } function N(a) { return [Math.cos(a), Math.sin(a), 0]; }
+        var am = (a0 + a1) / 2, col = colF(Math.sin(am), (A[0] + B[0]) / 2); m.quadN([V(A, a0), V(A, a1), V(B, a1), V(B, a0)], [0, 1, 1, 1, 1, 0, 0, 0], TL('white'), C(col), [N(a0), N(a1), N(a1), N(a0)]); } } }
+  function wing(m, x0, x1, zf0, zb0, zf1, zb1, y0, y1, th0, th1, col, side) { // a tapered slab from root (x0) to tip (x1)
+    var P = [[x0, y0 + th0 / 2, zf0], [x1, y1 + th1 / 2, zf1], [x1, y1 + th1 / 2, zb1], [x0, y0 + th0 / 2, zb0]], Q = P.map(function (p, i) { return [p[0], p[1] - (i === 1 || i === 2 ? th1 : th0), p[2]]; });
+    var ct = litc(col, [0, 1, 0]), cb = litc(col, [0, -1, 0]), cf = litc(col, [0, 0.3, 1]); m.quad(P[0], P[1], P[2], P[3], UV1, TL('white'), ct, [0, 1, 0]); m.quad(Q[3], Q[2], Q[1], Q[0], UV1, TL('white'), cb, [0, -1, 0]);
+    m.quad(Q[0], Q[1], P[1], P[0], UV1, TL('white'), cf, [0, 0.3, 1]); m.quad(P[3], P[2], Q[2], Q[3], UV1, TL('white'), cb, [0, 0, -1]); m.quad(P[1], Q[1], Q[2], P[2], UV1, TL('white'), cf, [side, 0, 0]); }
+  function prop(m, c, L, Wd, glass, D) {
+    var stripe = '#c4121c'; loft(m, [[-L, 0.16, 1.9, 0.9], [-L + 1, 0.34, 1.78], [-1.6, 0.62, 1.62], [0, 0.74, 1.56], [1.8, 0.74, 1.55], [3.0, 0.62, 1.55], [L - 0.15, 0.34, 1.56]], 12, function (sy, z) { return Math.abs(sy) < 0.18 && z > -L + 0.6 ? stripe : sy < -0.25 ? '#e8e0d0' : c; });
+    tub(m, [0, 1.56, L - 0.15], [0, 1.56, L + 0.5], 0.3, 0.02, stripe, 10, { cap0: 1 }); [-1, 1].forEach(function (s) { tub(m, [s * 0.5, 1.25, L - 0.8], [s * 0.62, 1.15, L - 1.5], 0.06, 0.05, '#2a2a2e', 6); });
+    ell(m, 0, 2.05, 0.9, 0.52, 0.4, 1.25, glass, 10, 5, { b1: 1.62 }); [-1, 1].forEach(function (s) { for (var w = 0; w < 3; w++) { var z = -0.4 - w * 0.8; m.quad([s * 0.75, 1.62, z], [s * 0.75, 1.62, z + 0.55], [s * 0.72, 1.95, z + 0.5], [s * 0.72, 1.95, z + 0.05], UV1, TL('white'), litc(glass, [s, 0.2, 0]), [s, 0.2, 0]); } });
+    [-1, 1].forEach(function (s) { wing(m, s * 0.6, s * Wd, 1.9, 0.1, 1.45, 0.45, 1.25, 1.58, 0.2, 0.08, c, s); wing(m, s * Wd * 0.5, s * Wd * 0.97, 0.3, 0.08, 0.55, 0.42, 1.25 + 0.33 * 0.5 + 0.06, 1.58 + 0.04, 0.04, 0.03, stripe, s); ell(m, s * Wd, 1.6, 1.0, 0.08, 0.08, 0.14, s > 0 ? '#3aff7a' : '#ff2630', 6, 3);
+      wing(m, s * 0.15, s * 1.75, -L + 1.0, -L + 0.15, -L + 0.75, -L + 0.3, 1.86, 1.95, 0.08, 0.05, c, s); });
+    var fin = [[0, 1.95, -L + 1.3], [0, 3.15, -L + 0.45], [0, 3.15, -L - 0.05], [0, 1.95, -L + 0.05]]; [-0.04, 0.04].forEach(function (o, i) { m.quad(fin[0].map(function (v, j) { return j ? v : o; }), fin[1].map(function (v, j) { return j ? v : o; }), fin[2].map(function (v, j) { return j ? v : o; }), fin[3].map(function (v, j) { return j ? v : o; }), UV1, TL('white'), litc(stripe, [i ? 1 : -1, 0, 0]), [i ? 1 : -1, 0, 0]); });
+    [-1, 1].forEach(function (s) { tub(m, [s * 1.2, 1.3, -0.2], [s * 1.2, 0.35, -0.2], 0.05, 0.05, D, 5); tub(m, [s * 0.5, 1.15, -0.2], [s * 1.2, 0.5, -0.2], 0.035, 0.035, D, 4); ell(m, s * 1.2, 0.42, -0.2, 0.14, 0.32, 0.36, c, 8, 4); }); tub(m, [0, 1.1, L * 0.6], [0, 0.35, L * 0.6], 0.05, 0.05, D, 5); }
+  function jet(m, c, L, Wd, glass, D) {
+    var stripe = '#c4121c'; loft(m, [[-L, 0.3, 2.1], [-L + 1.5, 0.75, 1.95], [-L + 4, 0.95, 1.9], [L - 4, 0.95, 1.9], [L - 2.2, 0.75, 1.88], [L - 1, 0.4, 1.78], [L, 0.05, 1.7]], 14, function (sy, z) { return Math.abs(sy - 0.1) < 0.1 ? stripe : sy < -0.3 ? '#d8d4cc' : c; });
+    [-1, 1].forEach(function (s) { for (var w = 0; w < 14; w++) { var z = -L + 3.2 + w * 0.62; m.quad([s * 0.955, 2.12, z], [s * 0.955, 2.12, z + 0.3], [s * 0.94, 2.38, z + 0.3], [s * 0.94, 2.38, z], UV1, TL('white'), litc('#1a2a3a', [s, 0, 0]), [s, 0, 0]); } });
+    ell(m, 0, 2.3, L - 1.7, 0.6, 0.32, 0.9, glass, 10, 4, { b1: 1.62 });
+    [-1, 1].forEach(function (s) { wing(m, s * 0.85, s * Wd, 1.8, -5.6, -4.3, -5.4, 1.6, 1.75, 0.3, 0.08, c, s); wing(m, s * 0.2, s * 2.1, -L + 1.6, -L + 0.3, -L + 0.8, -L + 0.4, 2.3, 2.35, 0.1, 0.05, c, s); ell(m, s * Wd, 1.76, -5.0, 0.08, 0.08, 0.14, s > 0 ? '#3aff7a' : '#ff2630', 6, 3);
+      [1.8, 3.0].forEach(function (x) { boxC(m, s * x - 0.42, 0.95, -5.2, s * x + 0.42, 1.45, -2.4, '#b8b4ae'); boxC(m, s * x - 0.36, 1.0, -2.39, s * x + 0.36, 1.4, -2.37, '#12040a'); boxC(m, s * x - 0.36, 1.0, -5.22, s * x + 0.36, 1.4, -5.2, '#3a3a3e'); }); });
+    var fin = [[0, 2.7, -L + 4.5], [0, 5.6, -L + 1.2], [0, 5.6, -L + 0.3], [0, 2.6, -L + 0.4]]; [-0.06, 0.06].forEach(function (o, i) { m.quad(fin[0].map(function (v, j) { return j ? v : o; }), fin[1].map(function (v, j) { return j ? v : o; }), fin[2].map(function (v, j) { return j ? v : o; }), fin[3].map(function (v, j) { return j ? v : o; }), UV1, TL('white'), litc(stripe, [i ? 1 : -1, 0, 0]), [i ? 1 : -1, 0, 0]); });
+    [-1, 1].forEach(function (s) { tub(m, [s * 1.2, 1.2, -0.2], [s * 1.2, 0.35, -0.2], 0.07, 0.07, D, 5); }); tub(m, [0, 1.0, L * 0.6], [0, 0.35, L * 0.6], 0.06, 0.06, D, 5); }
+  var vmw = vmesh; vmesh = function (type, colI) { var t = VT[type]; if (!t || (t.body !== 'plane' && t.body !== 'jet')) return vmw.apply(this, arguments); var key = type + ':' + colI; if (VMESH[key] && VMESH[key].p200) return VMESH[key];
+    var c = t.col[colI % t.col.length], m = new R3.Mesh(), wh = new R3.Mesh(), L = t.len / 2, Wd = t.wid / 2, glass = '#1a2a3a', D = '#12040a';
+    if (t.body === 'jet') jet(m, c, L, Wd, glass, D); else { prop(m, c, L, Wd, glass, D); var pr = new R3.Mesh(); [0, 1].forEach(function (k) { var a = k * Math.PI; pr.quad([0, 0, 0.02], [Math.cos(a) * 1.15 - Math.sin(a) * 0.09, Math.sin(a) * 1.15 + Math.cos(a) * 0.09, 0.02], [Math.cos(a) * 1.15 + Math.sin(a) * 0.09, Math.sin(a) * 1.15 - Math.cos(a) * 0.09, 0.02], [0, 0, 0.02], UV1, TL('white'), [0.12, 0.12, 0.13], [0, 0, 1]); }); VMESH[key + 'r'] = pr.upload(); }
+    tub(wh, [-0.1, 0, 0], [0.1, 0, 0], 0.3, 0.3, '#1a1a1c', 10, { T: TL('tyre'), cap: 1, cap0: 1 });
+    var sh = new R3.Mesh(); sh.quad([-Wd, 0.02, -L], [-Wd, 0.02, L], [Wd, 0.02, L], [Wd, 0.02, -L], UV1, TL('shadow'), [0.5, 0.5, 0.5], [0, 1, 0]);
+    VMESH[key] = { body: m.upload(), wheel: wh.upload(), wr: 0.3, sh: sh.upload(), p200: 1 }; return VMESH[key]; };
+  /* the hitboxes */
+  function rects(v) { var t = v.t, L = t.len / 2, W = t.wid / 2, j = t.body === 'jet'; return j ? [[0, 0, L, 1.0, 0.4, 3.0], [0, -3.5, 2.6, W, 1.0, 2.0]] : [[0, 0, L, 0.8, 0.4, 2.4], [0, 1.0, 0.85, W, 1.1, 1.75], [0, -L + 0.6, 0.6, 1.8, 1.6, 2.1]]; } // [x, z, half length, half width, y0, y1] in the plane's own frame
+  window.planeHit200 = function (pl, x, z, r, y0, y1) { var c = Math.cos(pl.a), s = Math.sin(pl.a), dx = x - pl.x, dz = z - pl.z, lx = dx * c - dz * s, lz = dx * s + dz * c, R = rects(pl);
+    for (var i = 0; i < R.length; i++) { var q = R[i]; if (Math.abs(lx - q[0]) < q[3] + r && Math.abs(lz - q[1]) < q[2] + r && y1 > pl.y + q[4] && y0 < pl.y + q[5]) return true; } return false; };
+  var sp = stepPlane; stepPlane = function (v, inp, dt) { var ox = v.x, oz = v.z, oy = v.y, r = sp.apply(this, arguments); if (v.dead) return r; var t = v.t, L = t.len / 2, W = t.wid / 2 * 0.95, c = Math.cos(v.a), s = Math.sin(v.a), fly = !v.ground, bad = false, hitAny = false;
+    [[W, 0.6, 1.5], [-W, 0.6, 1.5], [0, L * 0.95, 1.6], [0, -L * 0.9, 2.6]].forEach(function (q) { var px = v.x + q[0] * c + q[1] * s, pz = v.z - q[0] * s + q[1] * c, py = v.y + q[2] + (q[0] ? Math.sin(-v.roll || 0) * q[0] : 0) + Math.sin(v.pitch || 0) * q[1];
+      if (collide(px, pz, 0.45, py - 0.3, 0.6).hit) { hitAny = true; if (fly && v.spd > 22) bad = true; } });
+    VEH.forEach(function (o) { if (o === v || o.dead || !o.t || o.t.cls === 'plane' || o.t.cls === 'heli' || Math.abs(o.x - v.x) > 16 || Math.abs(o.z - v.z) > 16) return; if (planeHit200(v, o.x, o.z, o.t.wid / 2, o.y, o.y + (o.t.hgt || 1.4))) { hitAny = true; if (v.spd > 6) { hurtVeh(o, v.spd * 3, null); o.vx += Math.sin(v.a) * v.spd * 0.4; o.vz += Math.cos(v.a) * v.spd * 0.4; } } });
+    if (bad) hurtVeh(v, 999, null); else if (hitAny) { v.x = ox; v.z = oz; v.y = Math.max(oy, v.y); hurtVeh(v, Math.min(25, v.spd), null); v.spd *= 0.3; } return r; };
+  var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var ox = v.x, oz = v.z, r = sv.apply(this, arguments); if (!v.t || v.t.cls === 'plane' || v.t.cls === 'heli' || v.t.cls === 'boat') return r;
+    for (var i = 0; i < VEH.length; i++) { var o = VEH[i]; if (o.t.cls !== 'plane' || o.dead || Math.abs(o.x - v.x) > 16 || Math.abs(o.z - v.z) > 16) continue; if (planeHit200(o, v.x, v.z, v.t.wid / 2, v.y, v.y + (v.t.hgt || 1.4)) && !planeHit200(o, ox, oz, v.t.wid / 2, v.y, v.y + (v.t.hgt || 1.4))) { v.x = ox; v.z = oz; var spd = Math.abs(v.sp || 0); if (spd > 8) { hurtVeh(v, spd, null); hurtVeh(o, spd * 0.5, null); } v.sp = -(v.sp || 0) * 0.2; v.vx *= -0.2; v.vz *= -0.2; break; } } return r; };
+})();
+/* ---- update 200 (from his list: the mall building needed more detail): Sperm World's outside gets cladding panels and
+   pilasters down every wall, a band of dark shop windows along the ground floor with canopies, the names of the big
+   stores across the side walls (sharp, from the sign sheet), roof plant (air handling boxes, ducts, vents, a lift
+   housing) and skylights, side doors with their own canopies, a loading bay at the back, a tall pylon sign by the road,
+   trees in planters, lamp posts and trolley shelters in the car park. ---- */
+(function () {
+  var X = null; function build() { var M0 = mallSite(), m = new R3.Mesh(), g = new R3.Mesh(), x0 = M0.x0, z0 = M0.z0, x1 = M0.x1, z1 = M0.z1, y = M0.y, H = 16, cx = (x0 + x1) / 2;
+    function wallAlong(ax, az, bx, bz, nx, nz, skip) { var L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, a = Math.atan2(nx, nz);
+      for (var d = 3; d < L - 1; d += 6) { var px = ax + ux * d + nx * 0.15, pz = az + uz * d + nz * 0.15; if (skip && skip(px, pz)) continue; boxR(m, px, pz, a, 0.35, 0.18, y, y + H, '#d8d2c8'); } // pilasters
+      for (var k = 0; k < 3; k++) { var hy = y + 5.5 + k * 3.6; boxR(m, (ax + bx) / 2 + nx * 0.1, (az + bz) / 2 + nz * 0.1, a, L / 2, 0.08, hy, hy + 0.25, '#3a3a40'); } // cladding bands
+      for (var d2 = 1.5; d2 < L - 1.5; d2 += 6) { var wx = ax + ux * (d2 + 1.5) + nx * 0.06, wz = az + uz * (d2 + 1.5) + nz * 0.06; if (skip && skip(wx, wz)) continue; standQ(m, wx, wz, a, 4.6, y + 0.6, y + 3.6, TL('glasspane'), 1.0); boxR(m, wx + nx * 0.8, wz + nz * 0.8, a, 2.6, 0.8, y + 3.8, y + 4.0, '#c4121c'); boxR(g, wx + nx * 1.55, wz + nz * 1.55, a, 2.6, 0.03, y + 3.75, y + 3.82, '#ff7ab0'); } }
+    var nearDoor = function (px, pz) { return Math.abs(px - cx) < 15 && pz > z1 - 1; };
+    wallAlong(x0, z1, x1, z1, 0, 1, nearDoor); wallAlong(x1, z1, x1, z0, 1, 0); wallAlong(x0, z0, x0, z1, -1, 0); wallAlong(x1, z0, x0, z0, 0, -1);
+    // store names on the sides
+    if (window.dkSign200) { dkSign200('mall-e', x1 + 0.2, (z0 + z1) / 2, Math.PI / 2, 30, y + 11, y + 14.4, 'mall1', ['SPUNK & SPENCER', '#12040a', '#f1e7d0']); dkSign200('mall-w', x0 - 0.2, (z0 + z1) / 2, -Math.PI / 2, 30, y + 11, y + 14.4, 'mall2', ['LOADS OF STUFF', '#c4121c', '#ffe36a']); dkSign200('mall-n', cx, z0 - 0.2, Math.PI, 30, y + 11, y + 14.4, 'mall3', ['CREAMARKS', '#1a3a6a', '#f1e7d0']); }
+    // the roof
+    for (var r = 0; r < 6; r++) { var rx = x0 + 10 + r * 13, rz = z0 + 10 + (r % 2) * 18; boxC(m, rx, y + H, rz, rx + 5, y + H + 2.2, rz + 3.5, '#9a9a9e'); for (var f = 0; f < 2; f++) tub(m, [rx + 1.2 + f * 2.5, y + H + 2.2, rz + 1.75], [rx + 1.2 + f * 2.5, y + H + 2.4, rz + 1.75], 0.9, 0.9, '#5a5a5e', 10, { cap: 1 }); boxC(m, rx + 5, y + H + 0.6, rz + 1.2, rx + 9, y + H + 1.6, rz + 2.2, '#8a8a8e'); }
+    for (var s = 0; s < 4; s++) { var sx = x0 + 14 + s * 18; m.quad([sx, y + H + 1.4, z0 + 30], [sx + 8, y + H + 1.4, z0 + 30], [sx + 8, y + H + 0.1, z0 + 22], [sx, y + H + 0.1, z0 + 22], UV1, TL('glasspane'), [0.5, 0.55, 0.6], [0, 0.8, -0.6]); boxC(m, sx, y + H, z0 + 22, sx + 8, y + H + 0.1, z0 + 30, '#5a5a5e'); }
+    boxC(m, x1 - 12, y + H, z0 + 4, x1 - 6, y + H + 4, z0 + 9, '#bab4aa');
+    // side doors and the loading bay
+    [[x1, (z0 + z1) / 2 + 12, Math.PI / 2], [x0, (z0 + z1) / 2 + 12, -Math.PI / 2]].forEach(function (q) { var nx = Math.sin(q[2]), nz = Math.cos(q[2]); standQ(m, q[0] + nx * 0.07, q[1] + nz * 0.07, q[2], 3.2, y, y + 3, TL('glasspane'), 1.1); boxR(m, q[0] + nx * 1.4, q[1] + nz * 1.4, q[2], 2.4, 1.4, y + 3.3, y + 3.55, '#1a1a1e'); boxR(g, q[0] + nx * 2.78, q[1] + nz * 2.78, q[2], 2.4, 0.03, y + 3.25, y + 3.32, '#4adfff'); });
+    for (var b = 0; b < 3; b++) { var bx = cx - 12 + b * 12; boxC(m, bx - 2.2, y, z0 - 0.15, bx + 2.2, y + 4.2, z0 - 0.05, '#7a7a7e'); for (var k2 = 0; k2 < 9; k2++) boxC(m, bx - 2.15, y + 0.2 + k2 * 0.45, z0 - 0.2, bx + 2.15, y + 0.26 + k2 * 0.45, z0 - 0.14, '#5a5a5e'); boxC(m, bx - 2.6, y, z0 - 3.2, bx + 2.6, y + 1.1, z0 - 0.1, '#6a6a66'); addBox(bx - 2.6, z0 - 3.2, bx + 2.6, z0 - 0.1, y - 1, y + 1.1); }
+    // the pylon sign
+    var px = cx + 34, pz = z1 + 22, py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
+    // the car park: planters with trees, lamps, trolley shelters
+    for (var t = -2; t <= 2; t++) { var tx = cx + t * 16, tz = z1 + 17, ty = groundY(tx, tz); boxC(m, tx - 1.2, ty, tz - 1.2, tx + 1.2, ty + 0.6, tz + 1.2, '#b8b0a4'); tree(m, tx, ty + 0.5, tz, false, 0.7); addPost(tx, tz, 1.25, ty, ty + 0.6); }
+    for (var l = -3; l <= 3; l++) { var lx = cx + l * 13 + 6.5, lz = z1 + 26, ly = groundY(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 7, lz], 0.09, 0.07, '#3a3a3e', 6); boxC(m, lx - 0.9, ly + 7, lz - 0.2, lx + 0.9, ly + 7.15, lz + 0.2, '#3a3a3e'); boxC(g, lx - 0.8, ly + 6.95, lz - 0.15, lx + 0.8, ly + 7.0, lz + 0.15, '#fff2c8'); addPost(lx, lz, 0.12, ly, ly + 7); }
+    [-1, 1].forEach(function (sd) { var qx = cx + sd * 26, qz = z1 + 12, qy = groundY(qx, qz); [-1.6, 1.6].forEach(function (o) { tub(m, [qx + o, qy, qz - 1.2], [qx + o, qy + 2.2, qz - 1.2], 0.05, 0.05, '#c8c8d0', 5); tub(m, [qx + o, qy, qz + 1.2], [qx + o, qy + 2.2, qz + 1.2], 0.05, 0.05, '#c8c8d0', 5); }); boxC(m, qx - 1.8, qy + 2.2, qz - 1.4, qx + 1.8, qy + 2.3, qz + 1.4, '#c4121c');
+      for (var tr = 0; tr < 5; tr++) { var tz2 = qz - 0.9 + tr * 0.42; boxC(m, qx - 0.35, qy + 0.35, tz2 - 0.18, qx + 0.35, qy + 0.95, tz2 + 0.18, '#a8a8b0'); } addBox(qx - 1.8, qz - 1.4, qx + 1.8, qz + 1.4, qy, qy + 2.3); });
+    X = { m: m.upload(), g: g.upload() }; }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var M0 = mallSite(); if (dist2((M0.x0 + M0.x1) / 2, M0.z1, CAM.x, CAM.z) > 600 * 600) return; if (!X) build(); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false }); };
+})();
+
+/* ---- update 200, Cream Customs (his asks: "when upgrading cars we need a cutscene where you drive in to the garage, and
+   then when upgrading the cars you should be able to see the car and the changes being made, the underglow needs to be
+   an actual light not the square panel youve done, and there needs to be more to upgrade like custom license plates,
+   decals, and nos boosters. so we will need a button for nos and better boosters with have faster regen and a bigger
+   bar ... give it all a good unique and easy to use UI"):
+   - Pull in and the car drives itself into the workshop (the camera watching from the forecourt), the screen goes black
+     and you are inside: the car on a turntable in the middle of the bay, lit by the strip lights, tool chests, a lift,
+     tyres and the Cream Customs sign round it.
+   - The menu is a panel down the side (along the bottom on a phone held upright) so the car stays in view. Whatever you
+     move onto is shown on the car straight away (paint, decals, plates, underglow, spoiler), with the car's numbers as
+     bars at the top of the panel: what changes shows green or red. Buying still asks first. Turn the view with the right
+     stick, by dragging, or let it turn by itself.
+   - New: LICENCE PLATES (your own text, or one of the ready ones, in four plate styles), DECALS (racing stripes,
+     flames, a Cumhead, chequers, tribal, a 69 roundel, drips; in any of six colours) and NOS (three kits: each holds more
+     and refills faster).
+   - NOS: hold N, L3 (press the left stick in) or the NOS button on screen. Flames from the exhaust, a big push and a
+     higher top speed while it lasts; the blue bar under the speed shows what is left and fills back up on its own.
+   - The underglow is a real light now: it lights the road, the kerb and anything near the car in its colour, with thin
+     glowing tubes along the sills instead of the flat panel.
+   - When you are done the car drives back out onto the forecourt. ---- */
+(function () {
+  CUSTS.nos = [['None', 0], ['Street NOS', 3000], ['Sport NOS', 6500], ['Race NOS', 12000]];
+  var NOSCAP = [0, 3, 5, 8], NOSREGEN = [0, 0.12, 0.2, 0.34];
+  var DECALS = [['None', 0], ['Racing Stripes', 900], ['Flames', 1200], ['Cumhead', 1500], ['Chequers', 900], ['Tribal', 1100], ['69 Roundel', 800], ['Drips', 1000]];
+  var DECOL = [['Cream', '#f1e7d0'], ['Blood Red', '#c4121c'], ['Gold', '#ffe36a'], ['Midnight', '#12040a'], ['Pill Pink', '#ff7ab0'], ['Toxic Green', '#5aff6a']];
+  var PLATES = ['CUMHEAD', 'LOAD 69', 'SPUNK 1', 'H SERIPH', 'CUM CITY', 'BIG LOAD', 'SPOOGER', 'CREAM 1', 'JIZZ', 'LABOOZIE'];
+  var PSTY = [['Classic', '#f4f0e0', '#12040a'], ['Cream', '#e8dcc0', '#c4121c'], ['Night', '#12040a', '#ffe36a'], ['Blood', '#c4121c', '#f1e7d0']];
+  /* ------------- decal paint (white on clear, tinted per colour by the vertex colour) ------------- */
+  function dp(name, f) { HIPAINT['dc200_' + name] = function (c, r) { c.clearRect(0, 0, 64, 64); c.fillStyle = '#ffffff'; c.strokeStyle = '#ffffff'; f(c, r); }; }
+  dp(1, function (c) { c.fillRect(0, 18, 64, 10); c.fillRect(0, 36, 64, 10); });
+  dp(2, function (c) { c.beginPath(); c.moveTo(0, 64); c.lineTo(0, 20); for (var k = 0; k < 6; k++) { var x = 6 + k * 10; c.quadraticCurveTo(x, 40, x + 2, 6 + (k % 2) * 10); c.quadraticCurveTo(x + 6, 34, x + 10, 30); } c.lineTo(64, 64); c.fill(); });
+  dp(3, function (c) { c.beginPath(); c.moveTo(32, 4); c.quadraticCurveTo(52, 34, 46, 46); c.quadraticCurveTo(32, 64, 18, 46); c.quadraticCurveTo(12, 34, 32, 4); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.ellipse(26, 40, 3.5, 5, 0, 0, 6.283); c.ellipse(38, 40, 3.5, 5, 0, 0, 6.283); c.fill(); c.lineWidth = 2.4; c.beginPath(); c.arc(32, 46, 7, 0.3, 2.84); c.stroke(); c.globalCompositeOperation = 'source-over'; });
+  dp(4, function (c) { for (var y = 0; y < 3; y++) for (var x = 0; x < 8; x++) if ((x + y) % 2 === 0) c.fillRect(x * 8, 20 + y * 8, 8, 8); });
+  dp(5, function (c) { c.lineWidth = 5; c.lineCap = 'round'; for (var k = 0; k < 3; k++) { c.beginPath(); c.moveTo(4 + k * 18, 52); c.quadraticCurveTo(16 + k * 18, 20, 30 + k * 18, 34); c.quadraticCurveTo(36 + k * 18, 40, 30 + k * 18, 12); c.stroke(); } });
+  dp(6, function (c) { c.beginPath(); c.arc(32, 32, 26, 0, 6.283); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(32, 32, 21, 0, 6.283); c.fill(); c.globalCompositeOperation = 'source-over'; c.font = 'bold 28px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('69', 32, 34); });
+  dp(7, function (c, r) { c.fillRect(0, 0, 64, 12); for (var k = 0; k < 9; k++) { var x = 3 + k * 7 + r() * 3, L = 14 + r() * 36; c.fillRect(x - 2, 10, 4, L); c.beginPath(); c.arc(x, 10 + L, 3.4, 0, 6.283); c.fill(); } });
+  /* ------------- the meshes on the car ------------- */
+  var DM = {}, PT = {};
+  function decalMesh(type, d, hex) { var key = type + ':' + d + ':' + hex; if (DM[key]) return DM[key]; var t = VT[type], lo = LOFT[t.body] || { low: 0.38, belt: 0.95 }, m = new R3.Mesh(), L = t.len / 2, Wd = t.wid / 2 + 0.012, T = TL('dc200_' + d), col = rgb01(hex).map(function (q) { return q * 0.5; });
+    var y0 = lo.low + 0.14, y1 = lo.belt - 0.06, z0 = -L * 0.62, z1 = L * 0.62;
+    if (d === 3 || d === 6) { var zc = 0, hh = Math.min(0.5, y1 - y0); z0 = zc - hh * 0.6; z1 = zc + hh * 0.6; }
+    [-1, 1].forEach(function (s) { var x = s * Wd; if (s > 0) m.quad([x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], [0, 1, 1, 1, 1, 0, 0, 0], T, col, [1, 0, 0]); else m.quad([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], [0, 1, 1, 1, 1, 0, 0, 0], T, col, [-1, 0, 0]); });
+    if (d === 1 || d === 4) { var yb = (lo.belt || 0.95) + 0.012, w = 0.5; m.quad([-w / 2, yb, L * 0.4], [w / 2, yb, L * 0.4], [w / 2, yb, L * 0.98], [-w / 2, yb, L * 0.98], [0, 1, 1, 1, 1, 0, 0, 0], d === 1 ? TL('dc200_1') : T, col, [0, 1, 0]); }
+    return (DM[key] = m.upload()); }
+  function plateTex(txt, st) { var key = txt + '|' + st; if (PT[key]) return PT[key]; var c = document.createElement('canvas'); c.width = 256; c.height = 64; var g = c.getContext('2d'), S = PSTY[st] || PSTY[0];
+    g.fillStyle = '#12040a'; g.fillRect(0, 0, 256, 64); g.fillStyle = S[1]; g.fillRect(3, 3, 250, 58); g.fillStyle = S[2]; g.font = 'bold 44px "Archivo Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; var tw = g.measureText(txt).width, k = Math.min(1, 226 / tw); g.save(); g.translate(128, 34); g.scale(k, 1); g.fillText(txt, 0, 0); g.restore();
+    g.fillStyle = S[2]; g.font = 'bold 9px "Archivo Narrow", sans-serif'; g.fillText('CUM CITY', 128, 9); var pm = new R3.Mesh(); pm.quad([-0.26, 0, 0], [0.26, 0, 0], [0.26, 0.13, 0], [-0.26, 0.13, 0], [0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1], [0.55, 0.55, 0.55], [0, 0, 1]);
+    return (PT[key] = { tex: R3.texture(c, false), m: pm.upload() }); }
+  var TUBE = {};
+  neonMesh = function (type, hex) { var key = type + ':' + hex; if (TUBE[key]) return TUBE[key]; var t = VT[type], m = new R3.Mesh(), L = t.len / 2 - 0.3, Wd = t.wid / 2 - 0.08;
+    [-1, 1].forEach(function (s) { tub(m, [s * Wd, 0.2, -L], [s * Wd, 0.2, L], 0.035, 0.035, hex, 6, { cap: 1, cap0: 1 }); }); tub(m, [-Wd + 0.2, 0.2, L + 0.15], [Wd - 0.2, 0.2, L + 0.15], 0.03, 0.03, hex, 6); tub(m, [-Wd + 0.2, 0.2, -L - 0.15], [Wd - 0.2, 0.2, -L - 0.15], 0.03, 0.03, hex, 6);
+    return (TUBE[key] = m.upload()); };
+  var FLM = null; function flameMesh() { if (FLM) return FLM; var m = new R3.Mesh(); tub(m, [0, 0, 0], [0, 0, -1], 0.13, 0.0, '#4adfff', 8, { cap0: 1 }); tub(m, [0, 0, 0], [0, 0, -0.55], 0.08, 0.0, '#f1f8ff', 8, { cap0: 1 }); return (FLM = m.upload()); }
+  var dv = drawVeh; drawVeh = function (v) { dv(v); var c = v.cust; if (v.dead || v.t.cls === 'plane' || v.t.cls === 'heli' || v.t.cls === 'boat') return; if ((v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z) > 80 * 80) return;
+    var M2 = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll), t = v.t, L = t.len / 2;
+    if (c && c.decal && v.t.cls === 'car') R3.draw(decalMesh(v.type, c.decal, DECOL[c.dcol || 0][1]), ATT, { m: M2, tint: [0.82, 0.82, 0.82], offset: 2 });
+    if (c && c.plate && v.t.cls === 'car') { var P1 = plateTex(c.plate, c.pst || 0), lo = LOFT[t.body] || { low: 0.38 }, py = lo.low + 0.06; R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py, L + 0.03, 0, 0, 0)), tint: [0.85, 0.85, 0.85] }); R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py, -L - 0.03, Math.PI, 0, 0)), tint: [0.85, 0.85, 0.85] }); }
+    if (v.nosOn) { var fl = 0.8 + Math.random() * 0.5; [-0.32, 0.32].forEach(function (x) { R3.draw(flameMesh(), ATT, { m: MM(M2, MD(x, 0.32, -L - 0.05, 0, 0, 0, fl)), lit: false, add: 1, alpha: 0.9 }); }); } };
+  /* ------------- the underglow is a light ------------- */
+  var dw = drawWorld; drawWorld = function (look) { var add = [], dl = look && look.dl !== undefined ? look.dl : 0.5; G.dynLights = G.dynLights || [];
+    var list = VEH.filter(function (v) { return v.cust && v.cust.neon && !v.dead && CUSTS.neon[v.cust.neon] && CUSTS.neon[v.cust.neon][2] && dist2(v.x, v.z, CAM.x, CAM.z) < 60 * 60; }).slice(0, 3);
+    if (BAY && BAY.on && BAY.prev && BAY.prev.neon && CUSTS.neon[BAY.prev.neon][2]) list = [{ x: BAY.x, y: BAY.y, z: BAY.z, cust: BAY.prev }];
+    list.forEach(function (v) { var c = rgb01(CUSTS.neon[v.cust.neon][2]), Lt = { x: v.x, y: v.y + 0.18, z: v.z, r: 5.5, c: c, k: BAY && BAY.on ? 2.2 : 0.6 + (1 - clamp(dl, 0, 1)) * 2.0 }; add.push(Lt); G.dynLights.push(Lt); });
+    if (BAY && BAY.on) BAY.lights.forEach(function (Lt) { add.push(Lt); G.dynLights.push(Lt); });
+    try { return dw.apply(this, arguments); } finally { G.dynLights = G.dynLights.filter(function (L) { return add.indexOf(L) < 0; }); } };
+  /* ------------- NOS ------------- */
+  var NOSKEY = false; window.addEventListener('keydown', function (e) { if (e.code === 'KeyN') NOSKEY = true; }); window.addEventListener('keyup', function (e) { if (e.code === 'KeyN') NOSKEY = false; });
+  var NOSTOUCH = 0; function nosBtn() { var b = document.getElementById('hsNos'); if (b) return b; b = document.createElement('div'); b.id = 'hsNos';
+    b.style.cssText = 'position:fixed;z-index:40;width:62px;height:62px;border-radius:50%;display:none;align-items:center;justify-content:center;background:rgba(10,20,30,0.85);border:2px solid #4adfff;color:#cff4ff;font:10px "Press Start 2P",monospace;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 12px rgba(74,223,255,.45)';
+    b.textContent = 'NOS'; document.body.appendChild(b); b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); NOSTOUCH = 1; b.style.background = 'rgba(74,223,255,0.6)'; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { b.addEventListener(k, function () { NOSTOUCH = 0; b.style.background = 'rgba(10,20,30,0.85)'; }); }); return b; }
+  var hb = hornBtnShow; hornBtnShow = function () { hb.apply(this, arguments); var v = P && P.veh, want = TOUCHUI() && G.mode === 'play' && P && P.state === 'car' && v && v.cust && v.cust.nos && !document.documentElement.classList.contains('hs-menu') && !G.cut;
+    var b = document.getElementById('hsNos'); if (!want) { if (b) b.style.display = 'none'; NOSTOUCH = 0; return; } b = nosBtn(); var A = document.getElementById('acts'); if (!A) return; var r = A.getBoundingClientRect(); b.style.left = Math.round(r.left + 74) + 'px'; b.style.top = Math.max(8, Math.round(r.top - 70)) + 'px'; b.style.display = 'flex'; };
+  var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var me = P && v === P.veh, c = v.cust, lvl = c && c.nos || 0;
+    if (!lvl || (v.t.cls !== 'car' && v.t.cls !== 'bike')) { v.nosOn = 0; return sv.apply(this, arguments); }
+    if (v.nos === undefined) v.nos = NOSCAP[lvl]; var want = me && (NOSKEY || NOSTOUCH || gpHeld(10)) && !v.dead && v.nos > 0.05 && inp && inp.thr > 0.1;
+    if (want) { v.nos = Math.max(0, v.nos - dt); v.nosOn = 1; if (v.t === VT[v.type]) { var t2 = {}; for (var k in v.t) t2[k] = v.t[k]; v.t = t2; } var t = v.t, top = t.top, acc = t.acc; t.top = top * 1.45; t.acc = acc * 2.3; try { return sv.apply(this, arguments); } finally { t.top = top; t.acc = acc; CAM.shake = Math.max(CAM.shake || 0, 0.12); } }
+    v.nosOn = 0; v.nos = Math.min(NOSCAP[lvl], v.nos + NOSREGEN[lvl] * dt); return sv.apply(this, arguments); };
+  var dh = drawHud; drawHud = function () { if (BAY) return; dh.apply(this, arguments); var v = P && P.state === 'car' && P.veh; if (!v || !v.cust || !v.cust.nos || G.mode !== 'play' || G.interior) return; var ctx = KIT.ctx, Wd = KIT.W, Hd = KIT.H, rr = Hd > Wd ? 34 : 30, sx0 = 8 + rr + 5 + rr + 10, py0 = Hd - 40, cap = NOSCAP[v.cust.nos], k = clamp((v.nos === undefined ? cap : v.nos) / cap, 0, 1), w = 40 + cap * 7;
+    ctx.fillStyle = 'rgba(7,4,5,0.7)'; ctx.fillRect(sx0 - 4, py0 - 13, w + 26, 10); tx('NOS', sx0, py0 - 12, { col: '#4adfff', size: 5 }); ctx.fillStyle = 'rgba(74,223,255,0.18)'; ctx.fillRect(sx0 + 18, py0 - 10, w, 4); ctx.fillStyle = v.nosOn ? (Math.floor(G.t * 12) % 2 ? '#ffffff' : '#4adfff') : '#4adfff'; ctx.fillRect(sx0 + 18, py0 - 10, w * k, 4); };
+  /* ------------- the workshop ------------- */
+  var BAY = null, BAYM = null;
+  function bayMesh() { if (BAYM) return BAYM; var m = new R3.Mesh(), g = new R3.Mesh(), W = 9, D = 7, H = 5;
+    boxT(m, -W, -0.3, -D, W, 0, D, { wall: 'concrete', top: 'concrete', u: 4, v: 4 }); m.quad([-W, H, -D], [W, H, -D], [W, H, D], [-W, H, D], UV1, TL('metal'), [0.25, 0.25, 0.27], [0, -1, 0]);
+    [[-W, -D, W, -D, [0, 0, 1]], [W, -D, W, D, [-1, 0, 0]], [W, D, -W, D, [0, 0, -1]], [-W, D, -W, -D, [1, 0, 0]]].forEach(function (q) { m.quad([q[0], 0, q[1]], [q[2], 0, q[3]], [q[2], H, q[3]], [q[0], H, q[1]], uvR(Math.hypot(q[2] - q[0], q[3] - q[1]) / 3, H / 3), TL('w_shed'), [0.42, 0.4, 0.4], q[4]); m.quad([q[0], 0, q[1]], [q[2], 0, q[3]], [q[2], 1.1, q[3]], [q[0], 1.1, q[1]], UV1, TL('white'), litc('#c4121c', q[4]), q[4]); });
+    tub(m, [0, 0, 0], [0, 0.08, 0], 3.1, 3.1, '#3a3a40', 24, { cap: 1 }); tub(g, [0, 0.081, 0], [0, 0.09, 0], 3.12, 3.05, '#ffe36a', 24); // the turntable
+    for (var k = -2; k <= 2; k++) { m.quad([k * 3 - 0.06, 0.01, -D + 0.6], [k * 3 + 0.06, 0.01, -D + 0.6], [k * 3 + 0.06, 0.01, -3.6], [k * 3 - 0.06, 0.01, -3.6], UV1, TL('white'), [0.5, 0.45, 0.1], [0, 1, 0]); }
+    for (var s = -1; s <= 1; s++) { boxC(g, s * 5 - 1.6, H - 0.12, -0.12, s * 5 + 1.6, H - 0.05, 0.12, '#f4f8ff'); boxC(m, s * 5 - 1.7, H - 0.05, -0.18, s * 5 + 1.7, H, 0.18, '#2a2a2e'); } // strip lights
+    [[-W + 0.6, -3], [-W + 0.6, -1], [-W + 0.6, 1]].forEach(function (q, i) { boxC(m, q[0] - 0.3, 0, q[1] - 0.8, q[0] + 0.5, 1.1, q[1] + 0.8, '#c4121c'); for (var d = 0; d < 4; d++) boxC(m, q[0] + 0.5, 0.15 + d * 0.24, q[1] - 0.7, q[0] + 0.52, 0.32 + d * 0.24, q[1] + 0.7, '#8a8a90'); }); // tool chests
+    [[W - 1, -4.5], [W - 1, -2.6]].forEach(function (q) { tub(m, [q[0], 0, q[1]], [q[0], 3.8, q[1]], 0.18, 0.18, '#ffe36a', 8); boxC(m, q[0] - 0.4, 0, q[1] - 0.4, q[0] + 0.4, 0.1, q[1] + 0.4, '#3a3a3e'); }); boxC(m, W - 1.1, 3.7, -4.6, W - 0.9, 3.9, -2.5, '#ffe36a'); // the lift
+    for (var y = 0; y < 5; y++) tub(m, [W - 1.6, y * 0.26, 3.6], [W - 1.6, y * 0.26 + 0.24, 3.6], 0.36, 0.36, '#1a1a1c', 12, { cap: 1 }); for (var y2 = 0; y2 < 3; y2++) tub(m, [W - 2.5, y2 * 0.26, 4.4], [W - 2.5, y2 * 0.26 + 0.24, 4.4], 0.36, 0.36, '#1a1a1c', 12, { cap: 1 }); // tyres
+    boxC(m, -3, 0.9, D - 0.7, 3, 0.98, D - 0.1, '#5a3a20'); [-2.8, 2.8].forEach(function (x) { boxC(m, x - 0.06, 0, D - 0.65, x + 0.06, 0.9, D - 0.15, '#3a3a3e'); }); // the bench
+    standQ(g, 0, D - 0.02, Math.PI, 6, 2.2, 4.2, TL('sign_custom'), 1.2); standQ(g, -W + 0.02, 1.5, Math.PI / 2, 4, 1.6, 3.2, TL('n_cum'), 1.2); standQ(g, W - 0.02, 0.5, -Math.PI / 2, 3.5, 1.8, 3.2, TL('n_open'), 1.2);
+    for (var r2 = 0; r2 < 12; r2++) boxC(m, -W * 0.8 + r2 * 1.45, 0, -D + 0.02, -W * 0.8 + r2 * 1.45 + 1.2, 4.2, -D + 0.08, r2 % 2 ? '#6a6a6e' : '#5a5a5e'); // the roller door at the back
+    return (BAYM = { m: m.upload(), g: g.upload() }); }
+  var df = drawFx; drawFx = function () { df.apply(this, arguments); if (!BAY || !BAY.on) return; var M = bayMesh(), Mx = MD(BAY.x, BAY.y, BAY.z, 0, 0, 0); R3.draw(M.m, ATT, { m: Mx }); R3.draw(M.g, ATT, { m: Mx, lit: false });
+    var F = BAY.fake; F.cust = BAY.prev; applyLook(F); F.a = BAY.spin; drawVeh(F); };
+  function applyLook(F) { var c = F.cust || {}; F.col = c.paint ? colIndex(F.type, c.paint) : BAY.v.col; }
+  function now() { return performance.now() / 1000; }
+  var CSS = document.createElement('style'); CSS.textContent = '#menu.cust200{background:linear-gradient(90deg,rgba(5,3,4,0) 40%,rgba(5,3,4,.55))!important;backdrop-filter:none!important;justify-content:flex-end!important}' +
+    '#menu.cust200 .mbox{width:min(400px,44vw);margin-right:2vw;max-height:94vh;overflow-y:auto;background:linear-gradient(180deg,rgba(18,6,9,.94),rgba(8,4,5,.94));border:2px solid #c4121c;box-shadow:0 0 30px rgba(196,18,28,.35)}' +
+    '#menu.cust200 h1{font-family:"Pirata One",serif;letter-spacing:1px}#menu.cust200 .mlist.grid{grid-template-columns:1fr 1fr}' +
+    '#menu.cust200g{background:transparent!important;backdrop-filter:none!important}#menu.cust200g .mbox{display:none}' +
+    '.c2s{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font:11px "Archivo Narrow",sans-serif;color:#d8cfc8;margin:4px 0 8px}.c2s b{color:#a6968f;font-weight:normal;letter-spacing:1px}.c2b{height:7px;background:rgba(255,255,255,.08);position:relative;align-self:center}.c2b i{position:absolute;left:0;top:0;bottom:0;background:#c4121c}.c2b u{position:absolute;top:0;bottom:0;background:#7aff6a}.c2b s{position:absolute;top:0;bottom:0;background:#ff2630;opacity:.6}' +
+    '.c2m{font:12px "Archivo Narrow",sans-serif;color:#ffe36a;text-align:right;margin-top:-4px}.c2plate{width:100%;font:bold 26px "Archivo Narrow",sans-serif;text-transform:uppercase;text-align:center;background:#f4f0e0;color:#12040a;border:3px solid #12040a;padding:6px;box-sizing:border-box}' +
+    '@media (max-aspect-ratio:1/1){#menu.cust200{justify-content:center!important;align-items:flex-end!important}#menu.cust200 .mbox{width:96vw;margin:0 0 1vh;max-height:44%}}';
+  document.head.appendChild(CSS);
+  function stats(c) { var t = VT[BAY.v.type], e = c.engine || 0, g = c.grip || 0, a = c.armour || 0, n = c.nos || 0; return [['SPEED', t.top * (1 + 0.07 * e) / 90], ['ACCEL', t.acc * (1 + 0.12 * e) / 24], ['GRIP', t.grip * (1 + 0.09 * g) / 14], ['ARMOUR', (1 - [1, 0.72, 0.52, 0.36][a]) / 0.7 * 0.8 + 0.2], ['NOS', NOSCAP[n] / 8]]; }
+  function statHtml(prev) { var A = stats(BAY.v.cust), B = stats(prev); return '<div class="c2m">$' + Math.floor(SV.money).toLocaleString('en-GB') + '</div><div class="c2s">' + A.map(function (q, i) { var a = clamp(q[1], 0, 1), b = clamp(B[i][1], 0, 1), lo = Math.min(a, b);
+      return '<b>' + q[0] + '</b><div class="c2b"><i style="width:' + (lo * 100) + '%"></i>' + (b > a ? '<u style="left:' + (a * 100) + '%;width:' + ((b - a) * 100) + '%"></u>' : b < a ? '<s style="left:' + (b * 100) + '%;width:' + ((a - b) * 100) + '%"></s>' : '') + '</div>'; }).join('') + '</div>'; }
+  function clone(c) { return JSON.parse(JSON.stringify(c || {})); }
+  /* a menu whose items preview on the car when you move onto them */
+  function shopMenu(o) { BAY.prevs = o.items.map(function (it) { return it.prev || null; }); KIT.menu({ cls: 'cust200', title: o.title, sub: o.sub, html: statHtml(BAY.prev), grid: o.grid, items: o.items });
+    var box = document.querySelector('#menu .mbox'); if (!box) return; var bs = box.querySelectorAll('.mlist .mbtn'); bs.forEach(function (b, i) { b.__prev = BAY.prevs[i]; b.addEventListener('mouseenter', function () { BAY.hover = b; }); b.addEventListener('focus', function () { BAY.hover = b; }); }); BAY.base = o.base || clone(BAY.v.cust); }
+  function buy(name, price, fn, back) { var v = BAY.v; if (price <= 0) { fn(); applyCust(v); custSave(v); back(); return; } KIT.confirm({ cls: 'cust200', title: name, sub: v.t.n, price: price, have: Math.floor(SV.money), unit: '$', yes: function () { if (SV.money < price) { toast('Not enough money.'); back(); return; } money(-price); fn(); applyCust(v); custSave(v); try { sfx.play('coin'); } catch (e) {} BAY.flash = now(); back(); }, no: back }); }
+  function with_(k, val) { var c = clone(BAY.v.cust); c[k] = val; return c; }
+  function part(key, title) { var v = BAY.v, c = v.cust, L = CUSTS[key]; shopMenu({ title: title, sub: 'Fitted: ' + L[c[key] || 0][0], items: L.map(function (o, i) { return { label: o[0] + (i === (c[key] || 0) ? '  ✓' : ''), sub: i === (c[key] || 0) ? 'FITTED' : o[1] ? '$' + o[1].toLocaleString('en-GB') : 'FREE', prev: with_(key, i), fn: function () { if (i === (c[key] || 0)) return; buy(title + ': ' + o[0], o[1], function () { c[key] = i; if (key === 'nos') v.nos = NOSCAP[i]; }, function () { part(key, title); }); } }; }).concat([{ label: 'BACK', back: true, fn: main }]) }); }
+  function paint() { var c = BAY.v.cust; shopMenu({ title: 'Paint', sub: '$300 a coat', grid: true, items: CUSTP.map(function (p) { return { label: '<i style="display:inline-block;width:10px;height:10px;background:' + p[1] + ';border:1px solid #f1e7d0;margin-right:6px"></i>' + p[0] + (c.paint === p[1] ? ' ✓' : ''), prev: with_('paint', p[1]), fn: function () { buy('Paint: ' + p[0], 300, function () { c.paint = p[1]; }, paint); } }; }).concat([{ label: 'BACK', back: true, fn: main }]) }); }
+  function decals() { var c = BAY.v.cust, hx = VT[BAY.v.type].col[BAY.v.col % VT[BAY.v.type].col.length], lum = rgb01(hx).reduce(function (a, b) { return a + b; }, 0) / 3, dc = c.decal ? (c.dcol || 0) : lum > 0.55 ? 1 : 0; shopMenu({ title: 'Decals', sub: 'Now: ' + DECALS[c.decal || 0][0] + (c.decal ? ' in ' + DECOL[c.dcol || 0][0] : ''), grid: true, items: DECALS.map(function (d, i) { var p = clone(c); p.decal = i; p.dcol = dc; return { label: d[0] + (i === (c.decal || 0) ? ' ✓' : ''), sub: d[1] ? '$' + d[1].toLocaleString('en-GB') : 'FREE', prev: p, fn: function () { if (!i) { buy('Take the decals off', 0, function () { c.decal = 0; }, decals); return; } decalCol(i); } }; }).concat([{ label: 'BACK', back: true, fn: main }]) }); }
+  function decalCol(i) { var c = BAY.v.cust; shopMenu({ title: DECALS[i][0], sub: 'Pick a colour', grid: true, items: DECOL.map(function (q, j) { var p = clone(c); p.decal = i; p.dcol = j; return { label: '<i style="display:inline-block;width:10px;height:10px;background:' + q[1] + ';border:1px solid #f1e7d0;margin-right:6px"></i>' + q[0], prev: p, fn: function () { buy('Decals: ' + DECALS[i][0] + ' (' + q[0] + ')', DECALS[i][1], function () { c.decal = i; c.dcol = j; }, decals); } }; }).concat([{ label: 'BACK', back: true, fn: decals }]) }); }
+  function plates() { var c = BAY.v.cust; shopMenu({ title: 'Licence Plates', sub: 'Now: ' + (c.plate || 'standard') + ' · $250 a plate', grid: true, items: [{ label: 'TYPE YOUR OWN', sub: 'up to 8', prev: c.plate ? clone(c) : with_('plate', 'YOURS'), fn: plateType }].concat(PLATES.map(function (s) { return { label: s, prev: with_('plate', s), fn: function () { plateStyle(s); } }; })).concat([{ label: 'BACK', back: true, fn: main }]) }); }
+  function plateType() { var c = BAY.v.cust; KIT.menu({ cls: 'cust200', title: 'Your Plate', sub: 'Letters, numbers and spaces, up to 8', html: '<input class="c2plate" id="c2pin" maxlength="8" value="' + (c.plate || '') + '" autocomplete="off">', items: [{ label: 'NEXT: PICK A STYLE', fn: function () { var el = document.getElementById('c2pin'), s = (el && el.value || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 8); if (!s) { toast('Type something first.'); return; } plateStyle(s); } }, { label: 'BACK', back: true, fn: plates }] });
+    var el = document.getElementById('c2pin'); if (el) { el.addEventListener('input', function () { BAY.prev = with_('plate', (el.value || ' ').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8) || ' '); }); el.addEventListener('keydown', function (e) { e.stopPropagation(); }); setTimeout(function () { try { el.focus(); } catch (e) {} }, 50); } }
+  function plateStyle(s) { var c = BAY.v.cust; shopMenu({ title: s, sub: 'Plate style', grid: true, items: PSTY.map(function (q, j) { var p = with_('plate', s); p.pst = j; return { label: '<i style="display:inline-block;width:14px;height:9px;background:' + q[1] + ';border:2px solid ' + q[2] + ';margin-right:6px"></i>' + q[0], prev: p, fn: function () { buy('Plate: ' + s + ' (' + q[0] + ')', 250, function () { c.plate = s; c.pst = j; }, plates); } }; }).concat([{ label: 'BACK', back: true, fn: plates }]) }); }
+  function main() { var v = BAY.v; BAY.prev = clone(v.cust); shopMenu({ title: 'Cream Customs', sub: v.t.n + (v.owned && v.slot !== undefined ? ' · yours: it keeps everything' : ' · not yours: the work goes when the car does'), grid: true, items: [
+    { label: 'PAINT', fn: paint }, { label: 'DECALS', fn: decals }, { label: 'PLATES', fn: plates }, { label: 'UNDERGLOW', fn: function () { part('neon', 'Underglow'); } },
+    { label: 'SPOILER', fn: function () { part('spoiler', 'Spoiler'); } }, { label: 'NOS', fn: function () { part('nos', 'NOS'); } }, { label: 'ENGINE', fn: function () { part('engine', 'Engine'); } }, { label: 'HANDLING', fn: function () { part('grip', 'Handling'); } },
+    { label: 'ARMOUR', fn: function () { part('armour', 'Armour'); } }, { label: 'REPAIR', sub: v.hp >= 100 ? 'NOT NEEDED' : '$150', fn: function () { if (v.hp >= 100) return; buy('Repair', 150, function () { v.hp = 100; v.fire = 0; }, main); } },
+    { label: 'DRIVE OUT', back: true, fn: leave }] }); }
+  /* the drive in, the bay, the drive out (all under a menu, so the world waits) */
+  var RAF = null; function loop() { RAF = requestAnimationFrame(loop); if (!BAY) return; var t = now() - BAY.t0, v = BAY.v, D = BAY.door, nx = Math.sin(D.a), nz = Math.cos(D.a), sx = Math.cos(D.a), sz = -Math.sin(D.a);
+    if (BAY.ph === 'in' || BAY.ph === 'out') { var T = BAY.ph === 'in' ? 3.2 : 2.6, u = clamp(t / T, 0, 1), pts = BAY.ph === 'in' ? [[BAY.sx, BAY.sz], [D.x + nx * 6, D.z + nz * 6], [D.x - nx * 7, D.z - nz * 7]] : [[D.x - nx * 6, D.z - nz * 6], [D.x + nx * 3, D.z + nz * 3], [D.x + nx * 9, D.z + nz * 9]];
+      var e = u * u * (3 - 2 * u), q = e < 0.5 ? e * 2 : (e - 0.5) * 2, A = e < 0.5 ? pts[0] : pts[1], B = e < 0.5 ? pts[1] : pts[2], x = A[0] + (B[0] - A[0]) * q, z = A[1] + (B[1] - A[1]) * q, a = Math.atan2(B[0] - A[0], B[1] - A[1]);
+      v.x = x; v.z = z; v.y = standY(x, z, v.y + 1); v.a = a; v.sp = 6; v.vx = v.vz = 0; v.wheelA += 0.2; P.x = v.x; P.z = v.z;
+      CAM.x = D.x + nx * 15 + sx * 7; CAM.z = D.z + nz * 15 + sz * 7; CAM.y = groundY(D.x + nx * 15, D.z + nz * 15) + 3.6; CAM.at = [v.x, v.y + 0.8, v.z]; CAM.snap = 1;
+      var fade = BAY.ph === 'in' ? clamp((t - (T - 0.7)) / 0.7, 0, 1) : clamp(1 - t / 0.6, 0, 1); BAY.fadeEl.style.opacity = fade;
+      if (u >= 1) { if (BAY.ph === 'in') { BAY.ph = 'bay'; BAY.on = 1; BAY.t0 = now(); v.x = D.x - nx * 7; v.z = D.z - nz * 7; main(); } else finish(); } return; }
+    if (BAY.ph === 'bay') { BAY.fadeEl.style.opacity = clamp(1 - t / 0.5, 0, 1); var pads = navigator.getGamepads ? navigator.getGamepads() : [], rs = 0; for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].axes && Math.abs(pads[i].axes[2]) > 0.2) rs = pads[i].axes[2];
+      BAY.ang += (rs * 1.8 + (BAY.drag ? 0 : 0.12)) / 60; BAY.spin += 0; var R = 7.2, ang = BAY.ang; CAM.x = BAY.x + Math.sin(ang) * R; CAM.z = BAY.z + Math.cos(ang) * R; CAM.y = BAY.y + 2.1; var wide = innerWidth > innerHeight, ox = wide ? Math.cos(ang) * 2.1 : 0, oz = wide ? -Math.sin(ang) * 2.1 : 0; CAM.at = [BAY.x + ox, BAY.y + (wide ? 0.7 : -1.7), BAY.z + oz]; CAM.snap = 1;
+      var fo = document.querySelector('#menu .hs-focus'); if (fo !== BAY.lastFo) { BAY.lastFo = fo; if (fo) BAY.hover = fo; } var f = BAY.hover && document.body.contains(BAY.hover) ? BAY.hover : fo; if (f && f.__prev) { if (BAY.prevFrom !== f) { BAY.prevFrom = f; BAY.prev = clone(f.__prev); var hh = document.querySelector('#menu .mhtml'); if (hh) hh.innerHTML = statHtml(BAY.prev); } } else if (!document.getElementById('c2pin') && BAY.prevFrom) { BAY.prevFrom = null; BAY.prev = clone(BAY.v.cust); var hh2 = document.querySelector('#menu .mhtml'); if (hh2 && !document.getElementById('c2pin')) hh2.innerHTML = statHtml(BAY.prev); }
+      if (!KIT.menuOpen || true) { var mEl = document.getElementById('menu'); if (mEl && mEl.hidden) main(); } } }
+  window.BAY200 = function () { return BAY; };
+  function finish() { var v = BAY.v; v.sp = 0; v.vx = v.vz = 0; BAY.fadeEl.remove(); document.removeEventListener('pointermove', BAY.pm, true); BAY = null; cancelAnimationFrame(RAF); RAF = null; KIT.closeMenu(); CAM.yaw = v.a; CAM.snap = 1; }
+  function leave() { if (!BAY) return; BAY.on = 0; BAY.ph = 'out'; BAY.t0 = now(); KIT.menu({ cls: 'cust200g', items: [] }); BAY.v.a = BAY.door.a; }
+  customMenu = function () { var v = P.veh; if (!v || v.dead) return; if (v.t.cls !== 'car' && v.t.cls !== 'bike') { toast('Cream Customs only does cars and bikes.'); return; } if (BAY) return;
+    v.cust = v.cust || {}; var s = SHOPS.custom, D = doorOf(s.b), fe = document.createElement('div'); fe.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9'; (document.getElementById('menu').parentNode || document.body).appendChild(fe);
+    BAY = { v: v, door: D, sx: v.x, sz: v.z, ph: 'in', t0: now(), x: D.x, y: -400, z: D.z, ang: 0.6, spin: 0.35, on: 0, fadeEl: fe, prev: clone(v.cust), lights: [], hover: null,
+      fake: { type: v.type, t: v.t, col: v.col, cust: null, x: D.x, y: -400 + 0.09, z: D.z, a: 0, pitch: 0, roll: 0, wheelA: 0, steer: 0, sp: 0, hp: 100, driver: null, passRig: null, owned: 1, rest: 1 } };
+    BAY.lights = [{ x: D.x - 5, y: -400 + 4.6, z: D.z, r: 12, c: [1, 0.96, 0.9], k: 1.3 }, { x: D.x + 5, y: -400 + 4.6, z: D.z, r: 12, c: [1, 0.96, 0.9], k: 1.3 }, { x: D.x, y: -400 + 4.6, z: D.z, r: 10, c: [1, 0.96, 0.9], k: 1.0 }, { x: D.x, y: -400 + 2, z: D.z + 6, r: 8, c: [1, 0.3, 0.3], k: 0.8 }];
+    var drag = null; BAY.pm = function (e) { if (!BAY || BAY.ph !== 'bay') return; if (e.buttons && (e.target.id === 'menu')) { if (drag !== null) BAY.ang -= (e.clientX - drag) * 0.01; drag = e.clientX; BAY.drag = 1; } else { drag = null; BAY.drag = 0; } }; document.addEventListener('pointermove', BAY.pm, true);
+    try { radioOff && 0; } catch (e) {} KIT.menu({ cls: 'cust200g', items: [] }); if (!RAF) loop(); };
+  // the use point: the same as before (drive up to the doors)
+  var cf = window.__camFix; window.__camFix = function () { if (cf) cf(); };
 })();
 
 </script>

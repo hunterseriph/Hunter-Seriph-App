@@ -295,7 +295,7 @@
           var dr = S.P(tc + 4.4, 1.0); [0, 0.7].forEach(function (o2, j) { tub(m, [dr[0] + cs * o2, y0, dr[1] - sn * o2], [dr[0] + cs * o2, y0 + 0.9, dr[1] - sn * o2], 0.3, 0.3, j ? '#1a4a9a' : '#c4121c', 8, { cap: 1 }); });
           var fk = S.P(tc + 0.6, 2.6); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.9, 0.6, y0 + 0.3, y0 + 1.2, '#e0b020'); boxR(m, fk[0], fk[1], a + Math.PI / 2, 0.55, 0.55, y0 + 1.2, y0 + 2.2, '#2a2e32'); var fm = S.P(tc + 0.6, 3.3); boxR(m, fm[0], fm[1], a, 0.5, 0.06, y0, y0 + 2.4, '#3a3a3e'); boxR(m, fm[0], fm[1] , a, 0.45, 0.45, y0 + 0.1, y0 + 0.16, '#5a5a5e');
           if (first) { var f1 = S.P(tc - 0.6, 1.8), f2 = S.P(tc + 1.8, 3.6); addBox(f1[0], f1[1], f2[0], f2[1], y0, y0 + 2.2); } } }
-      if (s === 0 || s === 2) { var sw = Math.min(26, L * 0.45), sg = S.P(L / 2, 0.14); standQ(m, sg[0], sg[1], a, sw, y0 + h - 3.6, y0 + h - 0.7, TL('dk_sign' + ((nm + s) % NAMES.length)), 1.15); } } }
+      if (s === 0 || s === 2) { var sw = Math.min(26, L * 0.45), sg = S.P(L / 2, 0.16), dtop = L < 14 ? y0 : y0 + Math.min(5.4, h - 1.2) + 0.5, sy0 = Math.max(dtop + 0.5, y0 + h - 3.4), sy1 = sy0 + Math.min(2.9, sw / 9); if (sy1 > y0 + h - 0.3) { sy0 = y0 + h + 0.3; sy1 = sy0 + Math.min(2.9, sw / 9); var p1 = S.P(L / 2 - sw * 0.35, 0.3), p2 = S.P(L / 2 + sw * 0.35, 0.3); [p1, p2].forEach(function (pp) { boxR(m, pp[0], pp[1], a, 0.1, 0.1, y0 + h - 0.2, sy0 + 0.2, '#2a2e32'); }); } /* update 200: the sign sits above the doors (on the roof if there is no room), and is drawn from a high resolution sign sheet */ if (window.dkSign200) dkSign200(b.i * 4 + s, sg[0], sg[1], a, sw, sy0, sy1, (nm + s) % NAMES.length, NAMES[(nm + s) % NAMES.length]); else standQ(m, sg[0], sg[1], a, sw, sy0, sy1, TL('dk_sign' + ((nm + s) % NAMES.length)), 1.15); } } }
   var bd = building; building = function (m, night, fr, glow, b, lamps) { var r = bd.apply(this, arguments); try { if (b && b.style === 'docks' && !b.shop && !b.hall && !(window.CH196 && CH196.ruined && CH196.ruined(b))) dress(m, glow, b); } catch (e) {} return r; };
 })();
 /* ---- update 198, the monorail (his asks: "the monorail tracks need to loop", "give the option to look around while
@@ -325,7 +325,7 @@
     var m = new R3.Mesh(), startD = Math.abs(se - ss), endD = Lp.len - Math.abs(se - ss);
     for (var d = startD; d < endD; d += 1.6) { var A = Lp.at(d), B = Lp.at(Math.min(endD, d + 1.6)), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, hl = Math.hypot(B.x - A.x, B.z - A.z) / 2 + 0.05, ya = A.yaw;
       boxR(m, mx, mz, ya, SPZBW, hl, y - SPZBH, y - 0.24, '#b4aca2'); boxR(m, mx, mz, ya, SPZBW + 0.06, hl, y - 0.24, y, '#6a6a72'); boxR(m, mx, mz, ya, SPZBW + 0.07, hl, y - 0.62, y - 0.5, L.col); }
-    for (var d2 = startD + 8; d2 < endD - 4; d2 += 18) { var Q = Lp.at(d2), gy = groundY(Q.x, Q.z); tub(m, [Q.x, gy - 0.5, Q.z], [Q.x, y - SPZBH, Q.z], 0.55, 0.45, '#a8a098', 10, { cap: 1 }); boxR(m, Q.x, Q.z, Q.yaw, 1.2, 0.7, y - SPZBH - 0.6, y - SPZBH, '#a8a098'); }
+    for (var d2 = startD + 6, lastP = -99; d2 < endD - 4; d2 += 2) { var Q = Lp.at(d2), gy = groundY(Q.x, Q.z), kq = kAt(Q.x, Q.z); if (d2 - lastP < 18 || kq === K_ROAD || kq === K_BRIDGE || roadF(Q.x, Q.z) < 1.2 || isWaterK(kq)) continue; lastP = d2; /* update 200: never in a road */ tub(m, [Q.x, gy - 0.5, Q.z], [Q.x, y - SPZBH, Q.z], 0.55, 0.45, '#a8a098', 10, { cap: 1 }); boxR(m, Q.x, Q.z, Q.yaw, 1.2, 0.7, y - SPZBH - 0.6, y - SPZBH, '#a8a098'); }
     Lp.mesh = m.upload(); LOOPS[key] = Lp; return Lp; }
   window.SPZLOOPS198 = LOOPS;
   /* the trains go round the loops */
@@ -435,7 +435,7 @@
   /* the foliage: built for the ground round you as you go, dropped again behind you */
   var FOL = [], NATK = {}; [K_GRASS, K_PARK, K_FIELD, K_FOREST].forEach(function (k) { NATK[k] = 1; });
   function tuft(m, x, y, z, h, a, c0, c1) { var c = Math.cos(a) * 0.22, s = Math.sin(a) * 0.22, T = TL('white'); c0 = litc(c0, [0, 1, 0], 0.75); c1 = litc(c1, [0, 1, 0], 0.95); m.quad([x - c, y, z - s], [x + c, y, z + s], [x + c * 0.4, y + h, z + s * 0.4], [x - c * 0.4, y + h, z - s * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); m.quad([x + s, y, z - c], [x - s, y, z + c], [x - s * 0.4, y + h, z + c * 0.4], [x + s * 0.4, y + h, z - c * 0.4], UV1, T, [c0, c0, c1, c1], [0, 1, 0]); }
-  function buildFol(ci, cj) { var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0;
+  function buildFol(ci, cj) { if (window.buildFol200) return buildFol200(ci, cj); var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0;
     for (var tz = 0; tz < CS; tz += CT) for (var tx = 0; tx < CS; tx += CT) { var cx = x0 + tx + CT / 2, cz = z0 + tz + CT / 2, k = kAt(cx, cz); if (!NATK[k]) continue;
       var cnt = k === K_FIELD ? 10 : k === K_FOREST ? 6 : 8; for (var i = 0; i < cnt; i++) { var r1 = hash2(Math.round(cx * 7 + i * 13), Math.round(cz * 5 - i * 7), 3), r2 = hash2(Math.round(cz * 3 + i), Math.round(cx * 11 - i * 3), 5), x = x0 + tx + r1 * CT, z = z0 + tz + r2 * CT, y = groundY(x, z) - 0.02, r3 = hash2(i, Math.round(x * 3), Math.round(z * 3));
         if (r3 < 0.06) { var fc = ['#ffe36a', '#ff7ab0', '#f1e7d0', '#c04aff', '#ff4a3a'][Math.floor(r3 * 80) % 5]; tuft(m, x, y, z, 0.32, r1 * 6, '#2a4a1e', '#3a6a2a'); ell(m, x, y + 0.34, z, 0.07, 0.04, 0.07, fc, 5, 2); n++; }
@@ -465,7 +465,7 @@
     for (var k = 0; k < 8; k++) { var a = k / 8 * 6.283, rx = (x1 - x0) / 2 - i2, rz = (z1 - z0) / 2 - i2; boxC(m, cx + Math.cos(a) * rx - 0.3, yT, cz + Math.sin(a) * rz - 0.3, cx + Math.cos(a) * rx + 0.3, yT + 7, cz + Math.sin(a) * rz + 0.3, '#8a8e96'); } // the crown's fins
     boxC(m, x0 + i2, yT + 6.6, z0 + i2, x1 - i2, yT + 7.2, z1 - i2, '#5a5e66'); tub(m, [cx, yT, cz], [cx, yT + 26, cz], 0.6, 0.1, '#c8ccd4', 8); ell(glow, cx, yT + 26.3, cz, 0.45, 0.45, 0.45, '#ff2630', 6, 4); // the spire
     [[x0 + i1, z0 + i1], [x1 - i1, z0 + i1], [x0 + i1, z1 - i1], [x1 - i1, z1 - i1]].forEach(function (q) { ell(glow, q[0], yB + 0.3, q[1], 0.3, 0.3, 0.3, '#ff2630', 5, 3); });
-    var D = doorOf(b); if (D) { var dx = Math.sin(D.a), dz = Math.cos(D.a); boxR(glow, D.x - dx * 1.05, D.z - dz * 1.05, D.a, 3.2, 0.05, y0 + 0.2, y0 + 3.6, '#ffe8b0'); boxR(m, D.x - dx * 0.4, D.z - dz * 0.4, D.a, 4.2, 1.2, y0 + 4.0, y0 + 4.35, '#2a2e34'); }
+    var D = doorOf(b); if (D) { var dx = Math.sin(D.a), dz = Math.cos(D.a); /* update 200: the lit lobby panel came out as a pure white slab over the shop fronts, taken out */ boxR(m, D.x - dx * 0.4, D.z - dz * 0.4, D.a, 4.2, 1.2, y0 + 4.0, y0 + 4.35, '#2a2e34'); }
     if (b.sign198) { var sw = Math.min(30, (x1 - x0) - 2 * i2); [0, 1, 2, 3].forEach(function (s) { var p = s === 0 ? [cx, z0 + i2 - 0.12, Math.PI] : s === 2 ? [cx, z1 - i2 + 0.12, 0] : s === 1 ? [x1 - i2 + 0.12, cz, Math.PI / 2] : [x0 + i2 - 0.12, cz, -Math.PI / 2]; standQ(glow, s % 2 ? p[0] : p[0], s % 2 ? p[1] : p[1], p[2], Math.min(sw, s % 2 ? (z1 - z0) - 2 * i2 : sw), yT - 9, yT - 2, TL('tw198_sign'), 1.2); }); }
   } catch (e) {} return r; };
   /* the aircraft lights blink */
