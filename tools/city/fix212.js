@@ -79,3 +79,7 @@
     var moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.4; if (moving && S.toke >= 5 && (S.t % CYC) > CYC * 0.8) endSmoke(); };
   var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || G.interior) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
 })();
+/* ---- update 212f (his report: "after playing as another character for a while it turned me back in to cumhead when i
+   shouldnt"): getting wasted or busted makes a fresh player, and the fresh one was always Cumhead. Online, you stay the
+   character you picked through every respawn, hospital trip and arrest. ---- */
+(function () { var np = newPlayer; newPlayer = function () { var r = np.apply(this, arguments); var O = window.ONL; if (O && O.on && O.me && O.me.char && P) P.rig = (CAST[O.me.char] && CAST[O.me.char].rig) || O.me.char; return r; }; })();
