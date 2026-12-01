@@ -63,3 +63,19 @@
   (function () { if (typeof BSPAN === 'undefined') return; BSPAN.forEach(function (S) { var P2 = S.pts; if (!P2) return; var hw = S.hw || 5;
       for (var q = 0; q < P2.length; q++) { var p = P2[q], k = kAt(p.x, p.z); if (k !== K_BRIDGE && !isWaterK(k)) continue; [1, -1].forEach(function (sg) { var x = p.x - p.dz * (hw + 0.35) * sg, z = p.z + p.dx * (hw + 0.35) * sg; addPost(x, z, 0.32, p.y - 0.15, p.y + 1.2); }); } }); })();
 })();
+/* ---- update 212e (his ask: "you only take one toke on a joint, we need to make it so you have atleast 5 if youre walking,
+   and infinite if youre standing still. also the effect needs to be at max while youre smoking and the timer goes down
+   when you stop smoking"): a joint lasts. Standing still you keep smoking it for as long as you like (STUB IT OUT puts
+   it out); walking, you get at least five tokes before it is finished. While you smoke the high is full on; when you
+   stop, the ninety second timer starts going down. ---- */
+(function () {
+  var CYC = 8.5;
+  function endSmoke(msg) { if (!G.smk) return; var n = G.smk.toke; G.smk = null; G.stim = 90; toast(msg || (n >= 5 ? 'That one is done. The high stays with you a while.' : 'You stub it out. The high stays with you a while.')); }
+  window.endSmoke212 = endSmoke;
+  startSmoke = function () { if (G.smk || (SV.joints || 0) <= 0) return; SV.joints--; G.smk = { t: 0, toke: 0 }; P.hp = Math.min(Math.max(SV.maxHp, P.hp), P.hp + 25); sfx.play('blip'); G.high = Math.max(G.high || 0, 0.5);
+    toast(pick(['You spark one up.', 'A long drag. The streetlights go soft at the edges.', 'You light up. Somewhere a dog laughs.'])); };
+  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || G.interior) { endSmoke(); return; } S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
+    if (S.t > CYC * 0.45) { G.high = Math.min(1, Math.max(G.high || 0, 0.5) + dt * 0.4); G.stim = 90; } /* full on, and the timer holds while you smoke */
+    var moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.4; if (moving && S.toke >= 5 && (S.t % CYC) > CYC * 0.8) endSmoke(); };
+  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || G.interior) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
+})();

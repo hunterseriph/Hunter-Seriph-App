@@ -7889,7 +7889,8 @@ var RIBY = 0.045;
 function ribbonTile(M0, NAT, i, j, k, d, h00, h10, h01, h11) {
   var ax = i * CT, az = j * CT, bx = ax + CT, bz = az + CT, kk = k;
   if (k === K_ROAD) { var f = roadF(ax + 2, az + 2), nrT = nearestRoad(ax + 2, az + 2, 16), onTrack = nrT && nrT.E.track; /* update 185: under a dirt track the square is the ground beside it, never tarmac (it showed through as black notches) */
-    if (f > -1.6 || onTrack) { kk = -1; var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+    var rur = true; for (var qq = -1; qq <= 1 && rur; qq++) for (var pp = -1; pp <= 1; pp++) { var ii = i + pp, jj = j + qq; if (ii >= 0 && jj >= 0 && ii < MW && jj < MH && KM[jj * MW + ii] === K_PAVE) { rur = false; break; } }
+    if (f > (rur ? -3.0 : -1.6) || onTrack) { kk = -1; /* update 212 (his ask: "this road is too jagged"): out in the country a square is only tarmac when the whole of it is inside the road, so no square corners stick out past the road's edge */ var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
       for (var q = 0; q < nb.length && kk !== K_PAVE; q++) { var ni = i + nb[q][0], nj = j + nb[q][1]; if (ni < 0 || nj < 0 || ni >= MW || nj >= MH) continue; var nk = KM[nj * MW + ni]; if (nk === K_PAVE) kk = K_PAVE; else if (kk < 0 && nk !== K_ROAD && nk !== K_BRIDGE && !isWaterK(nk)) kk = nk; }
       if (kk < 0) kk = onTrack ? K_GRASS : K_PAVE; if (onTrack && kk === K_PAVE) kk = K_DIRT; } }
   if (kk === K_PAVE) { var pe = paveEdge(M0, NAT, i, j, d); if (pe === true) return; if (pe) kk = pe; }
@@ -14402,6 +14403,22 @@ var DRIVE198 = {
   var BU = {}; window.boatUnder212 = function (x, z) { var k = Math.floor(x / CT) + ',' + Math.floor(z / CT); if (BU[k] !== undefined) return BU[k]; var b = typeof bridgeY200 === 'function' ? bridgeY200(x, z) : null; return (BU[k] = b !== null && b - WATERY > 2.0); };
   (function () { if (typeof BSPAN === 'undefined') return; BSPAN.forEach(function (S) { var P2 = S.pts; if (!P2) return; var hw = S.hw || 5;
       for (var q = 0; q < P2.length; q++) { var p = P2[q], k = kAt(p.x, p.z); if (k !== K_BRIDGE && !isWaterK(k)) continue; [1, -1].forEach(function (sg) { var x = p.x - p.dz * (hw + 0.35) * sg, z = p.z + p.dx * (hw + 0.35) * sg; addPost(x, z, 0.32, p.y - 0.15, p.y + 1.2); }); } }); })();
+})();
+/* ---- update 212e (his ask: "you only take one toke on a joint, we need to make it so you have atleast 5 if youre walking,
+   and infinite if youre standing still. also the effect needs to be at max while youre smoking and the timer goes down
+   when you stop smoking"): a joint lasts. Standing still you keep smoking it for as long as you like (STUB IT OUT puts
+   it out); walking, you get at least five tokes before it is finished. While you smoke the high is full on; when you
+   stop, the ninety second timer starts going down. ---- */
+(function () {
+  var CYC = 8.5;
+  function endSmoke(msg) { if (!G.smk) return; var n = G.smk.toke; G.smk = null; G.stim = 90; toast(msg || (n >= 5 ? 'That one is done. The high stays with you a while.' : 'You stub it out. The high stays with you a while.')); }
+  window.endSmoke212 = endSmoke;
+  startSmoke = function () { if (G.smk || (SV.joints || 0) <= 0) return; SV.joints--; G.smk = { t: 0, toke: 0 }; P.hp = Math.min(Math.max(SV.maxHp, P.hp), P.hp + 25); sfx.play('blip'); G.high = Math.max(G.high || 0, 0.5);
+    toast(pick(['You spark one up.', 'A long drag. The streetlights go soft at the edges.', 'You light up. Somewhere a dog laughs.'])); };
+  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || G.interior) { endSmoke(); return; } S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
+    if (S.t > CYC * 0.45) { G.high = Math.min(1, Math.max(G.high || 0, 0.5) + dt * 0.4); G.stim = 90; } /* full on, and the timer holds while you smoke */
+    var moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.4; if (moving && S.toke >= 5 && (S.t % CYC) > CYC * 0.8) endSmoke(); };
+  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || G.interior) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
 })();
 
 /* ---------- update 212c (his asks) ----------
