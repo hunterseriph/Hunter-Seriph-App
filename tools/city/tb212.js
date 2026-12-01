@@ -89,14 +89,14 @@
   var AU = null; function radio() { if (AU) return AU; var L = window.CCNRADIO && CCNRADIO.bl; if (!L || !L.length) return null; var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { var ctx = new AC(), el = new Audio(), src = ctx.createMediaElementSource(el), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), sh = ctx.createWaveShaper(), gain = ctx.createGain(), ng = ctx.createGain();
       hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 3400; var cur = new Float32Array(256); for (var i = 0; i < 256; i++) { var x = i / 128 - 1; cur[i] = Math.tanh(x * 2.2); } sh.curve = cur;
-      src.connect(hp); hp.connect(lp); lp.connect(sh); sh.connect(gain); gain.connect(ctx.destination); gain.gain.value = 0;
+      src.connect(gain); /* update 217 (his ask): a clean signal, no crackle */ gain.connect(ctx.destination); gain.gain.value = 0;
       var nb = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), dd = nb.getChannelData(0); for (var j = 0; j < dd.length; j++) { dd[j] = (Math.random() * 2 - 1) * 0.035 + (Math.random() < 0.0009 ? (Math.random() * 2 - 1) * 0.9 : 0); }
-      var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; var nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2200; ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ng.gain.value = 0; ns.start();
+      var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; var nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2200; ng.gain.value = 0;
       var order = L.slice().sort(function () { return Math.random() - 0.5; }), idx = 0; function next() { el.src = order[idx++ % order.length]; el.play().catch(function () {}); } el.addEventListener('ended', next); el.addEventListener('error', function () { setTimeout(next, 500); });
       AU = { ctx: ctx, el: el, gain: gain, ng: ng, next: next, on: false }; } catch (e) { AU = false; } return AU; }
-  setInterval(function () { if (!window.G || !P || !SHOPS.tb) return; var F = front(); if (!F) return; var I = G.interior, inTB = I && I.id === 'tb', d = Math.hypot(P.x - F.cx, P.z - F.cz), vol = inTB ? 0.55 : !I && d < 32 ? 0.13 * (1 - d / 32) : 0;
+  setInterval(function () { if (!window.G || !P || !SHOPS.tb) return; var F = front(); if (!F) return; var I = G.interior, inTB = I && I.id === 'tb' && !I.flat, /* update 217: off upstairs */ d = Math.hypot(P.x - F.cx, P.z - F.cz), vol = inTB ? 0.42 : !I && d < 32 ? 0.1 * (1 - d / 32) : 0;
     if (sfx.muted || document.hidden || G.mode === 'title') vol = 0; if (vol <= 0 && !(AU && AU.on)) return; var A = radio(); if (!A) return;
     if (vol > 0 && !A.on) { A.on = true; try { A.ctx.resume(); } catch (e) {} if (!A.el.src) A.next(); else A.el.play().catch(function () {}); }
-    if (vol <= 0 && A.on && !(d < 45 && !I)) { A.on = false; A.el.pause(); }
+    if (vol <= 0 && A.on && !(d < 45 && !I && !inTB)) { A.on = false; A.el.pause(); }
     var t = A.ctx.currentTime; A.gain.gain.setTargetAtTime(vol, t, 0.4); A.ng.gain.setTargetAtTime(vol * 0.9, t, 0.4); }, 250);
 })();
