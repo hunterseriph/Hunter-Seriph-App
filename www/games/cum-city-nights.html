@@ -473,7 +473,7 @@ var KIT = (function () {
     var steps = 0;
     while (acc >= 1 / 60 && steps < 5) {
       acc -= 1 / 60; steps++; if (steps === 1) readPad(); snapEdges(); ptr.tap = !!ptr.tapQ && !menuOpen(); ptr.tapQ = false;
-      if (!menuOpen() && cfg.update) { T += 1 / 60; cfg.update(1 / 60); } else if (cfg.idleUpdate) cfg.idleUpdate(1 / 60);
+      if (!menuOpen() && cfg.update) { T += 1 / 60; cfg.update(1 / 60); } else if (cfg.update && window.KEEPRUN && KEEPRUN()) { T += 1 / 60; window.NOINPUT = 1; try { cfg.update(1 / 60); } finally { window.NOINPUT = 0; } } /* update 221: online the world never stops for a menu or the phone */ else if (cfg.idleUpdate) cfg.idleUpdate(1 / 60);
       if (shake > 0) shake = Math.max(0, shake - 1 / 60 * 30); if (flash > 0) flash -= 1 / 60;
     }
     if ((frameN++ & 31) === 0) fit();
@@ -3044,8 +3044,8 @@ var LMC = {
     var dm = new R3.Mesh(); ell(dm, 0, 0, 0, 6.1, 5, 6.1, '#c8ccd0', 16, 7, { b1: Math.PI / 2, T: TL('metal') }); boxC(dm, -0.8, 1.5, 4.6, 0.8, 5.1, 5.6, '#12040a'); tub(dm, [0, 2.5, 0], [0, 4.6, 4.2], 0.5, 0.4, '#3a3a3e', 8, { cap: 1 }); var dmm = dm.upload(); o.parts.push({ m: dmm, f: function (t) { return MD(X, y + 6, Z, t * 0.05, 0, 0); } });
     sign(o.m, o.glow, X - 9, Z + 8, 0, y, 'sg_obs', 3); o.r = 50; o.lights = [{ x: X, y: y + 3, z: Z + 7, c: [0.4, 0.8, 1], r: 10 }]; },
   drivein: function (o, p) { var y = p.h, X = p.x, Z = p.z; // the screen faces south over rows of speaker posts
-    [-11, -5, 5, 11].forEach(function (u) { boxC(o.m, X + u - 0.3, y, Z - 18.3, X + u + 0.3, y + 16, Z - 17.7, '#3a3a3e'); addPost(X + u, Z - 18, 0.4, y, y + 16); }); boxC(o.m, X - 13, y + 4, Z - 18.6, X + 13, y + 16, Z - 18.3, '#2a2a2e'); standQ(o.m, X, Z - 18.65, Math.PI, 26, y + 4, y + 16, TL('w_shed'), 0.8);
-    var films = (typeof BILLS !== 'undefined' ? BILLS : ['bb_twitch']).slice(0, 6); films.forEach(function (tl, k) { var sm = new R3.Mesh(); standQ(sm, 0, 0, 0, 25, 0, 11.4, TL(tl), 1.6, 1); var smm = sm.upload(); (o.glowParts = o.glowParts || []).push({ m: smm, f: function (t) { var on = Math.floor(t / 5) % films.length === k; return MD(X, y + 4.3, Z - 18.25, 0, 0, 0, on ? 1 : 0.001); } }); });
+    [-11, -5, 5, 11].forEach(function (u) { boxC(o.m, X + u - 0.3, y, Z - 19.3, X + u + 0.3, y + 16, Z - 18.7, '#3a3a3e'); addPost(X + u, Z - 19, 0.4, y, y + 16); }); /* update 221: the legs stand behind the screen, not through it */ boxC(o.m, X - 13, y, Z - 18.6, X + 13, y + 4, Z - 18.3, '#2a2a2e'); boxC(o.m, X - 13, y + 4, Z - 18.6, X + 13, y + 16, Z - 18.3, '#2a2a2e'); standQ(o.m, X, Z - 18.65, Math.PI, 26, y + 4, y + 16, TL('w_shed'), 0.8);
+    var films = (typeof BILLS !== 'undefined' ? BILLS : ['bb_twitch']).slice(0, 6); films.forEach(function (tl, k) { var sm = new R3.Mesh(); standQ(sm, 0, 0, 0, 25, 0, 11.4, TL(tl), 1.6, 1); var smm = sm.upload(); (o.glowParts = o.glowParts || []).push({ m: smm, f: function (t) { var on = Math.floor(t / 5) % films.length === k; return MD(X, y + 4.3, Z - 18.22, 0, 0, 0, on ? 1 : 0.001); } }); });
     for (var r = 0; r < 3; r++) for (var c = 0; c < 6; c++) { var sx = X - 12.5 + c * 5, sz = Z - 4 + r * 7; boxC(o.m, sx - 0.05, y, sz - 0.05, sx + 0.05, y + 1.2, sz + 0.05, '#6a6a6e'); boxC(o.m, sx - 0.2, y + 1.1, sz - 0.12, sx + 0.2, y + 1.4, sz + 0.12, '#2a2a2e'); }
     shed(o.m, X - 4, Z + 14, X + 4, Z + 19, y, 3, 'w_cafe', 'roofs', 1.2, 1.2); sign(o.m, o.glow, X + 14, Z + 20, 0, y, 'sg_drive', 4); car3(o.m, X - 10, Z + 0.5, Math.PI, y, '#c4121c'); car3(o.m, X + 5, Z + 7.5, Math.PI, y, '#2a4a6a');
     p.screen = { x: X, z: Z }; o.r = 70; o.lights = [{ x: X, y: y + 10, z: Z - 14, c: [0.8, 0.85, 1], r: 22 }]; },
@@ -3802,9 +3802,14 @@ function stepCamera(dt) {
   var cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw), cp = Math.cos(CAM.pit), sp2 = Math.sin(CAM.pit);
   var ox = tgt[0] - sy * cp * dist + cy * look, oz = tgt[2] - cy * cp * dist - sy * look, oy = tgt[1] - sp2 * dist + (hgt - 1.45) * 0.5;
   // keep out of walls
-  var t = rayBlock(tgt[0], tgt[1], tgt[2], ox, oy, oz); if (t < 1) { t = Math.max(0.12, t - 0.06); ox = tgt[0] + (ox - tgt[0]) * t; oy = tgt[1] + (oy - tgt[1]) * t; oz = tgt[2] + (oz - tgt[2]) * t; }
+  /* update 221 (his ask: "when turning the camera if it hits a wall it bounces a bunch"): five rays (the middle and a
+     square round it) find the wall, the camera comes in to it at once and only eases back out when the way is clear for
+     a moment, so it sits still against a wall instead of popping in and out */
+  var t = 1, rx = cy, rz = -sy; [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].forEach(function (q) { var tt = rayBlock(tgt[0], tgt[1], tgt[2], ox + rx * q[0], oy + q[1], oz + rz * q[0]); if (tt < t) t = tt; });
+  t = t < 1 ? Math.max(0.12, t - 0.08) : 1; if (CAM.snap || CAM.wallT === undefined) CAM.wallT = t; else if (t < CAM.wallT) { CAM.wallT = t; CAM.wallHold = 0.25; } else { CAM.wallHold = Math.max(0, (CAM.wallHold || 0) - dt); if (CAM.wallHold <= 0) CAM.wallT += (t - CAM.wallT) * Math.min(1, dt * 2.5); }
+  var tw = CAM.wallT; ox = tgt[0] + (ox - tgt[0]) * tw; oy = tgt[1] + (oy - tgt[1]) * tw; oz = tgt[2] + (oz - tgt[2]) * tw;
   var gy = groundY(ox, oz) + 0.4; if (oy < gy) oy = gy; var wy = waterY(ox, oz); if (wy > -50 && oy < wy + 0.4) oy = wy + 0.4;
-  var s = CAM.snap ? 1 : Math.min(1, dt * 14); CAM.snap = 0; CAM.x += (ox - CAM.x) * s; CAM.y += (oy - CAM.y) * s; CAM.z += (oz - CAM.z) * s;
+  var s = CAM.snap || tw < 0.999 ? 1 : Math.min(1, dt * 14); CAM.snap = 0; CAM.x += (ox - CAM.x) * s; CAM.y += (oy - CAM.y) * s; CAM.z += (oz - CAM.z) * s;
   if (Math.hypot(CAM.x - ox, CAM.z - oz) > 30) { CAM.x = ox; CAM.y = oy; CAM.z = oz; }
   CAM.shake = Math.max(0, CAM.shake - dt); var sh = CAM.shake * 0.25;
   CAM.at = [tgt[0] + sy * look * 0 + (Math.random() - 0.5) * sh + (CAM.sway || 0) * 6, tgt[1] + (Math.random() - 0.5) * sh + Math.sin(G.t * 0.9) * (CAM.sway || 0) * 4, tgt[2] + (Math.random() - 0.5) * sh];
@@ -9583,7 +9588,7 @@ function mallExterior() { if (MALLM) return MALLM; var M0 = mallSite(), m = new 
   tub(m, [dx, y + H, dz], [dx, y + H + 1.2, dz], 3, 3, '#3a3a3e', 14, { cap: 1 });
   // the car park in front: lines and lamps
   for (var k = -6; k <= 6 && false; k++) { /* update 202: the old bay lines in front went (the car park is across the road) */ if (Math.abs(k) < 2) continue; var lx = cx + k * 3.4; m.quad([lx - 0.06, y + 0.06, z1 + 10], [lx - 0.06, y + 0.06, z1 + 15], [lx + 0.06, y + 0.06, z1 + 15], [lx + 0.06, y + 0.06, z1 + 10], UV1, TL('white'), [0.6, 0.6, 0.6], [0, 1, 0]); }
-  addBox(x0, z0, x1, z1, y - 2, y + H); addBox(cx - 14, z1, cx - 2.5, z1 + 3, y, y + H + 4); addBox(cx + 2.5, z1, cx + 14, z1 + 3, y, y + H + 4);
+  addBox(x0, z0, x1, z1, y - 2, y + H); addBox(cx - 14, z1, cx - 2.5, z1 + 3, y, y + H + 4); addBox(cx + 2.5, z1, cx + 14, z1 + 3, y, y + H + 4); addBox(cx - 2.6, z1, cx + 2.6, z1 + 3.2, y - 1, y + H + 4); /* update 221: the doors are shut until you go in (you walked through them) */
   MALLM = { m: m.upload(), gl: gl.upload() }; return MALLM; }
 ROOMS.mall = { wall: 'tilew', floor: 'marble', keeper: null, props: [], w: 44, d: 60, h: 11, place: 'mall' };
 var MALLSHOPS = [
@@ -10174,8 +10179,9 @@ function ejTurnStep(dt) { var T = EJT; if (!T) return; T.lanes.forEach(function 
 HIPAINT.ej_cp = parkSign('EJACULAND CAR PARK', '#12040a', '#f1e7d0'); HIPAINT.ej_pay = parkSign('PAY HERE', '#ffe36a', '#12040a');
 var EJCPM = null, EJBAYS = [];
 function ejCarPark() { if (EJCPM) return EJCPM; var R = EJCP_RECT, m = new R3.Mesh(), gl = new R3.Mesh(), white = [0.62, 0.62, 0.6], yel = [0.62, 0.52, 0.2];
-  function line(x0, z0, x1, z1, w, col) { var dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2, n = Math.max(1, Math.ceil(l / 4));
-    for (var k = 0; k < n; k++) { var a = k / n, b = (k + 1) / n, ax = x0 + dx * a, az = z0 + dz * a, bx = x0 + dx * b, bz = z0 + dz * b, mk = kAt((ax + bx) / 2, (az + bz) / 2); if (mk !== K_LOT && mk !== K_PAVE && mk !== K_ROAD && mk !== K_YARD) continue; /* update 207: no paint floating over the grass */ m.quad([ax - nx, groundY(ax, az) + 0.04, az - nz], [bx - nx, groundY(bx, bz) + 0.04, bz - nz], [bx + nx, groundY(bx, bz) + 0.04, bz + nz], [ax + nx, groundY(ax, az) + 0.04, az + nz], UV1, TL('white'), col, [0, 1, 0]); } }
+  function line(x0, z0, x1, z1, w, col) { var dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2, n = Math.max(1, Math.ceil(l / 0.5));
+    function hard(x, z) { var q = kAt(x, z); return q === K_LOT || q === K_PAVE || q === K_ROAD || q === K_YARD; }
+    for (var k = 0; k < n; k++) { var a = k / n, b = (k + 1) / n, ax = x0 + dx * a, az = z0 + dz * a, bx = x0 + dx * b, bz = z0 + dz * b; if (!hard(ax, az) || !hard(bx, bz) || !hard((ax + bx) / 2 + 0.4, (az + bz) / 2) || !hard((ax + bx) / 2 - 0.4, (az + bz) / 2) || !hard((ax + bx) / 2, (az + bz) / 2 + 0.4) || !hard((ax + bx) / 2, (az + bz) / 2 - 0.4)) continue; /* update 221: cut in half-metre pieces, none past the edge of the tarmac */ /* update 207: no paint floating over the grass */ m.quad([ax - nx, groundY(ax, az) + 0.04, az - nz], [bx - nx, groundY(bx, bz) + 0.04, bz - nz], [bx + nx, groundY(bx, bz) + 0.04, bz + nz], [ax + nx, groundY(ax, az) + 0.04, az + nz], UV1, TL('white'), col, [0, 1, 0]); } }
   // bays: four double rows, a cross aisle down the middle; cars face the aisle
   var BW = 2.6, BD = 5.0, xs0 = R.x0 + 2, xs1 = R.x1 - 2, cross = [1996, 2002];
   for (var r = 0; r < 4; r++) { var z0 = R.z0 + 2 + r * 16; [[z0, z0 + BD, 1], [z0 + BD, z0 + 2 * BD, -1]].forEach(function (row) { // a row of bays: from its back line to its front
@@ -12374,7 +12380,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
   /* the ATMs: by these doors, and at every petrol station */
   var ATMS = [], ATMM = null; function atmMesh() { if (ATMM) return ATMM; var m = new R3.Mesh(); boxC(m, -0.32, 0, -0.18, 0.32, 1.75, 0.18, '#2a3a32'); boxC(m, -0.3, 1.0, 0.18, 0.3, 1.45, 0.22, '#0a1a12'); boxC(m, -0.26, 1.04, 0.2, 0.26, 1.41, 0.23, '#3aa06a'); boxC(m, -0.2, 0.72, 0.18, 0.2, 0.92, 0.3, '#5a6a62'); boxC(m, -0.33, 1.55, -0.19, 0.33, 1.78, 0.25, '#1a6a3a'); boxC(m, -0.1, 0.62, 0.2, 0.1, 0.66, 0.24, '#12040a'); ATMM = m.upload(); return ATMM; }
   function placeATMs() { ATMS = []; ['bank', 'club', 'cafe', 'beebs', 'hosp', 'motors', 'arcade', 'arcade2', 'arcade4', 'joff', 'saba'].forEach(function (id) { var s = SHOPS[id]; if (!s || !s.b || s.b.hall) return; var d = doorOf(s.b); if (!d) return;
-      for (var k = 0; k < 6; k++) { var off = 2.4 + k * 0.6, x = d.x - Math.sin(d.a) * 1.3 + Math.cos(d.a) * off, z = d.z - Math.cos(d.a) * 1.3 - Math.sin(d.a) * off, ox = x + Math.sin(d.a) * 1.6, oz = z + Math.cos(d.a) * 1.6; if (!collide(ox, oz, 0.4, groundY(ox, oz), 1.7).hit) { ATMS.push({ x: x, z: z, a: d.a, y: groundY(ox, oz), wall: 1 }); break; } } }); /* update 200: set into the wall beside the door, facing out */
+      for (var k = 0; k < 6; k++) { var off = 2.4 + k * 0.6, x = d.x - Math.sin(d.a) * 0.98 + Math.cos(d.a) * off, z = d.z - Math.cos(d.a) * 0.98 - Math.sin(d.a) * off, /* update 221: stands in front of the wall (it was set into the shop windows) */ ox = x + Math.sin(d.a) * 1.6, oz = z + Math.cos(d.a) * 1.6; if (!collide(ox, oz, 0.4, groundY(ox, oz), 1.7).hit) { ATMS.push({ x: x, z: z, a: d.a, y: groundY(ox, oz), wall: 1 }); break; } } }); /* update 200: set into the wall beside the door, facing out */
     POIS.forEach(function (p) { if (p.k !== 'petrol') return; var x = p.x + 4, z = p.z + 4; ATMS.push({ x: x, z: z, a: Math.atan2(p.x - x, p.z - z), y: groundY(x, z) }); });
     ATMS.forEach(function (A) { if (typeof addBox === 'function') { try { addBox(A.x - 0.3, A.z - 0.3, A.x + 0.3, A.z + 0.3, A.y, A.y + 1.8); } catch (e) {} } }); }
   var ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments); if (!ATMS.length) placeATMs(); ATMS.forEach(function (A) { G.uses.push({ x: A.x + Math.sin(A.a) * 0.7, z: A.z + Math.cos(A.a) * 0.7, r: 1.3, label: 'ATM', icon: '$', blip: null, fn: function () { sfx.play('blip'); bankMenu198('atm'); } }); }); return r; };
@@ -12494,14 +12500,16 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
    - SHOTGUN jobs: someone else drives, you ride in the passenger seat and shoot out of the window while they chase the
      target down. They keep on its tail; its crew shoot back. One for each chapter (Saba, the sheriff, Potbelly, T). ---- */
 (function () {
-  function riding(v) { if (!v || !v.t) return false; var c = v.t.cls; return c === 'bike' || c === 'board' || v.type === 'scooter' || v.type === 'bmx' || v.type === 'skate'; }
+  function riding(v) { if (!v || !v.t) return false; var c = v.t.cls; return c === 'bike' || c === 'board' || c === 'car' || v.type === 'scooter' || v.type === 'bmx' || v.type === 'skate'; } /* update 221: drive-bys from cars too */
+  function drvAim() { return (KIT.held('lb') || gpHeld(4)) && !G.cut && !G.talk; } /* update 221 (his ask): driving, LB aims and RB fires; as a passenger it stays LT / RT */
+  function drvFire(W0) { return W0.auto ? KIT.held('x') || gpHeld(5) : KIT.pressed('x') || gpPressed(5); }
   function aimHeld() { return (KIT.held('lb') || gpHeld(6)) && !G.cut && !G.talk; }
   function armed() { var W0 = WPN[P.wpn] || WPN.fists; if (!W0.melee && W0.ammo && ammoOf(P.wpn) > 0) return W0; for (var k = 0; k < WORDER.length; k++) { var w = WORDER[k], W1 = WPN[w]; if (hasW(w) && !W1.melee && W1.ammo && ammoOf(w) > 0 && !W1.thrown && !W1.rocket) { P.wpn = w; SV.wpn = w; return W1; } } return null; }
-  function fireFrom(v, W0) { P.cool = W0.rate; SV.ammo[W0.ammo]--; P.kick = 1; var a0 = P.a, y0 = P.y, x0 = P.x, z0 = P.z; P.a = CAM.yaw; P.x = v.x; P.z = v.z; P.y = v.y + (riding(v) ? 0.1 : -0.15); try { shoot(P, W0); } finally { P.a = a0; P.y = y0; P.x = x0; P.z = z0; } }
-  var vi = vehInput; vehInput = function () { var o = vi.apply(this, arguments); if (P && P.veh && riding(P.veh) && aimHeld()) o.hand = false; return o; };
+  function fireFrom(v, W0) { P.cool = W0.rate; SV.ammo[W0.ammo]--; P.kick = 1; var a0 = P.a, y0 = P.y, x0 = P.x, z0 = P.z; P.a = CAM.yaw; P.x = v.x; P.z = v.z; P.y = v.y + (v.t.cls === 'car' ? 0.05 : riding(v) ? 0.1 : -0.15); try { shoot(P, W0); } finally { P.a = a0; P.y = y0; P.x = x0; P.z = z0; } }
+  var vi = vehInput; vehInput = function () { var o = vi.apply(this, arguments); if (P && P.veh && riding(P.veh) && drvAim()) o.hand = false; return o; };
   var sc = stepCamera; stepCamera = function (dt) {
-    if (P && P.state === 'car' && P.veh && riding(P.veh) && !G.cut) { var v = P.veh; P.aim = aimHeld() ? 1 : 0; P.target = null; if (P.aim) CAM.free = Math.max(CAM.free || 0, 0.5); P.cool = (P.cool || 0) - dt; P.kick = Math.max(0, (P.kick || 0) - dt * 6);
-      if (P.aim) { var W0 = armed(); if (!W0) { if (!G.rideWarn) { G.rideWarn = 1; toast('You need a gun with ammo to shoot from here.'); } } else { var fire = W0.auto ? KIT.held('x') || gpHeld(7) : KIT.pressed('x') || gpPressed(7); if (fire && P.cool <= 0) fireFrom(v, W0); } } }
+    if (P && P.state === 'car' && P.veh && riding(P.veh) && !G.cut) { var v = P.veh; P.aim = drvAim() ? 1 : 0; P.target = null; if (P.aim) CAM.free = Math.max(CAM.free || 0, 0.5); P.cool = (P.cool || 0) - dt; P.kick = Math.max(0, (P.kick || 0) - dt * 6);
+      if (P.aim) { var W0 = armed(); if (!W0) { if (!G.rideWarn) { G.rideWarn = 1; toast('You need a gun with ammo to shoot from here.'); } } else { var fire = drvFire(W0); if (fire && P.cool <= 0) fireFrom(v, W0); } } }
     else if (P && P.state === 'car' && P.veh && riding(P.veh) === false && P.aim && !P.passV) P.aim = 0;
     return sc.apply(this, arguments); };
   var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!P || G.mode !== 'play' || !P.aim || !(P.state === 'pass' || (P.state === 'car' && riding(P.veh)))) return; var c = KIT.ctx, x = KIT.W / 2, y = KIT.H / 2; c.strokeStyle = '#f1e7d0'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.moveTo(x - 11, y); c.lineTo(x - 4, y); c.moveTo(x + 4, y); c.lineTo(x + 11, y); c.moveTo(x, y - 11); c.lineTo(x, y - 4); c.moveTo(x, y + 4); c.lineTo(x, y + 11); c.stroke(); };
@@ -13327,13 +13335,14 @@ var DRIVE198 = {
 (function () {
   var X = null; function build() { var M0 = mallSite(), m = new R3.Mesh(), g = new R3.Mesh(), x0 = M0.x0, z0 = M0.z0, x1 = M0.x1, z1 = M0.z1, y = M0.y, H = 16, cx = (x0 + x1) / 2;
     function wallAlong(ax, az, bx, bz, nx, nz, skip) { var L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, a = Math.atan2(nx, nz);
-      for (var d = 3; d < L - 1; d += 6) { var px = ax + ux * d + nx * 0.15, pz = az + uz * d + nz * 0.15; if (skip && skip(px, pz)) continue; boxR(m, px, pz, a, 0.35, 0.18, y, y + H, '#d8d2c8'); } // pilasters
+      for (var d = 3; d < L - 1; d += 6) { var px = ax + ux * d + nx * 0.15, pz = az + uz * d + nz * 0.15; if (skip && skip(px, pz)) continue; var under = Math.abs(d - L / 2) < 16.5; boxR(m, px, pz, a, 0.35, 0.18, y, under ? y + 10.6 : y + H, '#d8d2c8'); if (under) boxR(m, px, pz, a, 0.35, 0.18, y + 14.8, y + H, '#d8d2c8'); } // pilasters (update 221: broken under the store-name signs, so nothing runs through them)
       for (var k = 0; k < 3; k++) { var hy = y + 5.5 + k * 3.6; boxR(m, (ax + bx) / 2 + nx * 0.1, (az + bz) / 2 + nz * 0.1, a, L / 2, 0.08, hy, hy + 0.25, '#3a3a40'); } // cladding bands
       for (var d2 = 1.5; d2 < L - 1.5; d2 += 6) { var wx = ax + ux * (d2 + 1.5) + nx * 0.06, wz = az + uz * (d2 + 1.5) + nz * 0.06; if (skip && skip(wx, wz)) continue; standQ(m, wx, wz, a, 4.6, y + 0.6, y + 3.6, TL('glasspane'), 1.0); boxR(m, wx + nx * 0.8, wz + nz * 0.8, a, 2.6, 0.8, y + 3.8, y + 4.0, '#c4121c'); boxR(g, wx + nx * 1.55, wz + nz * 1.55, a, 2.6, 0.03, y + 3.75, y + 3.82, '#ff7ab0'); } }
     var nearDoor = function (px, pz) { return Math.abs(px - cx) < 15 && pz > z1 - 1; };
     wallAlong(x0, z1, x1, z1, 0, 1, nearDoor); wallAlong(x1, z1, x1, z0, 1, 0); wallAlong(x0, z0, x0, z1, -1, 0); wallAlong(x1, z0, x0, z0, 0, -1);
     // store names on the sides
-    if (window.dkSign200) { dkSign200('mall-e', x1 + 0.2, (z0 + z1) / 2, Math.PI / 2, 30, y + 11, y + 14.4, 'mall1', ['SPUNK & SPENCER', '#12040a', '#f1e7d0']); dkSign200('mall-w', x0 - 0.2, (z0 + z1) / 2, -Math.PI / 2, 30, y + 11, y + 14.4, 'mall2', ['LOADS OF STUFF', '#c4121c', '#ffe36a']); dkSign200('mall-n', cx, z0 - 0.2, Math.PI, 30, y + 11, y + 14.4, 'mall3', ['CREAMARKS', '#1a3a6a', '#f1e7d0']); }
+    if (window.dkSign200) { dkSign200('mall-e', x1 + 0.45, (z0 + z1) / 2, Math.PI / 2, 30, y + 11, y + 14.4, 'mall1', ['SPUNK & SPENCER', '#12040a', '#f1e7d0']); dkSign200('mall-w', x0 - 0.45, (z0 + z1) / 2, -Math.PI / 2, 30, y + 11, y + 14.4, 'mall2', ['LOADS OF STUFF', '#c4121c', '#ffe36a']); dkSign200('mall-n', cx, z0 - 0.45, Math.PI, 30, y + 11, y + 14.4, 'mall3', ['CREAMARKS', '#1a3a6a', '#f1e7d0']); }
+    boxC(m, x1, y + 10.8, (z0 + z1) / 2 - 15.2, x1 + 0.43, y + 14.6, (z0 + z1) / 2 + 15.2, '#12040a'); boxC(m, x0 - 0.43, y + 10.8, (z0 + z1) / 2 - 15.2, x0, y + 14.6, (z0 + z1) / 2 + 15.2, '#12040a'); boxC(m, cx - 15.2, y + 10.8, z0 - 0.43, cx + 15.2, y + 14.6, z0, '#12040a'); /* update 221: each name sign on its own board, clear of the pilasters */
     // the roof
     for (var r = 0; r < 6; r++) { var rx = x0 + 10 + r * 13, rz = z0 + 10 + (r % 2) * 18; boxC(m, rx, y + H, rz, rx + 5, y + H + 2.2, rz + 3.5, '#9a9a9e'); for (var f = 0; f < 2; f++) tub(m, [rx + 1.2 + f * 2.5, y + H + 2.2, rz + 1.75], [rx + 1.2 + f * 2.5, y + H + 2.4, rz + 1.75], 0.9, 0.9, '#5a5a5e', 10, { cap: 1 }); boxC(m, rx + 5, y + H + 0.6, rz + 1.2, rx + 9, y + H + 1.6, rz + 2.2, '#8a8a8e'); }
     for (var s = 0; s < 4; s++) { var sx = x0 + 14 + s * 18; m.quad([sx, y + H + 1.4, z0 + 30], [sx + 8, y + H + 1.4, z0 + 30], [sx + 8, y + H + 0.1, z0 + 22], [sx, y + H + 0.1, z0 + 22], UV1, TL('glasspane'), [0.5, 0.55, 0.6], [0, 0.8, -0.6]); boxC(m, sx, y + H, z0 + 22, sx + 8, y + H + 0.1, z0 + 30, '#5a5a5e'); }
@@ -13427,7 +13436,8 @@ var DRIVE198 = {
   window.REJ200 = {}; function rj(k) { REJ200[k] = (REJ200[k] || 0) + 1; return false; } function ok(x0, z0, x1, z1) { for (var x = x0 - 1.5; x <= x1 + 1.5; x += 1.5) for (var z = z0 - 1.5; z <= z1 + 1.5; z += 1.5) { var kq = kAt(x, z); if (!NAT[kq] && !(kq === K_PAVE && roadF(x, z) > 3.6)) return rj('k' + kq); if (roadF(x, z) < 2.6) return rj('road'); if (!inSub(x, z)) return rj('sub'); if (typeof onParkPath === 'function' && onParkPath(x, z, 1)) return rj('path'); }
     var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.max(x1 - x0, z1 - z0); if (near(BGRID, cx, cz, r + 8).some(function (b) { return b.x1 > x0 - 4 && b.x0 < x1 + 4 && b.z1 > z0 - 4 && b.z0 < z1 + 4; })) return rj('bld');
     if (near(SOLID, cx, cz, r + 4).some(function (b) { return b.x1 > x0 - 1 && b.x0 < x1 + 1 && b.z1 > z0 - 1 && b.z0 < z1 + 1; })) return rj('solid');
-    for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (Math.abs(p.x - cx) < 6 + r / 2 && Math.abs(p.z - cz) < 6 + r / 2) return rj('poi'); } return true; }
+    for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (Math.abs(p.x - cx) < 6 + r / 2 && Math.abs(p.z - cz) < 6 + r / 2) return rj('poi'); }
+    if (typeof mallSite === 'function') { var Ml = mallSite(); if (x1 > Ml.x0 - 6 && x0 < Ml.x1 + 6 && z1 > Ml.z0 - 6 && z0 < Ml.z1 + 12) return rj('mall'); } /* update 221: no house in the mall */ return true; }
   var n = 0; RE.forEach(function (E, ei) { if (E.off || E.len < 20) return; for (var s = 9; s < E.len - 9; s += 4) { var p = edgeAt(E, s, false, 0); if (!inSub(p.x, p.z)) continue;
     [1, -1].forEach(function (sd) { var key = ei + ':' + sd; if ((E['nx200' + sd] || -99) > s) return; var nx = -p.dz * sd, nz = p.dx * sd, alongX = Math.abs(p.dx) > Math.abs(p.dz), hs = hash2(ei, Math.round(s), sd + 5), w = 9 + hs * 3, dep = 7 + hash2(ei, Math.round(s), 9) * 1.5, hx = alongX ? w / 2 : dep / 2, hz = alongX ? dep / 2 : w / 2;
       var off = E.w / 2 + 2.6 + 6 + (alongX ? hz : hx) * 1.0, cx = p.x + nx * off, cz = p.z + nz * off, x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz; if (!ok(x0, z0, x1, z1)) return;
@@ -13609,7 +13619,7 @@ var DRIVE198 = {
   PIC2.breaker = ['#5a0a14', '#14081a', '<rect x="6" y="8" width="14" height="6" fill="#f1e7d0"/><rect x="23" y="8" width="14" height="6" fill="#ff7ab0"/><rect x="40" y="8" width="14" height="6" fill="#c4121c"/><rect x="14" y="17" width="14" height="6" fill="#ffe36a"/><rect x="31" y="17" width="14" height="6" fill="#f1e7d0"/><ellipse cx="33" cy="36" rx="4" ry="3" fill="#f1e7d0"/><path d="M29 36 q-4 3 -8 0" stroke="#e0cc9a" stroke-width="1.5" fill="none"/><rect x="18" y="48" width="24" height="5" fill="#c4121c"/>'];
   PIC2.lock = ['#2a2a2e', '#0e0708', '<rect x="18" y="28" width="24" height="18" rx="3" fill="#a6968f"/><path d="M22 28 v-6 a8 8 0 0 1 16 0 v6" stroke="#a6968f" stroke-width="4" fill="none"/>'];
   var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && !/snake/.test(o.cls) && o.items && !o.pg200) { var i = -1; o.items.forEach(function (it, k) { if (it && /Sperm Snake/.test(it.label || '')) i = k; });
-      if (i >= 0) { o.pg200 = 1; var got = lostN(); o.items.splice.apply(o.items, [i + 1, 0].concat(PGS.map(function (q) { return got >= q[2] ? { label: picon2(q[0]) + q[1], cls: 'app', fn: function () { pgOpen(q[0]); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast('Find ' + q[2] + ' Lost Loads round Cum City to unlock this (you have ' + got + ').'); } }; }))); } } return km.apply(this, arguments); };
+      if (i >= 0) { o.pg200 = 1; var got = lostN(); o.items.splice.apply(o.items, [i + 1, 0].concat(PGS.filter(function (q) { return got >= q[2]; /* update 221 (his ask): apps you have not unlocked are hidden */ }).map(function (q) { return got >= q[2] ? { label: picon2(q[0]) + q[1], cls: 'app', fn: function () { pgOpen(q[0]); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast('Find ' + q[2] + ' Lost Loads round Cum City to unlock this (you have ' + got + ').'); } }; }))); } } return km.apply(this, arguments); };
   /* update 210 (his fix: "i meant the lost loads that are collectable on the main map, theres 50 lost loads in total so
      there should be up to 5 Mini games on the phone"): every 10 Lost Loads found on the map unlocks the next phone game */
   function lostN() { return Object.keys((window.SV && SV.packages) || {}).length; }
@@ -13810,7 +13820,13 @@ var DRIVE198 = {
     return (MASK[key] = { cw: cw, ch: ch, cells: cells, bg: best }); }
   var sq = standQ; standQ = function (m, cx, cz, a, w, y0, y1, T, k, g, u) { var nm = window.ATL ? nameOf(T) : null; if (!nm || !RE.test(nm)) { sq.apply(this, arguments); return; } /* update 212 (his: "signs are still flickering"): a sign stands 2.5 cm proud of its box and the wall, so they never fight over the same depth */ sq.call(this, m, cx + Math.sin(a) * 0.04, cz + Math.cos(a) * 0.04, /* update 219: 4 cm */ a, w, y0, y1, T, k, g, u); if (!D) return;
     try { var nx = Math.sin(a), nz = Math.cos(a), ux = Math.cos(a), uz = -Math.sin(a), uv = u || UV1, M = null, dep = 0.16, h = y1 - y0;
-      boxR(D, cx - nx * (dep / 2 + 0.006), cz - nz * (dep / 2 + 0.006), a, w / 2 + 0.05, dep / 2, y0 - 0.05, y1 + 0.05, '#12040a'); // the sign box and its trim
+      (function () { /* update 221 (his question: "can the picture be painted on the model so its just the model?"): yes. The sign box has no front face now:
+       its sides come forward to the picture's plane and the picture IS the box's front, so there is no second surface behind it to fight over depth */
+      var hw = w / 2 + 0.05, z0 = -dep + 0.04, z1 = 0.04, ya = y0 - 0.05, yb = y1 + 0.05, c = Math.cos(a), s2 = Math.sin(a), T0 = TL('white');
+      function Pt(x, z, y) { return [cx + x * c + z * s2, y, cz - x * s2 + z * c]; }
+      [[[hw, z1], [hw, z0], [1, 0, 0]], [[-hw, z0], [-hw, z1], [-1, 0, 0]], [[hw, z0], [-hw, z0], [0, 0, -1]]].forEach(function (f) { var n = [f[2][0] * c + f[2][2] * s2, 0, -f[2][0] * s2 + f[2][2] * c]; D.quad(Pt(f[0][0], f[0][1], ya), Pt(f[1][0], f[1][1], ya), Pt(f[1][0], f[1][1], yb), Pt(f[0][0], f[0][1], yb), UV1, T0, litc('#12040a', n), n); });
+      [[ya, [0, -1, 0]], [yb, [0, 1, 0]]].forEach(function (q) { D.quad(Pt(-hw, z0, q[0]), Pt(hw, z0, q[0]), Pt(hw, z1, q[0]), Pt(-hw, z1, q[0]), UV1, T0, litc('#12040a', q[1]), q[1]); });
+      var tr = [0.12, 0.1, 0.11]; [[-hw, -w / 2, ya, yb], [w / 2, hw, ya, yb]].forEach(function (q) { D.quad(Pt(q[0], z1, q[2]), Pt(q[1], z1, q[2]), Pt(q[1], z1, q[3]), Pt(q[0], z1, q[3]), UV1, T0, tr, [s2, 0, c]); }); [[ya, y0], [y1, yb]].forEach(function (q) { D.quad(Pt(-w / 2, z1, q[0]), Pt(w / 2, z1, q[0]), Pt(w / 2, z1, q[1]), Pt(-w / 2, z1, q[1]), UV1, T0, tr, [s2, 0, c]); }); })(); // the frame round it, in the same plane as the picture
       if (!M) return; /* update 210: the raised 3D lettering is off (his word: it made everything look worse); the flat painted sign shows again */ var flipU = uv[2] < uv[0], cwid = w / M.cw, chei = h / M.ch, ext = 0.045;
       if (!M.rects) { var rects = [], open = {}; for (var r = 0; r < M.ch; r++) { var row = M.cells[r], runs = [], c0 = -1; for (var c = 0; c <= M.cw; c++) { var on = c < M.cw && row[c]; if (on && c0 < 0) c0 = c; if ((!on || c === M.cw) && c0 >= 0) { runs.push([c0, c]); c0 = -1; } }
           var nopen = {}; runs.forEach(function (q) { var key = q[0] + ':' + q[1], o = open[key]; if (o) { o.r1 = r + 1; nopen[key] = o; } else { var mid = row[Math.floor((q[0] + q[1] - 1) / 2)] || row[q[0]]; o = { c0: q[0], c1: q[1], r0: r, r1: r + 1, col: [mid[0] / 510, mid[1] / 510, mid[2] / 510] }; rects.push(o); nopen[key] = o; } }); open = nopen; } M.rects = rects; } // runs of the same width stacked up are one block
@@ -13980,13 +13996,17 @@ var DRIVE198 = {
     if (next === O.me.id) setTimeout(function () { if (O.on) becomeHost(); }, 1500); else setTimeout(function () { if (O.on) join(); }, 4000 + Math.random() * 2000); }
   function drop(rid2) { var L = O.links[rid2]; if (L) { L.close(); delete O.links[rid2]; } for (var k in O.players) if (O.players[k].link === rid2) { toast(O.players[k].name + ' left.'); delete O.players[k]; } }
   /* host side */
-  function hostData(L, m) { if (m.t === 'hello') { var n = Object.keys(O.players).length + 1; if (n >= MAX) { L.send({ t: 'full' }); setTimeout(function () { drop(L.remote); }, 500); return; }
+  /* update 221: messages between players (texts, the party): the host passes each one on to whoever it is for */
+  function deliver(m) { var f = window.ONLMSG && ONLMSG[m.t]; if (f) try { f(m); } catch (e) {} }
+  function route(m) { if (m.to === O.me.id) { deliver(m); return; } var p = O.players[m.to], L = p && O.links[p.link]; if (L && L.up) L.send(m); }
+  O.sendTo = function (to, m) { if (!O.on || !O.me) return false; m.from = O.me.id; m.fromName = O.me.name; m.to = to; if (O.role === 'host') route(m); else if (O.host && O.host.up) O.host.send(m); else return false; return true; };
+  function hostData(L, m) { if (m.to && window.ONLMSG && ONLMSG[m.t]) { route(m); return; } if (m.t === 'hello') { var n = Object.keys(O.players).length + 1; if (n >= MAX) { L.send({ t: 'full' }); setTimeout(function () { drop(L.remote); }, 500); return; }
       O.players[m.me.id] = { id: m.me.id, char: m.me.char, name: m.me.name, dev: m.me.dev, link: L.remote, s: null, rtt: 200 }; toast(m.me.name + ' joined as ' + (CAST[m.me.char] ? CAST[m.me.char].name : m.me.char) + '.'); L.send({ t: 'welcome', host: O.me }); }
     else if (m.t === 'st') { var p = byLink(L.remote); if (p) { p.s = m.s; p.at = performance.now(); } }
     else if (m.t === 'pong') { var q = byLink(L.remote); if (q) q.rtt = q.rtt * 0.6 + (performance.now() - m.ts) * 0.4; } }
   function byLink(r) { for (var k in O.players) if (O.players[k].link === r) return O.players[k]; return null; }
   /* client side */
-  function clientData(L, m) { if (m.t === 'full') { toast('Cum City Online is full (' + MAX + '). Try again in a bit.'); O.on = false; leaveWorld(); return; }
+  function clientData(L, m) { if (m.to && window.ONLMSG && ONLMSG[m.t]) { deliver(m); return; } if (m.t === 'full') { toast('Cum City Online is full (' + MAX + '). Try again in a bit.'); O.on = false; leaveWorld(); return; }
     if (m.t === 'welcome') { O.hostMe = m.host.id; toast('Joined Cum City Online.'); }
     if (m.t === 'ping') { L.send({ t: 'pong', ts: m.ts }); O.rtt = m.rtt || O.rtt; }
     if (m.t === 'snap') { var seen = {}; m.p.forEach(function (q) { if (q.id === O.me.id) return; seen[q.id] = 1; var p = O.players[q.id] || (O.players[q.id] = { id: q.id }); p.char = q.char; p.name = q.name; p.prev = p.s; p.s = q.s; p.at = performance.now(); }); for (var k in O.players) if (!seen[k]) delete O.players[k]; if (m.time !== undefined) { G.time = m.time; G.weather = m.wx; } O.order = m.order || O.order; O.hostMe = m.host; }
@@ -14517,7 +14537,7 @@ var DRIVE198 = {
     var h = H[0], dx = (h.x - px) / CT * zoom, dz = (h.z - pz) / CT * zoom, c = Math.cos(rot + Math.PI), s = Math.sin(rot + Math.PI), rx = dx * c - dz * s, rz = dx * s + dz * c, d = Math.hypot(rx, rz); if (d > r - 6) { rx *= (r - 6) / d; rz *= (r - 6) / d; } glyph(KIT.ctx, x + rx, y + rz, 4); };
   if (typeof drawMap === 'function') { var dm = drawMap; drawMap = function () { var r = dm.apply(this, arguments); window.MAPHOMES212 = homes().length; return r; }; }
   /* ---- clinics: paths, an ambulance you can take and a response car ---- */
-  VT.paramedic = { n: 'Paramedic Response Car', cls: 'car', top: 50, acc: 11, grip: 7.8, len: 4.6, wid: 1.8, hgt: 1.45, col: ['#f4f0e6'], cost: 0, body: 'saloon', amb: 1 };
+  VT.paramedic = { n: 'Paramedic Response Car', cls: 'car', top: 50, acc: 11, grip: 7.8, len: 4.6, wid: 1.8, hgt: 1.45, col: ['#f4f0e6'], cost: 0, body: 'saloon' }; /* update 221: not the ambulance's van parts (they floated round it) */
   if (typeof EXTRAPRICE !== 'undefined') EXTRAPRICE.paramedic = 18000;
   if (typeof JOBS !== 'undefined' && JOBS.para) JOBS.para.need = ['ambulance', 'paramedic'];
   HIPAINT.st212_batt = function (c) { for (var x = 0; x < 64; x += 8) for (var y = 0; y < 2; y++) { c.fillStyle = ((x / 8 + y) % 2) ? '#ffd23a' : '#c4121c'; c.fillRect(x, 20 + y * 12, 8, 12); } c.fillStyle = '#f4f0e6'; c.fillRect(0, 18, 64, 2); c.fillRect(0, 44, 64, 2); };
@@ -14591,6 +14611,10 @@ var DRIVE198 = {
   function band(y0, y1, x0, x1) { return [x0 / 1024, y1 / 512, x1 / 1024, y1 / 512, x1 / 1024, y0 / 512, x0 / 1024, y0 / 512]; }
   var FULL = [0, 0, 1, 1];
   /* ---- the front ---- */
+  var BLADE = [], BLT = null; function bladeTex() { if (BLT) return BLT; var c = document.createElement('canvas'); c.width = 512; c.height = 512; var g = c.getContext('2d'); g.fillStyle = '#050304'; g.fillRect(0, 0, 512, 512);
+    function neon(t, x, y, f, col, core, w) { g.save(); g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.shadowColor = col; g.shadowBlur = 30; g.strokeStyle = col; g.lineWidth = w * 2.2; g.globalAlpha = 0.6; g.strokeText(t, x, y); g.globalAlpha = 1; g.shadowBlur = 12; g.lineWidth = w; g.strokeText(t, x, y); g.shadowBlur = 0; g.strokeStyle = core; g.lineWidth = w * 0.4; g.strokeText(t, x, y); g.restore(); }
+    neon("TB'S", 256, 120, 'bold 150px Georgia, "Times New Roman", serif', '#ff1a2a', '#ffe0e4', 7); neon('BAR', 256, 340, 'bold 190px Georgia, serif', '#ff1a2a', '#ffe0e4', 8);
+    g.save(); g.shadowColor = '#ff1a2a'; g.shadowBlur = 24; g.strokeStyle = '#ff6a7a'; g.lineWidth = 6; g.strokeRect(22, 22, 468, 468); g.restore(); BLT = R3.texture(c, true); return BLT; }
   var B = null, MS = null; function front() { var b = SHOPS.tb && SHOPS.tb.b; if (!b) return null; var d = doorOf(b), a = d.a, nx = Math.sin(a), nz = Math.cos(a), alongX = Math.abs(nz) > Math.abs(nx);
     var wall = alongX ? (nz < 0 ? b.z0 : b.z1) : (nx < 0 ? b.x0 : b.x1), cx = alongX ? d.x : wall, cz = alongX ? wall : d.z, wid = alongX ? b.x1 - b.x0 : b.z1 - b.z0; return { b: b, a: a, nx: nx, nz: nz, ux: Math.cos(a), uz: -Math.sin(a), cx: cx, cz: cz, W: Math.min(wid - 1.2, 13), y: b.y0, h: b.h }; }
   function build() { var F = front(); if (!F) return null; var m = new R3.Mesh(), g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), y0 = F.y, W = F.W, H = Math.min(F.h - 0.6, 7.8);
@@ -14599,25 +14623,26 @@ var DRIVE198 = {
     function face(mm, u0, u1, ya, yb, v, uv, col) { var nn = [F.nx, 0, F.nz]; mm.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), uv, FULL, col || [0.5, 0.5, 0.5], nn); }
     function tube(pts, r) { for (var i = 0; i < pts.length - 1; i++) { var A = P(pts[i][0], pts[i][1], pts[i][2]), Bq = P(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]); tub(g, A, Bq, r, r, '#ffc8d0', 6); tub(halo, A, Bq, r * 3.2, r * 3.2, '#ff1a2a', 6); } }
     // cladding and the sign box
-    box(m, -W / 2, W / 2, 0, 0.32, -0.4, H * 0.52, '#0a0709'); var sy0 = H * 0.52, sy1 = H; box(m, -W / 2 + 0.15, W / 2 - 0.15, 0, 0.6, sy0, sy1, '#08060a');
-    box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy0 - 0.06, sy0, '#8a8e96'); box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy1, sy1 + 0.06, '#8a8e96');
-    face(n, -W / 2 + 0.4, W / 2 - 0.4, sy0 + 0.15, sy1 - 0.15, 0.605, band(0, 300, 0, 1024)); // TB'S SUCK 'N' FUCK
-    tube([[-W / 2 + 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy0 + 0.08]], 0.03);
+    box(m, -W / 2, W / 2, 0, 0.32, -0.4, H * 0.52, '#0a0709'); var sy0 = H * 0.52, sy1 = H; box(m, -W / 2 + 0.15, W / 2 - 0.15, 0, 1.1, sy0, sy1, '#08060a'); /* update 221: the sign box stands 1.1 m out, clear of the ledges on the floors above (they cut across it) */
+    box(m, -W / 2 + 0.1, W / 2 - 0.1, 1.05, 1.14, sy0 - 0.06, sy0, '#8a8e96'); box(m, -W / 2 + 0.1, W / 2 - 0.1, 1.05, 1.14, sy1, sy1 + 0.06, '#8a8e96');
+    face(n, -W / 2 + 0.4, W / 2 - 0.4, sy0 + 0.15, sy1 - 0.15, 1.13, band(0, 300, 0, 1024)); // TB'S SUCK 'N' FUCK
+    tube([[-W / 2 + 0.2, 1.18, sy0 + 0.08], [W / 2 - 0.2, 1.18, sy0 + 0.08], [W / 2 - 0.2, 1.18, sy1 - 0.08], [-W / 2 + 0.2, 1.18, sy1 - 0.08], [-W / 2 + 0.2, 1.18, sy0 + 0.08]], 0.03);
     [-1, 1].forEach(function (s) { tube([[s * (W / 2 - 0.08), 0.36, 0.1], [s * (W / 2 - 0.08), 0.36, sy0 - 0.1]], 0.028); });
     // the door: dark glass, chrome, the neon frame; BAR in its box beside it; the window neon on the other side
-    box(m, -1.2, 1.2, 0.32, 0.36, 0, 2.7, '#1a1016'); box(m, -1.1, -0.02, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, 0.02, 1.1, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, -0.1, -0.06, 0.38, 0.44, 0.9, 1.6, '#c8ccd0'); box(m, 0.06, 0.1, 0.38, 0.44, 0.9, 1.6, '#c8ccd0');
-    box(g, -1.06, -0.06, 0.375, 0.377, 0.12, 2.5, '#3a0610'); box(g, 0.06, 1.06, 0.375, 0.377, 0.12, 2.5, '#3a0610');
+    box(m, -1.2, 1.2, 0.32, 0.36, 0, 2.7, '#1a1016'); box(m, -1.1, -0.02, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, 0.02, 1.1, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, -0.1, -0.06, 0.4, 0.46, 0.9, 1.6, '#c8ccd0'); box(m, 0.06, 0.1, 0.4, 0.46, 0.9, 1.6, '#c8ccd0');
+    box(g, -1.0, -0.12, 0.38, 0.395, 0.18, 2.44, '#3a0610'); box(g, 0.12, 1.0, 0.38, 0.395, 0.18, 2.44, '#3a0610'); /* update 221: the glass stands proud of the door panels (they fought at an angle) */
     tube([[-1.32, 0.42, 0.05], [-1.32, 0.42, 2.84], [1.32, 0.42, 2.84], [1.32, 0.42, 0.05]], 0.028);
-    var bu = -W / 4 - 0.6; box(m, bu - 1.45, bu + 1.45, 0.32, 0.4, 1.0, 2.4, '#060405'); face(n, bu - 1.4, bu + 1.4, 1.03, 2.37, 0.405, band(320, 500, 30, 480));
-    var wu = W / 4 + 0.6; box(m, wu - 1.6, wu + 1.6, 0.32, 0.36, 0.7, 2.6, '#0e0c12'); face(n, wu - 1.3, wu + 1.3, 0.9, 2.45, 0.365, band(305, 510, 560, 980)); box(g, wu - 1.6, wu + 1.6, 0.362, 0.364, 0.7, 0.74, '#5a0a14');
+    var bu = -W / 4 - 0.6; box(m, bu - 1.45, bu + 1.45, 0.32, 0.4, 1.0, 2.4, '#060405'); face(n, bu - 1.4, bu + 1.4, 1.03, 2.37, 0.43, band(320, 500, 30, 480));
+    var wu = W / 4 + 0.6; box(m, wu - 1.6, wu + 1.6, 0.32, 0.36, 0.7, 2.6, '#0e0c12'); face(n, wu - 1.3, wu + 1.3, 0.9, 2.45, 0.39, band(305, 510, 560, 980)); box(g, wu - 1.6, wu + 1.6, 0.36, 0.4, 0.7, 0.74, '#5a0a14');
     // the canopy
     box(m, -2.0, 2.0, 0.32, 2.2, 2.95, 3.2, '#060405'); tube([[-2.0, 2.24, 2.95], [2.0, 2.24, 2.95]], 0.026); tube([[-2.0, 0.4, 2.93], [-2.0, 2.2, 2.93]], 0.022); tube([[2.0, 0.4, 2.93], [2.0, 2.2, 2.93]], 0.022);
     [-1.2, 0, 1.2].forEach(function (u) { var q = P(u, 1.4, 2.93); ell(g, q[0], q[1], q[2], 0.12, 0.02, 0.12, '#fff0e0', 8, 2); });
-    // the blade sign: BAR down the side, lit both sides
-    var bl = W / 2 - 0.5; box(m, bl - 0.08, bl + 0.08, 0.3, 1.8, sy1 + 0.2, Math.min(F.h - 0.2, sy1 + 4.2), '#060405');
-    [1, -1].forEach(function (s) { var Q = function (v, y) { return P(bl + s * 0.09, v, y); }, nn = [F.ux * s, 0, F.uz * s], yb = sy1 + 0.4, yt = Math.min(F.h - 0.4, sy1 + 4.0);
-      n.quad(s > 0 ? Q(0.4, yb) : Q(1.7, yb), s > 0 ? Q(1.7, yb) : Q(0.4, yb), s > 0 ? Q(1.7, yt) : Q(0.4, yt), s > 0 ? Q(0.4, yt) : Q(1.7, yt), band(330, 490, 120, 390), FULL, [0.5, 0.5, 0.5], nn); });
-    tube([[bl, 1.84, sy1 + 0.2], [bl, 1.84, Math.min(F.h - 0.2, sy1 + 4.2)]], 0.026);
+    // the blade sign (update 221, his ask: "the smaller bar sign at TB's is backwards and narrow, so redo the whole sign"): a
+    // proper wide blade sticking 2.6 m out from the wall on brackets, TB'S over BAR in neon, reading the right way round on both sides
+    var bl = W / 2 - 0.6, by0 = sy1 + 0.3, by1 = Math.min(F.h - 0.3, sy1 + 4.6); box(m, bl - 0.1, bl + 0.1, 0.4, 2.9, by0, by1, '#060405'); box(m, bl - 0.12, bl + 0.12, 0, 0.42, by0 + 0.3, by0 + 0.45, '#8a8e96'); box(m, bl - 0.12, bl + 0.12, 0, 0.42, by1 - 0.45, by1 - 0.3, '#8a8e96');
+    [1, -1].forEach(function (s) { var Q = function (v, y) { return P(bl + s * 0.115, v, y); }, nn = [F.ux * s, 0, F.uz * s], ya = by0 + 0.08, yb = by1 - 0.08, vn = 0.48, vf = 2.82;
+      BLADE.push(s > 0 ? [Q(vf, ya), Q(vn, ya), Q(vn, yb), Q(vf, yb), nn] : [Q(vn, ya), Q(vf, ya), Q(vf, yb), Q(vn, yb), nn]); });
+    tube([[bl, 2.95, by0], [bl, 2.95, by1], [bl, 0.42, by1]], 0.026); tube([[bl, 2.95, by0], [bl, 0.42, by0]], 0.026);
     // the roof line
     tube([[-W / 2, 0.08, F.h - 0.25], [W / 2, 0.08, F.h - 0.25]], 0.03);
     // the red carpet, brass posts and velvet ropes
@@ -14625,13 +14650,14 @@ var DRIVE198 = {
     for (var v = 0.45; v < cl; v += 0.5) { var A0 = P(-0.85, v, 0), A1 = P(0.85, v, 0), A2 = P(0.85, v + 0.5, 0), A3 = P(-0.85, v + 0.5, 0); [A0, A1, A2, A3].forEach(function (q) { q[1] = standY(q[0], q[2], q[1] + 1) + 0.035; }); m.quad(A0, A1, A2, A3, [0, 0, 1, 0, 1, 1, 0, 1], TL('velvet'), [0.62, 0.08, 0.1], [0, 1, 0]); }
     var posts = []; [-1.25, 1.25].forEach(function (u) { [0.9, cl - 0.2].forEach(function (v) { var q = P(u, v, 0); q[1] = standY(q[0], q[2], q[1] + 1); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.95, q[2]], 0.035, 0.035, '#c8a040', 6); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.04, q[2]], 0.16, 0.16, '#a88030', 8, { cap: 1 }); ell(m, q[0], q[1] + 0.99, q[2], 0.06, 0.06, 0.06, '#e0c060', 6, 3); posts.push(q); }); });
     [[0, 1], [2, 3]].forEach(function (pr) { var a = posts[pr[0]], b = posts[pr[1]], prev = null; for (var k = 0; k <= 8; k++) { var t = k / 8, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.86 - Math.sin(t * Math.PI) * 0.22, a[2] + (b[2] - a[2]) * t]; if (prev) tub(m, prev, q, 0.03, 0.03, '#a00a18', 5); prev = q; } });
-    var c1 = P(0, 0.2, 0); return { m: m.upload(), g: g.upload(), halo: halo.upload(), n: n.upload(), x: c1[0], z: c1[2], y: c1[1], F: F }; }
+    var bm = new R3.Mesh(); BLADE.forEach(function (q) { bm.quad(q[0], q[1], q[2], q[3], [0, 1, 1, 1, 1, 0, 0, 0], FULL, [0.5, 0.5, 0.5], q[4]); }); BLADE = [];
+    var c1 = P(0, 0.2, 0); return { m: m.upload(), g: g.upload(), halo: halo.upload(), n: n.upload(), bl: bm.upload(), x: c1[0], z: c1[2], y: c1[1], F: F }; }
   /* hide the old flat picture (and its sign) on TB's front */
   var bd = building; building = function (m, night, fr, glow, b, lamps) { if (b && b.shop === 'tb' && typeof FACOF !== 'undefined') { var keep = FACOF.tb; FACOF.tb = null; try { return bd.apply(this, arguments); } finally { FACOF.tb = keep; } } return bd.apply(this, arguments); };
   function buzz(t) { var s = Math.sin(t * 0.7) + Math.sin(t * 1.9); return s > 1.85 ? (Math.sin(t * 60) > 0 ? 0.35 : 1) : 1; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P) return; if (!B) { if (!SHOPS.tb) return; var F0 = front(); if (!F0 || Math.hypot(P.x - F0.cx, P.z - F0.cz) > 260) return; B = build(); if (!B) return; }
     if ((B.x - CAM.x) * (B.x - CAM.x) + (B.z - CAM.z) * (B.z - CAM.z) > 300 * 300) return; var k = buzz(G.t), night = G.time < 6.5 || G.time > 19.5;
-    R3.draw(B.m, ATT); R3.draw(B.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(B.halo, ATT, { lit: false, add: true, alpha: (night ? 0.28 : 0.14) * k }); R3.draw(B.n, tex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] });
+    R3.draw(B.m, ATT); R3.draw(B.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(B.halo, ATT, { lit: false, add: true, alpha: (night ? 0.28 : 0.14) * k }); R3.draw(B.n, tex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] }); R3.draw(B.bl, bladeTex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] });
     if (night && G.dynLights) G.dynLights.push({ x: B.x + B.F.nx * 2.5, y: B.y + 2.6, z: B.z + B.F.nz * 2.5, r: 11, c: [1, 0.12, 0.18], k: 1.3 * k }); };
   /* ---- inside ---- */
   var IM = {}; function inside(RM) { var key = RM.w + 'x' + RM.d; if (IM[key]) return IM[key]; var g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), w = RM.w, d = RM.d, h = (RM.R && RM.R.h) || RM.h || 3.6, yt = Math.min(h - 0.25, 3.3);
@@ -14716,6 +14742,7 @@ var DRIVE198 = {
       boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, fz + 0.12, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, fz + 0.2, CH); var spz = fz + 0.05; tub(m, [s * (iw - 0.07), low + 0.2, spz], [s * (iw - 0.075), low + 0.2, spz], 0.08, 0.08, '#0a0a0c', 10, { cap: 1 });
       boxC(m, s > 0 ? iw - 0.12 : -iw + 0.07, belt - 0.24, fz - 0.15, s > 0 ? iw - 0.07 : -iw + 0.12, belt - 0.235, fz - 0.05, '#4a4a52'); boxC(m, s > 0 ? iw - 0.09 : -iw, belt, zb - 0.1, s > 0 ? iw : -iw + 0.09, belt + 0.03, zf + 0.25, '#0e0809');
       if (rear) { boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, zb, s > 0 ? iw : -iw + 0.13, belt - 0.24, zb + 0.6, '#3a1418'); boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, zb + 0.6, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, zb + 0.68, CH); } });
+    [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.06 : -iw, low, zf + 0.18, s > 0 ? iw : -iw + 0.06, belt + 0.02, zf + 0.58, TRIM); }); /* update 221: the footwell sides, so nothing shows through below the dash */
     // the roof lining, visors, the mirror, the A-pillars
     var rl = H - 0.07; m.quad([-iw, rl, zb - 0.2], [iw, rl, zb - 0.2], [iw, rl, zf + 0.05], [-iw, rl, zf + 0.05], UV1, TL('white'), [0.24, 0.21, 0.22], [0, -1, 0]); boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.46 : -iw + 0.1, rl - 0.03, zf - 0.02, s > 0 ? iw - 0.1 : -iw + 0.46, rl - 0.01, zf + 0.1, '#2a2226'); tub(m, [s * (iw - 0.06), belt + 0.04, zf + 0.5], [s * (iw - 0.1), rl - 0.02, zf + 0.02], 0.045, 0.04, '#1a1416', 6); });
@@ -14806,16 +14833,16 @@ var DRIVE198 = {
       /* update 219 (his ask: "the first person camera doesn't update with the turn very well"): the view is fixed to the car, so it
          turns with it on the same frame; looking round (right stick or the mouse) is an offset from the car's nose that
          springs back when you let go */
-      var base = v.a + (G.lookBack ? Math.PI : 0), bp = -0.05 + (v.pitch || 0) * 0.5; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit - bp, -0.9, 0.7); }
+      var base = v.a + (G.lookBack ? Math.PI : 0), fx5 = Math.sin(v.a), fz5 = Math.cos(v.a), sl5 = (groundY(v.x + fx5 * 3, v.z + fz5 * 3) - groundY(v.x - fx5 * 3, v.z - fz5 * 3)) / 6, bp = -0.05 + Math.atan(sl5) * 0.8; /* update 221: the view follows the road's slope, not the body squatting under power */ if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit - bp, -0.9, 0.7); }
       else { var k5 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k5; POFF -= POFF * k5; } yaw = base + OFF; pit = bp + POFF; LASTA = base; CAM.yaw = yaw; CAM.pit = pit; }
     else if (P.state === 'pass' && P.passV) { var v2 = P.passV, C2 = cab(v2.type), L2 = passLocal(v2); M = MD(v2.x, v2.y, v2.z, v2.a, v2.pitch, v2.roll); var side = L2[0] > 0 ? 1 : -1;
       var rr2 = C2 && C2.seats.rl && L2[2] < C2.old.drv[2] - 0.4; eye = P.aim ? mPt(M, side * ((v2.t.wid || 1.8) / 2 + 0.2), L2[1] + 0.98, L2[2] + (rr2 ? 0.1 : 0)) : mPt(M, L2[0] * (rr2 ? 0.7 : 1), L2[1] + (C2 ? Math.min(C2.roof - (rr2 && C2.zf - C2.zb < 1.3 ? 0.3 : 0.2) - L2[1], 0.68) : 0.6), L2[2] - 0.12);
       if (!P.aim) { var b2 = v2.a; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit + 0.06, -0.9, 0.7); } else { var k6 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k6; POFF -= POFF * k6; } yaw = b2 + OFF; pit = -0.06 + POFF; LASTA = b2; CAM.yaw = yaw; CAM.pit = pit; } else LASTA = null; }
     if (!eye) return r; var cp = Math.cos(pit), f = [Math.sin(yaw) * cp, Math.sin(pit), Math.cos(yaw) * cp];
     CAM.x = eye[0]; CAM.y = eye[1]; CAM.z = eye[2]; CAM.at = [eye[0] + f[0] * 10, eye[1] + f[1] * 10, eye[2] + f[2] * 10]; return r; };
-  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !busy()) window.GLNEAR = P.state === 'foot' || P.state === 'enter' ? 0.18 : 0.12; return L; };
+  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !busy()) window.GLNEAR = P.state === 'foot' || P.state === 'enter' ? 0.25 : 0.2; return L; }; /* update 221: not so close, so far signs keep their depth */
   /* your own body: not drawn on foot (you are inside it), the head hidden in the car */
-  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && P.state === 'foot' && G.mode === 'play' && !busy()) return; HIDE = FP && P && G.mode === 'play' && !busy() && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
+  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && (P.state === 'foot' || P.state === 'enter') && G.mode === 'play' && !busy()) return; HIDE = FP && P && G.mode === 'play' && !busy() && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
   /* on a bike or a board in first person, your own head is not drawn (the camera is inside it) */
   var drg = drawRig; drawRig = function (rig, x, y, z, yaw, Q, o) { if (HIDE && rig === RIGS[P.rig || 'cumhead']) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.head = noHead(); o = o2; } return drg.call(this, rig, x, y, z, yaw, Q, o); };
   /* a little dot in the middle of the screen in first person on foot */
@@ -15165,6 +15192,160 @@ var DRIVE198 = {
   var es = enterShop; enterShop = function () { var r = es.apply(this, arguments); var I = G.interior; if (I && I.RM && I.RM.slots && !I.flat && G.indoorUses) I.RM.slots.forEach(function (sp, i) { G.indoorUses.push({ x: sp.x + Math.sin(sp.a) * 0.95, z: sp.z + Math.cos(sp.a) * 0.95, r: 0.85, label: 'PLAY CUM CASH (SLOTS)', fn: function () { start(G.interior, i); } }); }); return r; };
   window.SLOTS220 = SL; window.SLOTST220 = ST;
 })();
+/* ---- update 221 (his asks: "the auto aim is a bit too aggressive, can you tune it down a bit please also can we have an
+   option to turn off aim assist, also sometimes when i manually aim it doesnt hit the target correctly")
+   - Aim assist only picks someone near the middle of the screen now (within about 20 degrees instead of 50), the
+     nearest to the middle first, and lets go once they drift out of that.
+   - Options has AIM ASSIST: ON / OFF (remembered). Off, nothing is locked on: the shot goes where the crosshair is.
+   - Aiming by hand: the shot used to leave the gun along the camera's line, which sits beside and behind your
+     character, so it landed off to one side of the crosshair. It now goes from the gun to whatever is under the
+     crosshair (a person, a car, a wall), so it hits what you are pointing at. ---- */
+(function () {
+  var AA = true; try { AA = localStorage.getItem('ccn-aimassist') !== '0'; } catch (e) {} window.AA221 = function () { return AA; };
+  findTarget = function (range) { if (!AA) return null; var best = null, bs = -1e9, f = [Math.sin(CAM.yaw), Math.cos(CAM.yaw)];
+    PEDS.forEach(function (p) { if (p.dead || p === P || p.inVeh) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > range || d < 0.5) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.94) return;
+      var s = dot * 6 - d / range + (p.hostile ? 0.3 : 0) + (p.cop ? 0.15 : 0); if (s > bs) { bs = s; best = p; } }); return best; };
+  var sw = stepWeapon; stepWeapon = function (dt, mi) { var r = sw.apply(this, arguments); var t = P && P.target; if (t && !t.dead) { var dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz) || 1; if ((dx * Math.sin(CAM.yaw) + dz * Math.cos(CAM.yaw)) / d < 0.86) P.target = null; } return r; };
+  /* manual aim: from the gun to what the crosshair is on */
+  var sh = shoot; shoot = function (who, W0) { if (who !== P || P.target || !R3.cam || !R3.cam.fwd || !R3.cam.eye) return sh.apply(this, arguments);
+    var e = R3.cam.eye, f = R3.cam.fwd, R = (W0 && W0.range) || 60, far = [e[0] + f[0] * R * 1.5, e[1] + f[1] * R * 1.5, e[2] + f[2] * R * 1.5], wt = rayBlock(e[0], e[1], e[2], far[0], far[1], far[2]), hit = rayHit(e, f, R * 1.5 * wt, P), T = hit ? hit.t : R * 1.5 * wt;
+    if (T < 1.2) return sh.apply(this, arguments); var aim = [e[0] + f[0] * T, e[1] + f[1] * T, e[2] + f[2] * T], m = muzzle(P), d = [aim[0] - m[0], aim[1] - m[1] - 0.03 * Math.hypot(aim[0] - m[0], aim[2] - m[2]), aim[2] - m[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+    var keep = R3.cam.fwd; R3.cam.fwd = [d[0] / l, d[1] / l, d[2] / l]; try { return sh.apply(this, arguments); } finally { R3.cam.fwd = keep; } };
+  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Options' && o.items && !o.items.some(function (it) { return it.aa221; })) { o.items.splice(Math.max(0, o.items.length - 1), 0, { aa221: 1, label: 'AIM ASSIST: ' + (AA ? 'ON' : 'OFF'), fn: function () { AA = !AA; try { localStorage.setItem('ccn-aimassist', AA ? '1' : '0'); } catch (e) {} if (!AA && P) P.target = null; optsMenu(); } }); } return km.apply(this, arguments); };
+})();
+/* ---- update 221 (his ask: "when entering a vehicle the player is running through the car, they should run round the car
+   because cars are meant to be solid"): walking up to get in, if the straight line to the door goes through the car you
+   go round its front or back corner (whichever end is nearer) and then along the side to the door. ---- */
+(function () {
+  function loc(v, x, z) { var c = Math.cos(v.a), s = Math.sin(v.a), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  function wld(v, lx, lz) { var c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; }
+  function blocked(v, A, B, hw, hl) { for (var k = 1; k < 12; k++) { var t = k / 12 * 0.88, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t; if (Math.abs(x) < hw && Math.abs(z) < hl) return true; } return false; }
+  var se = stepEnter; stepEnter = function (dt) { var E = P.ent, v = E && E.v;
+    if (E && v && !v.dead && E.ph === 'walk' && v.t && (v.t.cls === 'car' || v.t.cls === 'heli' || v.t.cls === 'plane')) { E.round = (E.round || 0) + dt; var D = doorPt(v), Lp = loc(v, P.x, P.z), Ld = loc(v, D.x, D.z), hw = v.t.wid / 2 + 0.3, hl = v.t.len / 2 + 0.3;
+      if (E.round < 6 && blocked(v, Lp, Ld, hw, hl)) { var HW = v.t.wid / 2 + 0.75, HL = v.t.len / 2 + 0.75, zs = Lp[1] >= 0 ? 1 : -1, wp = Math.abs(Lp[0]) < hw ? [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL] : [(Lp[0] >= 0 ? 1 : -1) * HW, zs * HL];
+        if (Math.hypot(wp[0] - Lp[0], wp[1] - Lp[1]) < 0.35) wp = [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL];
+        var W = wld(v, wp[0], wp[1]), dx = W[0] - P.x, dz = W[1] - P.z, d = Math.hypot(dx, dz) || 1, spd = Math.min(d / dt, 5.2), k = Math.pow(0.03, dt); v.vx *= k; v.vz *= k; v.sp *= k;
+        P.x += dx / d * spd * dt; P.z += dz / d * spd * dt; P.a = Math.atan2(dx, dz); P.sp = spd; P.ph += dt * spd * 2.4; P.y = standY(P.x, P.z, P.y + 1); E.t = Math.min(E.t, 0.5); return; } }
+    return se.apply(this, arguments); };
+})();
+/* ---- update 221 (his ask, his screenshot by the Ejaculand station: "this section is really poorly done and should be neater
+   with no stray bits and no overlapping, you seem to just put straight bits when paths can bend"): the paths from the
+   SpuzzRail station and the car park to the gate are laid again. Each one is a single smooth ribbon: every corner is a
+   curve, the pieces share their edges (no two pieces lying over each other), the short stub from each stair joins its
+   path with a curve, and the kerb along the edges stops where one path runs into another or into the square, so there
+   are no stray lips across a path. ---- */
+(function () { if (typeof ejPaths !== 'function') return; var MSH = null;
+  function smooth(pts, r) { if (pts.length < 3) return pts.slice(); var out = [pts[0]];
+    for (var i = 1; i < pts.length - 1; i++) { var A = pts[i - 1], B = pts[i], C = pts[i + 1], la = Math.hypot(B[0] - A[0], B[1] - A[1]), lc = Math.hypot(C[0] - B[0], C[1] - B[1]), rr = Math.min(r, la * 0.45, lc * 0.45);
+      var P0 = [B[0] + (A[0] - B[0]) / la * rr, B[1] + (A[1] - B[1]) / la * rr], P2 = [B[0] + (C[0] - B[0]) / lc * rr, B[1] + (C[1] - B[1]) / lc * rr]; out.push(P0); for (var k = 1; k < 10; k++) { var t = k / 10, it = 1 - t; out.push([it * it * P0[0] + 2 * it * t * B[0] + t * t * P2[0], it * it * P0[1] + 2 * it * t * B[1] + t * t * P2[1]]); } out.push(P2); }
+    out.push(pts[pts.length - 1]); var res = []; out.forEach(function (p) { var q = res[res.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.05) res.push(p); }); return res; }
+  function dens(pts, step) { var out = [pts[0]]; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / step)); for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; }
+  function segD(x, z, pts) { var best = 1e9; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / l2, 0, 1), d = Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t); if (d < best) best = d; } return best; }
+  ejPaths = function () { if (MSH) return MSH; var m = new R3.Mesh(), gl = new R3.Mesh(), T = TL('paver'), TK = TL('kerb'), g = ejGate(), L = spzBuild().lines[1], S = L.st[L.st.length - 1], W = [], up = [0, 1, 0], Lu = lit(up), WID = 3.2;
+    [-1, 1].forEach(function (sg) { var Sd = S.side[sg], st = Sd.stairIn, lg = Sd.ground, x = sg > 0 ? 2072 : 2104; W.push([[lg[0], lg[1]], [x, lg[1] + 1.5], [x, 2392], [g.x + (sg > 0 ? -6 : 6), 2395]]); W.push([[st[0], st[1]], [st[0] + (x - st[0]) * 0.5, st[1] + 0.3], [x, st[1] + 3.5]]); });
+    W.push([[EJCP_RECT.x1 + 0.5, 2297], [2072, 2297]]);
+    var SQ = { x0: g.x - 16, x1: g.x + 16, z0: 2388, z1: 2399.5 }; function inSq(x, z, pad) { return x > SQ.x0 - pad && x < SQ.x1 + pad && z > SQ.z0 - pad && z < SQ.z1 + pad; }
+    var PATHS = W.map(function (pts) { return dens(smooth(pts, 5), 1.0); });
+    PATHS.forEach(function (pts, pi) { var h = 0.09 + pi * 0.004, n = pts.length, Lp = [], Rp = [], acc = 0, U = [];
+      for (var i = 0; i < n; i++) { var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; Lp.push([pts[i][0] - nx * WID / 2, pts[i][1] - nz * WID / 2]); Rp.push([pts[i][0] + nx * WID / 2, pts[i][1] + nz * WID / 2]); if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); U.push(acc / 2); }
+      function Y(p) { return groundY(p[0], p[1]) + h; }
+      for (var i2 = 0; i2 < n - 1; i2++) { var mid = [(pts[i2][0] + pts[i2 + 1][0]) / 2, (pts[i2][1] + pts[i2 + 1][1]) / 2]; if (inSq(mid[0], mid[1], -0.2)) continue;
+        m.quad([Lp[i2][0], Y(Lp[i2]), Lp[i2][1]], [Lp[i2 + 1][0], Y(Lp[i2 + 1]), Lp[i2 + 1][1]], [Rp[i2 + 1][0], Y(Rp[i2 + 1]), Rp[i2 + 1][1]], [Rp[i2][0], Y(Rp[i2]), Rp[i2][1]], [0, U[i2], 0, U[i2 + 1], WID / 2, U[i2 + 1], WID / 2, U[i2]], T, Lu, up);
+        [[Lp, -1], [Rp, 1]].forEach(function (E) { var A = E[0][i2], B = E[0][i2 + 1], cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2; if (inSq(cx, cz, 0.3)) return; for (var o = 0; o < PATHS.length; o++) if (o !== pi && segD(cx, cz, PATHS[o]) < WID / 2 + 0.25) return;
+          var ox = (B[1] - A[1]), oz = -(B[0] - A[0]), ol = Math.hypot(ox, oz) || 1; ox = ox / ol * 0.12 * E[1]; oz = oz / ol * 0.12 * E[1]; if (segD(A[0] + ox, A[1] + oz, pts) < WID / 2) { ox = -ox; oz = -oz; }
+          m.quad([A[0], Y(A) - 0.1, A[1]], [B[0], Y(B) - 0.1, B[1]], [B[0], Y(B) + 0.03, B[1]], [A[0], Y(A) + 0.03, A[1]], UV1, TK, lit([ox, 0, oz], 0.9), [0, 1, 0]);
+          m.quad([A[0], Y(A) + 0.03, A[1]], [B[0], Y(B) + 0.03, B[1]], [B[0] + ox, Y(B) + 0.03, B[1] + oz], [A[0] + ox, Y(A) + 0.03, A[1] + oz], UV1, TK, lit(up, 1.1), up); }); } });
+    // the square in front of the gate, with its own kerb round the open sides
+    for (var x = SQ.x0; x < SQ.x1; x += 2) for (var z = SQ.z0; z < SQ.z1; z += 2) { var z2 = Math.min(SQ.z1, z + 2), y00 = groundY(x, z) + 0.1, y10 = groundY(x + 2, z) + 0.1, y01 = groundY(x, z2) + 0.1, y11 = groundY(x + 2, z2) + 0.1; m.quad([x, y00, z], [x, y01, z2], [x + 2, y11, z2], [x + 2, y10, z], [0, 0, 0, 1, 1, 1, 1, 0], T, Lu, up); }
+    // lamps beside the long paths, on the outside of the curves
+    PATHS.forEach(function (pts) { var acc = 9; for (var i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc < 18) continue; acc = 0; var a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, px = b[0] - dz / l * (WID / 2 + 0.5), pz = b[1] + dx / l * (WID / 2 + 0.5);
+        if (inSq(px, pz, 1) || PATHS.some(function (o) { return o !== pts && segD(px, pz, o) < WID / 2 + 0.6; })) continue; var y = groundY(px, pz);
+        tub(m, [px, y, pz], [px, y + 4.4, pz], 0.07, 0.06, '#1a1416', 6); ell(gl, px, y + 4.5, pz, 0.28, 0.32, 0.28, '#fff0c8', 6, 4); ell(m, px, y + 4.75, pz, 0.32, 0.1, 0.32, '#c4121c', 6, 3); addPost(px, pz, 0.12, y, y + 4.5); } });
+    var rz = null; for (var z3 = 2320; z3 < 2350; z3 += 0.5) if (kAt(2072, z3) === K_ROAD) { if (rz === null) rz = [z3, z3]; rz[1] = z3; }
+    if (rz) for (var x2 = 2070.6; x2 < 2073.6; x2 += 0.6) { var y2 = groundY(x2, rz[0]); m.quad([x2, y2 + 0.07, rz[0] - 0.5], [x2, y2 + 0.07, rz[1] + 0.5], [x2 + 0.35, y2 + 0.07, rz[1] + 0.5], [x2 + 0.35, y2 + 0.07, rz[0] - 0.5], UV1, TL('white'), [0.6, 0.6, 0.58], [0, 1, 0]); }
+    MSH = { m: m.upload(), gl: gl.upload() }; return MSH; };
+})();
+/* ---- update 221 (his asks, Cum City Online): "remove the pausing the game when pressing start or opening the phone, it
+   needs to be always running for everyone. there needs to be a text service to text your friends and manage the party,
+   and a mobile notification, and hide the apps that havent been unlocked yet"
+   - Online, the world never stops: the pause menu, the phone and every other menu sit over a game that keeps going (for
+     you and for everyone else). Your character stands still while a menu is up; the controls go to the menu.
+   - TEXTS on the phone: everyone in your world is listed. Pick someone and you see your messages with them; type a
+     message (keyboard) or pick a quick one (controller or touch: On my way / Where are you? / Help! / Meet at the
+     Clubhouse / Nice one / Not now). A PARTY thread goes to everyone in your party at once.
+   - THE PARTY: invite anyone from TEXTS; they get a text with JOIN and a notification. The party shows who is in it and
+     how far away they are, puts a waypoint on any of them, and the leader can remove people. Anyone can leave.
+     Party members are marked on your map and minimap.
+   - Notifications: a new text or invite slides down from the top of the screen like a phone alert, with a buzz and a
+     ping. Tap it (or open the phone) to read it. The phone's TEXTS icon shows how many you have not read.
+   - The phone only shows the apps you have: games you have not unlocked yet no longer show as Locked squares. ---- */
+(function () {
+  var O = window.ONL; function online() { return !!(O && O.on && O.me); }
+  window.KEEPRUN = function () { return online() && window.G && G.mode === 'play' && !!P && !G.cut; };
+  /* no input reaches the game while it runs under a menu */
+  ['stick'].forEach(function (k) { var f = KIT[k]; KIT[k] = function () { if (window.NOINPUT) return { x: 0, y: 0, on: false }; return f.apply(this, arguments); }; });
+  ['held', 'pressed'].forEach(function (k) { var f = KIT[k]; KIT[k] = function () { if (window.NOINPUT) return false; return f.apply(this, arguments); }; });
+  var gh = gpHeld, gpr = gpPressed; gpHeld = function () { return window.NOINPUT ? false : gh.apply(this, arguments); }; gpPressed = function () { return window.NOINPUT ? false : gpr.apply(this, arguments); };
+  /* ---- texts and the party ---- */
+  var TX = { th: {}, unread: {}, party: null }; window.TEXTS221 = TX; // th[id] = [{me, s, t, inv}]
+  function nm(id) { if (id === 'party') return 'Party'; var p = O.players && O.players[id]; return p ? p.name : (TX.names && TX.names[id]) || 'Someone'; }
+  function push(id, e) { (TX.th[id] = TX.th[id] || []).push(e); if (TX.th[id].length > 60) TX.th[id].shift(); }
+  var BAN = null; function banner(title, s, id) { if (!BAN) { BAN = document.createElement('div'); BAN.id = 'notif221'; BAN.style.cssText = 'position:fixed;left:50%;top:-120px;transform:translateX(-50%);z-index:70;width:min(380px,88vw);padding:10px 14px;border-radius:16px;background:rgba(20,10,14,.95);border:1px solid #5a1a1e;box-shadow:0 8px 30px rgba(0,0,0,.6);font:13px "Archivo Narrow",sans-serif;color:#f1e7d0;transition:top .35s cubic-bezier(.2,1.3,.4,1);cursor:pointer;display:flex;gap:10px;align-items:center'; document.body.appendChild(BAN); BAN.addEventListener('click', function () { BAN.style.top = '-120px'; if (BAN.__id) openThread(BAN.__id); }); }
+    BAN.__id = id; BAN.innerHTML = '<div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2ad06a,#118a3a);display:flex;align-items:center;justify-content:center;font-size:18px">💬</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fff">' + esc(title) + '</b><span style="color:#a6968f;font-size:11px">now</span></div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8cfc8">' + esc(s) + '</div></div>';
+    requestAnimationFrame(function () { BAN.style.top = 'calc(10px + env(safe-area-inset-top,0px))'; }); clearTimeout(banner.t); banner.t = setTimeout(function () { BAN.style.top = '-120px'; }, 4500);
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {} try { sfx.play('blip'); setTimeout(function () { sfx.play('select'); }, 140); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function partyIds() { return TX.party ? Object.keys(TX.party.m).filter(function (k) { return k !== O.me.id; }) : []; }
+  function sendPState() { if (!TX.party || TX.party.lead !== O.me.id) return; partyIds().forEach(function (id) { O.sendTo(id, { t: 'p221s', lead: TX.party.lead, m: TX.party.m }); }); }
+  window.ONLMSG = window.ONLMSG || {};
+  ONLMSG.txt221 = function (m) { TX.names = TX.names || {}; TX.names[m.from] = m.fromName; var th = m.party ? 'party' : m.from; push(th, { me: false, s: m.s, who: m.fromName, t: G.t }); TX.unread[th] = (TX.unread[th] || 0) + 1; if (!(G.phone && TX.open === th)) banner(m.party ? m.fromName + ' (party)' : m.fromName, m.s, th); else refreshThread(); };
+  ONLMSG.p221i = function (m) { TX.names = TX.names || {}; TX.names[m.from] = m.fromName; push(m.from, { me: false, s: m.fromName + ' invited you to their party.', inv: m.from, t: G.t }); TX.unread[m.from] = (TX.unread[m.from] || 0) + 1; banner(m.fromName, 'Invited you to their party. Open TEXTS to join.', m.from); };
+  ONLMSG.p221j = function (m) { if (!TX.party || TX.party.lead !== O.me.id) return; TX.party.m[m.from] = m.fromName; push('party', { me: false, s: m.fromName + ' joined the party.', t: G.t }); banner('Party', m.fromName + ' joined your party.', 'party'); sendPState(); };
+  ONLMSG.p221s = function (m) { var was = TX.party; TX.party = m.m[O.me.id] ? { lead: m.lead, m: m.m } : null; if (!TX.party && was) banner('Party', 'You are not in the party any more.', null); };
+  ONLMSG.p221l = function (m) { if (!TX.party) return; if (TX.party.lead === O.me.id) { delete TX.party.m[m.from]; push('party', { me: false, s: m.fromName + ' left the party.', t: G.t }); sendPState(); } };
+  function send(to, s) { s = String(s || '').trim().slice(0, 140); if (!s) return; if (to === 'party') { var ids = partyIds(); if (!ids.length) { toast('No one else is in your party.'); return; } ids.forEach(function (id) { O.sendTo(id, { t: 'txt221', s: s, party: 1 }); }); } else if (!O.sendTo(to, { t: 'txt221', s: s })) { toast('Not sent: no connection.'); return; } push(to, { me: true, s: s, t: G.t }); sfx.play('blip'); refreshThread(); }
+  function invite(id) { if (!TX.party) TX.party = { lead: O.me.id, m: {} }; TX.party.m[O.me.id] = O.me.name; if (TX.party.lead !== O.me.id) { toast('Only the party leader can invite.'); return; } O.sendTo(id, { t: 'p221i' }); push(id, { me: true, s: 'You invited ' + nm(id) + ' to your party.', t: G.t }); toast('Invite sent to ' + nm(id) + '.'); }
+  function join(id) { O.sendTo(id, { t: 'p221j' }); toast('Joining ' + nm(id) + '\'s party...'); }
+  function leave() { if (!TX.party) return; if (TX.party.lead === O.me.id) { var ids = partyIds(); TX.party.m = {}; ids.forEach(function (i) { O.sendTo(i, { t: 'p221s', lead: O.me.id, m: {} }); }); } else O.sendTo(TX.party.lead, { t: 'p221l' }); TX.party = null; toast('You left the party.'); }
+  function kick(id) { if (!TX.party || TX.party.lead !== O.me.id) return; delete TX.party.m[id]; O.sendTo(id, { t: 'p221s', lead: O.me.id, m: {} }); sendPState(); toast(nm(id) + ' removed from the party.'); }
+  /* ---- the screens ---- */
+  var QUICK = ['On my way.', 'Where are you?', 'Help!', 'Meet at the Clubhouse.', 'Nice one.', 'Not now.'];
+  function others() { return O && O.players ? Object.keys(O.players).filter(function (k) { return k !== O.me.id; }) : []; }
+  function distTo(id) { var p = O.players[id], s = p && p.s; if (!s || !P) return ''; return Math.round(Math.hypot(s.x - P.x, s.z - P.z)) + ' m'; }
+  function textsApp() { if (!online()) { KIT.menu({ cls: 'phone', title: 'Texts', sub: 'Texts work in Cum City Online. There is no one to text here.', items: [{ label: 'BACK', back: true, fn: phoneOpen }] }); return; } TX.open = null;
+    var L = others(), items = [];
+    if (TX.party) items.push({ label: 'PARTY  (' + (partyIds().length + 1) + ')' + (TX.unread.party ? '  ●' + TX.unread.party : ''), fn: function () { openThread('party'); } });
+    L.forEach(function (id) { var u = TX.unread[id], inP = TX.party && TX.party.m[id]; items.push({ label: nm(id) + (inP ? '  ★' : '') + (u ? '  ●' + u : ''), sub: (CAST[O.players[id].char] ? CAST[O.players[id].char].name : '') + ' · ' + distTo(id), fn: function () { openThread(id); } }); });
+    items.push({ label: TX.party ? 'MANAGE THE PARTY' : 'START A PARTY', fn: partyMenu }); items.push({ label: 'BACK', back: true, fn: phoneOpen });
+    KIT.menu({ cls: 'phone', title: 'Texts', sub: L.length ? L.length + ' in your world' : 'No one else is in your world yet.', items: items }); }
+  function refreshThread() { if (G.phone && TX.open && KIT.menuOpen()) { var el = document.getElementById('tx221'); if (el) { el.innerHTML = bubbles(TX.open); el.scrollTop = 1e6; } } }
+  function bubbles(id) { var th = TX.th[id] || []; if (!th.length) return '<div style="color:#a6968f;text-align:center;padding:12px">No messages yet.</div>';
+    return th.map(function (e) { return '<div style="display:flex;justify-content:' + (e.me ? 'flex-end' : 'flex-start') + ';margin:4px 0"><div style="max-width:78%;padding:6px 10px;border-radius:14px;' + (e.me ? 'background:#2a8af0;color:#fff;border-bottom-right-radius:4px' : 'background:#2a2226;color:#f1e7d0;border-bottom-left-radius:4px') + ';font:13px \'Archivo Narrow\',sans-serif">' + (id === 'party' && !e.me && e.who ? '<b style="color:#ffe36a">' + esc(e.who) + '</b><br>' : '') + esc(e.s) + '</div></div>'; }).join(''); }
+  function openThread(id) { if (!online()) return; if (!G.phone) { G.phone = 1; } TX.open = id; TX.unread[id] = 0; var th = TX.th[id] || [], inv = th.filter(function (e) { return e.inv; }).pop();
+    var items = QUICK.map(function (q) { return { label: q, fn: function () { send(id, q); } }; });
+    items.unshift({ label: 'SEND', fn: function () { var el = document.getElementById('tx221in'); if (el) { send(id, el.value); el.value = ''; el.focus(); } } });
+    if (inv && !(TX.party && TX.party.m[O.me.id] && TX.party.lead === inv.inv)) items.unshift({ label: 'JOIN ' + nm(inv.inv).toUpperCase() + '\'S PARTY', fn: function () { join(inv.inv); textsApp(); } });
+    if (id !== 'party' && O.players[id]) { items.push({ label: 'INVITE TO PARTY', fn: function () { invite(id); } }); items.push({ label: 'WAYPOINT TO ' + nm(id).toUpperCase(), fn: function () { var s = O.players[id].s; if (s) { SV.way = [s.x, s.z]; toast('Waypoint set.'); } } }); }
+    items.push({ label: 'BACK', back: true, fn: textsApp });
+    KIT.menu({ cls: 'phone', title: id === 'party' ? 'Party' : nm(id), sub: id === 'party' ? partyIds().map(nm).join(', ') : distTo(id) + ' away', html: '<div id="tx221" style="max-height:34vh;overflow-y:auto;padding:4px 2px;margin-bottom:6px">' + bubbles(id) + '</div><input id="tx221in" maxlength="140" placeholder="Type a message (Enter sends)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:18px;border:1px solid #5a1a1e;background:#12080a;color:#f1e7d0;font:14px \'Archivo Narrow\',sans-serif">', grid: true, items: items });
+    var el = document.getElementById('tx221in'), box = document.getElementById('tx221'); if (box) box.scrollTop = 1e6; if (el) el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { send(id, el.value); el.value = ''; } if (e.key === 'Escape') el.blur(); }); }
+  function partyMenu() { if (!TX.party) { TX.party = { lead: O.me.id, m: {} }; TX.party.m[O.me.id] = O.me.name; toast('Party started. Invite people from TEXTS.'); }
+    var lead = TX.party.lead === O.me.id, items = [];
+    Object.keys(TX.party.m).forEach(function (id) { if (id === O.me.id) { items.push({ label: O.me.name + ' (you)' + (lead ? '  · leader' : ''), dis: true }); return; } items.push({ label: TX.party.m[id] + (id === TX.party.lead ? '  · leader' : ''), sub: distTo(id), fn: function () { var sub = [{ label: 'TEXT', fn: function () { openThread(id); } }, { label: 'WAYPOINT', fn: function () { var s = O.players[id] && O.players[id].s; if (s) { SV.way = [s.x, s.z]; toast('Waypoint set.'); } } }]; if (lead) sub.push({ label: 'REMOVE FROM PARTY', fn: function () { kick(id); partyMenu(); } }); sub.push({ label: 'BACK', back: true, fn: partyMenu }); KIT.menu({ cls: 'phone', title: TX.party.m[id], items: sub }); } }); });
+    if (lead) others().filter(function (id) { return !TX.party.m[id]; }).forEach(function (id) { items.push({ label: 'INVITE ' + nm(id).toUpperCase(), fn: function () { invite(id); partyMenu(); } }); });
+    items.push({ label: 'PARTY CHAT', fn: function () { openThread('party'); } }); items.push({ label: 'LEAVE THE PARTY', fn: function () { leave(); textsApp(); } }); items.push({ label: 'BACK', back: true, fn: textsApp });
+    KIT.menu({ cls: 'phone', title: 'The Party', sub: lead ? 'You lead it.' : 'Led by ' + (TX.party.m[TX.party.lead] || 'someone'), items: items }); }
+  /* the phone: the TEXTS app, and no locked apps */
+  PIC2.texts221 = ['#2ad06a', '#0e5a2a', '<path d="M12 16 h36 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-20 l-10 8 v-8 h-6 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6z" fill="#fff"/>'];
+  var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && /home/.test(o.cls || '') && o.items && !o.tx221) { o.tx221 = 1;
+      o.items = o.items.filter(function (it) { return !(it && /Locked/.test(it.label || '')); });
+      var n = 0; for (var k in TX.unread) n += TX.unread[k] || 0; o.items.unshift({ label: picon2('texts221') + 'Texts' + (n ? ' (' + n + ')' : ''), cls: 'app', fn: textsApp }); } return km.apply(this, arguments); };
+  /* party members on the map and the minimap */
+  var dm = typeof drawMinimap === 'function' ? drawMinimap : null;
+  setInterval(function () { if (!online() || !TX.party || !P) { TX.blips = null; return; } TX.blips = partyIds().map(function (id) { var s = O.players[id] && O.players[id].s; return s ? { x: s.x, z: s.z, n: nm(id) } : null; }).filter(Boolean); }, 500);
+  window.PARTYBLIPS221 = function () { return TX.blips || []; };
+})();
+(function () { var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); try { (window.PARTYBLIPS221 ? PARTYBLIPS221() : []).forEach(function (b) { L.push({ x: b.x, z: b.z, c: '#2ad06a', icon: 'P', big: 1 }); }); } catch (e) {} return L; }; })();
 
 </script>
 </body></html>

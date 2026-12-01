@@ -341,3 +341,157 @@
   var es = enterShop; enterShop = function () { var r = es.apply(this, arguments); var I = G.interior; if (I && I.RM && I.RM.slots && !I.flat && G.indoorUses) I.RM.slots.forEach(function (sp, i) { G.indoorUses.push({ x: sp.x + Math.sin(sp.a) * 0.95, z: sp.z + Math.cos(sp.a) * 0.95, r: 0.85, label: 'PLAY CUM CASH (SLOTS)', fn: function () { start(G.interior, i); } }); }); return r; };
   window.SLOTS220 = SL; window.SLOTST220 = ST;
 })();
+/* ---- update 221 (his asks: "the auto aim is a bit too aggressive, can you tune it down a bit please also can we have an
+   option to turn off aim assist, also sometimes when i manually aim it doesnt hit the target correctly")
+   - Aim assist only picks someone near the middle of the screen now (within about 20 degrees instead of 50), the
+     nearest to the middle first, and lets go once they drift out of that.
+   - Options has AIM ASSIST: ON / OFF (remembered). Off, nothing is locked on: the shot goes where the crosshair is.
+   - Aiming by hand: the shot used to leave the gun along the camera's line, which sits beside and behind your
+     character, so it landed off to one side of the crosshair. It now goes from the gun to whatever is under the
+     crosshair (a person, a car, a wall), so it hits what you are pointing at. ---- */
+(function () {
+  var AA = true; try { AA = localStorage.getItem('ccn-aimassist') !== '0'; } catch (e) {} window.AA221 = function () { return AA; };
+  findTarget = function (range) { if (!AA) return null; var best = null, bs = -1e9, f = [Math.sin(CAM.yaw), Math.cos(CAM.yaw)];
+    PEDS.forEach(function (p) { if (p.dead || p === P || p.inVeh) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > range || d < 0.5) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.94) return;
+      var s = dot * 6 - d / range + (p.hostile ? 0.3 : 0) + (p.cop ? 0.15 : 0); if (s > bs) { bs = s; best = p; } }); return best; };
+  var sw = stepWeapon; stepWeapon = function (dt, mi) { var r = sw.apply(this, arguments); var t = P && P.target; if (t && !t.dead) { var dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz) || 1; if ((dx * Math.sin(CAM.yaw) + dz * Math.cos(CAM.yaw)) / d < 0.86) P.target = null; } return r; };
+  /* manual aim: from the gun to what the crosshair is on */
+  var sh = shoot; shoot = function (who, W0) { if (who !== P || P.target || !R3.cam || !R3.cam.fwd || !R3.cam.eye) return sh.apply(this, arguments);
+    var e = R3.cam.eye, f = R3.cam.fwd, R = (W0 && W0.range) || 60, far = [e[0] + f[0] * R * 1.5, e[1] + f[1] * R * 1.5, e[2] + f[2] * R * 1.5], wt = rayBlock(e[0], e[1], e[2], far[0], far[1], far[2]), hit = rayHit(e, f, R * 1.5 * wt, P), T = hit ? hit.t : R * 1.5 * wt;
+    if (T < 1.2) return sh.apply(this, arguments); var aim = [e[0] + f[0] * T, e[1] + f[1] * T, e[2] + f[2] * T], m = muzzle(P), d = [aim[0] - m[0], aim[1] - m[1] - 0.03 * Math.hypot(aim[0] - m[0], aim[2] - m[2]), aim[2] - m[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+    var keep = R3.cam.fwd; R3.cam.fwd = [d[0] / l, d[1] / l, d[2] / l]; try { return sh.apply(this, arguments); } finally { R3.cam.fwd = keep; } };
+  var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Options' && o.items && !o.items.some(function (it) { return it.aa221; })) { o.items.splice(Math.max(0, o.items.length - 1), 0, { aa221: 1, label: 'AIM ASSIST: ' + (AA ? 'ON' : 'OFF'), fn: function () { AA = !AA; try { localStorage.setItem('ccn-aimassist', AA ? '1' : '0'); } catch (e) {} if (!AA && P) P.target = null; optsMenu(); } }); } return km.apply(this, arguments); };
+})();
+/* ---- update 221 (his ask: "when entering a vehicle the player is running through the car, they should run round the car
+   because cars are meant to be solid"): walking up to get in, if the straight line to the door goes through the car you
+   go round its front or back corner (whichever end is nearer) and then along the side to the door. ---- */
+(function () {
+  function loc(v, x, z) { var c = Math.cos(v.a), s = Math.sin(v.a), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  function wld(v, lx, lz) { var c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; }
+  function blocked(v, A, B, hw, hl) { for (var k = 1; k < 12; k++) { var t = k / 12 * 0.88, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t; if (Math.abs(x) < hw && Math.abs(z) < hl) return true; } return false; }
+  var se = stepEnter; stepEnter = function (dt) { var E = P.ent, v = E && E.v;
+    if (E && v && !v.dead && E.ph === 'walk' && v.t && (v.t.cls === 'car' || v.t.cls === 'heli' || v.t.cls === 'plane')) { E.round = (E.round || 0) + dt; var D = doorPt(v), Lp = loc(v, P.x, P.z), Ld = loc(v, D.x, D.z), hw = v.t.wid / 2 + 0.3, hl = v.t.len / 2 + 0.3;
+      if (E.round < 6 && blocked(v, Lp, Ld, hw, hl)) { var HW = v.t.wid / 2 + 0.75, HL = v.t.len / 2 + 0.75, zs = Lp[1] >= 0 ? 1 : -1, wp = Math.abs(Lp[0]) < hw ? [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL] : [(Lp[0] >= 0 ? 1 : -1) * HW, zs * HL];
+        if (Math.hypot(wp[0] - Lp[0], wp[1] - Lp[1]) < 0.35) wp = [(Ld[0] >= 0 ? 1 : -1) * HW, zs * HL];
+        var W = wld(v, wp[0], wp[1]), dx = W[0] - P.x, dz = W[1] - P.z, d = Math.hypot(dx, dz) || 1, spd = Math.min(d / dt, 5.2), k = Math.pow(0.03, dt); v.vx *= k; v.vz *= k; v.sp *= k;
+        P.x += dx / d * spd * dt; P.z += dz / d * spd * dt; P.a = Math.atan2(dx, dz); P.sp = spd; P.ph += dt * spd * 2.4; P.y = standY(P.x, P.z, P.y + 1); E.t = Math.min(E.t, 0.5); return; } }
+    return se.apply(this, arguments); };
+})();
+/* ---- update 221 (his ask, his screenshot by the Ejaculand station: "this section is really poorly done and should be neater
+   with no stray bits and no overlapping, you seem to just put straight bits when paths can bend"): the paths from the
+   SpuzzRail station and the car park to the gate are laid again. Each one is a single smooth ribbon: every corner is a
+   curve, the pieces share their edges (no two pieces lying over each other), the short stub from each stair joins its
+   path with a curve, and the kerb along the edges stops where one path runs into another or into the square, so there
+   are no stray lips across a path. ---- */
+(function () { if (typeof ejPaths !== 'function') return; var MSH = null;
+  function smooth(pts, r) { if (pts.length < 3) return pts.slice(); var out = [pts[0]];
+    for (var i = 1; i < pts.length - 1; i++) { var A = pts[i - 1], B = pts[i], C = pts[i + 1], la = Math.hypot(B[0] - A[0], B[1] - A[1]), lc = Math.hypot(C[0] - B[0], C[1] - B[1]), rr = Math.min(r, la * 0.45, lc * 0.45);
+      var P0 = [B[0] + (A[0] - B[0]) / la * rr, B[1] + (A[1] - B[1]) / la * rr], P2 = [B[0] + (C[0] - B[0]) / lc * rr, B[1] + (C[1] - B[1]) / lc * rr]; out.push(P0); for (var k = 1; k < 10; k++) { var t = k / 10, it = 1 - t; out.push([it * it * P0[0] + 2 * it * t * B[0] + t * t * P2[0], it * it * P0[1] + 2 * it * t * B[1] + t * t * P2[1]]); } out.push(P2); }
+    out.push(pts[pts.length - 1]); var res = []; out.forEach(function (p) { var q = res[res.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.05) res.push(p); }); return res; }
+  function dens(pts, step) { var out = [pts[0]]; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / step)); for (var k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; }
+  function segD(x, z, pts) { var best = 1e9; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / l2, 0, 1), d = Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t); if (d < best) best = d; } return best; }
+  ejPaths = function () { if (MSH) return MSH; var m = new R3.Mesh(), gl = new R3.Mesh(), T = TL('paver'), TK = TL('kerb'), g = ejGate(), L = spzBuild().lines[1], S = L.st[L.st.length - 1], W = [], up = [0, 1, 0], Lu = lit(up), WID = 3.2;
+    [-1, 1].forEach(function (sg) { var Sd = S.side[sg], st = Sd.stairIn, lg = Sd.ground, x = sg > 0 ? 2072 : 2104; W.push([[lg[0], lg[1]], [x, lg[1] + 1.5], [x, 2392], [g.x + (sg > 0 ? -6 : 6), 2395]]); W.push([[st[0], st[1]], [st[0] + (x - st[0]) * 0.5, st[1] + 0.3], [x, st[1] + 3.5]]); });
+    W.push([[EJCP_RECT.x1 + 0.5, 2297], [2072, 2297]]);
+    var SQ = { x0: g.x - 16, x1: g.x + 16, z0: 2388, z1: 2399.5 }; function inSq(x, z, pad) { return x > SQ.x0 - pad && x < SQ.x1 + pad && z > SQ.z0 - pad && z < SQ.z1 + pad; }
+    var PATHS = W.map(function (pts) { return dens(smooth(pts, 5), 1.0); });
+    PATHS.forEach(function (pts, pi) { var h = 0.09 + pi * 0.004, n = pts.length, Lp = [], Rp = [], acc = 0, U = [];
+      for (var i = 0; i < n; i++) { var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; Lp.push([pts[i][0] - nx * WID / 2, pts[i][1] - nz * WID / 2]); Rp.push([pts[i][0] + nx * WID / 2, pts[i][1] + nz * WID / 2]); if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); U.push(acc / 2); }
+      function Y(p) { return groundY(p[0], p[1]) + h; }
+      for (var i2 = 0; i2 < n - 1; i2++) { var mid = [(pts[i2][0] + pts[i2 + 1][0]) / 2, (pts[i2][1] + pts[i2 + 1][1]) / 2]; if (inSq(mid[0], mid[1], -0.2)) continue;
+        m.quad([Lp[i2][0], Y(Lp[i2]), Lp[i2][1]], [Lp[i2 + 1][0], Y(Lp[i2 + 1]), Lp[i2 + 1][1]], [Rp[i2 + 1][0], Y(Rp[i2 + 1]), Rp[i2 + 1][1]], [Rp[i2][0], Y(Rp[i2]), Rp[i2][1]], [0, U[i2], 0, U[i2 + 1], WID / 2, U[i2 + 1], WID / 2, U[i2]], T, Lu, up);
+        [[Lp, -1], [Rp, 1]].forEach(function (E) { var A = E[0][i2], B = E[0][i2 + 1], cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2; if (inSq(cx, cz, 0.3)) return; for (var o = 0; o < PATHS.length; o++) if (o !== pi && segD(cx, cz, PATHS[o]) < WID / 2 + 0.25) return;
+          var ox = (B[1] - A[1]), oz = -(B[0] - A[0]), ol = Math.hypot(ox, oz) || 1; ox = ox / ol * 0.12 * E[1]; oz = oz / ol * 0.12 * E[1]; if (segD(A[0] + ox, A[1] + oz, pts) < WID / 2) { ox = -ox; oz = -oz; }
+          m.quad([A[0], Y(A) - 0.1, A[1]], [B[0], Y(B) - 0.1, B[1]], [B[0], Y(B) + 0.03, B[1]], [A[0], Y(A) + 0.03, A[1]], UV1, TK, lit([ox, 0, oz], 0.9), [0, 1, 0]);
+          m.quad([A[0], Y(A) + 0.03, A[1]], [B[0], Y(B) + 0.03, B[1]], [B[0] + ox, Y(B) + 0.03, B[1] + oz], [A[0] + ox, Y(A) + 0.03, A[1] + oz], UV1, TK, lit(up, 1.1), up); }); } });
+    // the square in front of the gate, with its own kerb round the open sides
+    for (var x = SQ.x0; x < SQ.x1; x += 2) for (var z = SQ.z0; z < SQ.z1; z += 2) { var z2 = Math.min(SQ.z1, z + 2), y00 = groundY(x, z) + 0.1, y10 = groundY(x + 2, z) + 0.1, y01 = groundY(x, z2) + 0.1, y11 = groundY(x + 2, z2) + 0.1; m.quad([x, y00, z], [x, y01, z2], [x + 2, y11, z2], [x + 2, y10, z], [0, 0, 0, 1, 1, 1, 1, 0], T, Lu, up); }
+    // lamps beside the long paths, on the outside of the curves
+    PATHS.forEach(function (pts) { var acc = 9; for (var i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc < 18) continue; acc = 0; var a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, px = b[0] - dz / l * (WID / 2 + 0.5), pz = b[1] + dx / l * (WID / 2 + 0.5);
+        if (inSq(px, pz, 1) || PATHS.some(function (o) { return o !== pts && segD(px, pz, o) < WID / 2 + 0.6; })) continue; var y = groundY(px, pz);
+        tub(m, [px, y, pz], [px, y + 4.4, pz], 0.07, 0.06, '#1a1416', 6); ell(gl, px, y + 4.5, pz, 0.28, 0.32, 0.28, '#fff0c8', 6, 4); ell(m, px, y + 4.75, pz, 0.32, 0.1, 0.32, '#c4121c', 6, 3); addPost(px, pz, 0.12, y, y + 4.5); } });
+    var rz = null; for (var z3 = 2320; z3 < 2350; z3 += 0.5) if (kAt(2072, z3) === K_ROAD) { if (rz === null) rz = [z3, z3]; rz[1] = z3; }
+    if (rz) for (var x2 = 2070.6; x2 < 2073.6; x2 += 0.6) { var y2 = groundY(x2, rz[0]); m.quad([x2, y2 + 0.07, rz[0] - 0.5], [x2, y2 + 0.07, rz[1] + 0.5], [x2 + 0.35, y2 + 0.07, rz[1] + 0.5], [x2 + 0.35, y2 + 0.07, rz[0] - 0.5], UV1, TL('white'), [0.6, 0.6, 0.58], [0, 1, 0]); }
+    MSH = { m: m.upload(), gl: gl.upload() }; return MSH; };
+})();
+/* ---- update 221 (his asks, Cum City Online): "remove the pausing the game when pressing start or opening the phone, it
+   needs to be always running for everyone. there needs to be a text service to text your friends and manage the party,
+   and a mobile notification, and hide the apps that havent been unlocked yet"
+   - Online, the world never stops: the pause menu, the phone and every other menu sit over a game that keeps going (for
+     you and for everyone else). Your character stands still while a menu is up; the controls go to the menu.
+   - TEXTS on the phone: everyone in your world is listed. Pick someone and you see your messages with them; type a
+     message (keyboard) or pick a quick one (controller or touch: On my way / Where are you? / Help! / Meet at the
+     Clubhouse / Nice one / Not now). A PARTY thread goes to everyone in your party at once.
+   - THE PARTY: invite anyone from TEXTS; they get a text with JOIN and a notification. The party shows who is in it and
+     how far away they are, puts a waypoint on any of them, and the leader can remove people. Anyone can leave.
+     Party members are marked on your map and minimap.
+   - Notifications: a new text or invite slides down from the top of the screen like a phone alert, with a buzz and a
+     ping. Tap it (or open the phone) to read it. The phone's TEXTS icon shows how many you have not read.
+   - The phone only shows the apps you have: games you have not unlocked yet no longer show as Locked squares. ---- */
+(function () {
+  var O = window.ONL; function online() { return !!(O && O.on && O.me); }
+  window.KEEPRUN = function () { return online() && window.G && G.mode === 'play' && !!P && !G.cut; };
+  /* no input reaches the game while it runs under a menu */
+  ['stick'].forEach(function (k) { var f = KIT[k]; KIT[k] = function () { if (window.NOINPUT) return { x: 0, y: 0, on: false }; return f.apply(this, arguments); }; });
+  ['held', 'pressed'].forEach(function (k) { var f = KIT[k]; KIT[k] = function () { if (window.NOINPUT) return false; return f.apply(this, arguments); }; });
+  var gh = gpHeld, gpr = gpPressed; gpHeld = function () { return window.NOINPUT ? false : gh.apply(this, arguments); }; gpPressed = function () { return window.NOINPUT ? false : gpr.apply(this, arguments); };
+  /* ---- texts and the party ---- */
+  var TX = { th: {}, unread: {}, party: null }; window.TEXTS221 = TX; // th[id] = [{me, s, t, inv}]
+  function nm(id) { if (id === 'party') return 'Party'; var p = O.players && O.players[id]; return p ? p.name : (TX.names && TX.names[id]) || 'Someone'; }
+  function push(id, e) { (TX.th[id] = TX.th[id] || []).push(e); if (TX.th[id].length > 60) TX.th[id].shift(); }
+  var BAN = null; function banner(title, s, id) { if (!BAN) { BAN = document.createElement('div'); BAN.id = 'notif221'; BAN.style.cssText = 'position:fixed;left:50%;top:-120px;transform:translateX(-50%);z-index:70;width:min(380px,88vw);padding:10px 14px;border-radius:16px;background:rgba(20,10,14,.95);border:1px solid #5a1a1e;box-shadow:0 8px 30px rgba(0,0,0,.6);font:13px "Archivo Narrow",sans-serif;color:#f1e7d0;transition:top .35s cubic-bezier(.2,1.3,.4,1);cursor:pointer;display:flex;gap:10px;align-items:center'; document.body.appendChild(BAN); BAN.addEventListener('click', function () { BAN.style.top = '-120px'; if (BAN.__id) openThread(BAN.__id); }); }
+    BAN.__id = id; BAN.innerHTML = '<div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2ad06a,#118a3a);display:flex;align-items:center;justify-content:center;font-size:18px">💬</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fff">' + esc(title) + '</b><span style="color:#a6968f;font-size:11px">now</span></div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8cfc8">' + esc(s) + '</div></div>';
+    requestAnimationFrame(function () { BAN.style.top = 'calc(10px + env(safe-area-inset-top,0px))'; }); clearTimeout(banner.t); banner.t = setTimeout(function () { BAN.style.top = '-120px'; }, 4500);
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {} try { sfx.play('blip'); setTimeout(function () { sfx.play('select'); }, 140); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function partyIds() { return TX.party ? Object.keys(TX.party.m).filter(function (k) { return k !== O.me.id; }) : []; }
+  function sendPState() { if (!TX.party || TX.party.lead !== O.me.id) return; partyIds().forEach(function (id) { O.sendTo(id, { t: 'p221s', lead: TX.party.lead, m: TX.party.m }); }); }
+  window.ONLMSG = window.ONLMSG || {};
+  ONLMSG.txt221 = function (m) { TX.names = TX.names || {}; TX.names[m.from] = m.fromName; var th = m.party ? 'party' : m.from; push(th, { me: false, s: m.s, who: m.fromName, t: G.t }); TX.unread[th] = (TX.unread[th] || 0) + 1; if (!(G.phone && TX.open === th)) banner(m.party ? m.fromName + ' (party)' : m.fromName, m.s, th); else refreshThread(); };
+  ONLMSG.p221i = function (m) { TX.names = TX.names || {}; TX.names[m.from] = m.fromName; push(m.from, { me: false, s: m.fromName + ' invited you to their party.', inv: m.from, t: G.t }); TX.unread[m.from] = (TX.unread[m.from] || 0) + 1; banner(m.fromName, 'Invited you to their party. Open TEXTS to join.', m.from); };
+  ONLMSG.p221j = function (m) { if (!TX.party || TX.party.lead !== O.me.id) return; TX.party.m[m.from] = m.fromName; push('party', { me: false, s: m.fromName + ' joined the party.', t: G.t }); banner('Party', m.fromName + ' joined your party.', 'party'); sendPState(); };
+  ONLMSG.p221s = function (m) { var was = TX.party; TX.party = m.m[O.me.id] ? { lead: m.lead, m: m.m } : null; if (!TX.party && was) banner('Party', 'You are not in the party any more.', null); };
+  ONLMSG.p221l = function (m) { if (!TX.party) return; if (TX.party.lead === O.me.id) { delete TX.party.m[m.from]; push('party', { me: false, s: m.fromName + ' left the party.', t: G.t }); sendPState(); } };
+  function send(to, s) { s = String(s || '').trim().slice(0, 140); if (!s) return; if (to === 'party') { var ids = partyIds(); if (!ids.length) { toast('No one else is in your party.'); return; } ids.forEach(function (id) { O.sendTo(id, { t: 'txt221', s: s, party: 1 }); }); } else if (!O.sendTo(to, { t: 'txt221', s: s })) { toast('Not sent: no connection.'); return; } push(to, { me: true, s: s, t: G.t }); sfx.play('blip'); refreshThread(); }
+  function invite(id) { if (!TX.party) TX.party = { lead: O.me.id, m: {} }; TX.party.m[O.me.id] = O.me.name; if (TX.party.lead !== O.me.id) { toast('Only the party leader can invite.'); return; } O.sendTo(id, { t: 'p221i' }); push(id, { me: true, s: 'You invited ' + nm(id) + ' to your party.', t: G.t }); toast('Invite sent to ' + nm(id) + '.'); }
+  function join(id) { O.sendTo(id, { t: 'p221j' }); toast('Joining ' + nm(id) + '\'s party...'); }
+  function leave() { if (!TX.party) return; if (TX.party.lead === O.me.id) { var ids = partyIds(); TX.party.m = {}; ids.forEach(function (i) { O.sendTo(i, { t: 'p221s', lead: O.me.id, m: {} }); }); } else O.sendTo(TX.party.lead, { t: 'p221l' }); TX.party = null; toast('You left the party.'); }
+  function kick(id) { if (!TX.party || TX.party.lead !== O.me.id) return; delete TX.party.m[id]; O.sendTo(id, { t: 'p221s', lead: O.me.id, m: {} }); sendPState(); toast(nm(id) + ' removed from the party.'); }
+  /* ---- the screens ---- */
+  var QUICK = ['On my way.', 'Where are you?', 'Help!', 'Meet at the Clubhouse.', 'Nice one.', 'Not now.'];
+  function others() { return O && O.players ? Object.keys(O.players).filter(function (k) { return k !== O.me.id; }) : []; }
+  function distTo(id) { var p = O.players[id], s = p && p.s; if (!s || !P) return ''; return Math.round(Math.hypot(s.x - P.x, s.z - P.z)) + ' m'; }
+  function textsApp() { if (!online()) { KIT.menu({ cls: 'phone', title: 'Texts', sub: 'Texts work in Cum City Online. There is no one to text here.', items: [{ label: 'BACK', back: true, fn: phoneOpen }] }); return; } TX.open = null;
+    var L = others(), items = [];
+    if (TX.party) items.push({ label: 'PARTY  (' + (partyIds().length + 1) + ')' + (TX.unread.party ? '  ●' + TX.unread.party : ''), fn: function () { openThread('party'); } });
+    L.forEach(function (id) { var u = TX.unread[id], inP = TX.party && TX.party.m[id]; items.push({ label: nm(id) + (inP ? '  ★' : '') + (u ? '  ●' + u : ''), sub: (CAST[O.players[id].char] ? CAST[O.players[id].char].name : '') + ' · ' + distTo(id), fn: function () { openThread(id); } }); });
+    items.push({ label: TX.party ? 'MANAGE THE PARTY' : 'START A PARTY', fn: partyMenu }); items.push({ label: 'BACK', back: true, fn: phoneOpen });
+    KIT.menu({ cls: 'phone', title: 'Texts', sub: L.length ? L.length + ' in your world' : 'No one else is in your world yet.', items: items }); }
+  function refreshThread() { if (G.phone && TX.open && KIT.menuOpen()) { var el = document.getElementById('tx221'); if (el) { el.innerHTML = bubbles(TX.open); el.scrollTop = 1e6; } } }
+  function bubbles(id) { var th = TX.th[id] || []; if (!th.length) return '<div style="color:#a6968f;text-align:center;padding:12px">No messages yet.</div>';
+    return th.map(function (e) { return '<div style="display:flex;justify-content:' + (e.me ? 'flex-end' : 'flex-start') + ';margin:4px 0"><div style="max-width:78%;padding:6px 10px;border-radius:14px;' + (e.me ? 'background:#2a8af0;color:#fff;border-bottom-right-radius:4px' : 'background:#2a2226;color:#f1e7d0;border-bottom-left-radius:4px') + ';font:13px \'Archivo Narrow\',sans-serif">' + (id === 'party' && !e.me && e.who ? '<b style="color:#ffe36a">' + esc(e.who) + '</b><br>' : '') + esc(e.s) + '</div></div>'; }).join(''); }
+  function openThread(id) { if (!online()) return; if (!G.phone) { G.phone = 1; } TX.open = id; TX.unread[id] = 0; var th = TX.th[id] || [], inv = th.filter(function (e) { return e.inv; }).pop();
+    var items = QUICK.map(function (q) { return { label: q, fn: function () { send(id, q); } }; });
+    items.unshift({ label: 'SEND', fn: function () { var el = document.getElementById('tx221in'); if (el) { send(id, el.value); el.value = ''; el.focus(); } } });
+    if (inv && !(TX.party && TX.party.m[O.me.id] && TX.party.lead === inv.inv)) items.unshift({ label: 'JOIN ' + nm(inv.inv).toUpperCase() + '\'S PARTY', fn: function () { join(inv.inv); textsApp(); } });
+    if (id !== 'party' && O.players[id]) { items.push({ label: 'INVITE TO PARTY', fn: function () { invite(id); } }); items.push({ label: 'WAYPOINT TO ' + nm(id).toUpperCase(), fn: function () { var s = O.players[id].s; if (s) { SV.way = [s.x, s.z]; toast('Waypoint set.'); } } }); }
+    items.push({ label: 'BACK', back: true, fn: textsApp });
+    KIT.menu({ cls: 'phone', title: id === 'party' ? 'Party' : nm(id), sub: id === 'party' ? partyIds().map(nm).join(', ') : distTo(id) + ' away', html: '<div id="tx221" style="max-height:34vh;overflow-y:auto;padding:4px 2px;margin-bottom:6px">' + bubbles(id) + '</div><input id="tx221in" maxlength="140" placeholder="Type a message (Enter sends)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:18px;border:1px solid #5a1a1e;background:#12080a;color:#f1e7d0;font:14px \'Archivo Narrow\',sans-serif">', grid: true, items: items });
+    var el = document.getElementById('tx221in'), box = document.getElementById('tx221'); if (box) box.scrollTop = 1e6; if (el) el.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { send(id, el.value); el.value = ''; } if (e.key === 'Escape') el.blur(); }); }
+  function partyMenu() { if (!TX.party) { TX.party = { lead: O.me.id, m: {} }; TX.party.m[O.me.id] = O.me.name; toast('Party started. Invite people from TEXTS.'); }
+    var lead = TX.party.lead === O.me.id, items = [];
+    Object.keys(TX.party.m).forEach(function (id) { if (id === O.me.id) { items.push({ label: O.me.name + ' (you)' + (lead ? '  · leader' : ''), dis: true }); return; } items.push({ label: TX.party.m[id] + (id === TX.party.lead ? '  · leader' : ''), sub: distTo(id), fn: function () { var sub = [{ label: 'TEXT', fn: function () { openThread(id); } }, { label: 'WAYPOINT', fn: function () { var s = O.players[id] && O.players[id].s; if (s) { SV.way = [s.x, s.z]; toast('Waypoint set.'); } } }]; if (lead) sub.push({ label: 'REMOVE FROM PARTY', fn: function () { kick(id); partyMenu(); } }); sub.push({ label: 'BACK', back: true, fn: partyMenu }); KIT.menu({ cls: 'phone', title: TX.party.m[id], items: sub }); } }); });
+    if (lead) others().filter(function (id) { return !TX.party.m[id]; }).forEach(function (id) { items.push({ label: 'INVITE ' + nm(id).toUpperCase(), fn: function () { invite(id); partyMenu(); } }); });
+    items.push({ label: 'PARTY CHAT', fn: function () { openThread('party'); } }); items.push({ label: 'LEAVE THE PARTY', fn: function () { leave(); textsApp(); } }); items.push({ label: 'BACK', back: true, fn: textsApp });
+    KIT.menu({ cls: 'phone', title: 'The Party', sub: lead ? 'You lead it.' : 'Led by ' + (TX.party.m[TX.party.lead] || 'someone'), items: items }); }
+  /* the phone: the TEXTS app, and no locked apps */
+  PIC2.texts221 = ['#2ad06a', '#0e5a2a', '<path d="M12 16 h36 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-20 l-10 8 v-8 h-6 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6z" fill="#fff"/>'];
+  var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && /home/.test(o.cls || '') && o.items && !o.tx221) { o.tx221 = 1;
+      o.items = o.items.filter(function (it) { return !(it && /Locked/.test(it.label || '')); });
+      var n = 0; for (var k in TX.unread) n += TX.unread[k] || 0; o.items.unshift({ label: picon2('texts221') + 'Texts' + (n ? ' (' + n + ')' : ''), cls: 'app', fn: textsApp }); } return km.apply(this, arguments); };
+  /* party members on the map and the minimap */
+  var dm = typeof drawMinimap === 'function' ? drawMinimap : null;
+  setInterval(function () { if (!online() || !TX.party || !P) { TX.blips = null; return; } TX.blips = partyIds().map(function (id) { var s = O.players[id] && O.players[id].s; return s ? { x: s.x, z: s.z, n: nm(id) } : null; }).filter(Boolean); }, 500);
+  window.PARTYBLIPS221 = function () { return TX.blips || []; };
+})();
+(function () { var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); try { (window.PARTYBLIPS221 ? PARTYBLIPS221() : []).forEach(function (b) { L.push({ x: b.x, z: b.z, c: '#2ad06a', icon: 'P', big: 1 }); }); } catch (e) {} return L; }; })();

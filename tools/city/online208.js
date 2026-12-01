@@ -51,13 +51,17 @@
     if (next === O.me.id) setTimeout(function () { if (O.on) becomeHost(); }, 1500); else setTimeout(function () { if (O.on) join(); }, 4000 + Math.random() * 2000); }
   function drop(rid2) { var L = O.links[rid2]; if (L) { L.close(); delete O.links[rid2]; } for (var k in O.players) if (O.players[k].link === rid2) { toast(O.players[k].name + ' left.'); delete O.players[k]; } }
   /* host side */
-  function hostData(L, m) { if (m.t === 'hello') { var n = Object.keys(O.players).length + 1; if (n >= MAX) { L.send({ t: 'full' }); setTimeout(function () { drop(L.remote); }, 500); return; }
+  /* update 221: messages between players (texts, the party): the host passes each one on to whoever it is for */
+  function deliver(m) { var f = window.ONLMSG && ONLMSG[m.t]; if (f) try { f(m); } catch (e) {} }
+  function route(m) { if (m.to === O.me.id) { deliver(m); return; } var p = O.players[m.to], L = p && O.links[p.link]; if (L && L.up) L.send(m); }
+  O.sendTo = function (to, m) { if (!O.on || !O.me) return false; m.from = O.me.id; m.fromName = O.me.name; m.to = to; if (O.role === 'host') route(m); else if (O.host && O.host.up) O.host.send(m); else return false; return true; };
+  function hostData(L, m) { if (m.to && window.ONLMSG && ONLMSG[m.t]) { route(m); return; } if (m.t === 'hello') { var n = Object.keys(O.players).length + 1; if (n >= MAX) { L.send({ t: 'full' }); setTimeout(function () { drop(L.remote); }, 500); return; }
       O.players[m.me.id] = { id: m.me.id, char: m.me.char, name: m.me.name, dev: m.me.dev, link: L.remote, s: null, rtt: 200 }; toast(m.me.name + ' joined as ' + (CAST[m.me.char] ? CAST[m.me.char].name : m.me.char) + '.'); L.send({ t: 'welcome', host: O.me }); }
     else if (m.t === 'st') { var p = byLink(L.remote); if (p) { p.s = m.s; p.at = performance.now(); } }
     else if (m.t === 'pong') { var q = byLink(L.remote); if (q) q.rtt = q.rtt * 0.6 + (performance.now() - m.ts) * 0.4; } }
   function byLink(r) { for (var k in O.players) if (O.players[k].link === r) return O.players[k]; return null; }
   /* client side */
-  function clientData(L, m) { if (m.t === 'full') { toast('Cum City Online is full (' + MAX + '). Try again in a bit.'); O.on = false; leaveWorld(); return; }
+  function clientData(L, m) { if (m.to && window.ONLMSG && ONLMSG[m.t]) { deliver(m); return; } if (m.t === 'full') { toast('Cum City Online is full (' + MAX + '). Try again in a bit.'); O.on = false; leaveWorld(); return; }
     if (m.t === 'welcome') { O.hostMe = m.host.id; toast('Joined Cum City Online.'); }
     if (m.t === 'ping') { L.send({ t: 'pong', ts: m.ts }); O.rtt = m.rtt || O.rtt; }
     if (m.t === 'snap') { var seen = {}; m.p.forEach(function (q) { if (q.id === O.me.id) return; seen[q.id] = 1; var p = O.players[q.id] || (O.players[q.id] = { id: q.id }); p.char = q.char; p.name = q.name; p.prev = p.s; p.s = q.s; p.at = performance.now(); }); for (var k in O.players) if (!seen[k]) delete O.players[k]; if (m.time !== undefined) { G.time = m.time; G.weather = m.wx; } O.order = m.order || O.order; O.hostMe = m.host; }

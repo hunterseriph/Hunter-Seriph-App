@@ -36,7 +36,7 @@
     var h = H[0], dx = (h.x - px) / CT * zoom, dz = (h.z - pz) / CT * zoom, c = Math.cos(rot + Math.PI), s = Math.sin(rot + Math.PI), rx = dx * c - dz * s, rz = dx * s + dz * c, d = Math.hypot(rx, rz); if (d > r - 6) { rx *= (r - 6) / d; rz *= (r - 6) / d; } glyph(KIT.ctx, x + rx, y + rz, 4); };
   if (typeof drawMap === 'function') { var dm = drawMap; drawMap = function () { var r = dm.apply(this, arguments); window.MAPHOMES212 = homes().length; return r; }; }
   /* ---- clinics: paths, an ambulance you can take and a response car ---- */
-  VT.paramedic = { n: 'Paramedic Response Car', cls: 'car', top: 50, acc: 11, grip: 7.8, len: 4.6, wid: 1.8, hgt: 1.45, col: ['#f4f0e6'], cost: 0, body: 'saloon', amb: 1 };
+  VT.paramedic = { n: 'Paramedic Response Car', cls: 'car', top: 50, acc: 11, grip: 7.8, len: 4.6, wid: 1.8, hgt: 1.45, col: ['#f4f0e6'], cost: 0, body: 'saloon' }; /* update 221: not the ambulance's van parts (they floated round it) */
   if (typeof EXTRAPRICE !== 'undefined') EXTRAPRICE.paramedic = 18000;
   if (typeof JOBS !== 'undefined' && JOBS.para) JOBS.para.need = ['ambulance', 'paramedic'];
   HIPAINT.st212_batt = function (c) { for (var x = 0; x < 64; x += 8) for (var y = 0; y < 2; y++) { c.fillStyle = ((x / 8 + y) % 2) ? '#ffd23a' : '#c4121c'; c.fillRect(x, 20 + y * 12, 8, 12); } c.fillStyle = '#f4f0e6'; c.fillRect(0, 18, 64, 2); c.fillRect(0, 44, 64, 2); };

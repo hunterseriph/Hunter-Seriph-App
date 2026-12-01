@@ -58,6 +58,7 @@
       boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, fz + 0.12, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, fz + 0.2, CH); var spz = fz + 0.05; tub(m, [s * (iw - 0.07), low + 0.2, spz], [s * (iw - 0.075), low + 0.2, spz], 0.08, 0.08, '#0a0a0c', 10, { cap: 1 });
       boxC(m, s > 0 ? iw - 0.12 : -iw + 0.07, belt - 0.24, fz - 0.15, s > 0 ? iw - 0.07 : -iw + 0.12, belt - 0.235, fz - 0.05, '#4a4a52'); boxC(m, s > 0 ? iw - 0.09 : -iw, belt, zb - 0.1, s > 0 ? iw : -iw + 0.09, belt + 0.03, zf + 0.25, '#0e0809');
       if (rear) { boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, zb, s > 0 ? iw : -iw + 0.13, belt - 0.24, zb + 0.6, '#3a1418'); boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, zb + 0.6, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, zb + 0.68, CH); } });
+    [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.06 : -iw, low, zf + 0.18, s > 0 ? iw : -iw + 0.06, belt + 0.02, zf + 0.58, TRIM); }); /* update 221: the footwell sides, so nothing shows through below the dash */
     // the roof lining, visors, the mirror, the A-pillars
     var rl = H - 0.07; m.quad([-iw, rl, zb - 0.2], [iw, rl, zb - 0.2], [iw, rl, zf + 0.05], [-iw, rl, zf + 0.05], UV1, TL('white'), [0.24, 0.21, 0.22], [0, -1, 0]); boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.46 : -iw + 0.1, rl - 0.03, zf - 0.02, s > 0 ? iw - 0.1 : -iw + 0.46, rl - 0.01, zf + 0.1, '#2a2226'); tub(m, [s * (iw - 0.06), belt + 0.04, zf + 0.5], [s * (iw - 0.1), rl - 0.02, zf + 0.02], 0.045, 0.04, '#1a1416', 6); });
@@ -148,16 +149,16 @@
       /* update 219 (his ask: "the first person camera doesn't update with the turn very well"): the view is fixed to the car, so it
          turns with it on the same frame; looking round (right stick or the mouse) is an offset from the car's nose that
          springs back when you let go */
-      var base = v.a + (G.lookBack ? Math.PI : 0), bp = -0.05 + (v.pitch || 0) * 0.5; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit - bp, -0.9, 0.7); }
+      var base = v.a + (G.lookBack ? Math.PI : 0), fx5 = Math.sin(v.a), fz5 = Math.cos(v.a), sl5 = (groundY(v.x + fx5 * 3, v.z + fz5 * 3) - groundY(v.x - fx5 * 3, v.z - fz5 * 3)) / 6, bp = -0.05 + Math.atan(sl5) * 0.8; /* update 221: the view follows the road's slope, not the body squatting under power */ if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit - bp, -0.9, 0.7); }
       else { var k5 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k5; POFF -= POFF * k5; } yaw = base + OFF; pit = bp + POFF; LASTA = base; CAM.yaw = yaw; CAM.pit = pit; }
     else if (P.state === 'pass' && P.passV) { var v2 = P.passV, C2 = cab(v2.type), L2 = passLocal(v2); M = MD(v2.x, v2.y, v2.z, v2.a, v2.pitch, v2.roll); var side = L2[0] > 0 ? 1 : -1;
       var rr2 = C2 && C2.seats.rl && L2[2] < C2.old.drv[2] - 0.4; eye = P.aim ? mPt(M, side * ((v2.t.wid || 1.8) / 2 + 0.2), L2[1] + 0.98, L2[2] + (rr2 ? 0.1 : 0)) : mPt(M, L2[0] * (rr2 ? 0.7 : 1), L2[1] + (C2 ? Math.min(C2.roof - (rr2 && C2.zf - C2.zb < 1.3 ? 0.3 : 0.2) - L2[1], 0.68) : 0.6), L2[2] - 0.12);
       if (!P.aim) { var b2 = v2.a; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit + 0.06, -0.9, 0.7); } else { var k6 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k6; POFF -= POFF * k6; } yaw = b2 + OFF; pit = -0.06 + POFF; LASTA = b2; CAM.yaw = yaw; CAM.pit = pit; } else LASTA = null; }
     if (!eye) return r; var cp = Math.cos(pit), f = [Math.sin(yaw) * cp, Math.sin(pit), Math.cos(yaw) * cp];
     CAM.x = eye[0]; CAM.y = eye[1]; CAM.z = eye[2]; CAM.at = [eye[0] + f[0] * 10, eye[1] + f[1] * 10, eye[2] + f[2] * 10]; return r; };
-  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !busy()) window.GLNEAR = P.state === 'foot' || P.state === 'enter' ? 0.18 : 0.12; return L; };
+  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !busy()) window.GLNEAR = P.state === 'foot' || P.state === 'enter' ? 0.25 : 0.2; return L; }; /* update 221: not so close, so far signs keep their depth */
   /* your own body: not drawn on foot (you are inside it), the head hidden in the car */
-  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && P.state === 'foot' && G.mode === 'play' && !busy()) return; HIDE = FP && P && G.mode === 'play' && !busy() && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
+  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && (P.state === 'foot' || P.state === 'enter') && G.mode === 'play' && !busy()) return; HIDE = FP && P && G.mode === 'play' && !busy() && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
   /* on a bike or a board in first person, your own head is not drawn (the camera is inside it) */
   var drg = drawRig; drawRig = function (rig, x, y, z, yaw, Q, o) { if (HIDE && rig === RIGS[P.rig || 'cumhead']) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.head = noHead(); o = o2; } return drg.call(this, rig, x, y, z, yaw, Q, o); };
   /* a little dot in the middle of the screen in first person on foot */

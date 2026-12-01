@@ -36,6 +36,10 @@
   function band(y0, y1, x0, x1) { return [x0 / 1024, y1 / 512, x1 / 1024, y1 / 512, x1 / 1024, y0 / 512, x0 / 1024, y0 / 512]; }
   var FULL = [0, 0, 1, 1];
   /* ---- the front ---- */
+  var BLADE = [], BLT = null; function bladeTex() { if (BLT) return BLT; var c = document.createElement('canvas'); c.width = 512; c.height = 512; var g = c.getContext('2d'); g.fillStyle = '#050304'; g.fillRect(0, 0, 512, 512);
+    function neon(t, x, y, f, col, core, w) { g.save(); g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.shadowColor = col; g.shadowBlur = 30; g.strokeStyle = col; g.lineWidth = w * 2.2; g.globalAlpha = 0.6; g.strokeText(t, x, y); g.globalAlpha = 1; g.shadowBlur = 12; g.lineWidth = w; g.strokeText(t, x, y); g.shadowBlur = 0; g.strokeStyle = core; g.lineWidth = w * 0.4; g.strokeText(t, x, y); g.restore(); }
+    neon("TB'S", 256, 120, 'bold 150px Georgia, "Times New Roman", serif', '#ff1a2a', '#ffe0e4', 7); neon('BAR', 256, 340, 'bold 190px Georgia, serif', '#ff1a2a', '#ffe0e4', 8);
+    g.save(); g.shadowColor = '#ff1a2a'; g.shadowBlur = 24; g.strokeStyle = '#ff6a7a'; g.lineWidth = 6; g.strokeRect(22, 22, 468, 468); g.restore(); BLT = R3.texture(c, true); return BLT; }
   var B = null, MS = null; function front() { var b = SHOPS.tb && SHOPS.tb.b; if (!b) return null; var d = doorOf(b), a = d.a, nx = Math.sin(a), nz = Math.cos(a), alongX = Math.abs(nz) > Math.abs(nx);
     var wall = alongX ? (nz < 0 ? b.z0 : b.z1) : (nx < 0 ? b.x0 : b.x1), cx = alongX ? d.x : wall, cz = alongX ? wall : d.z, wid = alongX ? b.x1 - b.x0 : b.z1 - b.z0; return { b: b, a: a, nx: nx, nz: nz, ux: Math.cos(a), uz: -Math.sin(a), cx: cx, cz: cz, W: Math.min(wid - 1.2, 13), y: b.y0, h: b.h }; }
   function build() { var F = front(); if (!F) return null; var m = new R3.Mesh(), g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), y0 = F.y, W = F.W, H = Math.min(F.h - 0.6, 7.8);
@@ -44,25 +48,26 @@
     function face(mm, u0, u1, ya, yb, v, uv, col) { var nn = [F.nx, 0, F.nz]; mm.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), uv, FULL, col || [0.5, 0.5, 0.5], nn); }
     function tube(pts, r) { for (var i = 0; i < pts.length - 1; i++) { var A = P(pts[i][0], pts[i][1], pts[i][2]), Bq = P(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]); tub(g, A, Bq, r, r, '#ffc8d0', 6); tub(halo, A, Bq, r * 3.2, r * 3.2, '#ff1a2a', 6); } }
     // cladding and the sign box
-    box(m, -W / 2, W / 2, 0, 0.32, -0.4, H * 0.52, '#0a0709'); var sy0 = H * 0.52, sy1 = H; box(m, -W / 2 + 0.15, W / 2 - 0.15, 0, 0.6, sy0, sy1, '#08060a');
-    box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy0 - 0.06, sy0, '#8a8e96'); box(m, -W / 2 + 0.1, W / 2 - 0.1, 0.55, 0.64, sy1, sy1 + 0.06, '#8a8e96');
-    face(n, -W / 2 + 0.4, W / 2 - 0.4, sy0 + 0.15, sy1 - 0.15, 0.605, band(0, 300, 0, 1024)); // TB'S SUCK 'N' FUCK
-    tube([[-W / 2 + 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy0 + 0.08], [W / 2 - 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy1 - 0.08], [-W / 2 + 0.2, 0.66, sy0 + 0.08]], 0.03);
+    box(m, -W / 2, W / 2, 0, 0.32, -0.4, H * 0.52, '#0a0709'); var sy0 = H * 0.52, sy1 = H; box(m, -W / 2 + 0.15, W / 2 - 0.15, 0, 1.1, sy0, sy1, '#08060a'); /* update 221: the sign box stands 1.1 m out, clear of the ledges on the floors above (they cut across it) */
+    box(m, -W / 2 + 0.1, W / 2 - 0.1, 1.05, 1.14, sy0 - 0.06, sy0, '#8a8e96'); box(m, -W / 2 + 0.1, W / 2 - 0.1, 1.05, 1.14, sy1, sy1 + 0.06, '#8a8e96');
+    face(n, -W / 2 + 0.4, W / 2 - 0.4, sy0 + 0.15, sy1 - 0.15, 1.13, band(0, 300, 0, 1024)); // TB'S SUCK 'N' FUCK
+    tube([[-W / 2 + 0.2, 1.18, sy0 + 0.08], [W / 2 - 0.2, 1.18, sy0 + 0.08], [W / 2 - 0.2, 1.18, sy1 - 0.08], [-W / 2 + 0.2, 1.18, sy1 - 0.08], [-W / 2 + 0.2, 1.18, sy0 + 0.08]], 0.03);
     [-1, 1].forEach(function (s) { tube([[s * (W / 2 - 0.08), 0.36, 0.1], [s * (W / 2 - 0.08), 0.36, sy0 - 0.1]], 0.028); });
     // the door: dark glass, chrome, the neon frame; BAR in its box beside it; the window neon on the other side
-    box(m, -1.2, 1.2, 0.32, 0.36, 0, 2.7, '#1a1016'); box(m, -1.1, -0.02, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, 0.02, 1.1, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, -0.1, -0.06, 0.38, 0.44, 0.9, 1.6, '#c8ccd0'); box(m, 0.06, 0.1, 0.38, 0.44, 0.9, 1.6, '#c8ccd0');
-    box(g, -1.06, -0.06, 0.375, 0.377, 0.12, 2.5, '#3a0610'); box(g, 0.06, 1.06, 0.375, 0.377, 0.12, 2.5, '#3a0610');
+    box(m, -1.2, 1.2, 0.32, 0.36, 0, 2.7, '#1a1016'); box(m, -1.1, -0.02, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, 0.02, 1.1, 0.36, 0.38, 0.05, 2.6, '#120a10'); box(m, -0.1, -0.06, 0.4, 0.46, 0.9, 1.6, '#c8ccd0'); box(m, 0.06, 0.1, 0.4, 0.46, 0.9, 1.6, '#c8ccd0');
+    box(g, -1.0, -0.12, 0.38, 0.395, 0.18, 2.44, '#3a0610'); box(g, 0.12, 1.0, 0.38, 0.395, 0.18, 2.44, '#3a0610'); /* update 221: the glass stands proud of the door panels (they fought at an angle) */
     tube([[-1.32, 0.42, 0.05], [-1.32, 0.42, 2.84], [1.32, 0.42, 2.84], [1.32, 0.42, 0.05]], 0.028);
-    var bu = -W / 4 - 0.6; box(m, bu - 1.45, bu + 1.45, 0.32, 0.4, 1.0, 2.4, '#060405'); face(n, bu - 1.4, bu + 1.4, 1.03, 2.37, 0.405, band(320, 500, 30, 480));
-    var wu = W / 4 + 0.6; box(m, wu - 1.6, wu + 1.6, 0.32, 0.36, 0.7, 2.6, '#0e0c12'); face(n, wu - 1.3, wu + 1.3, 0.9, 2.45, 0.365, band(305, 510, 560, 980)); box(g, wu - 1.6, wu + 1.6, 0.362, 0.364, 0.7, 0.74, '#5a0a14');
+    var bu = -W / 4 - 0.6; box(m, bu - 1.45, bu + 1.45, 0.32, 0.4, 1.0, 2.4, '#060405'); face(n, bu - 1.4, bu + 1.4, 1.03, 2.37, 0.43, band(320, 500, 30, 480));
+    var wu = W / 4 + 0.6; box(m, wu - 1.6, wu + 1.6, 0.32, 0.36, 0.7, 2.6, '#0e0c12'); face(n, wu - 1.3, wu + 1.3, 0.9, 2.45, 0.39, band(305, 510, 560, 980)); box(g, wu - 1.6, wu + 1.6, 0.36, 0.4, 0.7, 0.74, '#5a0a14');
     // the canopy
     box(m, -2.0, 2.0, 0.32, 2.2, 2.95, 3.2, '#060405'); tube([[-2.0, 2.24, 2.95], [2.0, 2.24, 2.95]], 0.026); tube([[-2.0, 0.4, 2.93], [-2.0, 2.2, 2.93]], 0.022); tube([[2.0, 0.4, 2.93], [2.0, 2.2, 2.93]], 0.022);
     [-1.2, 0, 1.2].forEach(function (u) { var q = P(u, 1.4, 2.93); ell(g, q[0], q[1], q[2], 0.12, 0.02, 0.12, '#fff0e0', 8, 2); });
-    // the blade sign: BAR down the side, lit both sides
-    var bl = W / 2 - 0.5; box(m, bl - 0.08, bl + 0.08, 0.3, 1.8, sy1 + 0.2, Math.min(F.h - 0.2, sy1 + 4.2), '#060405');
-    [1, -1].forEach(function (s) { var Q = function (v, y) { return P(bl + s * 0.09, v, y); }, nn = [F.ux * s, 0, F.uz * s], yb = sy1 + 0.4, yt = Math.min(F.h - 0.4, sy1 + 4.0);
-      n.quad(s > 0 ? Q(0.4, yb) : Q(1.7, yb), s > 0 ? Q(1.7, yb) : Q(0.4, yb), s > 0 ? Q(1.7, yt) : Q(0.4, yt), s > 0 ? Q(0.4, yt) : Q(1.7, yt), band(330, 490, 120, 390), FULL, [0.5, 0.5, 0.5], nn); });
-    tube([[bl, 1.84, sy1 + 0.2], [bl, 1.84, Math.min(F.h - 0.2, sy1 + 4.2)]], 0.026);
+    // the blade sign (update 221, his ask: "the smaller bar sign at TB's is backwards and narrow, so redo the whole sign"): a
+    // proper wide blade sticking 2.6 m out from the wall on brackets, TB'S over BAR in neon, reading the right way round on both sides
+    var bl = W / 2 - 0.6, by0 = sy1 + 0.3, by1 = Math.min(F.h - 0.3, sy1 + 4.6); box(m, bl - 0.1, bl + 0.1, 0.4, 2.9, by0, by1, '#060405'); box(m, bl - 0.12, bl + 0.12, 0, 0.42, by0 + 0.3, by0 + 0.45, '#8a8e96'); box(m, bl - 0.12, bl + 0.12, 0, 0.42, by1 - 0.45, by1 - 0.3, '#8a8e96');
+    [1, -1].forEach(function (s) { var Q = function (v, y) { return P(bl + s * 0.115, v, y); }, nn = [F.ux * s, 0, F.uz * s], ya = by0 + 0.08, yb = by1 - 0.08, vn = 0.48, vf = 2.82;
+      BLADE.push(s > 0 ? [Q(vf, ya), Q(vn, ya), Q(vn, yb), Q(vf, yb), nn] : [Q(vn, ya), Q(vf, ya), Q(vf, yb), Q(vn, yb), nn]); });
+    tube([[bl, 2.95, by0], [bl, 2.95, by1], [bl, 0.42, by1]], 0.026); tube([[bl, 2.95, by0], [bl, 0.42, by0]], 0.026);
     // the roof line
     tube([[-W / 2, 0.08, F.h - 0.25], [W / 2, 0.08, F.h - 0.25]], 0.03);
     // the red carpet, brass posts and velvet ropes
@@ -70,13 +75,14 @@
     for (var v = 0.45; v < cl; v += 0.5) { var A0 = P(-0.85, v, 0), A1 = P(0.85, v, 0), A2 = P(0.85, v + 0.5, 0), A3 = P(-0.85, v + 0.5, 0); [A0, A1, A2, A3].forEach(function (q) { q[1] = standY(q[0], q[2], q[1] + 1) + 0.035; }); m.quad(A0, A1, A2, A3, [0, 0, 1, 0, 1, 1, 0, 1], TL('velvet'), [0.62, 0.08, 0.1], [0, 1, 0]); }
     var posts = []; [-1.25, 1.25].forEach(function (u) { [0.9, cl - 0.2].forEach(function (v) { var q = P(u, v, 0); q[1] = standY(q[0], q[2], q[1] + 1); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.95, q[2]], 0.035, 0.035, '#c8a040', 6); tub(m, [q[0], q[1], q[2]], [q[0], q[1] + 0.04, q[2]], 0.16, 0.16, '#a88030', 8, { cap: 1 }); ell(m, q[0], q[1] + 0.99, q[2], 0.06, 0.06, 0.06, '#e0c060', 6, 3); posts.push(q); }); });
     [[0, 1], [2, 3]].forEach(function (pr) { var a = posts[pr[0]], b = posts[pr[1]], prev = null; for (var k = 0; k <= 8; k++) { var t = k / 8, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.86 - Math.sin(t * Math.PI) * 0.22, a[2] + (b[2] - a[2]) * t]; if (prev) tub(m, prev, q, 0.03, 0.03, '#a00a18', 5); prev = q; } });
-    var c1 = P(0, 0.2, 0); return { m: m.upload(), g: g.upload(), halo: halo.upload(), n: n.upload(), x: c1[0], z: c1[2], y: c1[1], F: F }; }
+    var bm = new R3.Mesh(); BLADE.forEach(function (q) { bm.quad(q[0], q[1], q[2], q[3], [0, 1, 1, 1, 1, 0, 0, 0], FULL, [0.5, 0.5, 0.5], q[4]); }); BLADE = [];
+    var c1 = P(0, 0.2, 0); return { m: m.upload(), g: g.upload(), halo: halo.upload(), n: n.upload(), bl: bm.upload(), x: c1[0], z: c1[2], y: c1[1], F: F }; }
   /* hide the old flat picture (and its sign) on TB's front */
   var bd = building; building = function (m, night, fr, glow, b, lamps) { if (b && b.shop === 'tb' && typeof FACOF !== 'undefined') { var keep = FACOF.tb; FACOF.tb = null; try { return bd.apply(this, arguments); } finally { FACOF.tb = keep; } } return bd.apply(this, arguments); };
   function buzz(t) { var s = Math.sin(t * 0.7) + Math.sin(t * 1.9); return s > 1.85 ? (Math.sin(t * 60) > 0 ? 0.35 : 1) : 1; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P) return; if (!B) { if (!SHOPS.tb) return; var F0 = front(); if (!F0 || Math.hypot(P.x - F0.cx, P.z - F0.cz) > 260) return; B = build(); if (!B) return; }
     if ((B.x - CAM.x) * (B.x - CAM.x) + (B.z - CAM.z) * (B.z - CAM.z) > 300 * 300) return; var k = buzz(G.t), night = G.time < 6.5 || G.time > 19.5;
-    R3.draw(B.m, ATT); R3.draw(B.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(B.halo, ATT, { lit: false, add: true, alpha: (night ? 0.28 : 0.14) * k }); R3.draw(B.n, tex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] });
+    R3.draw(B.m, ATT); R3.draw(B.g, ATT, { lit: false, tint: [k * 1.1, k, k] }); R3.draw(B.halo, ATT, { lit: false, add: true, alpha: (night ? 0.28 : 0.14) * k }); R3.draw(B.n, tex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] }); R3.draw(B.bl, bladeTex(), { lit: false, offset: 2, tint: [k * (night ? 1.25 : 1.05), k, k] });
     if (night && G.dynLights) G.dynLights.push({ x: B.x + B.F.nx * 2.5, y: B.y + 2.6, z: B.z + B.F.nz * 2.5, r: 11, c: [1, 0.12, 0.18], k: 1.3 * k }); };
   /* ---- inside ---- */
   var IM = {}; function inside(RM) { var key = RM.w + 'x' + RM.d; if (IM[key]) return IM[key]; var g = new R3.Mesh(), halo = new R3.Mesh(), n = new R3.Mesh(), w = RM.w, d = RM.d, h = (RM.R && RM.R.h) || RM.h || 3.6, yt = Math.min(h - 0.25, 3.3);
