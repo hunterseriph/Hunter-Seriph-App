@@ -45,7 +45,7 @@
   function plateTex(txt, st) { var key = txt + '|' + st; if (PT[key]) return PT[key]; var c = document.createElement('canvas'); c.width = 256; c.height = 64; var g = c.getContext('2d'), S = PSTY[st] || PSTY[0];
     g.fillStyle = '#12040a'; g.fillRect(0, 0, 256, 64); g.fillStyle = S[1]; g.fillRect(3, 3, 250, 58); g.fillStyle = S[2]; g.font = 'bold 44px "Archivo Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; var tw = g.measureText(txt).width, k = Math.min(1, 226 / tw); g.save(); g.translate(128, 34); g.scale(k, 1); g.fillText(txt, 0, 0); g.restore();
     g.fillStyle = S[2]; g.font = 'bold 9px "Archivo Narrow", sans-serif'; g.fillText('CUM CITY', 128, 9); var pm = new R3.Mesh(); pm.quad([-0.26, 0, 0], [0.26, 0, 0], [0.26, 0.13, 0], [-0.26, 0.13, 0], [0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1], [0.55, 0.55, 0.55], [0, 0, 1]);
-    return (PT[key] = { tex: R3.texture(c, false), m: pm.upload() }); }
+    return (PT[key] = { tex: R3.texture(c, true), m: pm.upload() }); }
   var TUBE = {};
   neonMesh = function (type, hex) { var key = type + ':' + hex; if (TUBE[key]) return TUBE[key]; var t = VT[type], m = new R3.Mesh(), L = t.len / 2 - 0.3, Wd = t.wid / 2 - 0.08;
     [-1, 1].forEach(function (s) { tub(m, [s * Wd, 0.2, -L], [s * Wd, 0.2, L], 0.035, 0.035, hex, 6, { cap: 1, cap0: 1 }); }); tub(m, [-Wd + 0.2, 0.2, L + 0.15], [Wd - 0.2, 0.2, L + 0.15], 0.03, 0.03, hex, 6); tub(m, [-Wd + 0.2, 0.2, -L - 0.15], [Wd - 0.2, 0.2, -L - 0.15], 0.03, 0.03, hex, 6);
@@ -54,7 +54,7 @@
   var dv = drawVeh; drawVeh = function (v) { dv(v); var c = v.cust; if (v.dead || v.t.cls === 'plane' || v.t.cls === 'heli' || v.t.cls === 'boat') return; if ((v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z) > 80 * 80) return;
     var M2 = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll), t = v.t, L = t.len / 2;
     if (c && c.decal && v.t.cls === 'car') R3.draw(decalMesh(v.type, c.decal, DECOL[c.dcol || 0][1]), ATT, { m: M2, tint: [0.82, 0.82, 0.82], offset: 2 });
-    if (c && c.plate && v.t.cls === 'car') { var P1 = plateTex(c.plate, c.pst || 0), lo = LOFT[t.body] || { low: 0.38 }, py = lo.low + 0.06; R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py, L + 0.03, 0, 0, 0)), tint: [0.85, 0.85, 0.85] }); R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py, -L - 0.03, Math.PI, 0, 0)), tint: [0.85, 0.85, 0.85] }); }
+    if (c && c.plate && v.t.cls === 'car') { var P1 = plateTex(c.plate, c.pst || 0), lo = LOFT[t.body] || { low: 0.38 }, py = lo.low; /* update 219: where the standard plates sit, proud of the bumpers (they were inside the grille) */ var pk = 0.5 + 0.4 * dayLight(G.time || 12); /* drawn unlit, shaded by the time of day: lit, the lettering vanished */ var st0 = lo.st, zf = st0 ? st0[0][0] * L : L, zb = st0 ? st0[st0.length - 1][0] * L : -L; /* over the body's own plates (front on the bumper, back on the boot), which were hiding these */ R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py + 0.048, zf + 0.158, 0, 0, 0, 1.17)), tint: [pk, pk, pk], offset: 2, lit: false }); R3.draw(P1.m, P1.tex, { m: MM(M2, MD(0, py + 0.298, zb - 0.068, Math.PI, 0, 0, 1.17)), tint: [pk, pk, pk], offset: 2, lit: false }); }
     if (v.nosOn) { var fl = 0.8 + Math.random() * 0.5; [-0.32, 0.32].forEach(function (x) { R3.draw(flameMesh(), ATT, { m: MM(M2, MD(x, 0.32, -L - 0.05, 0, 0, 0, fl)), lit: false, add: 1, alpha: 0.9 }); }); } };
   /* ------------- the underglow is a light ------------- */
   var dw = drawWorld; drawWorld = function (look) { var add = [], dl = look && look.dl !== undefined ? look.dl : 0.5; G.dynLights = G.dynLights || [];

@@ -17,7 +17,8 @@
 (function () {
   var FP = false; try { FP = localStorage.getItem('ccn-fp') === '1'; } catch (e) {}
   window.FP213 = function () { return FP; };
-  function toggle() { if (!P || G.mode !== 'play' || G.cut || KIT.menuOpen()) return; FP = !FP; try { localStorage.setItem('ccn-fp', FP ? '1' : '0'); } catch (e) {} CAM.snap = 1; toast(FP ? 'First person.' : 'Third person.', 1.2); }
+  function toggle() { if (!P || G.mode !== 'play' || G.cut || KIT.menuOpen()) return; FP = !FP; LASTS = null; try { localStorage.setItem('ccn-fp', FP ? '1' : '0'); } catch (e) {} CAM.snap = 1; toast(FP ? 'First person.' : 'Third person.', 1.2); }
+  window.FPTOG213 = function () { FP = !FP; LASTS = null; try { localStorage.setItem('ccn-fp', FP ? '1' : '0'); } catch (e) {} CAM.snap = 1; };
   window.addEventListener('keydown', function (e) { if (e.code === 'KeyN' && !e.repeat && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) toggle(); });
   var gpPrev = false; setInterval(function () { var gp = navigator.getGamepads ? navigator.getGamepads() : []; var on = false; for (var i = 0; i < gp.length; i++) if (gp[i] && gp[i].buttons[8] && gp[i].buttons[8].pressed) on = true; if (on && !gpPrev && !(window.G && G.spray)) toggle(); gpPrev = on; }, 50);
   (function add() { var top = document.getElementById('top'); if (!top || document.getElementById('fpBtn')) { if (!top) setTimeout(add, 500); return; } var b = document.createElement('button'); b.id = 'fpBtn'; b.type = 'button'; b.setAttribute('aria-label', 'First person');
@@ -88,7 +89,7 @@
         var dz = clamp(C.wc[2] - wc[2], -0.12, 0.34), dy = clamp(C.wc[1] - wc[1], 0, clamp(C.roof - 0.16 - (F.eyeY0 || 0) - 0.22 * sc, 0, 0.1)); F.dz = dz; F.lift += dy; y += dy; z += dz;
         F.geo = { wc: [wc[0], wc[1] + dy, wc[2] + dz], R: clamp(half * 0.95, 0.15, 0.22) };
         /* the eyes: where a driver's eyes sit over the wheel, so every character sees the dials, the wheel and their hands */
-        F.eyeL = [x, Math.min(C.roof - 0.12, F.geo.wc[1] + 0.34), F.geo.wc[2] - 0.64]; }
+        F.eyeL = [x, Math.min(C.roof - 0.12, F.geo.wc[1] + 0.36), F.geo.wc[2] - 0.5]; }
       var st = STEPS[F.i], th = -st * TURN, tg = clamp(th, -1.05, 1.05), tA = rim(C, tg, 0.35, F.geo), tB = rim(C, tg, Math.PI - 0.35, F.geo), tL = tA[0] > tB[0] ? tA : tB, tR = tL === tA ? tB : tA, k = F.arm, T = k ? tR : tL, cur = (k ? F.pR : F.pL).slice();
       var cost = function (p) { var h = k ? hands(F.pL, p)[1] : hands(p, F.pR)[0]; return Math.hypot(h[0] - T[0], h[1] - T[1], h[2] - T[2]); };
       var c = cost(cur), sz = F.i === 4 && !F.warm ? 0.3 : 0.12; for (var it = 0; it < 120 && sz > 0.003; it++) { var imp = false; for (var d = 0; d < 4; d++) for (var sg = -1; sg <= 1; sg += 2) { var n = cur.slice(); n[d] += sg * sz; n[3] = clamp(n[3], 0, 2.6); var cn = cost(n); if (cn < c) { c = cn; cur = n; imp = true; } } if (!imp) sz *= 0.6; }
@@ -112,8 +113,12 @@
     drawRig(rig, x, y, z, yaw, Q, o); }
   var dv = drawVeh; drawVeh = function (v) { var VM = vmesh(v.type, v.col), C = v.t && v.t.cls === 'car' ? cab(v.type) : null, cd2 = (v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z);
     if (!C || !VM.glassM || v.dead || cd2 > 40 * 40) return dv(v);
-    var gm = VM.glassM; VM.glassM = null; try { dv(v); } finally { VM.glassM = gm; }
-    var M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll), mine = P && (P.veh === v || P.passV === v), fpIn = FP && mine; R3.draw(C.m, ATT, { m: M }); R3.draw(C.g, ATT, { m: M, lit: false });
+    var mine = P && (P.veh === v || P.passV === v), fpIn = FP && mine && !busy(), gm = VM.glassM, rd = R3.draw, body = VM.body; VM.glassM = null;
+    /* update 219 (his ask: "you cant see out the window too well"): from inside, the shell is drawn with the faces turned towards you left out, so the
+       pillars and door frames you are looking at from behind no longer block the view; the bonnet and the outside still show */
+    if (fpIn) R3.draw = function (m, t, o) { if (m === body) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.cull = 1; return rd.call(this, m, t, o2); } return rd.apply(this, arguments); };
+    try { dv(v); } finally { VM.glassM = gm; R3.draw = rd; }
+    var M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); R3.draw(C.m, ATT, { m: M }); R3.draw(C.g, ATT, { m: M, lit: false });
     var th = -(v.steer || 0) * TURN, drig = v.driver === P && P.state === 'car' ? RIGS[P.rig || 'cumhead'] : v.driver && v.driver.rig, A0 = drig && typeof drig !== 'string' ? armsFor(drig, v.type, v.steer || 0) : null; R3.draw(C.wheel, ATT, { m: MM(M, wheelM(C, th, A0 && A0.geo)) });
     if (cd2 < 12 * 12) { var spd = Math.abs(v.sp || 0) * 2.237, top = (v.t.top || 40) * 2.237, ks = clamp(spd / Math.max(80, top * 1.1), 0, 1), rpm = clamp(0.15 + (spd % 40) / 50 + ks * 0.3, 0, 1); [ks, rpm].forEach(function (k, i) { var d = C.dials[i]; R3.draw(C.needle, ATT, { m: MM(M, MD(d[0], d[1], d[2], Math.PI, 0, Math.PI * 0.75 - k * Math.PI * 1.5 + Math.PI)), lit: false }); }); }
     var dr = v.driver; if (dr === P && P.state === 'car') seatDraw(RIGS[P.rig || 'cumhead'], v, C, C.old.drv, 'drive', M, fpIn); else if (dr && dr.rig) seatDraw(dr.rig, v, C, C.old.drv, 'drive', M);
@@ -122,7 +127,7 @@
     if (v.passRig === undefined) v.passRig = v.owned || v.mission || Math.random() > 0.3 ? null : rigFor('cit'); var pS = v.passRig && v.driver ? free(C.old.pas, C.seats.rl) : null; if (pS) seatDraw(v.passRig, v, C, pS, 0, M);
     if (G.ally && G.ally.inVeh === v && G.ally.rig) seatDraw(G.ally.rig, v, C, C.old.pas, 0, M);
     if (v.backRig === undefined) v.backRig = C.seats.rl && !v.owned && !v.mission && Math.random() < 0.15 ? rigFor('cit') : null; var bS = v.backRig && v.driver ? free(C.seats.rr, pS === C.seats.rl ? null : C.seats.rl) : null; if (bS) seatDraw(v.backRig, v, C, bS, 0, M);
-    R3.draw(gm, ATT, { m: M, tint: [0.82, 0.82, 0.82], alpha: fpIn ? 0.14 : 0.38 }); };
+    R3.draw(gm, ATT, { m: M, tint: fpIn ? [0.75, 0.82, 0.9] : [0.82, 0.82, 0.82], alpha: fpIn ? 0.05 : 0.38 }); };
   /* the player as a passenger: in the back of a four-seater when your partner has the front seat */
   var pl0 = passLocal; passLocal = function (v) { var C = v && v.t && v.t.cls === 'car' ? cab(v.type) : null; if (C && C.seats.rr && G.ally && G.ally.inVeh === v) return C.seats.rr; return pl0.apply(this, arguments); };
   /* the player as a passenger: leaning out of the window to aim */
@@ -130,22 +135,29 @@
     seatDraw(rig, v, C, passLocal(v), aim ? { lean: 1, yaw: yaw, held: held } : 0, null, FP && !aim); };
   /* ---- the cameras ---- */
   function eyeOf(rig) { var R = RIGS[rig] || RIGS.cumhead; return (R && R.eyeY) || 1.55; }
-  var sc0 = stepCamera; stepCamera = function (dt) { if (FP && P && !G.interior && !G.cut) CAM.free = Math.max(CAM.free || 0, 0.05); var r = sc0.apply(this, arguments); pump(); if (!FP || !P || G.cut || G.mode !== 'play' || G.interior) return r;
+  var LASTA = null, OFF = 0, POFF = 0, LASTI = undefined, LASTS = null; function busy() { return window.DIR198 || window.SB198 && SB198.on || G.spray; }
+  var sc0 = stepCamera; stepCamera = function (dt) { if (FP && P && !G.cut && !busy()) CAM.free = Math.max(CAM.free || 0, 0.05); var r = sc0.apply(this, arguments); pump(); if (!FP || !P || G.cut || G.mode !== 'play' || busy()) { LASTA = null; return r; }
     var yaw = CAM.yaw, pit = CAM.pit, eye, M;
+    if (G.interior !== LASTI || P.state !== LASTS) { if ((P.state === 'foot' || P.state === 'enter') && (G.interior !== LASTI || LASTS === null)) CAM.pit = -0.05; LASTI = G.interior; LASTS = P.state; } /* level the view when you go through a door */
+    if (!(P.state === 'car' && P.veh) && P.state !== 'pass') LASTA = null;
     if (P.state === 'foot' || P.state === 'enter') { var lift = P.swim ? -1.1 : 0; eye = [P.x + Math.sin(P.a) * 0.08, P.y + eyeOf(P.rig) - 0.05 + lift, P.z + Math.cos(P.a) * 0.08]; if (!P.aim && P.sp > 0.3) P.a = yaw; }
     else if (P.state === 'car' && P.veh) { var v = P.veh, cl = v.t.cls; M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); var C = cl === 'car' ? cab(v.type) : null;
       if (C) { var rig = RIGS[P.rig || 'cumhead'], sc = rig && rig.D ? seatSc(rig, C, C.old.drv) : 0.8, ey = C.old.drv[1] + 0.02 + Math.min(C.roof - 0.22 - C.old.drv[1], ((rig && rig.D ? rig.D.tor + rig.D.neck : 0.45) + 0.2) * sc); var F2 = rig && FITS[fitKey(rig, v.type)], EL = F2 && F2.eyeL; eye = EL ? mPt(M, EL[0], EL[1], EL[2]) : mPt(M, C.old.drv[0], ey, C.old.drv[2] - 0.02); }
       else if (cl === 'bike' || cl === 'board') eye = mPt(M, 0, (cl === 'board' ? 0.15 : 0.35) + eyeOf(P.rig) * 0.82, -0.05);
       else eye = mPt(M, 0, (v.t.hgt || 2) * 0.75, (v.t.len || 4) * 0.12);
-      if ((CAM.free || 0) <= 0.06) { var k5 = G.lookBack ? 1 : Math.min(1, (dt || 0.016) * 5); yaw = CAM.yaw + angDiff(CAM.yaw, v.a + (G.lookBack ? Math.PI : 0)) * k5; pit = CAM.pit + (-0.05 + (v.pitch || 0) * 0.5 - CAM.pit) * k5; CAM.yaw = yaw; CAM.pit = pit; } }
+      /* update 219 (his ask: "the first person camera doesn't update with the turn very well"): the view is fixed to the car, so it
+         turns with it on the same frame; looking round (right stick or the mouse) is an offset from the car's nose that
+         springs back when you let go */
+      var base = v.a + (G.lookBack ? Math.PI : 0), bp = -0.05 + (v.pitch || 0) * 0.5; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit - bp, -0.9, 0.7); }
+      else { var k5 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k5; POFF -= POFF * k5; } yaw = base + OFF; pit = bp + POFF; LASTA = base; CAM.yaw = yaw; CAM.pit = pit; }
     else if (P.state === 'pass' && P.passV) { var v2 = P.passV, C2 = cab(v2.type), L2 = passLocal(v2); M = MD(v2.x, v2.y, v2.z, v2.a, v2.pitch, v2.roll); var side = L2[0] > 0 ? 1 : -1;
       var rr2 = C2 && C2.seats.rl && L2[2] < C2.old.drv[2] - 0.4; eye = P.aim ? mPt(M, side * ((v2.t.wid || 1.8) / 2 + 0.2), L2[1] + 0.98, L2[2] + (rr2 ? 0.1 : 0)) : mPt(M, L2[0] * (rr2 ? 0.7 : 1), L2[1] + (C2 ? Math.min(C2.roof - (rr2 && C2.zf - C2.zb < 1.3 ? 0.3 : 0.2) - L2[1], 0.68) : 0.6), L2[2] - 0.12);
-      if (!P.aim && (CAM.free || 0) <= 0.06) { var k6 = Math.min(1, (dt || 0.016) * 4); yaw = CAM.yaw + angDiff(CAM.yaw, v2.a) * k6; pit = CAM.pit + (-0.06 - CAM.pit) * k6; CAM.yaw = yaw; CAM.pit = pit; } }
+      if (!P.aim) { var b2 = v2.a; if (LASTA !== null && (CAM.free || 0) > 0.06) { OFF = angDiff(LASTA, CAM.yaw); POFF = clamp(CAM.pit + 0.06, -0.9, 0.7); } else { var k6 = Math.min(1, (dt || 0.016) * 6); OFF -= OFF * k6; POFF -= POFF * k6; } yaw = b2 + OFF; pit = -0.06 + POFF; LASTA = b2; CAM.yaw = yaw; CAM.pit = pit; } else LASTA = null; }
     if (!eye) return r; var cp = Math.cos(pit), f = [Math.sin(yaw) * cp, Math.sin(pit), Math.cos(yaw) * cp];
     CAM.x = eye[0]; CAM.y = eye[1]; CAM.z = eye[2]; CAM.at = [eye[0] + f[0] * 10, eye[1] + f[1] * 10, eye[2] + f[2] * 10]; return r; };
-  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !G.interior) window.GLNEAR = 0.05; return L; };
+  var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (FP && P && G.mode === 'play' && !busy()) window.GLNEAR = P.state === 'foot' || P.state === 'enter' ? 0.18 : 0.12; return L; };
   /* your own body: not drawn on foot (you are inside it), the head hidden in the car */
-  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && P.state === 'foot' && G.mode === 'play' && !G.interior) return; HIDE = FP && P && G.mode === 'play' && !G.interior && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
+  var HIDE = 0, dp = drawPlayer; drawPlayer = function () { if (FP && P && P.state === 'foot' && G.mode === 'play' && !busy()) return; HIDE = FP && P && G.mode === 'play' && !busy() && P.state === 'car' ? 1 : 0; try { return dp.apply(this, arguments); } finally { HIDE = 0; } };
   /* on a bike or a board in first person, your own head is not drawn (the camera is inside it) */
   var drg = drawRig; drawRig = function (rig, x, y, z, yaw, Q, o) { if (HIDE && rig === RIGS[P.rig || 'cumhead']) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.head = noHead(); o = o2; } return drg.call(this, rig, x, y, z, yaw, Q, o); };
   /* a little dot in the middle of the screen in first person on foot */
