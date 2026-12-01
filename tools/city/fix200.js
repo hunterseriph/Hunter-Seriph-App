@@ -211,7 +211,7 @@
     [[x1, (z0 + z1) / 2 + 12, Math.PI / 2], [x0, (z0 + z1) / 2 + 12, -Math.PI / 2]].forEach(function (q) { var nx = Math.sin(q[2]), nz = Math.cos(q[2]); standQ(m, q[0] + nx * 0.07, q[1] + nz * 0.07, q[2], 3.2, y, y + 3, TL('glasspane'), 1.1); boxR(m, q[0] + nx * 1.4, q[1] + nz * 1.4, q[2], 2.4, 1.4, y + 3.3, y + 3.55, '#1a1a1e'); boxR(g, q[0] + nx * 2.78, q[1] + nz * 2.78, q[2], 2.4, 0.03, y + 3.25, y + 3.32, '#4adfff'); });
     for (var b = 0; b < 3; b++) { var bx = cx - 12 + b * 12; boxC(m, bx - 2.2, y, z0 - 0.15, bx + 2.2, y + 4.2, z0 - 0.05, '#7a7a7e'); for (var k2 = 0; k2 < 9; k2++) boxC(m, bx - 2.15, y + 0.2 + k2 * 0.45, z0 - 0.2, bx + 2.15, y + 0.26 + k2 * 0.45, z0 - 0.14, '#5a5a5e'); boxC(m, bx - 2.6, y, z0 - 3.2, bx + 2.6, y + 1.1, z0 - 0.1, '#6a6a66'); addBox(bx - 2.6, z0 - 3.2, bx + 2.6, z0 - 0.1, y - 1, y + 1.1); }
     // the pylon sign
-    var px = cx + 34, pz = z1 + 22, py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
+    var px = cx + 34, pz = z1 + 22; (function () { var best = null; for (var dz = 6; dz < 40 && !best; dz += 2) for (var dx = 0; dx < 60 && !best; dx += 3) [1, -1].forEach(function (sd) { if (best) return; var x = cx + sd * (16 + dx), z = z1 + dz, ok = true; for (var a = 0; a < 8; a++) { var k = kAt(x + Math.cos(a) * 4, z + Math.sin(a) * 4); if (k === K_ROAD || k === K_BRIDGE || isWaterK(k) || k === K_PAVE) ok = false; } if (ok && roadF(x, z) > 4) best = [x, z]; }); if (best) { px = best[0]; pz = best[1]; } })(); /* update 200: clear of the roads and the bridge */ var py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
     // the car park: planters with trees, lamps, trolley shelters
     for (var t = -2; t <= 2; t++) { var tx = cx + t * 16, tz = z1 + 17, ty = groundY(tx, tz); boxC(m, tx - 1.2, ty, tz - 1.2, tx + 1.2, ty + 0.6, tz + 1.2, '#b8b0a4'); tree(m, tx, ty + 0.5, tz, false, 0.7); addPost(tx, tz, 1.25, ty, ty + 0.6); }
     for (var l = -3; l <= 3; l++) { var lx = cx + l * 13 + 6.5, lz = z1 + 26, ly = groundY(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 7, lz], 0.09, 0.07, '#3a3a3e', 6); boxC(m, lx - 0.9, ly + 7, lz - 0.2, lx + 0.9, ly + 7.15, lz + 0.2, '#3a3a3e'); boxC(g, lx - 0.8, ly + 6.95, lz - 0.15, lx + 0.8, ly + 7.0, lz + 0.15, '#fff2c8'); addPost(lx, lz, 0.12, ly, ly + 7); }
@@ -219,4 +219,86 @@
       for (var tr = 0; tr < 5; tr++) { var tz2 = qz - 0.9 + tr * 0.42; boxC(m, qx - 0.35, qy + 0.35, tz2 - 0.18, qx + 0.35, qy + 0.95, tz2 + 0.18, '#a8a8b0'); } addBox(qx - 1.8, qz - 1.4, qx + 1.8, qz + 1.4, qy, qy + 2.3); });
     X = { m: m.upload(), g: g.upload() }; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var M0 = mallSite(); if (dist2((M0.x0 + M0.x1) / 2, M0.z1, CAM.x, CAM.z) > 600 * 600) return; if (!X) build(); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false }); };
+})();
+/* ---- update 200 (his asks: "this phone box is infront of the bench, so you need to make sure nothing like that is over
+   lapping, also the the vending machines and news stands needs to be by the wall facing the road"): every thing on the
+   pavement now keeps its own space (a bench needs the most, a bus stop more still), so nothing stands in front of or
+   inside anything else. Vending machines, news stands, kiosks, cabinets and map boards stand back against the wall of
+   the building behind them, facing the road. ---- */
+(function () {
+  var SPOT = {}, SR = { bus: 2.4, bench: 1.4, phone: 0.75, kiosk: 1.1, vend: 0.65, news: 0.55, bike: 1.5, wbins: 1.1, flowerbox: 1.25, mapboard: 0.95, cones: 1.0, planter: 0.8, tree: 0.8, aboard: 0.5 }, WALL = { vend: 0.5, news: 0.45, kiosk: 0.95, cabinet: 0.3, mapboard: 0.25 };
+  window.sfSpot200 = function (t, kind, px, pz, nx, nz, off, r, fixed) { var ci = Math.floor(px / 4), cj = Math.floor(pz / 4), di, dj, L, k;
+    for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (L[k].t === t) return [L[k].x, L[k].z]; }
+    if (WALL[kind] !== undefined && !fixed) { var hit = null; for (var s = off + 0.25; s < off + 9; s += 0.25) { var x = r.x + nx * s, z = r.z + nz * s; if (kAt(x, z) !== K_PAVE || bldAt(x, z)) { hit = s; break; } }
+      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2; ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
+    var rr = SR[kind] || 0.6; for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (Math.hypot(L[k].x - px, L[k].z - pz) < L[k].r + rr) return null; }
+    (SPOT[ci + ',' + cj] = SPOT[ci + ',' + cj] || []).push({ t: t, x: px, z: pz, r: rr }); return [px, pz]; };
+})();
+/* ---- update 200 (his ask: "continue with the models and the interiors cause theyre the most basic right now"):
+   - every car gets its small parts: wing mirrors, door handles and door shut lines, a grille with chrome bars,
+     number plates front and back (white and yellow, unless you have your own from Cream Customs), indicators,
+     black wheel arch trims, an exhaust pipe and fog lights.
+   - every room gets finished properly: skirting boards and a cornice round the walls, hanging lights with glowing
+     bulbs, framed pictures and wall lights down the side walls, radiators, plants in pots by the door, a rug in the
+     middle when the floor is free, a smoke alarm and an air vent on the ceiling. Nothing is put where furniture is. ---- */
+(function () {
+  var CD = {}; function carDet(type) { if (CD[type]) return CD[type]; var t = VT[type], lo = LOFT[t.body], m = new R3.Mesh(), g = new R3.Mesh(); if (!lo) return (CD[type] = null);
+    var L = t.len / 2, Wd = t.wid / 2, low = lo.low, belt = lo.belt, gz = L * 0.4; for (var i = 0; i < lo.st.length; i++) if (lo.st[i][3] === 'g') { gz = lo.st[i][0] * L; break; }
+    [-1, 1].forEach(function (s) { var x = s * (Wd + 0.01); boxC(m, x - (s > 0 ? 0 : 0.14), belt + 0.02, gz - 0.25, x + (s > 0 ? 0.14 : 0), belt + 0.16, gz - 0.08, '#12040a'); boxC(m, x + s * 0.1 - 0.02, belt + 0.03, gz - 0.24, x + s * 0.1 + 0.02, belt + 0.15, gz - 0.09, '#8a9aaa'); // mirrors
+      [gz - 0.5, gz - 1.6].forEach(function (z) { if (z < -L * 0.7) return; boxC(m, x - 0.012, belt - 0.12, z - 0.12, x + 0.012, belt - 0.08, z, '#c8ccd0'); }); // handles
+      [gz - 0.05, gz - 1.15, -L * 0.45].forEach(function (z) { boxC(m, x - 0.008, low + 0.14, z - 0.012, x + 0.008, belt - 0.02, z + 0.012, '#1a1416'); }); // shut lines
+      [L * 0.66, -L * 0.66].forEach(function (z) { for (var k = 0; k < 7; k++) { var a0 = k / 7 * Math.PI, a1 = (k + 1) / 7 * Math.PI; m.quad([x, 0.36 + Math.sin(a0) * 0.46, z + Math.cos(a0) * 0.46], [x, 0.36 + Math.sin(a1) * 0.46, z + Math.cos(a1) * 0.46], [x, 0.36 + Math.sin(a1) * 0.52, z + Math.cos(a1) * 0.52], [x, 0.36 + Math.sin(a0) * 0.52, z + Math.cos(a0) * 0.52], UV1, TL('white'), [0.05, 0.04, 0.04], [s, 0, 0]); } }); // arch trims
+      boxC(g, x - 0.01, low + 0.3, L - 0.42, x + 0.01, low + 0.36, L - 0.3, '#ffb030'); });
+    boxC(m, -Wd * 0.5, low + 0.12, L + 0.01, Wd * 0.5, low + 0.32, L + 0.03, '#12040a'); for (var b = 0; b < 4; b++) boxC(m, -Wd * 0.48, low + 0.15 + b * 0.045, L + 0.03, Wd * 0.48, low + 0.165 + b * 0.045, L + 0.04, '#c8ccd0'); // grille
+    [-1, 1].forEach(function (s) { ell(g, s * Wd * 0.7, low - 0.02, L + 0.02, 0.06, 0.04, 0.02, '#fff6d0', 6, 3); }); tub(m, [Wd * 0.5, low - 0.08, -L + 0.2], [Wd * 0.5, low - 0.08, -L - 0.08], 0.045, 0.045, '#8a8a90', 6, { cap: 1 }); // fog lights, exhaust
+    var pf = new R3.Mesh(), pr = new R3.Mesh(); pf.quad([-0.26, low - 0.02, L + 0.045], [0.26, low - 0.02, L + 0.045], [0.26, low + 0.11, L + 0.045], [-0.26, low + 0.11, L + 0.045], [0, 1, 1, 1, 1, 0, 0, 0], TL('plate200f'), [0.5, 0.5, 0.5], [0, 0, 1]); pr.quad([0.26, low + 0.06, -L - 0.035], [-0.26, low + 0.06, -L - 0.035], [-0.26, low + 0.19, -L - 0.035], [0.26, low + 0.19, -L - 0.035], [0, 1, 1, 1, 1, 0, 0, 0], TL('plate200r'), [0.5, 0.5, 0.5], [0, 0, -1]);
+    return (CD[type] = { m: m.upload(), g: g.upload(), pf: pf.upload(), pr: pr.upload() }); }
+  function plateP(bg) { return function (c) { c.fillStyle = '#12040a'; c.fillRect(0, 18, 64, 28); c.fillStyle = bg; c.fillRect(1, 19, 62, 26); c.fillStyle = '#12040a'; c.font = 'bold 15px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CC69 LDZ', 32, 33); }; }
+  HIPAINT.plate200f = plateP('#f4f0e0'); HIPAINT.plate200r = plateP('#ffd23a');
+  var dv = drawVeh; drawVeh = function (v) { dv(v); if (!v.t || v.t.cls !== 'car' || v.dead) return; var d2 = (v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z); if (d2 > 45 * 45) return; var D = carDet(v.type); if (!D) return;
+    var M2 = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); R3.draw(D.m, ATT, { m: M2, tint: [0.82, 0.82, 0.82] }); R3.draw(D.g, ATT, { m: M2, lit: false }); if (!(v.cust && v.cust.plate)) { R3.draw(D.pf, ATT, { m: M2, tint: [0.85, 0.85, 0.85] }); R3.draw(D.pr, ATT, { m: M2, tint: [0.85, 0.85, 0.85] }); } };
+  /* the rooms */
+  function free(B, x0, z0, x1, z1) { for (var i = 0; i < B.length; i++) { var b = B[i]; if (x1 > b[0] && x0 < b[2] && z1 > b[1] && z0 < b[3]) return false; } return true; }
+  var rm = roomMesh; roomMesh = function (id) { var RM = rm.apply(this, arguments); try { var R0 = ROOMS[id] || ROOMS.home; if (!RM || RM.dec200 || R0.place === 'mall' || !RM.w) return RM; var w = RM.w, d = RM.d, h = R0.h || 4, B = RM.boxes || [], m = new R3.Mesh(), g = new R3.Mesh(), wood = '#3a2416', dg = w / 2;
+    // skirting and cornice (a gap for the door)
+    boxC(m, 0, 0, d - 0.06, w, 0.14, d, wood); boxC(m, 0, 0, 0, 0.06, 0.14, d, wood); boxC(m, w - 0.06, 0, 0, w, 0.14, d, wood); boxC(m, 0, 0, 0, dg - 0.85, 0.14, 0.06, wood); boxC(m, dg + 0.85, 0, 0, w, 0.14, 0.06, wood);
+    boxC(m, 0, h - 0.12, 0, w, h, 0.1, '#e8e0d0'); boxC(m, 0, h - 0.12, d - 0.1, w, h, d, '#e8e0d0'); boxC(m, 0, h - 0.12, 0, 0.1, h, d, '#e8e0d0'); boxC(m, w - 0.1, h - 0.12, 0, w, h, d, '#e8e0d0');
+    // hanging lights
+    var nx = w > 12 ? 3 : 2, nz = d > 11 ? 2 : 1; for (var i = 0; i < nx; i++) for (var j = 0; j < nz; j++) { var lx = w * (i + 0.5) / nx, lz = d * (j + 0.5) / nz; tub(m, [lx, h, lz], [lx, h - 0.6, lz], 0.01, 0.01, '#12040a', 3); tub(m, [lx, h - 0.6, lz], [lx, h - 0.9, lz], 0.08, 0.32, '#2a2a2e', 10, { cap0: 1 }); ell(g, lx, h - 0.88, lz, 0.1, 0.1, 0.1, '#fff2c8', 6, 4); }
+    // pictures, wall lights and radiators down the side walls
+    var pics = ['pp_0', 'pp_1', 'pp_2', 'pp_3', 'pp_4', 'pp_5'].filter(function (k) { return ATL && ATL.slots[k]; }); if (!pics.length) pics = ['n_heart'];
+    [[0.02, Math.PI / 2], [w - 0.02, -Math.PI / 2]].forEach(function (sd, si) { for (var z = 2; z < d - 1.5; z += 3.2) { var x = sd[0], s = si ? -1 : 1; if (!free(B, Math.min(x, x + s * 0.9), z - 0.8, Math.max(x, x + s * 0.9), z + 0.8)) continue;
+        boxC(m, x - (si ? 0.05 : 0), 1.35, z - 0.55, x + (si ? 0 : 0.05), 2.35, z + 0.55, '#5a3a20'); standQ(m, x + s * 0.06, z, sd[1], 0.9, 1.43, 2.27, TL(pics[(Math.floor(z) + si) % pics.length]), 1.1);
+        if (z + 1.6 < d - 1) { ell(g, x + s * 0.08, 2.6, z + 1.6, 0.08, 0.12, 0.05, '#ffd890', 6, 3); boxC(m, x - (si ? 0.04 : 0), 2.45, z + 1.5, x + (si ? 0 : 0.04), 2.5, z + 1.7, '#c8a040'); }
+        if (free(B, Math.min(x, x + s * 0.5), z - 0.7, Math.max(x, x + s * 0.5), z + 0.7)) for (var f = 0; f < 8; f++) boxC(m, x + s * 0.05 - 0.04, 0.3, z - 0.55 + f * 0.15, x + s * 0.05 + 0.04, 0.85, z - 0.47 + f * 0.15, '#e8e4dc'); } });
+    // plants by the door
+    [[0.7, 0.8], [w - 0.7, 0.8]].forEach(function (p) { if (!free(B, p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4) || Math.abs(p[0] - dg) < 1.3) return; tub(m, [p[0], 0, p[1]], [p[0], 0.5, p[1]], 0.22, 0.28, '#8a4a2a', 8, { cap: 1 }); for (var k = 0; k < 7; k++) { var a = k * 0.9; tub(m, [p[0], 0.5, p[1]], [p[0] + Math.cos(a) * 0.35, 1.2 + (k % 3) * 0.15, p[1] + Math.sin(a) * 0.35], 0.03, 0.01, '#2e6a26', 4); ell(m, p[0] + Math.cos(a) * 0.38, 1.22 + (k % 3) * 0.15, p[1] + Math.sin(a) * 0.38, 0.12, 0.05, 0.2, '#3a7a2e', 6, 3); } B.push([p[0] - 0.35, p[1] - 0.35, p[0] + 0.35, p[1] + 0.35]); });
+    // a rug, a smoke alarm, a vent
+    var rw = Math.min(4, w * 0.4), rd = Math.min(3, d * 0.3), rx = w / 2, rz = d / 2; if (free(B, rx - rw / 2, rz - rd / 2, rx + rw / 2, rz + rd / 2) && !/marble|arcarpet|carpet/.test(R0.floor || '')) { m.quad([rx - rw / 2, 0.012, rz - rd / 2], [rx - rw / 2, 0.012, rz + rd / 2], [rx + rw / 2, 0.012, rz + rd / 2], [rx + rw / 2, 0.012, rz - rd / 2], UV1, TL('velvet'), [0.42, 0.22, 0.24], [0, 1, 0]); m.quad([rx - rw / 2 + 0.15, 0.014, rz - rd / 2 + 0.15], [rx - rw / 2 + 0.15, 0.014, rz + rd / 2 - 0.15], [rx + rw / 2 - 0.15, 0.014, rz + rd / 2 - 0.15], [rx + rw / 2 - 0.15, 0.014, rz - rd / 2 + 0.15], UV1, TL('white'), [0.3, 0.06, 0.08], [0, 1, 0]); }
+    tub(m, [w * 0.25, h, d * 0.3], [w * 0.25, h - 0.05, d * 0.3], 0.1, 0.1, '#f1e7d0', 8, { cap: 1 }); boxC(m, w * 0.75 - 0.3, h - 0.02, d * 0.7 - 0.3, w * 0.75 + 0.3, h, d * 0.7 + 0.3, '#8a8a8e');
+    RM.dec200 = { m: m.upload(), g: g.upload() }; } catch (e) {} return RM; };
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !I.RM.dec200) return; R3.draw(I.RM.dec200.m, ATT); R3.draw(I.RM.dec200.g, ATT, { lit: false }); };
+})();
+/* ---- update 200 (his ask: "can you place the houses better ... the houses should be facing the road really, makes
+   more sence rather than the weird grid mode youve done ... you should do the house layouts aswell"): Cum Hills is laid
+   out again. The old houses scattered over the lawns on a grid are gone (the ones you can buy, the shops and anything
+   used by a mission stay where they are). New houses go up in rows along both sides of every street in the district:
+   set back behind the pavement and a front garden, facing the road, sideways on to it where the street runs that way,
+   with room beside each one for its drive, and never on a road, a pavement, a path, water or anyone else's plot. ---- */
+(function () {
+  var keep = {}; (HOUSES || []).forEach(function (h) { if (h.b) keep[h.b.i] = 1; }); Object.keys(SHOPS || {}).forEach(function (k) { var s = SHOPS[k]; if (s && s.b && s.b.i !== undefined) keep[s.b.i] = 1; });
+  function inSub(x, z) { return dAt(x, z).style === 'suburb'; }
+  function gridDel(b) { for (var k in BGRID) { var L = BGRID[k]; if (!L || !L.indexOf) continue; var i = L.indexOf(b); if (i >= 0) L.splice(i, 1); } }
+  BLD.forEach(function (b) { if (!b.solid || (b.style !== 'house' && b.style !== 'suburb') || keep[b.i] || b.shop || !inSub((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)) return; b.solid = false; b.gone200 = 1; gridDel(b); });
+  var NAT = {}; [K_GRASS, K_PARK, K_FIELD, K_FOREST, K_DIRT].forEach(function (k) { NAT[k] = 1; });
+  window.REJ200 = {}; function rj(k) { REJ200[k] = (REJ200[k] || 0) + 1; return false; } function ok(x0, z0, x1, z1) { for (var x = x0 - 1.5; x <= x1 + 1.5; x += 1.5) for (var z = z0 - 1.5; z <= z1 + 1.5; z += 1.5) { var kq = kAt(x, z); if (!NAT[kq] && !(kq === K_PAVE && roadF(x, z) > 3.6)) return rj('k' + kq); if (roadF(x, z) < 2.6) return rj('road'); if (!inSub(x, z)) return rj('sub'); if (typeof onParkPath === 'function' && onParkPath(x, z, 1)) return rj('path'); }
+    var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.max(x1 - x0, z1 - z0); if (near(BGRID, cx, cz, r + 8).some(function (b) { return b.x1 > x0 - 4 && b.x0 < x1 + 4 && b.z1 > z0 - 4 && b.z0 < z1 + 4; })) return rj('bld');
+    if (near(SOLID, cx, cz, r + 4).some(function (b) { return b.x1 > x0 - 1 && b.x0 < x1 + 1 && b.z1 > z0 - 1 && b.z0 < z1 + 1; })) return rj('solid');
+    for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (Math.abs(p.x - cx) < 6 + r / 2 && Math.abs(p.z - cz) < 6 + r / 2) return rj('poi'); } return true; }
+  var n = 0; RE.forEach(function (E, ei) { if (E.off || E.len < 20) return; for (var s = 9; s < E.len - 9; s += 4) { var p = edgeAt(E, s, false, 0); if (!inSub(p.x, p.z)) continue;
+    [1, -1].forEach(function (sd) { var key = ei + ':' + sd; if ((E['nx200' + sd] || -99) > s) return; var nx = -p.dz * sd, nz = p.dx * sd, alongX = Math.abs(p.dx) > Math.abs(p.dz), hs = hash2(ei, Math.round(s), sd + 5), w = 9 + hs * 3, dep = 7 + hash2(ei, Math.round(s), 9) * 1.5, hx = alongX ? w / 2 : dep / 2, hz = alongX ? dep / 2 : w / 2;
+      var off = E.w / 2 + 2.6 + 6 + (alongX ? hz : hx) * 1.0, cx = p.x + nx * off, cz = p.z + nz * off, x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz; if (!ok(x0, z0, x1, z1)) return;
+      var y0 = Math.min(groundY(x0 + 0.5, z0 + 0.5), groundY(x1 - 0.5, z0 + 0.5), groundY(x0 + 0.5, z1 - 0.5), groundY(x1 - 0.5, z1 - 0.5)), front = alongX ? (-nz < 0 ? 0 : 2) : (-nx > 0 ? 1 : 3);
+      var b = { i: BLD.length, x0: x0, z0: z0, x1: x1, z1: z1, h: 5.6 + hash2(ei, Math.round(s), 11) * 1.4, style: 'suburb', front: front, shop: null, y0: y0, solid: true, new200: 1 }; BLD.push(b); gridAdd(BGRID, b.x0, b.z0, b.x1, b.z1, b); n++; E['nx200' + sd] = s + w + 5; }); } });
+  window.HOUSES200 = n;
 })();

@@ -1930,7 +1930,9 @@ var BLD = CITY.bld.map(function (b, i) {
   function kk(x, z) { var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return -1; return KM[j * MW + i]; }
   BLD.forEach(function (b) { if (b.style !== 'house' && b.style !== 'suburb') return; var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, S = [[cx, b.z0, 0, -1], [b.x1, cz, 1, 0], [cx, b.z1, 0, 1], [b.x0, cz, -1, 0]], best = -1, bd = 1e9;
     S.forEach(function (q, s) { for (var d = 0.6; d < 24; d += 0.5) { var k = kk(q[0] + q[2] * d, q[1] + q[3] * d); if (k === K_ROAD || k === K_PAVE || k === K_BRIDGE) { if (d < bd - 0.01) { bd = d; best = s; } return; } } });
-    if (best >= 0) b.front = best; }); })();
+    if (best >= 0) b.front = best; });
+  /* update 200 (his ask: "the houses next to spermworld are clipping in to the building"): nothing else stands on Sperm World's plot or its car park */
+  BLD.forEach(function (b) { if (b.solid && b.x1 > 1627 && b.x0 < 1733 && b.z1 > 1691 && b.z0 < 1802) { b.solid = false; b.gone200 = 1; } }); })();
 (function () { // update 156: buildings that share a wall touch (the 0.8 m slits between them looked wrong); only open sides stay inset
   var R = CITY.bld;
   var near = {}; R.forEach(function (b, i) { var k = Math.floor(b[0] / 16) + ',' + Math.floor(b[1] / 16); (near[k] = near[k] || []).push(i); });
@@ -2622,7 +2624,7 @@ function sfDraw(m, kind, x, y, z, a, h) { var c = Math.cos(a), s = Math.sin(a), 
 }
 /* update 158 (his ask: a bin would not stop a car): these get knocked flying by cars (7i-fun.js); they are drawn into the
    chunk's own FURN mesh so it can be rebuilt without them, and their colliders carry their key */
-var KNOCKABLE = { bin: 1, hyd: 1, meter: 1, news: 1, planter: 1, bench: 1 }, CUR_FURN = null, CUR_KP = null;
+var KNOCKABLE = { bin: 1, hyd: 1, meter: 1, news: 1, planter: 1, bench: 1, cones: 1, aboard: 1, wbins: 1, bike: 1, grit: 1, flowerbox: 1 } /* update 200: the light things fly when a car hits them; the heavy and fixed ones (lamps, post boxes, phone boxes, vending machines, kiosks, cabinets, clocks, map boards, fountains) stay solid */, CUR_FURN = null, CUR_KP = null;
 function kpDraw(kind, x, y, z, a) { var key = kind + '@' + Math.round(x * 10) + ',' + Math.round(z * 10); if (KNOCKED[key]) return false; var o = { kp: key, kind: kind, x: x, y: y, z: z, a: a, key: key };
   if (CUR_FURN) { sfDraw(CUR_FURN, kind, x, y, z, a, new R3.Mesh()); CUR_KP.push(o); return o; } return null; }
 function buildStreet(M0, GLOW, x0, z0, CS, lamps, first) { // furniture, lamps, junction lights and signs for one chunk
@@ -2631,10 +2633,10 @@ function buildStreet(M0, GLOW, x0, z0, CS, lamps, first) { // furniture, lamps, 
     var r1 = hash2(i, j, 21); if (r1 > 0.085) continue; var cx = i * CT + 2, cz = j * CT + 2, r = nearestRoad(cx, cz, 12); if (!r) continue;
     var nx = (cx - r.x) / (r.d || 1), nz = (cz - r.z) / (r.d || 1); if (r.d < 0.5) { nx = r.dz; nz = -r.dx; } var list = set.split(' '), kind = list[Math.floor(hash2(i, j, 22) * list.length)]; if (window.sfVary) kind = sfVary(kind, d.style, i, j); /* update 198: fewer post boxes, more kinds of things */
     var off = r.E.w / 2 + (kind === 'bus' ? 2.0 : kind === 'phone' || kind === 'post' ? 2.2 : kind === 'bench' ? 2.4 : 0.8), px = r.x + nx * off, pz = r.z + nz * off;
-    if (kAt(px, pz) !== K_PAVE || roadF(px, pz) < off - r.E.w / 2 - 0.4) continue; if (kind === 'bus' || kind === 'bollard' || kind === 'bench' || kind === 'meter') { var e1 = [px + r.dx * 2, pz + r.dz * 2], e2 = [px - r.dx * 2, pz - r.dz * 2]; if (kAt(e1[0], e1[1]) !== K_PAVE || kAt(e2[0], e2[1]) !== K_PAVE) continue; }
+    if (kAt(px, pz) !== K_PAVE || roadF(px, pz) < off - r.E.w / 2 - 0.4) continue; if (window.sfSpot200) { var sp2 = sfSpot200(t, kind, px, pz, nx, nz, off, r); if (!sp2) continue; px = sp2[0]; pz = sp2[1]; } if (kind === 'bus' || kind === 'bollard' || kind === 'bench' || kind === 'meter') { var e1 = [px + r.dx * 2, pz + r.dz * 2], e2 = [px - r.dx * 2, pz - r.dz * 2]; if (kAt(e1[0], e1[1]) !== K_PAVE || kAt(e2[0], e2[1]) !== K_PAVE) continue; }
     var a = Math.atan2(-nx, -nz), py = groundY(px, pz) + 0.15, kp = KNOCKABLE[kind] ? kpDraw(kind, px, py, pz, a) : null; if (kp === false) continue; if (!kp) sfDraw(M0, kind, px, py, pz, a, GLOW);
     if (kind === 'bench' && first) addSeat(px, pz, a, 'bench', { y: py + 0.5 });
-    if (first) { var rad = { bus: 0.6, bench: 0.5, phone: 0.45, tree: 0.3, planter: 0.55, pole: 0.18, bollard: 0.0, meter: 0.12, hyd: 0.2, bin: 0.28, news: 0.3 }[kind]; if (rad === undefined) rad = 0.28; if (rad) addPost(px, pz, rad, py, py + 2.5, kp || undefined); } }
+    if (first) { var rad = { bus: 0.6, bench: 0.5, phone: 0.45, tree: 0.3, planter: 0.55, pole: 0.18, bollard: 0.0, meter: 0.12, hyd: 0.2, bin: 0.28, news: 0.3, vend: 0.5, kiosk: 0.9, cabinet: 0.45, clock: 0.14, mapboard: 0.7, drink: 0.25, post: 0.35, cones: 0.5, aboard: 0.35, wbins: 0.8, bike: 0.9, grit: 0.45, flowerbox: 0.9 }[kind]; if (rad === undefined) rad = 0.28; if (rad) addPost(px, pz, rad, py, py + 2.5, kp || undefined); } }
   // junctions: traffic lights and a street-name sign on the corners
   RN.forEach(function (nd, ni) { if (nd.x < x0 || nd.x >= x0 + CS || nd.z < z0 || nd.z >= z0 + CS || nd.e.length < 3) return; var d = dAt(nd.x, nd.z); if (!/downtown|redlight|cafe|suburb|labs|docks|industrial/.test(d.style)) return;
     nd.e.forEach(function (ei, q) { var E = RE[ei], back = E.b === ni, p = edgeAt(E, Math.min(E.len - 1, E.w * 0.75 + 2.2), back, E.w / 2 + 1.0), x = p.x, z = p.z; if (kAt(x, z) !== K_PAVE) return; var y = groundY(x, z) + 0.15, a = Math.atan2(p.dx, p.dz) + (back ? 0 : Math.PI);
@@ -6980,7 +6982,7 @@ function drawTitleBack() { // a slow flight over the city behind the menu
 function flyStep(dt) { var s = KIT.stick(0), r = KIT.stick(1), c = G.fly; c.yaw -= r.x * dt * 1.6; c.pit = clamp(c.pit - r.y * dt * 1.2, -1.4, 1.2); var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sp = 60; c.x += (fx * -s.y - fz * s.x) * sp * dt; c.z += (fz * -s.y + fx * s.x) * sp * dt; CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.at = [c.x + fx * Math.cos(c.pit), c.y + Math.sin(c.pit), c.z + fz * Math.cos(c.pit)]; }
 try { var vr = +localStorage.getItem('ccn-view'); if (vr) VIEWR = vr; else if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) VIEWR = 240; } catch (e) {} // update 156: phones see a little less by default (less to build and keep)
 KIT.setKeymap({ Shift: 'run', KeyG: 'swap', KeyH: 'hb', KeyT: 'phone', KeyI: 'sup', KeyK: 'sdown', KeyJ: 'sleft', KeyL: 'sright', KeyQ: 'lb', KeyR: 'rb', KeyE: 'y', KeyF: 'y', KeyX: 'b', ShiftLeft: 'run', ShiftRight: 'run', Space: 'a', KeyZ: 'a', KeyC: 'x', ControlLeft: 'x', KeyM: 'map', Tab: 'rb' });
-KIT.start({ padIdle: function () { return !!G.spray; }, onSelect: function () { /* update 162: Select is HELD to leave a SprayStation game (sprayHoldLoop) */ }, w: W, h: H, flex: 720, padKeys: { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown', a: 'Shift', b: 'c', x: 'z', y: 'f', lb: 'g', rb: 'h' }, update: update, draw: draw, onPause: pauseMenu, startPauses: true, idleUpdate: function (dt) { if (G.mode === 'play' && typeof netStep === 'function') netStep(dt); if (G.mode === 'play' && typeof stepRadio === 'function') stepRadio(dt); },
+KIT.start({ padIdle: function () { return !!G.spray || !!SNK || !!window.PGON200; /* update 200: in a phone game the controller plays the game, it does not walk round the screen's buttons */ }, onSelect: function () { /* update 162: Select is HELD to leave a SprayStation game (sprayHoldLoop) */ }, w: W, h: H, flex: 720, padKeys: { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown', a: 'Shift', b: 'c', x: 'z', y: 'f', lb: 'g', rb: 'h' }, update: update, draw: draw, onPause: pauseMenu, startPauses: true, idleUpdate: function (dt) { if (G.mode === 'play' && typeof netStep === 'function') netStep(dt); if (G.mode === 'play' && typeof stepRadio === 'function') stepRadio(dt); },
   pad: { sticks: true, btns: [{ k: 'b', label: 'B', sub: 'RUN' }, { k: 'a', label: 'A', sub: 'JUMP' }, { k: 'x', label: 'X', sub: 'HIT' }, { k: 'y', label: 'Y', sub: 'CAR' }, { k: 'lb', label: 'LB', sub: 'AIM' }, { k: 'rb', label: 'RB', sub: 'SWAP' }] } });
 titleMenu();
 window.__cc = { G: G, get P() { return P; }, get SV() { return SV; }, get PEDS() { return PEDS; }, get VEH() { return VEH; }, get CHUNKS() { return CHUNKS; }, startGame: startGame, persist: persist,
@@ -8619,7 +8621,7 @@ function courtyard(m, b) { var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, y
     var r1 = hash2(i, j, 21); if (r1 < 0.085 || r1 > (st === 'cafe' || st === 'park' ? 0.15 : 0.12)) continue; var cx = i * CT + 2, cz = j * CT + 2, r = nearestRoad(cx, cz, 12); if (!r) continue;
     var nx = (cx - r.x) / (r.d || 1), nz = (cz - r.z) / (r.d || 1); if (r.d < 0.5) { nx = r.dz; nz = -r.dx; } var off = r.E.w / 2 + 2.6, px = r.x + nx * off, pz = r.z + nz * off;
     if (kAt(px, pz) !== K_PAVE || roadF(px, pz) < off - r.E.w / 2 - 0.4) continue; var e1 = [px + r.dx * 2, pz + r.dz * 2], e2 = [px - r.dx * 2, pz - r.dz * 2]; if (kAt(e1[0], e1[1]) !== K_PAVE || kAt(e2[0], e2[1]) !== K_PAVE) continue;
-    if (near(BGRID, px, pz, 2).some(function (b) { return px > b.x0 - 0.9 && px < b.x1 + 0.9 && pz > b.z0 - 0.9 && pz < b.z1 + 0.9; })) continue;
+    if (near(BGRID, px, pz, 2).some(function (b) { return px > b.x0 - 0.9 && px < b.x1 + 0.9 && pz > b.z0 - 0.9 && pz < b.z1 + 0.9; })) continue; if (window.sfSpot200 && !sfSpot200(t + 1e7, 'bench', px, pz, nx, nz, off, r, 1)) continue;
     var a = Math.atan2(-nx, -nz), py = groundY(px, pz) + 0.15; sfDraw(M0, 'bench', px, py, pz, a, GLOW); if (first) { addSeat(px, pz, a, 'bench', { y: py + 0.5 }); addPost(px, pz, 0.5, py, py + 1.2); } } }; })();
 /* a bench with someone already on it: you sit at the free end */
 (function () { var sd = sitDown; sitDown = function (s) { if (s.kind === 'bench' && s.taken) { var u = -0.42, s2 = { x: s.x + Math.cos(s.a) * u, z: s.z - Math.sin(s.a) * u, a: s.a, kind: 'bench', y: s.y, side: 1 }; return sd(s2); } return sd(s); }; })();
@@ -13270,7 +13272,7 @@ var DRIVE198 = {
     [[x1, (z0 + z1) / 2 + 12, Math.PI / 2], [x0, (z0 + z1) / 2 + 12, -Math.PI / 2]].forEach(function (q) { var nx = Math.sin(q[2]), nz = Math.cos(q[2]); standQ(m, q[0] + nx * 0.07, q[1] + nz * 0.07, q[2], 3.2, y, y + 3, TL('glasspane'), 1.1); boxR(m, q[0] + nx * 1.4, q[1] + nz * 1.4, q[2], 2.4, 1.4, y + 3.3, y + 3.55, '#1a1a1e'); boxR(g, q[0] + nx * 2.78, q[1] + nz * 2.78, q[2], 2.4, 0.03, y + 3.25, y + 3.32, '#4adfff'); });
     for (var b = 0; b < 3; b++) { var bx = cx - 12 + b * 12; boxC(m, bx - 2.2, y, z0 - 0.15, bx + 2.2, y + 4.2, z0 - 0.05, '#7a7a7e'); for (var k2 = 0; k2 < 9; k2++) boxC(m, bx - 2.15, y + 0.2 + k2 * 0.45, z0 - 0.2, bx + 2.15, y + 0.26 + k2 * 0.45, z0 - 0.14, '#5a5a5e'); boxC(m, bx - 2.6, y, z0 - 3.2, bx + 2.6, y + 1.1, z0 - 0.1, '#6a6a66'); addBox(bx - 2.6, z0 - 3.2, bx + 2.6, z0 - 0.1, y - 1, y + 1.1); }
     // the pylon sign
-    var px = cx + 34, pz = z1 + 22, py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
+    var px = cx + 34, pz = z1 + 22; (function () { var best = null; for (var dz = 6; dz < 40 && !best; dz += 2) for (var dx = 0; dx < 60 && !best; dx += 3) [1, -1].forEach(function (sd) { if (best) return; var x = cx + sd * (16 + dx), z = z1 + dz, ok = true; for (var a = 0; a < 8; a++) { var k = kAt(x + Math.cos(a) * 4, z + Math.sin(a) * 4); if (k === K_ROAD || k === K_BRIDGE || isWaterK(k) || k === K_PAVE) ok = false; } if (ok && roadF(x, z) > 4) best = [x, z]; }); if (best) { px = best[0]; pz = best[1]; } })(); /* update 200: clear of the roads and the bridge */ var py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
     // the car park: planters with trees, lamps, trolley shelters
     for (var t = -2; t <= 2; t++) { var tx = cx + t * 16, tz = z1 + 17, ty = groundY(tx, tz); boxC(m, tx - 1.2, ty, tz - 1.2, tx + 1.2, ty + 0.6, tz + 1.2, '#b8b0a4'); tree(m, tx, ty + 0.5, tz, false, 0.7); addPost(tx, tz, 1.25, ty, ty + 0.6); }
     for (var l = -3; l <= 3; l++) { var lx = cx + l * 13 + 6.5, lz = z1 + 26, ly = groundY(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 7, lz], 0.09, 0.07, '#3a3a3e', 6); boxC(m, lx - 0.9, ly + 7, lz - 0.2, lx + 0.9, ly + 7.15, lz + 0.2, '#3a3a3e'); boxC(g, lx - 0.8, ly + 6.95, lz - 0.15, lx + 0.8, ly + 7.0, lz + 0.15, '#fff2c8'); addPost(lx, lz, 0.12, ly, ly + 7); }
@@ -13278,6 +13280,88 @@ var DRIVE198 = {
       for (var tr = 0; tr < 5; tr++) { var tz2 = qz - 0.9 + tr * 0.42; boxC(m, qx - 0.35, qy + 0.35, tz2 - 0.18, qx + 0.35, qy + 0.95, tz2 + 0.18, '#a8a8b0'); } addBox(qx - 1.8, qz - 1.4, qx + 1.8, qz + 1.4, qy, qy + 2.3); });
     X = { m: m.upload(), g: g.upload() }; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var M0 = mallSite(); if (dist2((M0.x0 + M0.x1) / 2, M0.z1, CAM.x, CAM.z) > 600 * 600) return; if (!X) build(); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false }); };
+})();
+/* ---- update 200 (his asks: "this phone box is infront of the bench, so you need to make sure nothing like that is over
+   lapping, also the the vending machines and news stands needs to be by the wall facing the road"): every thing on the
+   pavement now keeps its own space (a bench needs the most, a bus stop more still), so nothing stands in front of or
+   inside anything else. Vending machines, news stands, kiosks, cabinets and map boards stand back against the wall of
+   the building behind them, facing the road. ---- */
+(function () {
+  var SPOT = {}, SR = { bus: 2.4, bench: 1.4, phone: 0.75, kiosk: 1.1, vend: 0.65, news: 0.55, bike: 1.5, wbins: 1.1, flowerbox: 1.25, mapboard: 0.95, cones: 1.0, planter: 0.8, tree: 0.8, aboard: 0.5 }, WALL = { vend: 0.5, news: 0.45, kiosk: 0.95, cabinet: 0.3, mapboard: 0.25 };
+  window.sfSpot200 = function (t, kind, px, pz, nx, nz, off, r, fixed) { var ci = Math.floor(px / 4), cj = Math.floor(pz / 4), di, dj, L, k;
+    for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (L[k].t === t) return [L[k].x, L[k].z]; }
+    if (WALL[kind] !== undefined && !fixed) { var hit = null; for (var s = off + 0.25; s < off + 9; s += 0.25) { var x = r.x + nx * s, z = r.z + nz * s; if (kAt(x, z) !== K_PAVE || bldAt(x, z)) { hit = s; break; } }
+      if (hit !== null) { var s2 = Math.max(off - 0.3, hit - WALL[kind] - 0.2); px = r.x + nx * s2; pz = r.z + nz * s2; ci = Math.floor(px / 4); cj = Math.floor(pz / 4); } }
+    var rr = SR[kind] || 0.6; for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) { L = SPOT[(ci + di) + ',' + (cj + dj)]; if (L) for (k = 0; k < L.length; k++) if (Math.hypot(L[k].x - px, L[k].z - pz) < L[k].r + rr) return null; }
+    (SPOT[ci + ',' + cj] = SPOT[ci + ',' + cj] || []).push({ t: t, x: px, z: pz, r: rr }); return [px, pz]; };
+})();
+/* ---- update 200 (his ask: "continue with the models and the interiors cause theyre the most basic right now"):
+   - every car gets its small parts: wing mirrors, door handles and door shut lines, a grille with chrome bars,
+     number plates front and back (white and yellow, unless you have your own from Cream Customs), indicators,
+     black wheel arch trims, an exhaust pipe and fog lights.
+   - every room gets finished properly: skirting boards and a cornice round the walls, hanging lights with glowing
+     bulbs, framed pictures and wall lights down the side walls, radiators, plants in pots by the door, a rug in the
+     middle when the floor is free, a smoke alarm and an air vent on the ceiling. Nothing is put where furniture is. ---- */
+(function () {
+  var CD = {}; function carDet(type) { if (CD[type]) return CD[type]; var t = VT[type], lo = LOFT[t.body], m = new R3.Mesh(), g = new R3.Mesh(); if (!lo) return (CD[type] = null);
+    var L = t.len / 2, Wd = t.wid / 2, low = lo.low, belt = lo.belt, gz = L * 0.4; for (var i = 0; i < lo.st.length; i++) if (lo.st[i][3] === 'g') { gz = lo.st[i][0] * L; break; }
+    [-1, 1].forEach(function (s) { var x = s * (Wd + 0.01); boxC(m, x - (s > 0 ? 0 : 0.14), belt + 0.02, gz - 0.25, x + (s > 0 ? 0.14 : 0), belt + 0.16, gz - 0.08, '#12040a'); boxC(m, x + s * 0.1 - 0.02, belt + 0.03, gz - 0.24, x + s * 0.1 + 0.02, belt + 0.15, gz - 0.09, '#8a9aaa'); // mirrors
+      [gz - 0.5, gz - 1.6].forEach(function (z) { if (z < -L * 0.7) return; boxC(m, x - 0.012, belt - 0.12, z - 0.12, x + 0.012, belt - 0.08, z, '#c8ccd0'); }); // handles
+      [gz - 0.05, gz - 1.15, -L * 0.45].forEach(function (z) { boxC(m, x - 0.008, low + 0.14, z - 0.012, x + 0.008, belt - 0.02, z + 0.012, '#1a1416'); }); // shut lines
+      [L * 0.66, -L * 0.66].forEach(function (z) { for (var k = 0; k < 7; k++) { var a0 = k / 7 * Math.PI, a1 = (k + 1) / 7 * Math.PI; m.quad([x, 0.36 + Math.sin(a0) * 0.46, z + Math.cos(a0) * 0.46], [x, 0.36 + Math.sin(a1) * 0.46, z + Math.cos(a1) * 0.46], [x, 0.36 + Math.sin(a1) * 0.52, z + Math.cos(a1) * 0.52], [x, 0.36 + Math.sin(a0) * 0.52, z + Math.cos(a0) * 0.52], UV1, TL('white'), [0.05, 0.04, 0.04], [s, 0, 0]); } }); // arch trims
+      boxC(g, x - 0.01, low + 0.3, L - 0.42, x + 0.01, low + 0.36, L - 0.3, '#ffb030'); });
+    boxC(m, -Wd * 0.5, low + 0.12, L + 0.01, Wd * 0.5, low + 0.32, L + 0.03, '#12040a'); for (var b = 0; b < 4; b++) boxC(m, -Wd * 0.48, low + 0.15 + b * 0.045, L + 0.03, Wd * 0.48, low + 0.165 + b * 0.045, L + 0.04, '#c8ccd0'); // grille
+    [-1, 1].forEach(function (s) { ell(g, s * Wd * 0.7, low - 0.02, L + 0.02, 0.06, 0.04, 0.02, '#fff6d0', 6, 3); }); tub(m, [Wd * 0.5, low - 0.08, -L + 0.2], [Wd * 0.5, low - 0.08, -L - 0.08], 0.045, 0.045, '#8a8a90', 6, { cap: 1 }); // fog lights, exhaust
+    var pf = new R3.Mesh(), pr = new R3.Mesh(); pf.quad([-0.26, low - 0.02, L + 0.045], [0.26, low - 0.02, L + 0.045], [0.26, low + 0.11, L + 0.045], [-0.26, low + 0.11, L + 0.045], [0, 1, 1, 1, 1, 0, 0, 0], TL('plate200f'), [0.5, 0.5, 0.5], [0, 0, 1]); pr.quad([0.26, low + 0.06, -L - 0.035], [-0.26, low + 0.06, -L - 0.035], [-0.26, low + 0.19, -L - 0.035], [0.26, low + 0.19, -L - 0.035], [0, 1, 1, 1, 1, 0, 0, 0], TL('plate200r'), [0.5, 0.5, 0.5], [0, 0, -1]);
+    return (CD[type] = { m: m.upload(), g: g.upload(), pf: pf.upload(), pr: pr.upload() }); }
+  function plateP(bg) { return function (c) { c.fillStyle = '#12040a'; c.fillRect(0, 18, 64, 28); c.fillStyle = bg; c.fillRect(1, 19, 62, 26); c.fillStyle = '#12040a'; c.font = 'bold 15px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CC69 LDZ', 32, 33); }; }
+  HIPAINT.plate200f = plateP('#f4f0e0'); HIPAINT.plate200r = plateP('#ffd23a');
+  var dv = drawVeh; drawVeh = function (v) { dv(v); if (!v.t || v.t.cls !== 'car' || v.dead) return; var d2 = (v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z); if (d2 > 45 * 45) return; var D = carDet(v.type); if (!D) return;
+    var M2 = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); R3.draw(D.m, ATT, { m: M2, tint: [0.82, 0.82, 0.82] }); R3.draw(D.g, ATT, { m: M2, lit: false }); if (!(v.cust && v.cust.plate)) { R3.draw(D.pf, ATT, { m: M2, tint: [0.85, 0.85, 0.85] }); R3.draw(D.pr, ATT, { m: M2, tint: [0.85, 0.85, 0.85] }); } };
+  /* the rooms */
+  function free(B, x0, z0, x1, z1) { for (var i = 0; i < B.length; i++) { var b = B[i]; if (x1 > b[0] && x0 < b[2] && z1 > b[1] && z0 < b[3]) return false; } return true; }
+  var rm = roomMesh; roomMesh = function (id) { var RM = rm.apply(this, arguments); try { var R0 = ROOMS[id] || ROOMS.home; if (!RM || RM.dec200 || R0.place === 'mall' || !RM.w) return RM; var w = RM.w, d = RM.d, h = R0.h || 4, B = RM.boxes || [], m = new R3.Mesh(), g = new R3.Mesh(), wood = '#3a2416', dg = w / 2;
+    // skirting and cornice (a gap for the door)
+    boxC(m, 0, 0, d - 0.06, w, 0.14, d, wood); boxC(m, 0, 0, 0, 0.06, 0.14, d, wood); boxC(m, w - 0.06, 0, 0, w, 0.14, d, wood); boxC(m, 0, 0, 0, dg - 0.85, 0.14, 0.06, wood); boxC(m, dg + 0.85, 0, 0, w, 0.14, 0.06, wood);
+    boxC(m, 0, h - 0.12, 0, w, h, 0.1, '#e8e0d0'); boxC(m, 0, h - 0.12, d - 0.1, w, h, d, '#e8e0d0'); boxC(m, 0, h - 0.12, 0, 0.1, h, d, '#e8e0d0'); boxC(m, w - 0.1, h - 0.12, 0, w, h, d, '#e8e0d0');
+    // hanging lights
+    var nx = w > 12 ? 3 : 2, nz = d > 11 ? 2 : 1; for (var i = 0; i < nx; i++) for (var j = 0; j < nz; j++) { var lx = w * (i + 0.5) / nx, lz = d * (j + 0.5) / nz; tub(m, [lx, h, lz], [lx, h - 0.6, lz], 0.01, 0.01, '#12040a', 3); tub(m, [lx, h - 0.6, lz], [lx, h - 0.9, lz], 0.08, 0.32, '#2a2a2e', 10, { cap0: 1 }); ell(g, lx, h - 0.88, lz, 0.1, 0.1, 0.1, '#fff2c8', 6, 4); }
+    // pictures, wall lights and radiators down the side walls
+    var pics = ['pp_0', 'pp_1', 'pp_2', 'pp_3', 'pp_4', 'pp_5'].filter(function (k) { return ATL && ATL.slots[k]; }); if (!pics.length) pics = ['n_heart'];
+    [[0.02, Math.PI / 2], [w - 0.02, -Math.PI / 2]].forEach(function (sd, si) { for (var z = 2; z < d - 1.5; z += 3.2) { var x = sd[0], s = si ? -1 : 1; if (!free(B, Math.min(x, x + s * 0.9), z - 0.8, Math.max(x, x + s * 0.9), z + 0.8)) continue;
+        boxC(m, x - (si ? 0.05 : 0), 1.35, z - 0.55, x + (si ? 0 : 0.05), 2.35, z + 0.55, '#5a3a20'); standQ(m, x + s * 0.06, z, sd[1], 0.9, 1.43, 2.27, TL(pics[(Math.floor(z) + si) % pics.length]), 1.1);
+        if (z + 1.6 < d - 1) { ell(g, x + s * 0.08, 2.6, z + 1.6, 0.08, 0.12, 0.05, '#ffd890', 6, 3); boxC(m, x - (si ? 0.04 : 0), 2.45, z + 1.5, x + (si ? 0 : 0.04), 2.5, z + 1.7, '#c8a040'); }
+        if (free(B, Math.min(x, x + s * 0.5), z - 0.7, Math.max(x, x + s * 0.5), z + 0.7)) for (var f = 0; f < 8; f++) boxC(m, x + s * 0.05 - 0.04, 0.3, z - 0.55 + f * 0.15, x + s * 0.05 + 0.04, 0.85, z - 0.47 + f * 0.15, '#e8e4dc'); } });
+    // plants by the door
+    [[0.7, 0.8], [w - 0.7, 0.8]].forEach(function (p) { if (!free(B, p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4) || Math.abs(p[0] - dg) < 1.3) return; tub(m, [p[0], 0, p[1]], [p[0], 0.5, p[1]], 0.22, 0.28, '#8a4a2a', 8, { cap: 1 }); for (var k = 0; k < 7; k++) { var a = k * 0.9; tub(m, [p[0], 0.5, p[1]], [p[0] + Math.cos(a) * 0.35, 1.2 + (k % 3) * 0.15, p[1] + Math.sin(a) * 0.35], 0.03, 0.01, '#2e6a26', 4); ell(m, p[0] + Math.cos(a) * 0.38, 1.22 + (k % 3) * 0.15, p[1] + Math.sin(a) * 0.38, 0.12, 0.05, 0.2, '#3a7a2e', 6, 3); } B.push([p[0] - 0.35, p[1] - 0.35, p[0] + 0.35, p[1] + 0.35]); });
+    // a rug, a smoke alarm, a vent
+    var rw = Math.min(4, w * 0.4), rd = Math.min(3, d * 0.3), rx = w / 2, rz = d / 2; if (free(B, rx - rw / 2, rz - rd / 2, rx + rw / 2, rz + rd / 2) && !/marble|arcarpet|carpet/.test(R0.floor || '')) { m.quad([rx - rw / 2, 0.012, rz - rd / 2], [rx - rw / 2, 0.012, rz + rd / 2], [rx + rw / 2, 0.012, rz + rd / 2], [rx + rw / 2, 0.012, rz - rd / 2], UV1, TL('velvet'), [0.42, 0.22, 0.24], [0, 1, 0]); m.quad([rx - rw / 2 + 0.15, 0.014, rz - rd / 2 + 0.15], [rx - rw / 2 + 0.15, 0.014, rz + rd / 2 - 0.15], [rx + rw / 2 - 0.15, 0.014, rz + rd / 2 - 0.15], [rx + rw / 2 - 0.15, 0.014, rz - rd / 2 + 0.15], UV1, TL('white'), [0.3, 0.06, 0.08], [0, 1, 0]); }
+    tub(m, [w * 0.25, h, d * 0.3], [w * 0.25, h - 0.05, d * 0.3], 0.1, 0.1, '#f1e7d0', 8, { cap: 1 }); boxC(m, w * 0.75 - 0.3, h - 0.02, d * 0.7 - 0.3, w * 0.75 + 0.3, h, d * 0.7 + 0.3, '#8a8a8e');
+    RM.dec200 = { m: m.upload(), g: g.upload() }; } catch (e) {} return RM; };
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !I.RM.dec200) return; R3.draw(I.RM.dec200.m, ATT); R3.draw(I.RM.dec200.g, ATT, { lit: false }); };
+})();
+/* ---- update 200 (his ask: "can you place the houses better ... the houses should be facing the road really, makes
+   more sence rather than the weird grid mode youve done ... you should do the house layouts aswell"): Cum Hills is laid
+   out again. The old houses scattered over the lawns on a grid are gone (the ones you can buy, the shops and anything
+   used by a mission stay where they are). New houses go up in rows along both sides of every street in the district:
+   set back behind the pavement and a front garden, facing the road, sideways on to it where the street runs that way,
+   with room beside each one for its drive, and never on a road, a pavement, a path, water or anyone else's plot. ---- */
+(function () {
+  var keep = {}; (HOUSES || []).forEach(function (h) { if (h.b) keep[h.b.i] = 1; }); Object.keys(SHOPS || {}).forEach(function (k) { var s = SHOPS[k]; if (s && s.b && s.b.i !== undefined) keep[s.b.i] = 1; });
+  function inSub(x, z) { return dAt(x, z).style === 'suburb'; }
+  function gridDel(b) { for (var k in BGRID) { var L = BGRID[k]; if (!L || !L.indexOf) continue; var i = L.indexOf(b); if (i >= 0) L.splice(i, 1); } }
+  BLD.forEach(function (b) { if (!b.solid || (b.style !== 'house' && b.style !== 'suburb') || keep[b.i] || b.shop || !inSub((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)) return; b.solid = false; b.gone200 = 1; gridDel(b); });
+  var NAT = {}; [K_GRASS, K_PARK, K_FIELD, K_FOREST, K_DIRT].forEach(function (k) { NAT[k] = 1; });
+  window.REJ200 = {}; function rj(k) { REJ200[k] = (REJ200[k] || 0) + 1; return false; } function ok(x0, z0, x1, z1) { for (var x = x0 - 1.5; x <= x1 + 1.5; x += 1.5) for (var z = z0 - 1.5; z <= z1 + 1.5; z += 1.5) { var kq = kAt(x, z); if (!NAT[kq] && !(kq === K_PAVE && roadF(x, z) > 3.6)) return rj('k' + kq); if (roadF(x, z) < 2.6) return rj('road'); if (!inSub(x, z)) return rj('sub'); if (typeof onParkPath === 'function' && onParkPath(x, z, 1)) return rj('path'); }
+    var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.max(x1 - x0, z1 - z0); if (near(BGRID, cx, cz, r + 8).some(function (b) { return b.x1 > x0 - 4 && b.x0 < x1 + 4 && b.z1 > z0 - 4 && b.z0 < z1 + 4; })) return rj('bld');
+    if (near(SOLID, cx, cz, r + 4).some(function (b) { return b.x1 > x0 - 1 && b.x0 < x1 + 1 && b.z1 > z0 - 1 && b.z0 < z1 + 1; })) return rj('solid');
+    for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (Math.abs(p.x - cx) < 6 + r / 2 && Math.abs(p.z - cz) < 6 + r / 2) return rj('poi'); } return true; }
+  var n = 0; RE.forEach(function (E, ei) { if (E.off || E.len < 20) return; for (var s = 9; s < E.len - 9; s += 4) { var p = edgeAt(E, s, false, 0); if (!inSub(p.x, p.z)) continue;
+    [1, -1].forEach(function (sd) { var key = ei + ':' + sd; if ((E['nx200' + sd] || -99) > s) return; var nx = -p.dz * sd, nz = p.dx * sd, alongX = Math.abs(p.dx) > Math.abs(p.dz), hs = hash2(ei, Math.round(s), sd + 5), w = 9 + hs * 3, dep = 7 + hash2(ei, Math.round(s), 9) * 1.5, hx = alongX ? w / 2 : dep / 2, hz = alongX ? dep / 2 : w / 2;
+      var off = E.w / 2 + 2.6 + 6 + (alongX ? hz : hx) * 1.0, cx = p.x + nx * off, cz = p.z + nz * off, x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz; if (!ok(x0, z0, x1, z1)) return;
+      var y0 = Math.min(groundY(x0 + 0.5, z0 + 0.5), groundY(x1 - 0.5, z0 + 0.5), groundY(x0 + 0.5, z1 - 0.5), groundY(x1 - 0.5, z1 - 0.5)), front = alongX ? (-nz < 0 ? 0 : 2) : (-nx > 0 ? 1 : 3);
+      var b = { i: BLD.length, x0: x0, z0: z0, x1: x1, z1: z1, h: 5.6 + hash2(ei, Math.round(s), 11) * 1.4, style: 'suburb', front: front, shop: null, y0: y0, solid: true, new200: 1 }; BLD.push(b); gridAdd(BGRID, b.x0, b.z0, b.x1, b.z1, b); n++; E['nx200' + sd] = s + w + 5; }); } });
+  window.HOUSES200 = n;
 })();
 
 /* ---- update 200, Cream Customs (his asks: "when upgrading cars we need a cutscene where you drive in to the garage, and
@@ -13433,6 +13517,67 @@ var DRIVE198 = {
     try { radioOff && 0; } catch (e) {} KIT.menu({ cls: 'cust200g', items: [] }); if (!RAF) loop(); };
   // the use point: the same as before (drive up to the doors)
   var cf = window.__camFix; window.__camFix = function () { if (cf) cf(); };
+})();
+
+/* ---- update 200, the phone games (his ask: "using a controller is selecting onscreen buttons instead of just the
+   snake, so the controlls need to be sorted there, also we should makes it so collecting 10 loads loads unlocks another
+   mobile game, make them fun little addictive games"):
+   - in a phone game the controller only plays the game: the stick and d-pad steer, A acts, B goes back to the apps.
+   - eat 10 loads in one game of Sperm Snake and FLAPPY LOAD unlocks: tap, press A, Space or Up to flap the little load
+     through the gaps in the pipes. Get through 10 pipes in one go and SPUNK STACK unlocks: drop each sliding slab onto
+     the tower, whatever hangs over is sliced off, land it dead on for a perfect (the slab grows back a little).
+   - both keep your best, get faster as you go, and the locked apps on the phone say what unlocks them. ---- */
+(function () {
+  PIC2.flappy = ['#2a5a8a', '#0e1a2a', '<rect x="38" y="0" width="10" height="20" fill="#3a9a3a"/><rect x="38" y="36" width="10" height="24" fill="#3a9a3a"/><path d="M20 22 q8 -14 12 8 q2 10 -8 10 q-10 0 -4 -18z" fill="#f1e7d0"/><circle cx="25" cy="30" r="1.6" fill="#12040a"/>'];
+  PIC2.stack = ['#5a2a6a', '#14081a', '<rect x="14" y="40" width="32" height="7" fill="#c4121c"/><rect x="16" y="32" width="28" height="7" fill="#ff7ab0"/><rect x="18" y="24" width="24" height="7" fill="#ffe36a"/><rect x="20" y="16" width="20" height="7" fill="#f1e7d0"/>'];
+  PIC2.lock = ['#2a2a2e', '#0e0708', '<rect x="18" y="28" width="24" height="18" rx="3" fill="#a6968f"/><path d="M22 28 v-6 a8 8 0 0 1 16 0 v6" stroke="#a6968f" stroke-width="4" fill="none"/>'];
+  var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && !/snake/.test(o.cls) && o.items && !o.pg200) { var i = -1; o.items.forEach(function (it, k) { if (it && /Sperm Snake/.test(it.label || '')) i = k; });
+      if (i >= 0) { o.pg200 = 1; var a = SV.pgFlappy ? { label: picon2('flappy') + 'Flappy Load', cls: 'app', fn: function () { pgOpen('flappy'); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast('Eat 10 loads in one game of Sperm Snake to unlock this.'); } };
+        var b = SV.pgStack ? { label: picon2('stack') + 'Spunk Stack', cls: 'app', fn: function () { pgOpen('stack'); } } : { label: picon2('lock') + 'Locked', cls: 'app', fn: function () { toast(SV.pgFlappy ? 'Get through 10 pipes in one go in Flappy Load to unlock this.' : 'Unlock Flappy Load first.'); } };
+        o.items.splice(i + 1, 0, a, b); } } return km.apply(this, arguments); };
+  /* the pad, read here (padkit stays out of the way while a game is open) */
+  var prevB = {}; function padEdge() { var out = {}, gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) { var g = gp[i]; if (!g) continue; [0, 1, 12].forEach(function (b) { var on = g.buttons[b] && g.buttons[b].pressed, k = i + ':' + b; if (on && !prevB[k]) out[b] = 1; prevB[k] = on; }); if ((g.axes[1] || 0) < -0.6) { if (!prevB[i + ':up']) out.up = 1; prevB[i + ':up'] = 1; } else prevB[i + ':up'] = 0; } return out; }
+  function watch() { requestAnimationFrame(watch); if (SNK) { var e = padEdge(); if (e[1]) { SNK = null; phoneOpen(); return; } if (SNK.score >= 10 && !SV.pgFlappy) { SV.pgFlappy = 1; persist(); toast('10 loads! FLAPPY LOAD is unlocked on your phone.'); sfx.play('coin'); } } else if (!PG) padEdge(); }
+  requestAnimationFrame(watch);
+  var PG = null; window.PGON200 = 0;
+  window.pgOpen = function (k) { var best = k === 'flappy' ? SV.pgFlappyBest || 0 : SV.pgStackBest || 0;
+    KIT.menu({ cls: 'phone snake', title: k === 'flappy' ? 'Flappy Load' : 'Spunk Stack', sub: 'Best ' + best, html: (typeof pbar2 === 'function' ? pbar2() : phoneBar()) + '<div class="snk"><canvas id="pgC" width="192" height="192" style="touch-action:none"></canvas></div>', items: [{ label: '‹ Apps', back: true, cls: 'pback', fn: function () { pgClose(); phoneOpen(); } }] });
+    PG = { k: k, t: 0, last: 0, st: 'wait', score: 0, best: best }; window.PGON200 = 1; if (k === 'flappy') flReset(); else stReset();
+    var c = document.getElementById('pgC'); if (c) c.addEventListener('pointerdown', function (e) { e.preventDefault(); act(); });
+    requestAnimationFrame(loop); };
+  function pgClose() { PG = null; window.PGON200 = 0; }
+  window.addEventListener('keydown', function (e) { if (!PG) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') { act(); e.preventDefault(); e.stopPropagation(); } if (e.code === 'Escape' || e.code === 'Backspace') { pgClose(); phoneOpen(); e.preventDefault(); e.stopPropagation(); } }, true);
+  function act() { if (!PG) return; if (PG.st === 'over') { if (PG.t > 0.6) pgOpen(PG.k); return; } if (PG.st === 'wait') PG.st = 'play'; if (PG.k === 'flappy') { PG.vy = -3.2; sfx.play('jump'); } else stDrop(); }
+  function over() { if (PG.st === 'over') return; PG.st = 'over'; PG.t = 0; sfx.play('hurt'); if (PG.k === 'flappy') { if (PG.score > (SV.pgFlappyBest || 0)) SV.pgFlappyBest = PG.score; if (PG.score >= 10 && !SV.pgStack) { SV.pgStack = 1; toast('10 pipes! SPUNK STACK is unlocked on your phone.'); } } else if (PG.score > (SV.pgStackBest || 0)) SV.pgStackBest = PG.score; persist(); }
+  /* FLAPPY LOAD */
+  function flReset() { PG.y = 90; PG.vy = 0; PG.pipes = []; PG.next = 0.8; PG.spd = 62; PG.ang = 0; }
+  function flStep(dt) { if (PG.st !== 'play') { PG.y = 90 + Math.sin(PG.t * 3) * 6; return; } PG.vy += 11 * dt; PG.y += PG.vy * 60 * dt; PG.spd = 62 + PG.score * 2.2; PG.next -= dt;
+    if (PG.next <= 0) { var gap = Math.max(62, 92 - PG.score * 1.6); PG.pipes.push({ x: 200, gy: 40 + Math.random() * (192 - 80 - gap), gap: gap, done: 0 }); PG.next = 1.55 - Math.min(0.5, PG.score * 0.02); }
+    PG.pipes.forEach(function (p) { p.x -= PG.spd * dt; if (!p.done && p.x + 24 < 48) { p.done = 1; PG.score++; sfx.play('coin'); if (PG.score === 10 && !SV.pgStack) { SV.pgStack = 1; persist(); toast('10 pipes! SPUNK STACK is unlocked on your phone.'); } } if (48 + 8 > p.x && 48 - 8 < p.x + 24 && (PG.y - 7 < p.gy || PG.y + 7 > p.gy + p.gap)) over(); }); PG.pipes = PG.pipes.filter(function (p) { return p.x > -30; });
+    if (PG.y > 184 || PG.y < -20) over(); }
+  function flDraw(x, c, ts) { var g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, '#1a0d2a'); g.addColorStop(1, '#4a1420'); x.fillStyle = g; x.fillRect(0, 0, 192, 192); x.fillStyle = 'rgba(255,255,255,0.4)'; for (var s = 0; s < 18; s++) x.fillRect((s * 47 - ts / 40) % 192 + (s * 47 - ts / 40 < 0 ? 192 : 0), (s * 31) % 140, 1, 1);
+    x.fillStyle = '#2a0a10'; for (var b = 0; b < 8; b++) { var bx = ((b * 30 - ts / 25) % 240 + 240) % 240 - 24, bh = 30 + (b * 37) % 40; x.fillRect(bx, 192 - bh, 26, bh); }
+    PG.pipes.forEach(function (p) { x.fillStyle = '#c4121c'; x.fillRect(p.x, 0, 24, p.gy); x.fillRect(p.x, p.gy + p.gap, 24, 192); x.fillStyle = '#ff2630'; x.fillRect(p.x - 3, p.gy - 8, 30, 8); x.fillRect(p.x - 3, p.gy + p.gap, 30, 8); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(p.x + 16, 0, 8, p.gy); x.fillRect(p.x + 16, p.gy + p.gap, 8, 192); });
+    var a = Math.max(-0.5, Math.min(1.2, (PG.vy || 0) * 0.25)); x.save(); x.translate(48, PG.y); x.rotate(a); x.fillStyle = '#f1e7d0'; x.beginPath(); x.moveTo(10, 0); x.quadraticCurveTo(-2, -12, -9, -4); x.quadraticCurveTo(-12, 6, -2, 8); x.quadraticCurveTo(8, 8, 10, 0); x.fill(); x.fillStyle = '#12040a'; x.beginPath(); x.arc(4, -2, 1.6, 0, 6.3); x.fill(); x.strokeStyle = '#e0cc9a'; x.lineWidth = 2; x.beginPath(); x.moveTo(-9, 0); x.quadraticCurveTo(-16, -4 + Math.sin(ts / 60) * 4, -22, 2); x.stroke(); x.restore(); }
+  /* SPUNK STACK */
+  var SCOL = ['#c4121c', '#ff7ab0', '#ffe36a', '#f1e7d0', '#c04aff', '#4adfff', '#7aff6a', '#ff6a10'];
+  function stReset() { PG.tower = [{ x: 46, w: 100 }]; PG.cur = { x: 0, w: 100, dir: 1 }; PG.spd = 70; PG.cam = 0; PG.chips = []; PG.perfect = 0; }
+  function stDrop() { if (PG.st !== 'play') return; var top = PG.tower[PG.tower.length - 1], c = PG.cur, l = Math.max(c.x, top.x), r = Math.min(c.x + c.w, top.x + top.w); if (r - l <= 0) { PG.chips.push({ x: c.x, w: c.w, y: PG.tower.length, vy: 0 }); over(); return; }
+    var perfect = Math.abs(c.x - top.x) < 3; if (perfect) { l = top.x; r = top.x + top.w; PG.perfect++; if (PG.perfect >= 3) { var grow = Math.min(100, r - l + 6); l = Math.max(0, (l + r) / 2 - grow / 2); r = l + grow; } sfx.play('coin'); } else { PG.perfect = 0; sfx.play('blip'); if (c.x < l) PG.chips.push({ x: c.x, w: l - c.x, y: PG.tower.length, vy: 0 }); if (c.x + c.w > r) PG.chips.push({ x: r, w: c.x + c.w - r, y: PG.tower.length, vy: 0 }); }
+    PG.tower.push({ x: l, w: r - l, p: perfect }); PG.score = PG.tower.length - 1; PG.cur = { x: PG.score % 2 ? 192 - (r - l) : 0, w: r - l, dir: PG.score % 2 ? -1 : 1 }; PG.spd = 70 + PG.score * 4; }
+  function stStep(dt) { if (PG.st === 'play') { var c = PG.cur; c.x += c.dir * PG.spd * dt; if (c.x < -c.w * 0.3) c.dir = 1; if (c.x + c.w > 192 + c.w * 0.3) c.dir = -1; } PG.cam += (Math.max(0, PG.tower.length - 7) * 14 - PG.cam) * Math.min(1, dt * 4); PG.chips.forEach(function (ch) { ch.vy += 30 * dt; ch.dy = (ch.dy || 0) + ch.vy * dt * 10; }); }
+  function stDraw(x, c, ts) { var g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, '#14081a'); g.addColorStop(1, '#3a0a14'); x.fillStyle = g; x.fillRect(0, 0, 192, 192); function Y(i) { return 180 - i * 14 + PG.cam; }
+    PG.tower.forEach(function (b, i) { var y = Y(i); if (y > 260 || y < -20) return; x.fillStyle = SCOL[i % SCOL.length]; x.fillRect(b.x, y - 12, b.w, 12); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(b.x, y - 3, b.w, 3); if (b.p) { x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(b.x, y - 12, b.w, 2); } });
+    PG.chips.forEach(function (ch) { x.fillStyle = 'rgba(241,231,208,0.7)'; x.fillRect(ch.x, Y(ch.y) - 12 + (ch.dy || 0), ch.w, 12); });
+    if (PG.st !== 'over') { var cu = PG.cur, y2 = Y(PG.tower.length); x.fillStyle = SCOL[PG.tower.length % SCOL.length]; x.fillRect(cu.x, y2 - 12, cu.w, 12); }
+    if (PG.perfect >= 2 && PG.st === 'play') { x.fillStyle = '#ffe36a'; x.font = '7px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText('PERFECT x' + PG.perfect, 96, 30); } }
+  function loop(ts) { if (!PG) return; var c = document.getElementById('pgC'); if (!c) { pgClose(); return; } var dt = PG.last ? Math.min(0.05, (ts - PG.last) / 1000) : 0; PG.last = ts; PG.t += dt;
+    var e = padEdge(); if (e[1]) { pgClose(); phoneOpen(); return; } if (e[0] || e[12] || e.up) act();
+    if (PG.st !== 'over') { if (PG.k === 'flappy') flStep(dt); else stStep(dt); } else if (PG.k === 'stack') stStep(dt);
+    var x = c.getContext('2d'); if (PG.k === 'flappy') flDraw(x, c, ts); else stDraw(x, c, ts);
+    x.fillStyle = '#f1e7d0'; x.font = '12px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText(String(PG.score), 96, 22);
+    if (PG.st !== 'play') { x.fillStyle = 'rgba(7,4,5,0.75)'; x.fillRect(0, 70, 192, 52); x.fillStyle = PG.st === 'over' ? '#ff2630' : '#ffe36a'; x.font = '9px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? 'GAME OVER  ' + PG.score : PG.k === 'flappy' ? 'TAP TO FLAP' : 'TAP TO DROP', 96, 92); x.fillStyle = '#f1e7d0'; x.font = '6px "Press Start 2P", monospace'; x.fillText(PG.st === 'over' ? (PG.t > 0.6 ? 'TAP OR A: AGAIN   B: APPS' : '') : 'A / SPACE / TAP   B: APPS', 96, 110); }
+    requestAnimationFrame(loop); }
 })();
 
 </script>
