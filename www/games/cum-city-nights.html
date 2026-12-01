@@ -13901,7 +13901,7 @@ var DRIVE198 = {
       boxC(m, w / 2 + 1.6, 1.1, d - 2.9, w / 2 + 2.2, 1.6, d - 2.4, '#3a3a3e'); tub(m, [w / 2 + 1.9, 1.3, d - 2.95], [w / 2 + 1.9, 1.15, d - 2.95], 0.03, 0.03, '#c8c8d0', 5); stools(4); take(1.4, 0.5, function (x, z, a) { shelf(x, z, a, 'tins'); }); }
     else if (ty === 'pub') { for (var k = 0; k < 3; k++) { boxC(m, w / 2 - 3, 1.2 + k * 0.5, d - 0.35, w / 2 + 3, 1.24 + k * 0.5, d - 0.05, '#5a3a20'); for (var q = 0; q < 16; q++) { var bx = w / 2 - 2.8 + q * 0.37; tub(m, [bx, 1.24 + k * 0.5, d - 0.2], [bx, 1.5 + k * 0.5, d - 0.2], 0.05, 0.05, ['#3a6a2a', '#8a3a1a', '#f1e7d0', '#2a2a5a', '#c8a040'][(q + k) % 5], 6); tub(m, [bx, 1.5 + k * 0.5, d - 0.2], [bx, 1.6 + k * 0.5, d - 0.2], 0.05, 0.015, '#3a6a2a', 5); } }
       boxC(m, w / 2 - 3.2, 1.0, d - 0.07, w / 2 + 3.2, 2.75, d - 0.03, '#2a1a10') /* update 219: the back board behind the bottles, not in front */; for (var tp = 0; tp < 4; tp++) { var tx = w / 2 - 1.2 + tp * 0.8; tub(m, [tx, 1.1, d - 2.6], [tx, 1.5, d - 2.6], 0.03, 0.03, '#c8a040', 6); ell(m, tx, 1.52, d - 2.6, 0.06, 0.04, 0.06, '#c8a040', 6, 3); }
-      stools(5); take(0.8, 0.7, function (x, z, a) { boxR(m, x, z, a, 0.38, 0.32, 0, 1.8, '#2a1a3a'); var f = L(x, z, a, 0, 0.33); boxR(g, f[0], f[1], a, 0.3, 0.01, 1.0, 1.45, '#ff2630'); for (var q = 0; q < 3; q++) { var p = L(x, z, a, -0.18 + q * 0.18, 0.335); boxR(g, p[0], p[1], a, 0.07, 0.005, 1.1, 1.35, ['#ffe36a', '#7aff6a', '#ff7ab0'][q]); } var lv = L(x, z, a, 0.42, 0.1); tub(m, [lv[0], 1.0, lv[1]], [lv[0], 1.4, lv[1]], 0.02, 0.02, '#c8c8d0', 4); ell(m, lv[0], 1.42, lv[1], 0.05, 0.05, 0.05, '#c4121c', 6, 3); }); }
+      stools(5); /* update 220 (his ask: the slot machines flickered and did nothing): the old flat fruit machine is gone; two real slot machines take its spots (see fix219) */ [0, 1].forEach(function () { take(0.9, 0.75, function (x, z, a) { (RM.slots || (RM.slots = [])).push({ x: x, z: z, a: a }); }); }); }
     else if (ty === 'shop' || ty === 'bank') { for (var i = 0; i < 4; i++) take(1.4, 0.5, function (x, z, a) { shelf(x, z, a, 'stock'); }); boxC(m, w / 2 - 0.3, 1.1, d - 2.85, w / 2 + 0.3, 1.35, d - 2.4, '#2a2a2e'); boxC(m, w / 2 - 0.25, 1.35, d - 2.8, w / 2 + 0.25, 1.62, d - 2.75, '#1a2a3a');
       if (ty === 'bank') for (var p2 = 0; p2 < 4; p2++) { var px = w / 2 - 2.2 + p2 * 1.5, pz = d - 4.6; tub(m, [px, 0, pz], [px, 0.95, pz], 0.04, 0.04, '#c8a040', 6); tub(m, [px, 0, pz], [px, 0.04, pz], 0.16, 0.16, '#c8a040', 8, { cap: 1 }); if (p2 < 3) tub(m, [px, 0.85, pz], [px + 1.5, 0.85, pz], 0.025, 0.025, '#8a0a14', 5); B.push([px - 0.15, pz - 0.15, px + 0.15, pz + 0.15]); }
       else { var tx2 = w / 2, tz2 = d / 2 - 0.5; if (free(B, tx2 - 0.8, tz2 - 0.5, tx2 + 0.8, tz2 + 0.5)) { boxC(m, tx2 - 0.75, 0, tz2 - 0.45, tx2 + 0.75, 0.8, tz2 + 0.45, '#5a3a20'); for (var q2 = 0; q2 < 4; q2++) boxC(m, tx2 - 0.6 + q2 * 0.35, 0.8, tz2 - 0.2, tx2 - 0.4 + q2 * 0.35, 0.95 + q2 % 2 * 0.1, tz2 + 0.2, COL[q2]); B.push([tx2 - 0.75, tz2 - 0.45, tx2 + 0.75, tz2 + 0.45]); } } }
@@ -14998,6 +14998,172 @@ var DRIVE198 = {
     var up = OPEN * M.H, n = Math.ceil((M.H - up) / 0.135); for (var k = 0; k < n; k++) { var sy = up + k * 0.135; if (sy > M.H - 0.02) break; R3.draw(M.sl, ATT, { m: MM(Mf, MD(0, sy, 0.03, 0, 0, 0)) }); } };
   var st = stepCamera; stepCamera = function (dt) { G.dtLast = dt; return st.apply(this, arguments); };
   var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); var B = window.BAY200 && BAY200(); if (B && B.on) { window.GLNEAR = 0.25; window.GLFAR = 90; } return L; };
+})();
+/* ---- update 220 (his ask: "you got rid of a bunch of sidewalks again so you will need to redo all of the sidewalks,
+   make them raised, dont have any part you can clip through"): along a lot of town streets the strip between the road
+   and the shop fronts was yard ground (flat concrete) rather than pavement, so it sat level with the road with no kerb.
+   Every such strip in town (the first 5 m back from the road's edge, in the town districts) is pavement now: raised
+   15 cm, cut along the road with the kerb stone, with a face down to the yard behind it where there is one. ---- */
+(function () { var TOWN = /^(downtown|redlight|cafe|labs|industrial|docks|site|suburb)$/, n = 0;
+  for (var j = 1; j < MH - 1; j++) for (var i = 1; i < MW - 1; i++) { var id = j * MW + i; if (KM[id] !== K_YARD) continue; var x = i * CT + CT / 2, z = j * CT + CT / 2, d = dAt(x, z); if (!TOWN.test(d.style || d.id || '')) continue;
+    var near = false; for (var q = -1; q <= 1 && !near; q++) for (var r = -1; r <= 1; r++) { var k2 = KM[(j + q) * MW + i + r]; if (k2 === K_ROAD || k2 === K_PAVE) { near = true; break; } } if (!near) continue;
+    if (roadFU(x, z) > 6.5) continue; KM[id] = K_PAVE; n++; }
+  window.PAVE220 = n; })();
+
+/* ---- update 220: the kerb, done properly for everyone and everything
+   - People in the street find the kerb with their feet the way you do: standing or walking half on it, the body sits on
+     the lower foot and the other leg bends at the hip and knee up onto the step.
+   - Cars ride up onto the pavement on the wheels that are on it: a wheel on the kerb lifts its corner 15 cm, so a car
+     with two wheels up leans, one fully on it sits level on top, and nothing sinks into the stone. It eases up and down
+     over the edge instead of jumping. ---- */
+(function () {
+  var CUR = null; var dpd = drawPed; drawPed = function (p) { CUR = p; try { return dpd.apply(this, arguments); } finally { CUR = null; } };
+  var dps = drawPerson; drawPerson = function (rig, x, y, z, yaw, Q, o) { var p = CUR; CUR = null;
+    if (p && Q && !p.dead && !(p.downT > 0) && !p.sitting && !p.inVeh && !G.interior && dist2(x, z, CAM.x, CAM.z) < 30 * 30) { try {
+      var R = typeof rig === 'string' ? rigOf(rig) : rig, L = (R && R.D ? (R.D.lu + R.D.ll) / 2 : 0.33) * (o && o.sc || 1), c = Math.cos(yaw), s = Math.sin(yaw), g = [];
+      for (var k = 0; k < 2; k++) { var side = (k ? -0.105 : 0.105) * (o && o.sc || 1), fw = L * Math.sin(Q.hip[k]) + L * Math.sin(Q.hip[k] - Q.kn[k]), fx = x + c * side + s * fw, fz = z - s * side + c * fw; g.push(standY(fx, fz, y + 0.45)); }
+      var lo = Math.min(g[0], g[1]), hi = Math.max(g[0], g[1]);
+      if (hi - lo > 0.015 && hi - lo < 0.5) { var drop = y - lo; if (drop > 0.01 && drop < 0.5) { Q.y = (Q.y || 0) - drop; }
+        for (var k2 = 0; k2 < 2; k2++) { var d = g[k2] - lo; if (d < 0.015) continue; d = Math.min(d, 0.45); var th = Math.acos(clamp(1 - d / (2 * L), -1, 1)); Q.hip[k2] += th; Q.kn[k2] += th * 2; } } } catch (e) {} }
+    return dps.apply(this, arguments); };
+  function kerbUnder(v) { var t = v.t; if (!t || G.interior) return null; var cl = t.cls; if (cl !== 'car' && cl !== 'bike' && cl !== 'board') return null; if (v.air || v.ground === 0) return null;
+    var c = Math.cos(v.a), s = Math.sin(v.a), Lf = (t.len || 4) / 2 * 0.66, Wd = cl === 'car' ? (t.wid || 1.8) / 2 * 0.86 : 0, pts = cl === 'car' ? [[Wd, Lf], [-Wd, Lf], [Wd, -Lf], [-Wd, -Lf]] : [[0, Lf], [0, -Lf]], r = [];
+    pts.forEach(function (q) { var x = v.x + q[0] * c + q[1] * s, z = v.z - q[0] * s + q[1] * c; r.push(raisedPt(x, z) ? PRAISE : 0); });
+    if (cl !== 'car') return { y: (r[0] + r[1]) / 2, p: (r[0] - r[1]) / (2 * Lf), r: 0 };
+    var front = (r[0] + r[1]) / 2, back = (r[2] + r[3]) / 2, left = (r[0] + r[2]) / 2, right = (r[1] + r[3]) / 2;
+    return { y: (r[0] + r[1] + r[2] + r[3]) / 4, p: (front - back) / (2 * Lf), r: (left - right) / (2 * Wd) }; }
+  var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var K = v.kerb220; if (K) { v.y -= K.y; v.pitch = (v.pitch || 0) - K.p; v.roll = (v.roll || 0) - K.r; }
+    var res = sv.apply(this, arguments); var want = kerbUnder(v) || { y: 0, p: 0, r: 0 }; K = K || { y: 0, p: 0, r: 0 }; var k = Math.min(1, (dt || 0.016) * 14);
+    K = { y: K.y + (want.y - K.y) * k, p: K.p + (want.p - K.p) * k, r: K.r + (want.r - K.r) * k }; if (Math.abs(K.y) < 0.001 && Math.abs(K.p) < 0.0005 && Math.abs(K.r) < 0.0005) K = null;
+    v.kerb220 = K; if (K) { v.y += K.y; v.pitch = (v.pitch || 0) + K.p; v.roll = (v.roll || 0) + K.r; } return res; };
+})();
+/* ---- update 220 (his ask: "the Slot machines seem to be bugged, flickering and not working, so make some real, good
+   looking, interactable slots"): CUM CASH slot machines, two in each pub (Uncle Beeb's, TB's, the Clubhouse).
+   - The machine: a rounded red and black cabinet with chrome trim, a lit CUM CASH marquee with chasing bulbs round it,
+     three real spinning reels behind glass with a payline, the pay table under them, SPIN and STAKE buttons, a coin
+     slot, a payout tray and a chrome lever with a red ball on the side. Nothing sits on top of anything else, so no
+     flicker.
+   - Walk up and press the use button: you are asked once whether to play, then you step up and the camera moves in
+     to the reels. A, Enter, Space or the SPIN button pulls the lever and spins (the stake comes off each spin);
+     left/right (stick, d-pad, arrows or the − and + buttons) change the stake between $1, $5, $10, $25 and $100; B or Esc
+     walks away. The reels stop one after another, wins light the machine up and pay out with a jingle and coins in the
+     tray.
+   - Pays (times the stake): three 7s 50, three drops 25, three BARs 15, three bells 10, three pills 8, three cherries
+     5, two cherries 2, one cherry 1. ---- */
+(function () {
+  var SYM = ['seven', 'drop', 'bar', 'bell', 'pill', 'cherry'], PAY3 = { seven: 50, drop: 25, bar: 15, bell: 10, pill: 8, cherry: 5 };
+  var STRIP = [5, 3, 1, 4, 5, 2, 3, 4, 0, 5, 1, 4, 2, 5, 3, 4]; // each reel: 16 stops, cherries common, sevens rare
+  var NST = STRIP.length, STAKES = [1, 5, 10, 25, 100];
+  /* the reel strip, painted once */
+  var TEX = null; function reelTex() { if (TEX) return TEX; var c = document.createElement('canvas'); c.width = 128; c.height = 128 * NST; var g = c.getContext('2d');
+    function drawSym(s, y) { g.save(); g.translate(64, y + 64);
+      if (s === 'seven') { g.font = 'bold 96px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#12040a'; g.strokeText('7', 0, 6); g.fillStyle = '#e8101c'; g.fillText('7', 0, 6); }
+      else if (s === 'drop') { g.beginPath(); g.moveTo(0, -46); g.bezierCurveTo(16, -20, 38, -4, 38, 16); g.arc(0, 16, 38, 0, Math.PI); g.bezierCurveTo(-38, -4, -16, -20, 0, -46); g.fillStyle = '#f3dfa8'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#12040a'; g.stroke(); g.fillStyle = '#12040a'; g.beginPath(); g.arc(-12, 10, 6, 0, 6.3); g.arc(12, 10, 6, 0, 6.3); g.fill(); g.beginPath(); g.arc(0, 22, 12, 0.2, Math.PI - 0.2); g.stroke(); }
+      else if (s === 'bar') { g.fillStyle = '#12040a'; g.fillRect(-52, -26, 104, 52); g.fillStyle = '#ffd23a'; g.fillRect(-46, -20, 92, 40); g.font = 'bold 34px "Archivo Narrow", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#12040a'; g.fillText('BAR', 0, 2); }
+      else if (s === 'bell') { g.beginPath(); g.moveTo(-34, 28); g.quadraticCurveTo(-34, -40, 0, -40); g.quadraticCurveTo(34, -40, 34, 28); g.closePath(); g.fillStyle = '#ffc020'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#7a4a08'; g.stroke(); g.beginPath(); g.arc(0, 34, 9, 0, 6.3); g.fillStyle = '#7a4a08'; g.fill(); }
+      else if (s === 'pill') { g.rotate(-0.6); g.beginPath(); g.arc(-20, 0, 22, Math.PI / 2, Math.PI * 1.5); g.lineTo(0, -22); g.lineTo(0, 22); g.closePath(); g.fillStyle = '#ff3aa0'; g.fill(); g.beginPath(); g.arc(20, 0, 22, -Math.PI / 2, Math.PI / 2); g.lineTo(0, 22); g.lineTo(0, -22); g.closePath(); g.fillStyle = '#f6f0e4'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#12040a'; g.beginPath(); g.arc(-20, 0, 22, Math.PI / 2, Math.PI * 1.5); g.lineTo(20, -22); g.arc(20, 0, 22, -Math.PI / 2, Math.PI / 2); g.closePath(); g.stroke(); }
+      else { [[-18, 14], [18, 18]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], 20, 0, 6.3); g.fillStyle = '#d0101c'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#5a0408'; g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(q[0] - 7, q[1] - 7, 5, 0, 6.3); g.fill(); }); g.strokeStyle = '#2a6a1a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-18, -4); g.quadraticCurveTo(-4, -40, 6, -42); g.quadraticCurveTo(14, -30, 18, -2); g.stroke(); g.fillStyle = '#3a8a2a'; g.beginPath(); g.ellipse(14, -40, 14, 7, -0.4, 0, 6.3); g.fill(); }
+      g.restore(); }
+    for (var i = 0; i < NST; i++) { var y = i * 128; var gr = g.createLinearGradient(0, y, 0, y + 128); gr.addColorStop(0, '#e8e2d4'); gr.addColorStop(0.5, '#fffaf0'); gr.addColorStop(1, '#e8e2d4'); g.fillStyle = gr; g.fillRect(0, y, 128, 128); g.fillStyle = '#d8d0c0'; g.fillRect(0, y, 128, 2); drawSym(SYM[STRIP[i]], y); }
+    TEX = R3.texture(c, true); return TEX; }
+  /* the marquee and the pay table */
+  var MTX = null; function marqTex() { if (MTX) return MTX; var c = document.createElement('canvas'); c.width = 512; c.height = 256; var g = c.getContext('2d');
+    g.fillStyle = '#12040a'; g.fillRect(0, 0, 512, 256); var gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, '#4a0a12'); gr.addColorStop(1, '#12040a'); g.fillStyle = gr; g.fillRect(0, 0, 512, 128);
+    g.save(); g.font = 'bold 84px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff2630'; g.shadowBlur = 24; g.fillStyle = '#ffd23a'; g.fillText('CUM CASH', 256, 64); g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = '#7a0a10'; g.strokeText('CUM CASH', 256, 64); g.restore();
+    // the pay table (bottom half)
+    g.fillStyle = '#1a0a0e'; g.fillRect(0, 128, 512, 128); g.font = 'bold 19px "Archivo Narrow", sans-serif'; g.textBaseline = 'middle'; var rows = [['7 7 7', '50x'], ['DROP x3', '25x'], ['BAR x3', '15x'], ['BELL x3', '10x'], ['PILL x3', '8x'], ['CHERRY x3', '5x'], ['2 CHERRIES', '2x'], ['1 CHERRY', '1x']];
+    rows.forEach(function (r, i) { var col = i % 2, row = Math.floor(i / 2), x = 24 + col * 250, y = 146 + row * 28; g.textAlign = 'left'; g.fillStyle = '#f1e7d0'; g.fillText(r[0], x, y); g.textAlign = 'right'; g.fillStyle = '#ffd23a'; g.fillText(r[1], x + 220, y); });
+    MTX = R3.texture(c, true); return MTX; }
+  /* the meshes (local: the machine's front faces +z, it stands on y = 0, centred on x = 0) */
+  var MS = null; function meshes() { if (MS) return MS; MS = {}; var m = new R3.Mesh(), g = new R3.Mesh(), RED = '#8a0a14', BLK = '#14080c', CHR = '#c8ccd4';
+    // the cabinet: base, belly, reel housing, head; rounded with chrome edges
+    boxC(m, -0.38, 0, -0.32, 0.38, 0.86, 0.28, BLK); boxC(m, -0.37, 0.02, 0.28, 0.37, 0.84, 0.3, RED);
+    boxC(m, -0.4, 0.86, -0.32, 0.4, 0.92, 0.36, CHR); // the shelf with the buttons
+    boxC(m, -0.38, 0.92, -0.32, 0.38, 1.08, 0.16, RED); boxC(m, -0.38, 1.5, -0.32, 0.38, 1.62, 0.16, RED); [-1, 1].forEach(function (s) { boxC(m, s > 0 ? 0.29 : -0.38, 1.08, -0.32, s > 0 ? 0.38 : -0.29, 1.5, 0.16, RED); }); boxC(m, -0.29, 1.08, -0.34, 0.29, 1.5, -0.3, '#0a0406'); /* the housing is open at the window so the reels show */ boxC(m, -0.39, 1.62, -0.33, 0.39, 1.66, 0.2, CHR);
+    boxC(m, -0.38, 1.66, -0.3, 0.38, 2.02, 0.1, BLK); tub(m, [-0.38, 2.02, -0.1], [0.38, 2.02, -0.1], 0.2, 0.2, BLK, 14, { cap: 1, cap0: 1 });
+    [-1, 1].forEach(function (s) { tub(m, [s * 0.385, 0.02, 0.29], [s * 0.385, 1.62, 0.17], 0.022, 0.022, CHR, 6); tub(m, [s * 0.385, 1.66, 0.1], [s * 0.385, 2.0, 0.1], 0.02, 0.02, CHR, 6); });
+    // the reel window: a black bezel round three openings, the payline
+    boxC(m, -0.33, 1.08, 0.16, 0.33, 1.12, 0.2, CHR); boxC(m, -0.33, 1.46, 0.16, 0.33, 1.5, 0.2, CHR); boxC(m, -0.33, 1.08, 0.16, -0.29, 1.5, 0.2, CHR); boxC(m, 0.29, 1.08, 0.16, 0.33, 1.5, 0.2, CHR);
+    [-0.105, 0.105].forEach(function (x) { boxC(m, x - 0.012, 1.1, 0.16, x + 0.012, 1.48, 0.19, BLK); });
+    boxC(g, -0.29, 1.287, 0.195, 0.29, 1.293, 0.2, '#ff2630'); // the payline
+    // buttons on the shelf, the coin slot, the tray
+    [[-0.24, '#ffd23a'], [-0.08, '#ff2630'], [0.08, '#4adfff'], [0.24, '#f1e7d0']].forEach(function (q) { boxC(m, q[0] - 0.06, 0.92, 0.22, q[0] + 0.06, 0.95, 0.33, '#2a2a30'); boxC(g, q[0] - 0.045, 0.95, 0.235, q[0] + 0.045, 0.975, 0.315, q[1]); });
+    boxC(m, 0.22, 0.7, 0.3, 0.3, 0.8, 0.31, CHR); boxC(m, 0.245, 0.73, 0.31, 0.275, 0.77, 0.312, '#0a0406');
+    boxC(m, -0.26, 0.18, 0.3, 0.26, 0.2, 0.46, CHR); boxC(m, -0.26, 0.2, 0.44, 0.26, 0.32, 0.46, CHR); [-1, 1].forEach(function (s) { boxC(m, s * 0.26 - 0.01, 0.2, 0.3, s * 0.26 + 0.01, 0.32, 0.46, CHR); }); boxC(m, -0.24, 0.2, 0.3, 0.24, 0.22, 0.44, '#0a0406');
+    // the side mount for the lever
+    tub(m, [0.38, 1.2, 0], [0.47, 1.2, 0], 0.07, 0.07, CHR, 10, { cap: 1 });
+    MS.m = m.upload(); MS.g = g.upload();
+    // the lever (it pivots at the mount)
+    var lv = new R3.Mesh(); tub(lv, [0, 0, 0], [0, 0.42, 0], 0.016, 0.016, CHR, 6); ell(lv, 0, 0.47, 0, 0.055, 0.055, 0.055, '#e01020', 10, 6); MS.lever = lv.upload();
+    // the marquee picture and the pay table (each on its own face, 1 cm proud)
+    var mq = new R3.Mesh(); mq.quad([-0.36, 1.7, 0.111], [0.36, 1.7, 0.111], [0.36, 1.98, 0.111], [-0.36, 1.98, 0.111], [0, 0.5, 1, 0.5, 1, 0, 0, 0], [0, 0, 1, 1], [0.5, 0.5, 0.5], [0, 0, 1]);
+    var pt = new R3.Mesh(); pt.quad([-0.34, 0.44, 0.302], [0.34, 0.44, 0.302], [0.34, 0.8, 0.302], [-0.34, 0.8, 0.302], [0, 1, 1, 1, 1, 0.5, 0, 0.5], [0, 0, 1, 1], [0.45, 0.45, 0.45], [0, 0, 1]);
+    MS.mq = mq.upload(); MS.pt = pt.upload();
+    // the bulbs round the marquee
+    var bl = []; for (var i = 0; i < 22; i++) { var t = i / 22, x, y; if (t < 0.35) { x = -0.37 + t / 0.35 * 0.74; y = 2.0; } else if (t < 0.5) { x = 0.37; y = 2.0 - (t - 0.35) / 0.15 * 0.32; } else if (t < 0.85) { x = 0.37 - (t - 0.5) / 0.35 * 0.74; y = 1.68; } else { x = -0.37; y = 1.68 + (t - 0.85) / 0.15 * 0.32; } bl.push([x, y]); }
+    var bm = new R3.Mesh(); ell(bm, 0, 0, 0, 0.018, 0.018, 0.012, '#ffffff', 6, 3); MS.bulb = bm.upload(); MS.bulbs = bl;
+    // one reel: a drum round the x axis, 16 faces, the strip round it (stop 0 at the front at angle 0)
+    var R = 0.2, w = 0.088, rl = new R3.Mesh(); for (var k = 0; k < NST; k++) { var a0 = (k - 0.5) / NST * 6.2832, a1 = (k + 0.5) / NST * 6.2832, v0 = k / NST, v1 = (k + 1) / NST;
+      rl.quad([-w, -Math.sin(a0) * R, Math.cos(a0) * R], [w, -Math.sin(a0) * R, Math.cos(a0) * R], [w, -Math.sin(a1) * R, Math.cos(a1) * R], [-w, -Math.sin(a1) * R, Math.cos(a1) * R], [0, v0, 1, v0, 1, v1, 0, v1], [0, 0, 1, 1], [0.5, 0.5, 0.5], [0, 0, 1]); }
+    MS.reel = rl.upload(); var cn = new R3.Mesh(); tub(cn, [0, 0, 0], [0, 0.006, 0], 0.02, 0.02, '#ffd23a', 8, { cap: 1 }); MS.coin = cn.upload(); return MS; }
+  /* the state of each machine (by room and spot) */
+  var ST = {}; function stOf(k) { return ST[k] || (ST[k] = { pos: [Math.floor(Math.random() * NST), Math.floor(Math.random() * NST), Math.floor(Math.random() * NST)], spin: null, lever: 0, win: 0, winT: 0, coins: [] }); }
+  function keyOf(I, i) { return (I.key || I.id) + ':' + i; }
+  /* drawing */
+  var di = drawInterior; drawInterior = function (look) { di.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !I.RM.slots || I.flat) return; var S = meshes(), t = G.t;
+    I.RM.slots.forEach(function (sp, i) { var s = stOf(keyOf(I, i)), M = MD(sp.x, 0, sp.z, sp.a, 0, 0); R3.draw(S.m, ATT, { m: M }); R3.draw(S.g, ATT, { m: M, lit: false });
+      R3.draw(S.mq, marqTex(), { m: M, lit: false }); R3.draw(S.pt, marqTex(), { m: M, lit: false, tint: [0.85, 0.85, 0.85] });
+      var chase = Math.floor(t * (s.winT > 0 ? 14 : 5)); S.bulbs.forEach(function (b, k) { var on = s.winT > 0 ? (k + chase) % 2 === 0 : (k + chase) % 4 === 0, c = on ? [1, 0.9, 0.45] : [0.35, 0.18, 0.1]; R3.draw(S.bulb, ATT, { m: MM(M, MD(b[0], b[1], 0.118, 0, 0, 0)), lit: false, tint: c }); });
+      for (var r = 0; r < 3; r++) { var ang = reelAngle(s, r); R3.draw(S.reel, reelTex(), { m: MM(M, MD(-0.2 + r * 0.2, 1.29, -0.06, 0, -ang, 0)), tint: [0.95, 0.95, 0.95] }); }
+      R3.draw(S.lever, ATT, { m: MM(M, MD(0.47, 1.2, 0, 0, -1.1 * s.lever, 0)) });
+      s.coins.forEach(function (c) { R3.draw(S.coin, ATT, { m: MM(M, MD(c[0], 0.21 + c[2], 0.38 + c[1], 0, 0, 0)) }); }); }); };
+  function reelAngle(s, r) { var p = s.spin && s.spin.p ? s.spin.p[r] : s.pos[r]; return p / NST * 6.2832; }
+  /* the game */
+  var SL = { on: 0, I: null, i: 0, stake: 1, el: null, msg: '', last: 0, pad: {} };
+  function ui() { if (SL.el) return SL.el; var el = document.createElement('div'); el.id = 'slots220';
+    el.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(180deg,rgba(26,6,10,.94),rgba(10,3,5,.94));border:2px solid #c4121c;border-radius:14px;box-shadow:0 0 30px rgba(196,18,28,.35);font:600 14px "Archivo Narrow",sans-serif;color:#f1e7d0;touch-action:none;user-select:none';
+    el.innerHTML = '<div style="min-width:118px"><div style="font:22px \'Pirata One\',serif;color:#ffd23a;line-height:1">CUM CASH</div><div id="sl2c" style="color:#c8b8a8">CREDIT $0</div></div>'
+      + '<div style="display:flex;align-items:center;gap:6px"><b class="sl2b" data-k="dn" style="width:40px">−</b><div style="text-align:center;min-width:70px"><div style="font-size:10px;color:#a6968f;letter-spacing:1px">STAKE</div><div id="sl2s" style="font-size:22px;color:#ffd23a">$1</div></div><b class="sl2b" data-k="up" style="width:40px">+</b></div>'
+      + '<b class="sl2b" data-k="spin" style="width:96px;height:52px;font-size:18px;background:#c4121c;border-color:#ff6a70">SPIN</b><div id="sl2m" style="min-width:150px;max-width:200px;color:#f1e7d0;text-align:center;font-size:13px"></div><b class="sl2b" data-k="leave" style="width:64px;font-size:12px">LEAVE</b>';
+    var css = document.createElement('style'); css.textContent = '.sl2b{display:flex;align-items:center;justify-content:center;height:40px;border:2px solid #5a1a1e;border-radius:10px;background:#2a0c10;color:#f1e7d0;font:700 16px "Archivo Narrow",sans-serif;cursor:pointer}.sl2b:active{transform:scale(.96)}@media (max-width:640px){#slots220{flex-wrap:wrap;justify-content:center;width:92vw}}'; document.head.appendChild(css);
+    document.body.appendChild(el); el.addEventListener('pointerdown', function (e) { var b = e.target.closest('.sl2b'); if (!b) return; e.preventDefault(); e.stopPropagation(); act(b.getAttribute('data-k')); }); SL.el = el; return el; }
+  function refresh() { if (!SL.el) return; SL.el.querySelector('#sl2c').textContent = 'CREDIT $' + Math.floor(SV.money).toLocaleString('en-GB'); SL.el.querySelector('#sl2s').textContent = '$' + SL.stake; SL.el.querySelector('#sl2m').innerHTML = SL.msg; }
+  var AC = null; function tone(f, d, type, vol, when) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'square'; o.frequency.value = f; g.gain.setValueAtTime((vol || 0.05) * (sfx.muted ? 0 : 1), t); g.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+  function jingle(big) { var n = big ? [523, 659, 784, 1047, 784, 1047, 1319] : [659, 784, 1047]; n.forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.08, i * 0.11); }); }
+  function geo() { var sp = SL.I.RM.slots[SL.i], f = [Math.sin(sp.a), Math.cos(sp.a)]; return { sp: sp, f: f, S: [sp.x + f[0] * 0.95, sp.z + f[1] * 0.95] }; }
+  function start(I, i) { if (SL.on || !I || !I.RM || !I.RM.slots) return; KIT.confirm({ title: 'CUM CASH', sub: 'Each spin costs your stake ($1 to $100). Win up to 50 times it.', price: 1, have: Math.floor(SV.money), unit: '$', yes: function () { KIT.closeMenu(); begin(I, i); } }); }
+  function begin(I, i) { SL.on = 1; SL.I = I; SL.i = i; SL.msg = 'Press SPIN (A) to play.'; var K = geo(), sp = K.sp, sc = [sp.x + K.f[0] * 1.15, 1.5, sp.z + K.f[1] * 1.15], lk = [sp.x + K.f[0] * 0.1, 1.12, sp.z + K.f[1] * 0.1], side = [sp.x + K.f[0] * 2.4 + K.f[1] * 1.2, 1.9, sp.z + K.f[1] * 2.4 - K.f[0] * 1.2];
+    P.x = K.S[0]; P.z = K.S[1]; P.a = sp.a + Math.PI; P.vx = P.vz = 0;
+    window.DIR198 = { t: 0, slots: 1, cam: function (t) { return DIRMIX198([side[0], side[1], side[2], [sp.x, 1.2, sp.z]], [sc[0], sc[1], sc[2], lk], Math.min(1, t / 1.0)); }, pose: function () { var Q = pose0(), s = stOf(keyOf(SL.I, SL.i)); Q.sh[1] = [0.9 + s.lever * 0.6, -0.5, 0]; Q.el[1] = 0.4; Q.sh[0] = [0.8, 0.2, 0]; Q.el[0] = 1.0; return Q; }, step: function () { P.x = K.S[0]; P.z = K.S[1]; P.a = sp.a + Math.PI; } };
+    ui().style.display = 'flex'; refresh(); }
+  function end() { if (!SL.on) return; var K = geo(), sp = K.sp, from = [sp.x + K.f[0] * 1.15, 1.5, sp.z + K.f[1] * 1.15, [sp.x, 1.12, sp.z]], to = [sp.x + K.f[0] * 3.2, 2.4, sp.z + K.f[1] * 3.2, [sp.x, 1.0, sp.z]]; SL.on = 0; if (SL.el) SL.el.style.display = 'none';
+    window.DIR198 = { t: 0, cam: function (t) { return DIRMIX198(from, to, Math.min(1, t / 0.7)); }, step: function (t) { if (t > 0.75) { window.DIR198 = null; CAM.yaw = P.a; CAM.snap = 1; } } }; }
+  function act(k) { if (!SL.on) return; var s = stOf(keyOf(SL.I, SL.i));
+    if (k === 'leave') { if (s.spin) return; end(); return; }
+    if (k === 'up' || k === 'dn') { if (s.spin) return; var ix = STAKES.indexOf(SL.stake); ix = clamp(ix + (k === 'up' ? 1 : -1), 0, STAKES.length - 1); SL.stake = STAKES[ix]; tone(k === 'up' ? 880 : 660, 0.05); refresh(); return; }
+    if (k === 'spin') { if (s.spin) return; if (SV.money < SL.stake) { SL.msg = 'Not enough cash for a $' + SL.stake + ' spin.'; tone(180, 0.2, 'sawtooth', 0.05); refresh(); return; }
+      money(-SL.stake); SL.msg = 'Spinning...'; s.lever = 1; tone(220, 0.12, 'sawtooth', 0.04);
+      var tgt = [0, 1, 2].map(function () { return Math.floor(Math.random() * NST); }), from = s.pos.slice();
+      s.spin = { t: 0, from: from, tgt: tgt, p: from.slice(), stop: [1.0, 1.45, 1.9], done: [0, 0, 0], tick: 0 }; refresh(); } }
+  function result(s) { var a = s.pos.map(function (p) { return SYM[STRIP[p]]; }), win = 0, why = '';
+    if (a[0] === a[1] && a[1] === a[2]) { win = PAY3[a[0]] * SL.stake; why = 'THREE ' + (a[0] === 'seven' ? '7s' : a[0] === 'drop' ? 'DROPS' : a[0].toUpperCase() + 'S'); }
+    else { var ch = a.filter(function (x) { return x === 'cherry'; }).length; if (ch === 2) { win = 2 * SL.stake; why = 'TWO CHERRIES'; } else if (ch === 1) { win = SL.stake; why = 'A CHERRY'; } }
+    if (win > 0) { money(win); s.win = win; s.winT = win >= 10 * SL.stake ? 4 : 2; SL.msg = '<span style="color:#ffd23a;font-size:16px">' + why + '! WON $' + win.toLocaleString('en-GB') + '</span>'; jingle(win >= 10 * SL.stake); for (var c = 0; c < Math.min(24, 2 + win / SL.stake); c++) s.coins.push([(Math.random() - 0.5) * 0.4, Math.random() * 0.1, c * 0.006]); if (s.coins.length > 40) s.coins.splice(0, s.coins.length - 40); }
+    else SL.msg = 'No luck. Spin again?'; refresh(); }
+  /* the clock: the reels, the lever, the input */
+  var sf = stepFun; stepFun = function (dt) { sf.apply(this, arguments); var I = G.interior; if (I && I.RM && I.RM.slots) I.RM.slots.forEach(function (sp, i) { var s = stOf(keyOf(I, i)); s.lever = Math.max(0, s.lever - dt * 2.2); s.winT = Math.max(0, s.winT - dt);
+      var sn = s.spin; if (!sn) return; sn.t += dt; var all = true; for (var r = 0; r < 3; r++) { if (sn.done[r]) continue; var T = sn.stop[r], turns = 3 + r, total = turns * NST + ((sn.tgt[r] - sn.from[r]) % NST + NST) % NST, u = Math.min(1, sn.t / T), e = 1 - Math.pow(1 - u, 3), back = u >= 1 ? 0 : Math.sin(u * Math.PI) * 0;
+        sn.p[r] = sn.from[r] + total * e + back; if (Math.floor(sn.p[r]) !== Math.floor(sn.p[r] - 0.001) || sn.tick++ % 4 === 0) {} if (u >= 1) { sn.done[r] = 1; s.pos[r] = sn.tgt[r]; sn.p[r] = sn.tgt[r]; if (SL.on && SL.I === I && SL.i === i) tone(320 + r * 80, 0.08, 'square', 0.05); } else all = false; }
+      if (SL.on && SL.I === I && SL.i === i && Math.floor(sn.t * 14) !== Math.floor((sn.t - dt) * 14) && !all) tone(1200, 0.015, 'square', 0.015);
+      if (all) { s.spin = null; if (SL.on && SL.I === I && SL.i === i) result(s); } });
+    if (SL.on) { if (G.interior !== SL.I || KIT.menuOpen() || G.mode !== 'play') { SL.on = 0; if (SL.el) SL.el.style.display = 'none'; if (window.DIR198 && DIR198.slots) window.DIR198 = null; return; }
+      var gp = []; try { gp = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {} var any = {}; for (var q = 0; q < gp.length; q++) { var p = gp[q]; if (!p) continue; var ax = p.axes[0] || 0; if (ax < -0.55 || p.buttons[14] && p.buttons[14].pressed) any.dn = 1; if (ax > 0.55 || p.buttons[15] && p.buttons[15].pressed) any.up = 1; if (p.buttons[0] && p.buttons[0].pressed || p.buttons[7] && p.buttons[7].pressed) any.spin = 1; if (p.buttons[1] && p.buttons[1].pressed) any.leave = 1; }
+      ['dn', 'up', 'spin', 'leave'].forEach(function (k) { if (any[k] && !SL.pad[k]) act(k); SL.pad[k] = any[k]; }); } };
+  window.addEventListener('keydown', function (e) { if (!SL.on) return; var k = e.key, a = k === 'ArrowLeft' || k === 'a' || k === 'A' ? 'dn' : k === 'ArrowRight' || k === 'd' || k === 'D' ? 'up' : k === 'Enter' || k === ' ' || k === 'z' || k === 'Z' ? 'spin' : k === 'Escape' || k === 'Backspace' || k === 'x' || k === 'X' ? 'leave' : null; e.stopImmediatePropagation(); e.preventDefault(); if (a && !e.repeat) act(a); }, true);
+  window.addEventListener('keyup', function (e) { if (SL.on) e.stopImmediatePropagation(); }, true);
+  /* the use points: walk up to a machine */
+  var es = enterShop; enterShop = function () { var r = es.apply(this, arguments); var I = G.interior; if (I && I.RM && I.RM.slots && !I.flat && G.indoorUses) I.RM.slots.forEach(function (sp, i) { G.indoorUses.push({ x: sp.x + Math.sin(sp.a) * 0.95, z: sp.z + Math.cos(sp.a) * 0.95, r: 0.85, label: 'PLAY CUM CASH (SLOTS)', fn: function () { start(G.interior, i); } }); }); return r; };
+  window.SLOTS220 = SL; window.SLOTST220 = ST;
 })();
 
 </script>
