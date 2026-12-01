@@ -31,8 +31,17 @@
     var B = near(BGRID, x, z, 3); for (var i = 0; i < B.length; i++) { var b = B[i]; if (x > b.x0 - 1.2 && x < b.x1 + 1.2 && z > b.z0 - 1.2 && z < b.z1 + 1.2) return true; }
     var S = near(SOLID, x, z, 1.5); for (var s = 0; s < S.length; s++) { var o = S[s]; if (o.post ? Math.hypot(x - o.x, z - o.z) < o.r + 0.4 : (x > o.x0 - 0.4 && x < o.x1 + 0.4 && z > o.z0 - 0.4 && z < o.z1 + 0.4)) return true; }
     return false; }
-  function card(m, x, y, z, w, h, a, T, sh) { var c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, lo = [0.3 * sh, 0.34 * sh, 0.28 * sh], hi = [0.52 * sh, 0.56 * sh, 0.46 * sh], U = [0, 1, 1, 1, 1, 0, 0, 0];
-    m.quad([x - c, y, z - s], [x + c, y, z + s], [x + c, y + h, z + s], [x - c, y + h, z - s], U, T, [lo, lo, hi, hi], [0, 1, 0]); }
+  /* update 200 (his ask: no more sprites, real 3D, and it was slowing down): each tuft is real blades of grass now
+     (thin bent 3D blades, no see-through cards to draw over each other), flowers have a stem and petals, ferns have fronds */
+  var FCOL = null; function fcol(T) { if (!FCOL) { FCOL = []; ['#ff7ab0', '#ffe36a', '#f1e7d0', '#c04aff', '#ff4a3a'].forEach(function (c, i) { FCOL.push([TL('fol200_f' + i), rgb01(c)]); }); } for (var i = 0; i < FCOL.length; i++) if (FCOL[i][0] === T) return FCOL[i][1]; return null; }
+  function blade(m, x, y, z, ux, uz, h, lean, w, c0, c1) { var mx = x + ux * lean * 0.45, mz = z + uz * lean * 0.45, tx = x + ux * lean, tz = z + uz * lean, px = -uz * w, pz = ux * w, W = TL('white'), cm = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2, (c0[2] + c1[2]) / 2];
+    m.quad([x - px, y, z - pz], [x + px, y, z + pz], [mx + px * 0.6, y + h * 0.55, mz + pz * 0.6], [mx - px * 0.6, y + h * 0.55, mz - pz * 0.6], UV1, W, [c0, c0, cm, cm], [0, 1, 0]); m.tri([mx - px * 0.6, y + h * 0.55, mz - pz * 0.6], [mx + px * 0.6, y + h * 0.55, mz + pz * 0.6], [tx, y + h, tz], [0, 0, 1, 0, 0, 1], W, c1, [0, 1, 0]); }
+  function card(m, x, y, z, w, h, a, T, sh) { var fc = fcol(T), fern = T === TL('fol200_fern'), dry = T === TL('fol200_c'), mid = T === TL('fol200_b'), k = sh * 0.5;
+    var c0 = dry ? [0.32 * k, 0.3 * k, 0.12 * k] : [0.1 * k, 0.2 * k, 0.07 * k], c1 = dry ? [0.62 * k, 0.56 * k, 0.26 * k] : mid ? [0.36 * k, 0.56 * k, 0.2 * k] : [0.26 * k, 0.5 * k, 0.16 * k], ca = Math.cos(a), sa = Math.sin(a);
+    if (fern) { for (var f = 0; f < 3; f++) { var fa = a + f * 2.1, ux = Math.cos(fa), uz = Math.sin(fa); blade(m, x, y, z, ux, uz, h * 0.7, w * 0.55, 0.09, [0.06 * k, 0.14 * k, 0.05 * k], [0.18 * k, 0.4 * k, 0.12 * k]); } return; }
+    if (fc) { blade(m, x, y, z, ca, sa, h * 0.9, 0.04, 0.012, c0, [0.2 * k, 0.4 * k, 0.12 * k]); var py = y + h * 0.9, px = x + ca * 0.04, pz = z + sa * 0.04, r = 0.07, col = [fc[0] * 0.5 * sh, fc[1] * 0.5 * sh, fc[2] * 0.5 * sh], W = TL('white');
+      m.quad([px - r, py, pz], [px, py, pz - r], [px + r, py, pz], [px, py, pz + r], UV1, W, col, [0, 1, 0]); m.quad([px - r * 0.7, py + 0.01, pz - r * 0.7], [px + r * 0.7, py + 0.01, pz - r * 0.7], [px + r * 0.7, py + 0.01, pz + r * 0.7], [px - r * 0.7, py + 0.01, pz + r * 0.7], UV1, W, col, [0, 1, 0]); return; }
+    for (var b = -1; b <= 1; b++) { var ox = x + ca * b * w * 0.28, oz = z + sa * b * w * 0.28, hh = h * (0.75 + 0.25 * ((b + 2) % 2)), la = (b * 0.5 + 0.3) * h * 0.6; blade(m, ox, y, oz, ca * (b || 0.4) + sa * 0.3, sa * (b || 0.4) - ca * 0.3, hh, la, 0.018 + h * 0.012, c0, c1); } }
   window.buildFol200 = function (ci, cj) { var m = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, n = 0, TA = [TL('fol200_a'), TL('fol200_b'), TL('fol200_c')];
     for (var tz = 0; tz < CS; tz += CT) for (var tx = 0; tx < CS; tx += CT) { var cx = x0 + tx + CT / 2, cz = z0 + tz + CT / 2, t = Math.floor(cz / CT) * MW + Math.floor(cx / CT), k = KM[t]; if (DM[t] === ejId()) continue; if (!(k === K_GRASS || k === K_PARK || k === K_FIELD || k === K_FOREST)) continue; if (roadF(cx, cz) < 2) continue;
       var dens = vn(cx, cz, 14, 61) * 0.7 + vn(cx, cz, 5, 62) * 0.3; dens = Math.max(0, (dens - 0.3) / 0.7); if (k === K_FIELD) dens = 0.4 + dens * 0.6; var cnt = Math.round(dens * (k === K_FOREST ? 7 : 11)); if (!cnt) continue;
@@ -42,7 +51,7 @@
         if (k === K_FOREST && r3 < 0.35) { var T2 = TL('fol200_fern'), s2 = 0.9 + r3; card(m, x, y, z, s2, s2 * 0.8, a, T2, sh); card(m, x, y, z, s2, s2 * 0.8, a + 1.571, T2, sh); n++; continue; }
         if (r3 < 0.07 && k !== K_FOREST) { var fT = TL('fol200_f' + Math.floor(vn(cx, cz, 9, 63) * 5) % 5); card(m, x, y, z, 0.7, 0.55, a, fT, sh); card(m, x, y, z, 0.7, 0.55, a + 1.571, fT, sh); n++; continue; }
         var T = TA[k === K_FIELD ? 2 : (vn(x, z, 7, 64) > 0.68 ? 1 : 0)], h = (k === K_FIELD ? 0.7 : 0.35) + hash2(t, i, 78) * (k === K_FIELD ? 0.5 : 0.35), w = h * 1.5;
-        card(m, x, y, z, w, h, a, T, sh); card(m, x, y, z, w, h, a + 2.09, T, sh); card(m, x, y, z, w, h, a + 4.19, T, sh); n++; } }
+        card(m, x, y, z, w, h, a, T, sh); card(m, x, y, z, w * 0.8, h * 0.85, a + 1.57, T, sh); n++; } }
     return n ? m.upload() : null; };
 })();
 /* ---- update 200 (his ask: "ejaculand needs to feel more like a theme park"): the big empty lawns between the rides are
@@ -212,11 +221,7 @@
     for (var b = 0; b < 3; b++) { var bx = cx - 12 + b * 12; boxC(m, bx - 2.2, y, z0 - 0.15, bx + 2.2, y + 4.2, z0 - 0.05, '#7a7a7e'); for (var k2 = 0; k2 < 9; k2++) boxC(m, bx - 2.15, y + 0.2 + k2 * 0.45, z0 - 0.2, bx + 2.15, y + 0.26 + k2 * 0.45, z0 - 0.14, '#5a5a5e'); boxC(m, bx - 2.6, y, z0 - 3.2, bx + 2.6, y + 1.1, z0 - 0.1, '#6a6a66'); addBox(bx - 2.6, z0 - 3.2, bx + 2.6, z0 - 0.1, y - 1, y + 1.1); }
     // the pylon sign
     var px = cx + 34, pz = z1 + 22; (function () { var best = null; for (var dz = 6; dz < 40 && !best; dz += 2) for (var dx = 0; dx < 60 && !best; dx += 3) [1, -1].forEach(function (sd) { if (best) return; var x = cx + sd * (16 + dx), z = z1 + dz, ok = true; for (var a = 0; a < 8; a++) { var k = kAt(x + Math.cos(a) * 4, z + Math.sin(a) * 4); if (k === K_ROAD || k === K_BRIDGE || isWaterK(k) || k === K_PAVE) ok = false; } if (ok && roadF(x, z) > 4) best = [x, z]; }); if (best) { px = best[0]; pz = best[1]; } })(); /* update 200: clear of the roads and the bridge */ var py = groundY(px, pz); boxC(m, px - 0.6, py, pz - 0.6, px + 0.6, py + 12, pz + 0.6, '#2a2a2e'); boxC(m, px - 3.2, py + 8, pz - 0.4, px + 3.2, py + 13, pz + 0.4, '#12040a'); standQ(g, px, pz + 0.42, 0, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); standQ(g, px, pz - 0.42, Math.PI, 6, py + 8.3, py + 12.7, TL('sg_mall'), 1.2, 0, SGUV); addPost(px, pz, 0.7, py, py + 12);
-    // the car park: planters with trees, lamps, trolley shelters
-    for (var t = -2; t <= 2; t++) { var tx = cx + t * 16, tz = z1 + 17, ty = groundY(tx, tz); boxC(m, tx - 1.2, ty, tz - 1.2, tx + 1.2, ty + 0.6, tz + 1.2, '#b8b0a4'); tree(m, tx, ty + 0.5, tz, false, 0.7); addPost(tx, tz, 1.25, ty, ty + 0.6); }
-    for (var l = -3; l <= 3; l++) { var lx = cx + l * 13 + 6.5, lz = z1 + 26, ly = groundY(lx, lz); tub(m, [lx, ly, lz], [lx, ly + 7, lz], 0.09, 0.07, '#3a3a3e', 6); boxC(m, lx - 0.9, ly + 7, lz - 0.2, lx + 0.9, ly + 7.15, lz + 0.2, '#3a3a3e'); boxC(g, lx - 0.8, ly + 6.95, lz - 0.15, lx + 0.8, ly + 7.0, lz + 0.15, '#fff2c8'); addPost(lx, lz, 0.12, ly, ly + 7); }
-    [-1, 1].forEach(function (sd) { var qx = cx + sd * 26, qz = z1 + 12, qy = groundY(qx, qz); [-1.6, 1.6].forEach(function (o) { tub(m, [qx + o, qy, qz - 1.2], [qx + o, qy + 2.2, qz - 1.2], 0.05, 0.05, '#c8c8d0', 5); tub(m, [qx + o, qy, qz + 1.2], [qx + o, qy + 2.2, qz + 1.2], 0.05, 0.05, '#c8c8d0', 5); }); boxC(m, qx - 1.8, qy + 2.2, qz - 1.4, qx + 1.8, qy + 2.3, qz + 1.4, '#c4121c');
-      for (var tr = 0; tr < 5; tr++) { var tz2 = qz - 0.9 + tr * 0.42; boxC(m, qx - 0.35, qy + 0.35, tz2 - 0.18, qx + 0.35, qy + 0.95, tz2 + 0.18, '#a8a8b0'); } addBox(qx - 1.8, qz - 1.4, qx + 1.8, qz + 1.4, qy, qy + 2.3); });
+    /* update 200: the car park is across the road now (fix201), nothing stands in the road */
     X = { m: m.upload(), g: g.upload() }; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var M0 = mallSite(); if (dist2((M0.x0 + M0.x1) / 2, M0.z1, CAM.x, CAM.z) > 600 * 600) return; if (!X) build(); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false }); };
 })();

@@ -237,7 +237,7 @@
   /* the ATMs: by these doors, and at every petrol station */
   var ATMS = [], ATMM = null; function atmMesh() { if (ATMM) return ATMM; var m = new R3.Mesh(); boxC(m, -0.32, 0, -0.18, 0.32, 1.75, 0.18, '#2a3a32'); boxC(m, -0.3, 1.0, 0.18, 0.3, 1.45, 0.22, '#0a1a12'); boxC(m, -0.26, 1.04, 0.2, 0.26, 1.41, 0.23, '#3aa06a'); boxC(m, -0.2, 0.72, 0.18, 0.2, 0.92, 0.3, '#5a6a62'); boxC(m, -0.33, 1.55, -0.19, 0.33, 1.78, 0.25, '#1a6a3a'); boxC(m, -0.1, 0.62, 0.2, 0.1, 0.66, 0.24, '#12040a'); ATMM = m.upload(); return ATMM; }
   function placeATMs() { ATMS = []; ['bank', 'club', 'cafe', 'beebs', 'hosp', 'motors', 'arcade', 'arcade2', 'arcade4', 'joff', 'saba'].forEach(function (id) { var s = SHOPS[id]; if (!s || !s.b || s.b.hall) return; var d = doorOf(s.b); if (!d) return;
-      for (var k = 0; k < 6; k++) { var off = 2.4 + k * 0.6, x = d.x + Math.sin(d.a) * 0.7 + Math.cos(d.a) * off, z = d.z + Math.cos(d.a) * 0.7 - Math.sin(d.a) * off; if (!collide(x, z, 0.4, groundY(x, z), 1.7).hit) { ATMS.push({ x: x, z: z, a: d.a, y: groundY(x, z) }); break; } } });
+      for (var k = 0; k < 6; k++) { var off = 2.4 + k * 0.6, x = d.x - Math.sin(d.a) * 1.3 + Math.cos(d.a) * off, z = d.z - Math.cos(d.a) * 1.3 - Math.sin(d.a) * off, ox = x + Math.sin(d.a) * 1.6, oz = z + Math.cos(d.a) * 1.6; if (!collide(ox, oz, 0.4, groundY(ox, oz), 1.7).hit) { ATMS.push({ x: x, z: z, a: d.a, y: groundY(ox, oz), wall: 1 }); break; } } }); /* update 200: set into the wall beside the door, facing out */
     POIS.forEach(function (p) { if (p.k !== 'petrol') return; var x = p.x + 4, z = p.z + 4; ATMS.push({ x: x, z: z, a: Math.atan2(p.x - x, p.z - z), y: groundY(x, z) }); });
     ATMS.forEach(function (A) { if (typeof addBox === 'function') { try { addBox(A.x - 0.3, A.z - 0.3, A.x + 0.3, A.z + 0.3, A.y, A.y + 1.8); } catch (e) {} } }); }
   var ws = worldSetup; worldSetup = function () { var r = ws.apply(this, arguments); if (!ATMS.length) placeATMs(); ATMS.forEach(function (A) { G.uses.push({ x: A.x + Math.sin(A.a) * 0.7, z: A.z + Math.cos(A.a) * 0.7, r: 1.3, label: 'ATM', icon: '$', blip: null, fn: function () { sfx.play('blip'); bankMenu198('atm'); } }); }); return r; };
@@ -445,8 +445,8 @@
     return n ? m.upload() : null; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (!ULTRA || G.interior || !P) { if (FOL.length && !ULTRA) { FOL.forEach(function (f) { if (f.m) f.m.free(); }); FOL.length = 0; } return; }
     var ci0 = Math.floor(P.x / CS), cj0 = Math.floor(P.z / CS), made = 0;
-    for (var dj = -2; dj <= 2; dj++) for (var di = -2; di <= 2; di++) { var ci = ci0 + di, cj = cj0 + dj, key = ci + ',' + cj; if (FOL.some(function (f) { return f.k === key; })) continue; if (made >= 1) continue; made++; FOL.push({ k: key, ci: ci, cj: cj, m: buildFol(ci, cj) }); }
-    for (var i = FOL.length - 1; i >= 0; i--) { var f = FOL[i]; if (Math.abs(f.ci - ci0) > 3 || Math.abs(f.cj - cj0) > 3) { if (f.m) f.m.free(); FOL.splice(i, 1); continue; } if (f.m) R3.draw(f.m, ATT); } };
+    for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) { var ci = ci0 + di, cj = cj0 + dj, key = ci + ',' + cj; if (FOL.some(function (f) { return f.k === key; })) continue; if (made >= 1) continue; made++; FOL.push({ k: key, ci: ci, cj: cj, m: buildFol(ci, cj) }); }
+    for (var i = FOL.length - 1; i >= 0; i--) { var f = FOL[i]; if (Math.abs(f.ci - ci0) > 2 || Math.abs(f.cj - cj0) > 2) { if (f.m) f.m.free(); FOL.splice(i, 1); continue; } if (f.m) R3.draw(f.m, ATT); } };
 })();
 /* ---- update 198 (his ask: "the city needs some sky scrapers too"): the biggest blocks downtown (Clubhouse Row and the
    streets round it) go up into proper skyscrapers, 70 to 150 m: a stone base, glass towers that step back as they rise,
