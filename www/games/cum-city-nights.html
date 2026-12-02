@@ -5191,7 +5191,7 @@ function phoneCall(what) { phoneClose(); if (what === 'taxi' && SV.money < 20) {
   PHONE = { what: { taxi: 'Your cab', insure: 'Your car', stims: 'Your stims' }[what], k: what, st: 'call', t: 0, line: 0 };
   sfx.play('blip'); }
 function phoneVehType(k) { return k === 'taxi' ? 'taxi' : k === 'stims' ? (VT.scooter ? 'scooter' : 'moto') : (SV.cars[SV.insSlot] ? SV.cars[SV.insSlot].type : 'hatch'); }
-function stepPhone(dt) { var S = PHONE; if (!S || S.st === 'done' || !P) return; S.t += dt;
+function stepPhone(dt) { var S = PHONE; if (S && S.st === 'done') S.cam = 0; /* update 235 (his bug): the look at the courier ends when the job does */ if (!S || S.st === 'done' || !P) return; S.t += dt;
   if (S.st === 'call') { // the call itself: the phone at his ear, both sides spoken
     var L = CALLS[S.k]; if (S.t > 0.3 && S.line === 0) { S.line = 1; subtitle(CAST.cumhead.name, L[0][1], 3.5); voiceLine('cumhead', L[0][1]); }
     if (S.t > 3.9 && S.line === 1) { S.line = 2; subtitle(S.k === 'insure' ? 'Cum City Insurance' : S.k === 'taxi' ? 'Spooger' : 'Stims Courier', L[1][1], 3.5); voiceLine(L[1][0], L[1][1]); }
@@ -5231,8 +5231,14 @@ function drawPhoneProp() { var S = PHONE; if (!S || S.st !== 'call' || P.state !
 var _poseOfPlayerP = poseOfPlayer;
 poseOfPlayer = function () { var Q = _poseOfPlayerP(); if (PHONE && PHONE.st === 'call' && P.state === 'foot') { Q.sh[0] = [1.25, 0.5, 1.2]; Q.el[0] = 2.5; Q.hy = (Q.hy || 0) + 0.15; } return Q; };
 var _dwsPhone = drawWorldStuff; drawWorldStuff = function () { _dwsPhone(); drawPhoneProp(); };
-function phoneCam(dt) { var S = PHONE; if (!S || !(S.cam > 0) || !S.v || G.cut || G.mode !== 'play') return; var v = S.v, tx = P.state === 'car' && P.veh ? P.veh : P, mx = (v.x + tx.x) / 2, mz = (v.z + tx.z) / 2, dx = v.x - tx.x, dz = v.z - tx.z, d = Math.hypot(dx, dz) || 1;
+/* update 235 (his bug: "after they deliver the item the camera locks on to the driver, resetting the game messes up the
+   camera even more"): the courier camera counts down a few seconds as they pull up, but the countdown only ran while the
+   delivery was still going, so a quick hand-over froze it part way and the camera stayed on the courier for good (and a
+   new game kept the old delivery). It now only runs while a courier is on the way or handing over, ends with the job,
+   and a new game starts with no delivery. */
+function phoneCam(dt) { var S = PHONE; if (!S || !(S.cam > 0) || !S.v || G.cut || G.mode !== 'play' || (S.st !== 'drive' && S.st !== 'arrived') || S.v.dead) { if (S && S.st === 'done') S.cam = 0; return; } var v = S.v, tx = P.state === 'car' && P.veh ? P.veh : P, mx = (v.x + tx.x) / 2, mz = (v.z + tx.z) / 2, dx = v.x - tx.x, dz = v.z - tx.z, d = Math.hypot(dx, dz) || 1;
   var ex = mx - dz / d * (d * 0.7 + 6), ez = mz + dx / d * (d * 0.7 + 6), ey = Math.max(groundY(ex, ez), tx.y) + 3.2; CAM.x += (ex - CAM.x) * Math.min(1, dt * 3); CAM.y += (ey - CAM.y) * Math.min(1, dt * 3); CAM.z += (ez - CAM.z) * Math.min(1, dt * 3); CAM.at = [mx, tx.y + 1.0, mz]; }
+(function () { var sg = startGame; startGame = function () { PHONE = null; var r = sg.apply(this, arguments); if (G) G.phoneUse = null; if (typeof CAM !== 'undefined') CAM.snap = 1; return r; }; })(); /* update 235: a new or continued game drops any delivery still under way */
 /* the phone button by the pause button, and the keys */
 (function () { function add() { var top = document.getElementById('top'); if (!top || document.getElementById('phoneBtn')) return; var b = document.createElement('button'); b.id = 'phoneBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone');
   b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="none" stroke="#f1e7d0" stroke-width="1.8"/><rect x="9" y="5" width="6" height="11" fill="#c4121c"/><circle cx="12" cy="18.7" r="1" fill="#f1e7d0"/></svg>';
