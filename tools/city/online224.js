@@ -85,8 +85,14 @@
   var co = coopOther; coopOther = function () { if (!(O.on && !NET.role)) return co(); var id = P && P.state === 'pass' ? G.onlRid : cand, p = id && carOf(id); return p ? { x: p.fv.x, z: p.fv.z, y: p.fv.y, pv: p.fv, tg: 1 } : null; };
   var nu = nearestUse; nearestUse = function () { if (!live() || NET.role) return nu();
     cand = null; if (P.state === 'foot' && !G.interior && !G.seat) { var bd = 1e9; for (var k in O.players) { var p = carOf(k); if (!p) continue; var d = dist2(p.fv.x, p.fv.z, P.x, P.z); if (d < bd) { bd = d; cand = k; } } }
-    var u = nu(); if (u && u.pass) { var id = cand, nm = O.players[id] ? O.players[id].name : 'them'; u.label = 'RIDE WITH ' + String(nm).toUpperCase(); u.fn = function () { var t0 = toast; toast = function () {}; try { boardPass(); } finally { toast = t0; } if (P.state === 'pass') { G.onlRid = id; toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window. Y gets out.'); } }; }
+    var u = nu(); if (u && u.pass) { var id = cand, nm = O.players[id] ? O.players[id].name : 'them'; u.label = 'RIDE WITH ' + String(nm).toUpperCase(); u.fn = function () { var t0 = toast; toast = function () {}; try { boardPass(); } finally { toast = t0; } G.onlBoardT = performance.now(); if (P.state === 'pass') { G.onlRid = id; toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window. Y gets out.'); } }; }
     return u; };
+  /* update 224b (his test: pressing Y put you by the door): the Y that gets you in was read again the same moment as
+     'get out'. For a moment after getting in, Y does nothing. */
+  // however you get in (the Y button goes straight to boardPass), it is that player's car you are in
+  var bp0 = boardPass; boardPass = function () { if (!(O.on && !NET.role)) return bp0.apply(this, arguments); var id = cand, nm = O.players[id] ? O.players[id].name : 'them', t0 = toast; toast = function () {}; try { bp0.apply(this, arguments); } finally { toast = t0; }
+    if (P.state === 'pass') { G.onlRid = id; G.onlBoardT = performance.now(); toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window. Y gets out.'); } };
+  var sp0 = stepPass; stepPass = function (dt) { if (O.on && performance.now() - (G.onlBoardT || 0) < 600) { var kp = KIT.pressed; KIT.pressed = function (k) { return k === 'y' ? false : kp.apply(this, arguments); }; try { return sp0(dt); } finally { KIT.pressed = kp; } } return sp0(dt); };
   // the driver's own NPC passenger makes room when a player gets in
   function riderOf() { for (var k in O.players) { var s = O.players[k].s; if (s && s.st === 'pass' && s.rd === O.me.id) return true; } return false; }
 
@@ -94,13 +100,28 @@
   window.ONLSEAT224 = function () { var S = G.seat; if (!S) return 0; var i = G.interior ? (G.interior.home || G.interior.key) : ''; return { k: seatKey(S.s), in: i || '', sd: r2(S.sd), lit: S.lit ? 1 : 0, hold: S.hold ? 1 : 0, h: holding(S) ? 1 : 0, kind: S.s.kind, t: r2(S.t), pa: S.passA > 0 ? 1 : 0 }; };
   function seatMate() { var S = G.seat; if (!S) return null; var key = seatKey(S.s), here = G.interior ? (G.interior.home || G.interior.key) : ''; for (var k in O.players) { var s = O.players[k].s, st = s && s.seat; if (st && st.k === key && (st.in || '') === here) return { st: st, id: k }; } return null; }
   var ms = mateSeat; mateSeat = function () { if (!(O.on && !NET.role)) return ms(); var m = seatMate(); return m ? m.st : null; };
-  var ss = seatSide; seatSide = function (S) { if (!(O.on && !NET.role)) return ss(S); var m = seatMate(); if (!m) return 0; var w = S.s.kind === 'log' ? 0.5 : S.s.kind === 'tub' ? 0.6 : 0.45; return m.st.sd > 0.05 ? -w : m.st.sd < -0.05 ? w : (O.me.id < m.id ? -w : w); };
+  /* update 224b (his test): a townsperson sat on the bench: on your own you sit at the other end from them; when a
+     second player sits down they get up and walk off, and the second player takes their place (the first one shuffles
+     to the other end). Who sat first keeps the far end. */
+  function pedOn(seat) { for (var i = 0; i < PEDS.length; i++) { var p = PEDS[i]; if (p.dead || p.inVeh) continue; if ((p.seat && seatKey(p.seat) === seatKey(seat) || p.pc === 'bench') && Math.abs(p.x - seat.x) < 1.6 && Math.abs(p.z - seat.z) < 1.6) return p; } return null; }
+  var ss = seatSide; seatSide = function (S) { if (!(O.on && !NET.role)) return ss(S); var m = seatMate(), w = S.s.kind === 'log' ? 0.5 : S.s.kind === 'tub' ? 0.6 : 0.45;
+    if (!m) return pedOn(S.s) ? -w : 0;
+    if (m.st.sd > 0.05) return -w; if (m.st.sd < -0.05) return w;
+    var mt = m.st.t || 0, me = S.t || 0; if (Math.abs(mt - me) > 0.3) return me > mt ? -w : w; return O.me.id < m.id ? -w : w; };
+  // online you sit on the bench itself (not the shifted copy used when a townsperson is on it), so everyone agrees which bench it is; the side comes from seatSide above
+  var sdn = sitDown; sitDown = function (s) { if (!(O.on && !NET.role) || !s || s.kind !== 'bench' || s.side) return sdn.apply(this, arguments); var t = s.taken; s.taken = 0; try { return sdn.apply(this, arguments); } finally { s.taken = t; } };
+  // the host: two players on one bench, so the townsperson on it gets up and goes
+  function freeBenches() { var on = {}; function add(st) { if (st && !st.in) on[st.k] = (on[st.k] || 0) + 1; } add(window.ONLSEAT224()); for (var k in O.players) { var s = O.players[k].s; if (s && !s.in) add(s.seat); }
+    for (var i = 0; i < PEDS.length; i++) { var p = PEDS[i]; if (!p.seat || p.dead || p.pup || (on[seatKey(p.seat)] || 0) < 2) continue; var st = p.seat;
+      p.pose = null; p.danceT = 0; p.ctl = null; p.fixY = undefined; p.smoke = 0; p.life2 = 0; st.taken = 0; p.seat = null; p.state = 'walk'; p.x += Math.sin(st.a) * 0.9; p.z += Math.cos(st.a) * 0.9;
+      var r = nearestRoad(p.x, p.z, 40); if (r) { p.E = r.E; p.s = r.s; p.back = Math.random() < 0.5; p.side = Math.random() < 0.5 ? 1 : -1; }
+      say(p, pick(['All yours.', 'I\'ll leave you two to it.', 'Budge up? Nah, I\'m off.', 'Enjoy the bench, lads.'])); } }
 
   /* the townspeople's looks go by name, so everyone sees the same person (the 40 citizens are built the same everywhere) */
   var citReg = 0; function regCit() { if (citReg || typeof CITIZENS === 'undefined' || !CITIZENS.length) return; citReg = 1; CITIZENS.forEach(function (r, i) { var n = 'cit_' + i; if (!RIGS[n]) RIGS[n] = r; }); if (typeof RIGKEY !== 'undefined' && RIGKEY && RIGKEY.clear) RIGKEY.clear(); }
   /* ===== every frame ===== */
   var sf = stepFun; stepFun = function (dt) { sf(dt); if (!live()) return; try { regCit();
-    if (host()) { remoteSpawn(); hostSend(dt); if (P.state === 'car' && P.veh && riderOf()) P.veh.passRig = null; }
+    if (host()) { remoteSpawn(); hostSend(dt); freeBenches(); if (P.state === 'car' && P.veh && riderOf()) P.veh.passRig = null; }
     else if (client()) { gotT += dt; if (G.netSync && gotT > 2.5) dropSync(); if (G.netSync) { guestPupStep(dt); myCars(); } if (P.state === 'car' && P.veh && riderOf()) P.veh.passRig = null; }
     if (P.state === 'pass' && !carOf(G.onlRid)) { leavePass(); G.onlRid = 0; }
   } catch (e) { if (!window.__o224err) { window.__o224err = 1; console.warn(e); } } };
