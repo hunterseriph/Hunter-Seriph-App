@@ -9306,7 +9306,7 @@ vehPush = function (o, r) { VEH.forEach(function (v) { if (v === o.veh) return; 
    wobble is off; the finished picture is swayed, skewed and breathed instead, so it is only ever the layer you see. ---- */
 (function () { var dw = drawWorld; drawWorld = function (look) { var w = Math.min(1.4, G.fxWarp || 0); G.fxWarp = 0; G.wob = w; return dw(look); };
   var cv = null, last = '';
-  var dfs = drawFun; drawFun = function () { dfs(); if (!cv) cv = document.getElementById('gl'); if (!cv) return; var w = G.interior ? Math.min(1.4, (G.high || 0) * 0.55 + (G.pilled || 0) * 1.5) : (G.wob || 0), t = G.t || 0, tr = '';
+  var dfs = drawFun; drawFun = function () { dfs(); if (!cv) cv = document.getElementById('gl'); if (!cv) return; var w = G.interior ? Math.min(1.4, (G.high || 0) * 0.55 + (G.pilled || 0) * 1.5) : Math.min(1.4, (G.high || 0) * 0.28 + (G.pilled || 0) * 1.5), t = G.t || 0, tr = ''; /* update 234 (his recording): worked out from how high you are, not from a value the game step sets and the drawing clears, because phones with fast screens draw some frames with no game step in between, and on those the sway switched off for one frame, so the picture jumped back and forth */
     /* update 231 (his bug: "when you smoke a joint on my phone it makes the world shake really fast when its meant to be
        slow and wavy"): the sway was a CSS transform on the game's canvas, changed every frame, and phones redraw a canvas
        and move it separately, so the two fought and it juddered. The same slow sway is now part of the camera, so it is
