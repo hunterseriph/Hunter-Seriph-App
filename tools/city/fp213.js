@@ -90,7 +90,7 @@
         var dz = clamp(C.wc[2] - wc[2], -0.12, 0.34), dy = clamp(C.wc[1] - wc[1], 0, clamp(C.roof - 0.16 - (F.eyeY0 || 0) - 0.22 * sc, 0, 0.1)); F.dz = dz; F.lift += dy; y += dy; z += dz;
         F.geo = { wc: [wc[0], wc[1] + dy, wc[2] + dz], R: clamp(half * 0.95, 0.15, 0.22) };
         /* the eyes: where a driver's eyes sit over the wheel, so every character sees the dials, the wheel and their hands */
-        F.eyeL = [x, Math.min(C.roof - 0.12, F.geo.wc[1] + 0.36), F.geo.wc[2] - 0.5]; }
+        F.eyeL = [x, Math.min(C.roof - 0.26, F.geo.wc[1] + 0.36), F.geo.wc[2] - 0.5]; } /* update 227: the eyes stay under the roof lining (it sat level with them as a grey sheet across the view) */
       var st = STEPS[F.i], th = -st * TURN, tg = clamp(th, -1.05, 1.05), tA = rim(C, tg, 0.35, F.geo), tB = rim(C, tg, Math.PI - 0.35, F.geo), tL = tA[0] > tB[0] ? tA : tB, tR = tL === tA ? tB : tA, k = F.arm, T = k ? tR : tL, cur = (k ? F.pR : F.pL).slice();
       var cost = function (p) { var h = k ? hands(F.pL, p)[1] : hands(p, F.pR)[0]; return Math.hypot(h[0] - T[0], h[1] - T[1], h[2] - T[2]); };
       var c = cost(cur), sz = F.i === 4 && !F.warm ? 0.3 : 0.12; for (var it = 0; it < 120 && sz > 0.003; it++) { var imp = false; for (var d = 0; d < 4; d++) for (var sg = -1; sg <= 1; sg += 2) { var n = cur.slice(); n[d] += sg * sz; n[3] = clamp(n[3], 0, 2.6); var cn = cost(n); if (cn < c) { c = cn; cur = n; imp = true; } } if (!imp) sz *= 0.6; }
@@ -112,12 +112,25 @@
     else { Q.sh[0][0] = 0.4; Q.sh[1][0] = 0.4; Q.hy = 0.2 * Math.sin(G.t * 0.5 + (v.id || 0) * 7); }
     var o = { noShadow: 1, sc: sc, still: 1, noDrip: 1 }; if (hideHead) o.head = noHead(); if (mode && mode.held) { o.held = mode.held; o.heldP = -Math.PI / 2; }
     drawRig(rig, x, y, z, yaw, Q, o); }
+  var FPB = {};
+  function fpBody(v, VM, C) { var key = v.type + ':' + v.col; if (FPB[key] !== undefined) return FPB[key]; FPB[key] = null;
+    try { var up = R3.Mesh.prototype.upload, src = null, vk = v.type + ':' + v.col, old = VMESH[vk]; R3.Mesh.prototype.upload = function () { this.src224 = this.a.slice(); return up.apply(this, arguments); };
+      try { delete VMESH[vk]; vmesh(v.type, v.col); } finally { R3.Mesh.prototype.upload = up; var nw = VMESH[vk]; if (nw && nw.body) src = nw.body.src224 || null; if (old) VMESH[vk] = old; if (nw && nw !== old) ['body', 'wheel', 'sh', 'tur', 'glassM'].forEach(function (k) { if (nw[k] && nw[k] !== (old && old[k]) && nw[k].free) nw[k].free(); }); }
+      if (!src || !src.length) return null; var by = C.belt + 0.03, out = [], hi = [], S = 16;
+      for (var i = 0; i + S * 3 <= src.length; i += S * 3) { var y0 = src[i + 1], y1 = src[i + S + 1], y2 = src[i + 2 * S + 1], z0 = src[i + 2], z1 = src[i + S + 2], z2 = src[i + 2 * S + 2];
+        var dst = Math.max(y0, y1, y2) <= by ? out : hi; for (var j = 0; j < S * 3; j++) dst.push(src[i + j]); }
+      var m = new R3.Mesh(); m.a = out; m.n = out.length / S; var m2 = new R3.Mesh(); m2.a = hi; m2.n = hi.length / S; FPB[key] = { lo: m.upload(), hi: m2.n ? m2.upload() : null }; } catch (e) { FPB[key] = null; }
+    return FPB[key]; }
   var dv = drawVeh; drawVeh = function (v) { var VM = vmesh(v.type, v.col), C = v.t && v.t.cls === 'car' ? cab(v.type) : null, cd2 = (v.x - CAM.x) * (v.x - CAM.x) + (v.z - CAM.z) * (v.z - CAM.z);
     if (!C || !VM.glassM || v.dead || cd2 > 40 * 40) return dv(v);
     var mine = P && (P.veh === v || P.passV === v), fpIn = FP && mine && !busy(), gm = VM.glassM, rd = R3.draw, body = VM.body; VM.glassM = null;
     /* update 219 (his ask: "you cant see out the window too well"): from inside, the shell is drawn with the faces turned towards you left out, so the
        pillars and door frames you are looking at from behind no longer block the view; the bonnet and the outside still show */
-    if (fpIn) R3.draw = function (m, t, o) { if (m === body) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.cull = 1; return rd.call(this, m, t, o2); } return rd.apply(this, arguments); };
+    /* update 227 (his screenshot: you could see out through the door, the dash and beside the pillar): leaving out the faces turned
+       towards you also left holes wherever a panel faced the other way. Now, from inside, everything below the window line (the doors, the dash,
+       the sills) is drawn solid from both sides; above the window line it is as before (the pillars you look past are left out),
+       which keeps the view out of the windows he asked for. */
+    var fb = fpIn ? fpBody(v, VM, C) : null; if (fpIn) R3.draw = function (m, t, o) { if (m === body) { var o2 = {}; for (var k in o || {}) o2[k] = o[k]; o2.cull = 1; if (!fb) return rd.call(this, m, t, o2); if (fb.hi) rd.call(this, fb.hi, t, o2); delete o2.cull; return rd.call(this, fb.lo, t, o2); } return rd.apply(this, arguments); };
     try { dv(v); } finally { VM.glassM = gm; R3.draw = rd; }
     var M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); R3.draw(C.m, ATT, { m: M }); R3.draw(C.g, ATT, { m: M, lit: false });
     var th = -(v.steer || 0) * TURN, drig = v.driver === P && P.state === 'car' ? RIGS[P.rig || 'cumhead'] : v.driver && v.driver.rig, A0 = drig && typeof drig !== 'string' ? armsFor(drig, v.type, v.steer || 0) : null; R3.draw(C.wheel, ATT, { m: MM(M, wheelM(C, th, A0 && A0.geo)) });
@@ -143,7 +156,7 @@
     if (!(P.state === 'car' && P.veh) && P.state !== 'pass') LASTA = null;
     if (P.state === 'foot' || P.state === 'enter') { var lift = P.swim ? -1.1 : 0; eye = [P.x + Math.sin(P.a) * 0.08, P.y + eyeOf(P.rig) - 0.05 + lift, P.z + Math.cos(P.a) * 0.08]; if (!P.aim && P.sp > 0.3) P.a = yaw; }
     else if (P.state === 'car' && P.veh) { var v = P.veh, cl = v.t.cls; M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); var C = cl === 'car' ? cab(v.type) : null;
-      if (C) { var rig = RIGS[P.rig || 'cumhead'], sc = rig && rig.D ? seatSc(rig, C, C.old.drv) : 0.8, ey = C.old.drv[1] + 0.02 + Math.min(C.roof - 0.22 - C.old.drv[1], ((rig && rig.D ? rig.D.tor + rig.D.neck : 0.45) + 0.2) * sc); var F2 = rig && FITS[fitKey(rig, v.type)], EL = F2 && F2.eyeL; eye = EL ? mPt(M, EL[0], EL[1], EL[2]) : mPt(M, C.old.drv[0], ey, C.old.drv[2] - 0.02); }
+      if (C) { var rig = RIGS[P.rig || 'cumhead'], sc = rig && rig.D ? seatSc(rig, C, C.old.drv) : 0.8, ey = C.old.drv[1] + 0.02 + Math.min(C.roof - 0.26 - C.old.drv[1], ((rig && rig.D ? rig.D.tor + rig.D.neck : 0.45) + 0.2) * sc); var F2 = rig && FITS[fitKey(rig, v.type)], EL = F2 && F2.eyeL; eye = EL ? mPt(M, EL[0], EL[1], EL[2]) : mPt(M, C.old.drv[0], ey, C.old.drv[2] - 0.02); }
       else if (cl === 'bike' || cl === 'board') eye = mPt(M, 0, (cl === 'board' ? 0.15 : 0.35) + eyeOf(P.rig) * 0.82, -0.05);
       else eye = mPt(M, 0, (v.t.hgt || 2) * 0.75, (v.t.len || 4) * 0.12);
       /* update 219 (his ask: "the first person camera doesn't update with the turn very well"): the view is fixed to the car, so it
