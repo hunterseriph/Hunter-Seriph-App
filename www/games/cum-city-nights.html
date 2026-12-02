@@ -975,7 +975,7 @@ var R3 = (function () {
     }
     var cam = { m: null, eye: [0, 0, 0], fwd: [0, 0, 1], right: [1, 0, 0], up: [0, 1, 0] }, warpNow = 0;
     function setCam(eye, at, fov, up) {
-      up = up || [0, 1, 0]; var p = persp(fov, GLW / GLH, window.GLNEAR || 0.08, window.GLFAR || 120), v = look(eye, at, up); /* GLNEAR/GLFAR: Cum City Nights sees much further */ cam.m = mul(p, v); cam.eye = eye;
+      up = up || [0, 1, 0]; var p = persp(fov, GLW / GLH, window.GLNEAR || 0.08, window.GLFAR || 120), v = look(eye, at, up); /* GLNEAR/GLFAR: Cum City Nights sees much further */ cam.m = mul(p, v); cam.eye = eye; if (window.CAMPOST) { var q2 = window.CAMPOST(GLW / GLH); if (q2) cam.m = mul(q2, cam.m); } /* update 231: a screen-space sway for being high, drawn by the GPU itself */
       cam.right = [v[0], v[4], v[8]]; cam.up = [v[1], v[5], v[9]]; cam.fwd = [-v[2], -v[6], -v[10]];
       gl.uniformMatrix4fv(U.uVP, false, cam.m); gl.uniform3f(U.uEye, eye[0], eye[1], eye[2]);
     }
@@ -9307,8 +9307,16 @@ vehPush = function (o, r) { VEH.forEach(function (v) { if (v === o.veh) return; 
 (function () { var dw = drawWorld; drawWorld = function (look) { var w = Math.min(1.4, G.fxWarp || 0); G.fxWarp = 0; G.wob = w; return dw(look); };
   var cv = null, last = '';
   var dfs = drawFun; drawFun = function () { dfs(); if (!cv) cv = document.getElementById('gl'); if (!cv) return; var w = G.interior ? Math.min(1.4, (G.high || 0) * 0.55 + (G.pilled || 0) * 1.5) : (G.wob || 0), t = G.t || 0, tr = '';
-    if (w > 0.02 && G.mode === 'play') { var k = Math.min(1, w); tr = 'rotate(' + (Math.sin(t * 0.6) * 1.6 * k).toFixed(2) + 'deg) skewX(' + (Math.sin(t * 1.05) * 3.2 * k).toFixed(2) + 'deg) skewY(' + (Math.sin(t * 0.83 + 1) * 1.4 * k).toFixed(2) + 'deg) scale(' + (1.04 + 0.025 * k * Math.sin(t * 1.4)).toFixed(3) + ')'; }
-    if (tr !== last) { cv.style.transform = tr; last = tr; } };
+    /* update 231 (his bug: "when you smoke a joint on my phone it makes the world shake really fast when its meant to be
+       slow and wavy"): the sway was a CSS transform on the game's canvas, changed every frame, and phones redraw a canvas
+       and move it separately, so the two fought and it juddered. The same slow sway is now part of the camera, so it is
+       drawn in the same frame as everything else, on every device. */
+    if (w > 0.02 && G.mode === 'play') { var k = Math.min(1, w); window.WOB231 = { r: Math.sin(t * 0.6) * 1.6 * k, kx: Math.sin(t * 1.05) * 3.2 * k, ky: Math.sin(t * 0.83 + 1) * 1.4 * k, s: 1.04 + 0.025 * k * Math.sin(t * 1.4) }; } else window.WOB231 = null;
+    if (cv.style.transform) cv.style.transform = ''; };
+  window.CAMPOST = function (asp) { var W = window.WOB231; if (!W) return null; var d = Math.PI / 180, c = Math.cos(W.r * d), sn = Math.sin(W.r * d), kx = Math.tan(W.kx * d), ky = Math.tan(W.ky * d), s = W.s;
+    /* rotate . skewX . skewY . scale, in screen pixels (so the aspect ratio does not stretch it) */
+    var a = (1 + kx * ky), b = kx, e = ky, f = 1; var m00 = (c * a - sn * e) * s, m01 = (c * b - sn * f) * s, m10 = (sn * a + c * e) * s, m11 = (sn * b + c * f) * s;
+    var M = new Float32Array(16); M[0] = m00; M[1] = m10 * asp; M[4] = m01 / asp; M[5] = m11; M[10] = 1; M[15] = 1; return M; };
   var dwi = drawInterior; drawInterior = function (look) { G.fxWarp = 0; return dwi(look); };
 })();
 /* ---- the fishing jetties: proper handrails down both sides of the ramp and the deck (posts every 2 m standing on the
@@ -14089,16 +14097,23 @@ var DRIVE198 = {
     return km.apply(this, arguments); };
   /* ---- the network ---- */
   function netDown() { [O.sig, O.hsig].forEach(function (s) { if (s) s.close(); }); O.sig = O.hsig = null; for (var k in O.links) O.links[k].close(); O.links = {}; if (O.host) O.host.close(); O.host = null; O.role = null; }
-  function join() { netDown(); O.role = 'joining'; O.tries++; var myId = 'ccno-p-' + O.me.id + '-' + O.tries + rid(3), done = false; clearTimeout(O.retry); O.retry = setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 15000);
-    O.sig = Signal(myId, { open: function () { var L = Link(O.sig, HOSTID, 'c' + rid(8), true, { up: function (L) { done = true; O.host = L; O.role = 'client'; O.tries = 0; L.send({ t: 'hello', me: O.me }); }, data: clientData, close: hostLost }); O.host = L; setTimeout(function () { if (!done && O.on && O.role === 'joining') becomeHost(); }, 7000); },
-      expire: function (src) { if (src === HOSTID && !done && O.role === 'joining') becomeHost(); },
-      msg: function (m) { if (O.host && m.src === HOSTID) O.host.signal(m); }, error: function (e) { O.err = e; } }); }
-  function becomeHost() { if (O.host) { O.host.close(); O.host = null; } O.role = 'hosting'; O.players = {};
-    O.hsig = Signal(HOSTID, { open: function () { O.role = 'host'; O.err = ''; toast(O.order.length ? 'You are running the world now.' : 'You are the first one here. You are running the world.'); },
-      error: function (e) { if (/taken/i.test(e)) { if (O.hsig) O.hsig.close(); O.hsig = null; setTimeout(function () { if (O.on) join(); }, 1500 + Math.random() * 1500); } else O.err = e; },
-      msg: function (m) { var L = O.links[m.src]; if (m.type === 'OFFER' && !L) { L = O.links[m.src] = Link(O.hsig, m.src, (m.payload || {}).connectionId, false, { up: function () {}, data: hostData, close: function (L) { drop(L.remote); } }); } if (L) L.signal(m); } }); }
+  function join() { netDown(); O.role = 'joining'; O.wantHost = false; O.stuckT = performance.now(); O.tries++; var myId = 'ccno-p-' + O.me.id + '-' + O.tries + rid(3), done = false; clearTimeout(O.retry); O.retry = setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 15000);
+    var sig = O.sig = Signal(myId, { open: function () { if (O.sig !== sig) return; var L = Link(sig, HOSTID, 'c' + rid(8), true, { up: function (L) { if (O.host !== L) return; done = true; O.role = 'client'; O.tries = 0; L.send({ t: 'hello', me: O.me }); }, data: clientData, close: function (L) { if (O.host === L) hostLost(); } }); O.host = L; setTimeout(function () { if (!done && O.on && O.role === 'joining' && O.sig === sig) becomeHost(); }, 7000); },
+      expire: function (src) { if (O.sig === sig && src === HOSTID && !done && O.role === 'joining') becomeHost(); },
+      msg: function (m) { if (O.sig === sig && O.host && m.src === HOSTID) O.host.signal(m); }, error: function (e) { if (O.sig === sig) O.err = e; } }); }
+  setInterval(function () { if (O.on && (O.role === 'joining' || O.role === 'hosting') && performance.now() - (O.stuckT || 0) > 25000) { O.stuckT = performance.now(); join(); } }, 2000);
+  /* update 231 (his bug: a phone was running the world, a PC joined, the phone handed over to it, and both ended up alone
+     on "CONNECTING" for good): taking over could start twice at once (the handover and the lost-host check both fired),
+     the second attempt was refused because the first had the world's name, and in tidying up it threw away the wrong one,
+     leaving a half-dead world nobody could reach, holding the name forever. Now only one attempt runs at a time, each
+     one only ever closes itself, the new host keeps trying for a few seconds while the old one lets go of the name, and
+     anyone stuck connecting for 25 seconds starts again from scratch. */
+  function becomeHost(tries) { if (O.role === 'hosting' || O.role === 'host') return; if (O.host) { O.host.close(); O.host = null; } if (O.hsig) { O.hsig.close(); O.hsig = null; } O.role = 'hosting'; O.players = {}; O.stuckT = performance.now(); tries = tries || 0;
+    var sig = O.hsig = Signal(HOSTID, { open: function () { if (O.hsig !== sig) return; O.role = 'host'; O.err = ''; toast(O.order.length ? 'You are running the world now.' : 'You are the first one here. You are running the world.'); },
+      error: function (e) { if (O.hsig !== sig) return; sig.close(); O.hsig = null; O.role = 'joining'; if (/taken/i.test(e) && tries < 4 && O.wantHost) { setTimeout(function () { if (O.on && O.role === 'joining') { O.role = null; becomeHost(tries + 1); } }, 1500); return; } O.wantHost = false; if (!/taken/i.test(e)) O.err = e; setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 1500 + Math.random() * 1500); },
+      msg: function (m) { if (O.hsig !== sig) return; var L = O.links[m.src]; if (m.type === 'OFFER' && !L) { L = O.links[m.src] = Link(sig, m.src, (m.payload || {}).connectionId, false, { up: function () {}, data: hostData, close: function (L) { drop(L.remote); } }); } if (L) L.signal(m); } }); }
   function hostLost() { if (!O.on || O.role !== 'client') return; O.role = 'joining'; var next = O.order.filter(function (id) { return id !== O.hostMe; })[0]; toast('The host left. Moving the world over...');
-    if (next === O.me.id) setTimeout(function () { if (O.on) becomeHost(); }, 1500); else setTimeout(function () { if (O.on) join(); }, 4000 + Math.random() * 2000); }
+    if (next === O.me.id) { O.wantHost = true; setTimeout(function () { if (O.on && O.role === 'joining') becomeHost(); }, 1500); } else setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 4000 + Math.random() * 2000); }
   function drop(rid2) { var L = O.links[rid2]; if (L) { L.close(); delete O.links[rid2]; } for (var k in O.players) if (O.players[k].link === rid2) { toast(O.players[k].name + ' left.'); delete O.players[k]; } }
   /* host side */
   /* update 221: messages between players (texts, the party): the host passes each one on to whoever it is for */
@@ -14115,7 +14130,7 @@ var DRIVE198 = {
     if (m.t === 'welcome') { O.hostMe = m.host.id; toast('Joined Cum City Online.'); }
     if (m.t === 'ping') { L.send({ t: 'pong', ts: m.ts }); O.rtt = m.rtt || O.rtt; }
     if (m.t === 'snap') { var seen = {}; m.p.forEach(function (q) { if (q.id === O.me.id) return; seen[q.id] = 1; var p = O.players[q.id] || (O.players[q.id] = { id: q.id }); p.char = q.char; p.name = q.name; took(p, q.s); }); for (var k in O.players) if (!seen[k]) delete O.players[k]; if (m.time !== undefined) { G.time = m.time; G.weather = m.wx; } O.order = m.order || O.order; O.hostMe = m.host; }
-    if (m.t === 'handover' && m.to === O.me.id) { if (O.host) O.host.close(); O.host = null; setTimeout(function () { becomeHost(); }, 1200); } }
+    if (m.t === 'handover') { if (m.to === O.me.id) { O.role = 'joining'; O.wantHost = true; var h = O.host; O.host = null; if (h) h.close(); if (O.sig) { O.sig.close(); O.sig = null; } setTimeout(function () { if (O.on && O.role === 'joining') becomeHost(); }, 1500); } else { O.role = 'joining'; var h2 = O.host; O.host = null; if (h2) h2.close(); setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 4500 + Math.random() * 1500); } } }
   /* my state */
   function myState() { var v = P.state === 'car' && P.veh; return { x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), a: +P.a.toFixed(2), sp: +Math.hypot(P.vx || 0, P.vz || 0).toFixed(2), r: P.rig || 'cumhead', v: v ? { ty: v.type, c: v.col, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), a: +v.a.toFixed(3), p: +(v.pitch || 0).toFixed(2), ro: +(v.roll || 0).toFixed(2), cu: v.cust || null } : null, t: Math.round(performance.now()), in: G.interior ? (G.interior.home || G.interior.key) : 0, st: P.state === 'pass' ? 'pass' : 0, rd: P.state === 'pass' ? (G.onlRid || 0) : 0, ay: +(CAM.yaw || 0).toFixed(2), w: P.wpn || 0, aim: P.aim ? 1 : 0, seat: window.ONLSEAT224 ? ONLSEAT224() : 0 }; } /* update 224: where you are (indoors), riding with someone, sat down */
   var tick = 0, pingT = 0, handT = 0;
@@ -14127,7 +14142,7 @@ var DRIVE198 = {
       for (var r in O.links) { var L = O.links[r]; if (L.up) L.send(snap, true); }
       if (performance.now() - pingT > 2000) { pingT = performance.now(); for (var r2 in O.links) { var L2 = O.links[r2], pp = byLink(r2); if (L2.up) L2.send({ t: 'ping', ts: performance.now(), rtt: pp ? pp.rtt : 0 }); } }
       // the strongest connection runs the world: a phone host hands over to a PC with a good ping
-      if (O.me.dev === 'phone' && order.length && performance.now() - handT > 30000) { var best = O.players[order[0]]; if (best && best.dev === 'pc' && best.rtt < 90) { handT = performance.now(); for (var r3 in O.links) O.links[r3].send({ t: 'handover', to: best.id }); toast('Handing the world over to ' + best.name + ' (stronger connection).'); setTimeout(function () { if (O.hsig) O.hsig.close(); O.hsig = null; for (var k2 in O.links) O.links[k2].close(); O.links = {}; O.players = {}; setTimeout(function () { if (O.on) join(); }, 3500); }, 800); } } } }, 50); /* update 226: twenty times a second (was ten) */
+      if (O.me.dev === 'phone' && order.length && performance.now() - handT > 30000) { var best = O.players[order[0]]; if (best && best.dev === 'pc' && best.rtt < 90) { handT = performance.now(); for (var r3 in O.links) O.links[r3].send({ t: 'handover', to: best.id }); toast('Handing the world over to ' + best.name + ' (stronger connection).'); O.role = 'joining'; O.stuckT = performance.now(); setTimeout(function () { if (O.hsig) O.hsig.close(); O.hsig = null; for (var k2 in O.links) O.links[k2].close(); O.links = {}; O.players = {}; setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 4500); }, 600); } } } }, 50); /* update 226: twenty times a second (was ten) */
 
   /* ---- update 226 (his ask: the other player jittered, riding in the car): every update carries the time it was made,
      each player's updates are kept in order, and everyone else is shown a tenth of a second or so in the past, smoothly
