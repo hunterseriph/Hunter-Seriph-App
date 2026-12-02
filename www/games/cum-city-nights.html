@@ -1448,7 +1448,8 @@ function drawRig(rig, x, y, z, yaw, P, o) {
   if (!P.bp && !o.still) { var lt = KIT.t, sd0 = x * 1.7 + z * 2.3, br = Math.sin(lt * 1.7 + sd0); // everyone breathes and shifts a little, so nobody stands like a statue
     P.lean += br * 0.012; P.y += br * 0.004; P.sh[0][1] = (P.sh[0][1] || 0) + br * 0.018; P.sh[1][1] = (P.sh[1][1] || 0) + br * 0.018; P.hy += Math.sin(lt * 0.63 + sd0) * 0.05; P.hp += Math.sin(lt * 0.9 + sd0 * 2) * 0.02; P.roll += Math.sin(lt * 0.5 + sd0) * 0.008; }
   var hipY = D.lu + D.ll + P.y, body = MD(x, y + (P.bodyY || 0), z, yaw, P.bp || 0, P.br || 0, sc);
-  function dr(mesh, m) { if (mesh) R3.draw(mesh, ATT, { m: m, flash: fl, tint: tint, alpha: al, warp: 0, rim: window.RIMK === undefined ? 1 : RIMK }); }
+  var far231 = typeof CAM !== 'undefined' && !o.near && Math.hypot(x - CAM.x, z - CAM.z) > 25; /* update 231: far people use their light copy (perf231) */
+  function dr(mesh, m) { if (mesh) { if (far231 && mesh.lo) mesh = mesh.lo; R3.draw(mesh, ATT, { m: m, flash: fl, tint: tint, alpha: al, warp: 0, rim: window.RIMK === undefined ? 1 : RIMK }); } }
   var hips = MM(body, MD(0, hipY, 0, P.twist * 0.3, 0, P.roll * 0.5)); dr(S.hips, hips);
   var tor = MM(hips, MD(0, 0.02, 0, P.twist, P.lean, P.roll)); dr(S.torso, tor);
   var head = MM(tor, MD(0, D.tor + D.neck, 0, P.hy, P.hp, P.hr)); dr(o.head || S.head, head);
@@ -2300,7 +2301,7 @@ function frontFace(b) { // the corners of the front face, left to right as you l
   switch (b.front) { case 0: return { L: [b.x1, b.z0], R: [b.x0, b.z0], a: Math.PI, n: [0, 0, -1] }; case 1: return { L: [b.x1, b.z1], R: [b.x1, b.z0], a: Math.PI / 2, n: [1, 0, 0] };
     case 2: return { L: [b.x0, b.z1], R: [b.x1, b.z1], a: 0, n: [0, 0, 1] }; default: return { L: [b.x0, b.z0], R: [b.x0, b.z1], a: -Math.PI / 2, n: [-1, 0, 0] }; } }
 function buildChunk(ci, cj) {
-  var M0 = new R3.Mesh(), NAT = new R3.Mesh(), VEG = new R3.Mesh(), WAT = new R3.Mesh(), NIGHT = new R3.Mesh(), FR = new R3.Mesh(), GLOW = new R3.Mesh();
+  var M0 = new R3.Mesh(), NAT = new R3.Mesh(), VEG = new R3.Mesh(), VEGLO = new R3.Mesh() /* update 231: the far version of the trees and bushes */, WAT = new R3.Mesh(), NIGHT = new R3.Mesh(), FR = new R3.Mesh(), GLOW = new R3.Mesh();
   var x0 = ci * CS, z0 = cj * CS, i0 = ci * CTN, j0 = cj * CTN, lamps = [], first = !SOLIDDONE[ci + ',' + cj], FURN = new R3.Mesh(); CUR_FURN = FURN; CUR_KP = [];
   for (var j = j0; j < Math.min(MH, j0 + CTN); j++) for (var i = i0; i < Math.min(MW, i0 + CTN); i++) {
     var t = j * MW + i, k = KM[t], d = DIST[DM[t]], ax = i * CT, az = j * CT, bx = ax + CT, bz = az + CT;
@@ -2341,28 +2342,28 @@ function buildChunk(ci, cj) {
       M0.quad([s[2], s[6] - 0.25, s[3]], [s[4], s[7] - 0.25, s[5]], [s[4], s[7] + 0.15, s[5]], [s[2], s[6] + 0.15, s[3]], uvR(1, 0.1), TL('kerb'), lit(nn), nn); });
     // trees in the forest and parks (season-tinted), graves, rocks, hedges
     var r1 = CLR[t] ? 1 : hash2(i, j, 1), r2 = hash2(i, j, 2), r3 = hash2(i, j, 3);
-    if ((outK < 0 || roadF(ax + 0.6 + r2 * 2.8, az + 0.6 + r3 * 2.8) > 2.5) && (typeof SHOREWL === 'undefined' || SHOREWL[t] < -50 || Math.min(h00, h10, h01, h11) > SHOREWL[t] + 0.2)) if (k === K_FOREST || (k === K_PARK && d.id !== 'ejac' && r1 < 0.18) || (k === K_GRASS && r1 < 0.065 && d.style !== 'suburb') || (k === K_FIELD && r1 < 0.01)) {
+    if ((outK < 0 || roadF(ax + 0.6 + r2 * 2.8, az + 0.6 + r3 * 2.8) > 2.5) && (typeof SHOREWL === 'undefined' || SHOREWL[t] < -50 || Math.min(h00, h10, h01, h11) > SHOREWL[t] + 0.2)) if ((k === K_FOREST && hash2(i, j, 13) < 0.5) /* update 231 (his ask): half as many forest trees, each bigger */ || (k === K_PARK && d.id !== 'ejac' && r1 < 0.18) || (k === K_GRASS && r1 < 0.065 && d.style !== 'suburb') || (k === K_FIELD && r1 < 0.01)) {
       var tx = ax + 0.6 + r2 * 2.8, tz = az + 0.6 + r3 * 2.8, ty = groundY(tx, tz), pine = d.style === 'forest' || d.style === 'haunted' ? r1 < 0.75 : d.style === 'castle' || d.style === 'peak' || d.style === 'darkcastle' ? r1 < 0.6 : r1 < 0.2;
-      tree(VEG, tx, ty, tz, pine, 0.75 + hash2(i, j, 4) * 0.6, d.style === 'haunted' || d.style === 'darkcastle' || d.style === 'cemetery', d.style === 'isles' && !pine);
-      if (first) addPost(tx, tz, 0.35, ty, ty + 6);
-      if (k === K_FOREST && r1 < 0.35) { var bx2 = ax + hash2(i, j, 9) * 4, bz2 = az + hash2(i, j, 10) * 4; ell(VEG, bx2, groundY(bx2, bz2) + 0.3, bz2, 0.7, 0.5, 0.7, '#2e4e22', 6, 3); }
+      tree(VEG, tx, ty, tz, pine, (0.75 + hash2(i, j, 4) * 0.6) * (k === K_FOREST ? 1.4 : 1), d.style === 'haunted' || d.style === 'darkcastle' || d.style === 'cemetery', d.style === 'isles' && !pine);
+      treeLo(VEGLO, tx, ty, tz, pine, (0.75 + hash2(i, j, 4) * 0.6) * (k === K_FOREST ? 1.4 : 1), d.style === 'haunted' || d.style === 'darkcastle' || d.style === 'cemetery');
+      if (first) addPost(tx, tz, k === K_FOREST ? 0.45 : 0.35, ty, ty + 6);
+      if (k === K_FOREST && r1 < 0.35) { var bx2 = ax + hash2(i, j, 9) * 4, bz2 = az + hash2(i, j, 10) * 4; ell(VEG, bx2, groundY(bx2, bz2) + 0.3, bz2, 0.7, 0.5, 0.7, '#2e4e22', 6, 3); ell(VEGLO, bx2, groundY(bx2, bz2) + 0.3, bz2, 0.7, 0.5, 0.7, '#2e4e22', 4, 2); }
     }
     if ((k === K_GRASS || k === K_FIELD) && r1 >= 0.065 && r1 < 0.16 && d.style !== 'suburb') { var gx2 = ax + 0.5 + r2 * 3, gz2 = az + 0.5 + r3 * 3, gy2 = groundY(gx2, gz2), q4 = hash2(i, j, 5); // update 156: the countryside was empty
-      if (q4 < 0.45) { ell(VEG, gx2, gy2 + 0.35, gz2, 0.8 + r2 * 0.5, 0.55, 0.8, '#2e5222', 6, 3); ell(VEG, gx2 + 0.6, gy2 + 0.3, gz2 + 0.3, 0.6, 0.45, 0.6, '#3a6a2a', 6, 3); }
+      if (q4 < 0.45) { ell(VEGLO, gx2 + 0.3, gy2 + 0.35, gz2 + 0.15, 1.1 + r2 * 0.5, 0.55, 1.0, '#2e5222', 4, 2); ell(VEG, gx2, gy2 + 0.35, gz2, 0.8 + r2 * 0.5, 0.55, 0.8, '#2e5222', 6, 3); ell(VEG, gx2 + 0.6, gy2 + 0.3, gz2 + 0.3, 0.6, 0.45, 0.6, '#3a6a2a', 6, 3); }
       else if (q4 < 0.75) { for (var fl = 0; fl < 5; fl++) ell(VEG, gx2 + Math.cos(fl * 1.3) * 0.7, gy2 + 0.12, gz2 + Math.sin(fl * 1.3) * 0.7, 0.14, 0.1, 0.14, ['#ffe36a', '#f1e7d0', '#c4121c', '#c48aff'][(fl + i) % 4], 4, 2); }
       else if (q4 < 0.9) { ell(NAT, gx2, gy2, gz2, 0.9 + r3, 0.6 + r2 * 0.6, 0.8, '#6a625c', 6, 3); if (first) addPost(gx2, gz2, 0.8, gy2, gy2 + 1); }
-      else if (k === K_FIELD) { tub(VEG, [gx2, gy2, gz2], [gx2, gy2 + 1.2, gz2], 0.7, 0.7, '#c8a850', 8, { cap: 1 }); if (first) addPost(gx2, gz2, 0.7, gy2, gy2 + 1.2); }
+      else if (k === K_FIELD) { tub(VEG, [gx2, gy2, gz2], [gx2, gy2 + 1.2, gz2], 0.7, 0.7, '#c8a850', 8, { cap: 1 }); tub(VEGLO, [gx2, gy2, gz2], [gx2, gy2 + 1.2, gz2], 0.7, 0.7, '#c8a850', 5, { cap: 1 }); if (first) addPost(gx2, gz2, 0.7, gy2, gy2 + 1.2); }
       else if (false) /* update 212 (his ask: "these fence posts seem to be scattered everywhere, they should line paths and roads"): no more odd bits of fence in the fields; fences run along the country roads now (fix212) */ { boxC(VEG, gx2 - 1.5, gy2 + 0.6, gz2 - 0.05, gx2 + 1.5, gy2 + 0.68, gz2 + 0.05, '#6a4a2a'); boxC(VEG, gx2 - 1.5, gy2 + 0.25, gz2 - 0.05, gx2 + 1.5, gy2 + 0.33, gz2 + 0.05, '#6a4a2a'); boxC(VEG, gx2 - 1.5, gy2, gz2 - 0.06, gx2 - 1.38, gy2 + 0.8, gz2 + 0.06, '#5a3a20'); boxC(VEG, gx2 + 1.38, gy2, gz2 - 0.06, gx2 + 1.5, gy2 + 0.8, gz2 + 0.06, '#5a3a20'); } }
     if (k === K_DIRT && d.style === 'quarry' && r1 < 0.08) { var bx3 = ax + 2, bz3 = az + 2, by3 = groundY(bx3, bz3); ell(M0, bx3, by3 + 0.35, bz3, 0.5, 0.45, 0.55, '#e0d4b8', 7, 4); ell(M0, bx3 + 0.6, by3 + 0.1, bz3 + 0.4, 0.6, 0.1, 0.12, '#d4c8a8', 5, 3); }
     if (k === K_GRAVE && r1 < 0.55 && (i % 2 === 0)) { var gx = ax + 2, gz = az + 1.5, gy = groundY(gx, gz); if (r2 < 0.6) boxT(M0, gx - 0.4, gy, gz - 0.1, gx + 0.4, gy + 0.9 + r3 * 0.4, gz + 0.12, { wall: 'stone', top: 'stone', u: 1, v: 1 }); else { boxC(M0, gx - 0.08, gy, gz - 0.08, gx + 0.08, gy + 1.4, gz + 0.08, '#6a6460'); boxC(M0, gx - 0.4, gy + 0.85, gz - 0.08, gx + 0.4, gy + 1.0, gz + 0.08, '#6a6460'); } }
     if (k === K_ROCK && r1 < 0.08) { var rx = ax + 2, rz = az + 2; ell(M0, rx, groundY(rx, rz), rz, 1 + r2, 0.8 + r3, 1.1, d.style === 'darkcastle' ? '#2a2228' : '#6a625c', 6, 3); if (first) addPost(rx, rz, 1.0, 0, 99); }
     if (k === K_SAND && d.style === 'beach' && r1 < 0.03) { var ux = ax + 2, uz = az + 2, uy = groundY(ux, uz); boxC(M0, ux - 0.04, uy, uz - 0.04, ux + 0.04, uy + 2.2, uz + 0.04, '#d8d0c0'); tub(M0, [ux, uy + 2.2, uz], [ux, uy + 2.7, uz], 1.3, 0.05, r2 < 0.5 ? '#c4121c' : '#f1e7d0', 8); }
-    if (k === K_SAND && d.style === 'isles' && r1 < 0.05) { var px2 = ax + 2, pz2 = az + 2; palm(VEG, px2, groundY(px2, pz2), pz2, r2); if (first) addPost(px2, pz2, 0.3, 0, 99); }
+    if (k === K_SAND && d.style === 'isles' && r1 < 0.05) { var px2 = ax + 2, pz2 = az + 2; palm(VEG, px2, groundY(px2, pz2), pz2, r2); treeLo(VEGLO, px2, groundY(px2, pz2), pz2, false, 1, false, true); if (first) addPost(px2, pz2, 0.3, 0, 99); }
   }
   if (window.RIBBON) roadRibbons(M0, x0, z0, CS, first);
-  // roads: centre lines, edge lines and crossings
-  near(EGRID, x0 + CS / 2, z0 + CS / 2, CS * 0.75).forEach(function (E) {
-    if (window.RIBBON && (E.off || E.track)) return; /* update 165: switched-off edges are not drawn, so no lines or crossings on them */
+  // roads: update 231: the lines and crossings are painted into the road surface (roadRibbons); the old floating line cards are gone
+  if (!window.RIBBON) near(EGRID, x0 + CS / 2, z0 + CS / 2, CS * 0.75).forEach(function (E) {
     var step = 6, double = E.w >= 11;
     for (var s = 2; s < E.len - 2; s += step) { var p = edgeAt(E, s, false, 0); if (p.x < x0 || p.x >= x0 + CS || p.z < z0 || p.z >= z0 + CS) continue;
       var a0 = RN[E.a], a1 = RN[E.b]; if (Math.hypot(p.x - a0.x, p.z - a0.z) < E.w * 0.8 || Math.hypot(p.x - a1.x, p.z - a1.z) < E.w * 0.8) continue;
@@ -2380,8 +2381,15 @@ function buildChunk(ci, cj) {
   if (typeof parkDress === 'function') { parkDress(M0, GLOW, x0, z0, CS, lamps, first); alleyDress(M0, GLOW, x0, z0, CS, first); }
   SOLIDDONE[ci + ',' + cj] = 1; var kpl = CUR_KP; CUR_FURN = null; CUR_KP = null;
   function up(m) { return m.n ? m.upload() : null; }
-  return { ci: ci, cj: cj, x: x0 + CS / 2, z: z0 + CS / 2, r: typeof chunkR === 'function' ? chunkR(x0, z0, CS) : 50, m: up(M0), nat: up(NAT), veg: up(VEG), wat: up(WAT), night: up(NIGHT), fr: up(FR), glow: up(GLOW), furn: up(FURN), kp: kpl, lamps: lamps };
+  return { ci: ci, cj: cj, x: x0 + CS / 2, z: z0 + CS / 2, r: typeof chunkR === 'function' ? chunkR(x0, z0, CS) : 50, m: up(M0), nat: up(NAT), veg: up(VEG), veglo: up(VEGLO), wat: up(WAT), night: up(NIGHT), fr: up(FR), glow: up(GLOW), furn: up(FURN), kp: kpl, lamps: lamps };
 }
+/* update 231: a cheap tree for chunks far away: the same size, place and colours as the full one, a fraction of the triangles */
+function treeLo(m, x, y, z, pine, s, dead, palmy) { s = s || 1; var h1 = hash2(Math.round(x * 3), Math.round(z * 3), 41), h2 = hash2(Math.round(z * 5), Math.round(x * 2), 42), bark = { T: TL('bark') }, lv = { T: TL('leaves') }, pn = { T: TL('pine'), cap0: 1 };
+  if (dead) { tub(m, [x, y - 0.2, z], [x + 0.1 * s, y + 4.2 * s, z], 0.24 * s, 0.06 * s, '#2a2220', 4); return; }
+  if (palmy) { tub(m, [x, y, z], [x + 0.5, y + 5.4, z + 0.5], 0.22, 0.16, '#6a4a2e', 4, bark); ell(m, x + 0.5, y + 5.3, z + 0.5, 2.4, 0.5, 2.4, '#3a7a2a', 5, 2, lv); return; }
+  if (pine) { tub(m, [x, y - 0.2, z], [x, y + 1.4 * s, z], 0.22 * s, 0.18 * s, '#4a3424', 4, bark); tub(m, [x, y + 1.0 * s, z], [x, y + 4.3 * s, z], 1.9 * s * (0.9 + h2 * 0.2), 0.9 * s, '#2a5030', 6, pn); tub(m, [x, y + 4.0 * s, z], [x, y + 7.6 * s, z], 1.2 * s, 0, '#24462a', 6, pn); return; }
+  var tx = x + (h1 - 0.5) * 0.5 * s, ty = y + 2.6 * s, tz = z + (h2 - 0.5) * 0.4 * s; tub(m, [x, y - 0.3, z], [tx, ty, tz], 0.3 * s, 0.15 * s, '#4a3424', 4, bark);
+  ell(m, tx, ty + 1.5 * s, tz, 2.4 * s, 1.75 * s, 2.4 * s, ['#3e6e2c', '#365e26', '#4a7a32', '#2e5a24'][Math.floor(h1 * 4)], 6, 3, lv); }
 function tree(m, x, y, z, pine, s, dead, palmy) {
   if (dead) { tub(m, [x, y, z], [x, y + 4 * s, z], 0.22 * s, 0.1 * s, '#2a2220', 5); [0, 2.1, 4.2].forEach(function (a) { tub(m, [x, y + 3 * s, z], [x + Math.cos(a) * 1.4 * s, y + 4.4 * s, z + Math.sin(a) * 1.4 * s], 0.08 * s, 0.02, '#2a2220', 4); }); return; }
   tub(m, [x, y - 0.2, z], [x, y + (pine ? 1.6 : 2.4) * s, z], 0.2 * s, 0.14 * s, '#4a3424', 5, { T: TL('bark') });
@@ -6108,7 +6116,10 @@ function worldLook() {
 var FX = [];
 function addFx(o) { FX.push(o); if (FX.length > 260) FX.shift(); return o; }
 function camForward() { return R3.cam.fwd; }
-function inView(x, z, r) { var c = R3.cam, dx = x - c.eye[0], dz = z - c.eye[2], d = Math.hypot(dx, dz); if (d - r > VIEWR) return false; if (d < r + 20) return true; var f = c.fwd, fl = Math.hypot(f[0], f[2]) || 1; return (dx * f[0] + dz * f[2]) / (d * fl) > Math.cos(1.25) - r / d; }
+function inView(x, z, r) { var c = R3.cam, dx = x - c.eye[0], dz = z - c.eye[2], d = Math.hypot(dx, dz); if (d - r > VIEWR) return false; if (d < r + 20) return true; var f = c.fwd, fl = Math.hypot(f[0], f[2]) || 1; return (dx * f[0] + dz * f[2]) / (d * fl) > Math.cos(window.VIEWHALF || 1.25) - r / d; }
+/* update 231: what counts as on screen comes from the camera's real field of view (it was a fixed wide cone, so a lot that was off the sides of the screen was drawn) */
+(function () { var sc = R3.setCam; if (!sc) return; R3.setCam = function (eye, at, fov) { var r = sc.apply(this, arguments); try { var cv = R3.canvas, asp = cv && cv.height ? cv.width / cv.height : 16 / 9, f = fov || 1.05, fw = R3.cam.fwd, pitch = Math.abs(Math.asin(Math.max(-1, Math.min(1, fw[1] / (Math.hypot(fw[0], fw[1], fw[2]) || 1)))));
+  window.VIEWHALF = Math.min(1.25, Math.atan(Math.tan(f / 2) * Math.sqrt(1 + asp * asp)) + 0.1 + pitch * 0.4); } catch (e) { window.VIEWHALF = 1.25; } return r; }; })();
 function drawWorld(look) {
   var dl = look.dl, sl = seasonLook(), night = dl < 0.45, T = G.t;
   // lights: the nearest lit street lamps, shops, landmarks, the car's headlights as the torch
@@ -6124,7 +6135,7 @@ function drawWorld(look) {
   if (!G.interior) { if (!SEAM) { SEAM = new R3.Mesh(); var S = 1600; SEAM.quad([-S, 0, -S], [-S, 0, S], [S, 0, S], [S, 0, -S], uvR(S / 2, S / 2), TL('water'), [0.5, 0.5, 0.5], [0, 1, 0]); SEAM.upload(); }
     R3.draw(SEAM, ATT, { m: MD(Math.round(cam[0] / 8) * 8, -0.06, Math.round(cam[2] / 8) * 8, 0, 0, 0) }); }
   for (var k2 in CHUNKS) { var C2 = CHUNKS[k2]; if (!inView(C2.x, C2.z, C2.r || 50)) continue;
-    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd, back: 2 }); if (C2.veg) R3.draw(C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd });
+    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd, back: 2 }); if (C2.veg) { var vfar = C2.veglo && Math.hypot(C2.x - cam[0], C2.z - cam[2]) > 80; R3.draw(vfar ? C2.veglo : C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd }); } /* update 231: far chunks draw their trees as simple shapes */
     if (C2.fr && sheetTex()) R3.draw(C2.fr, sheetTex()); if (C2.wat) R3.draw(C2.wat, ATT, { tint: [1, 1, 1], water: 1 }); /* update 163: the water and the Jizz River flow */
     if (C2.glow) R3.draw(C2.glow, ATT, { offset: 3, /* update 200: signs win over anything that pokes through them */ lit: false, tint: night ? [1.1, 1.1, 1.1] : [0.85, 0.85, 0.85] });
     if (C2.night && dl < 0.6) R3.draw(C2.night, ATT, { lit: false, alpha: clamp((0.6 - dl) * 3, 0, 1) }); }
@@ -7954,11 +7965,23 @@ function roadRibbons(M0, x0, z0, CS, first) {
   function quadW(a, b, c, e, T) { var A = uv(a), B = uv(b), C2 = uv(c), D = uv(e); M0.quad(a, b, c, e, [A[0], A[1], B[0], B[1], C2[0], C2[1], D[0], D[1]], T, L, up); }
   near(EGRID, x0 + CS / 2, z0 + CS / 2, CS * 0.75).forEach(function (E) { if (seen[E.__ri]) return; seen[E.__ri] = 1; if (E.off) return;
     var hw = E.w / 2, step = 1.5, dd = DIST[DM[Math.floor((RN[E.a].z) / CT) * MW + Math.floor(RN[E.a].x / CT)]] || DIST[0], T = TL(E.track ? 'dirt' : groundTile(K_ROAD, dd));
-    for (var s = 0; s < E.len - 0.01; s += step) { var s1 = Math.min(E.len, s + step), m = edgeAt(E, (s + s1) / 2, false, 0); if (m.x < x0 || m.x >= x0 + CS || m.z < z0 || m.z >= z0 + CS) continue; if (ribSkip(m.x, m.z)) continue;
-      var Lp = [edgeAt(E, s, false, hw), edgeAt(E, s1, false, hw)], Cp = [edgeAt(E, s, false, 0), edgeAt(E, s1, false, 0)], Rp = [edgeAt(E, s, false, -hw), edgeAt(E, s1, false, -hw)];
+    /* update 231 (his ask: "the lines on the road are just sprites and theres a lot of them so maybe actually painting them on the road"):
+       the centre lines, the double yellows and the zebra crossings are now painted into the road surface itself (narrow
+       strips of the same surface in the line's colour), not separate see-through cards floating above it, so they no
+       longer flicker or shimmer, and there is nothing extra to draw */
+    var dbl = E.w >= 11, a0n = RN[E.a], a1n = RN[E.b], ZB = [], cuts = {}; function cut(v) { if (v > 0.01 && v < E.len - 0.01) cuts[v.toFixed(3)] = v; }
+    if (!E.track) { [[E.a, false], [E.b, true]].forEach(function (q) { var nd = RN[q[0]]; if (nd.e.length < 3) return; var sb = E.w * 0.75 + 1.5, p = edgeAt(E, sb, q[1], 0); if (kAt(p.x, p.z) !== K_ROAD) return; var po = E.w / 2 + 2.2; if (kAt(p.x + p.dz * po, p.z - p.dx * po) !== K_PAVE && kAt(p.x - p.dz * po, p.z + p.dx * po) !== K_PAVE) return; var sc = q[1] ? E.len - sb : sb; ZB.push([sc - 1.4, sc + 1.4]); cut(sc - 1.4); cut(sc + 1.4); });
+      for (var dn = 0; dn * 6 < E.len; dn++) { cut(dn * 6 + 0.4); cut(dn * 6 + 3.6); } }
+    for (var sg = step; sg < E.len - 0.01; sg += step) cut(sg); var SS = [0].concat(Object.keys(cuts).map(function (k) { return cuts[k]; }).sort(function (x, y) { return x - y; })).concat([E.len]);
+    var WL = litc('#f1e7d0', up, 1.05), YL = litc('#e8c040', up, 1.05), TW = TL('white'), zw = hw - 0.3;
+    var OFF0 = dbl ? [hw, hw / 2, 0.125, 0.03, -0.03, -0.125, -hw / 2, -hw] : [hw, hw / 2, 0.09, -0.09, -hw / 2, -hw], OFFZ = [hw]; for (var zo = zw; zo > -zw - 0.001; zo -= 0.5) OFFZ.push(Math.max(-zw, zo)); OFFZ.push(-hw);
+    for (var si = 0; si < SS.length - 1; si++) { var s = SS[si], s1 = SS[si + 1], sm = (s + s1) / 2; if (s1 - s < 0.005) continue; var m = edgeAt(E, sm, false, 0); if (m.x < x0 || m.x >= x0 + CS || m.z < z0 || m.z >= z0 + CS) continue; if (ribSkip(m.x, m.z)) continue;
       function P(o) { return [o.x, Y(o.x, o.z, E.track), o.z]; } /* tracks sit a hair under tarmac where they meet it */
-      var Lq = [edgeAt(E, s, false, hw / 2), edgeAt(E, s1, false, hw / 2)], Rq = [edgeAt(E, s, false, -hw / 2), edgeAt(E, s1, false, -hw / 2)]; /* update 185: four strips across, not two */
-      quadW(P(Lp[0]), P(Lq[0]), P(Lq[1]), P(Lp[1]), T); quadW(P(Lq[0]), P(Cp[0]), P(Cp[1]), P(Lq[1]), T); quadW(P(Cp[0]), P(Rq[0]), P(Rq[1]), P(Cp[1]), T); quadW(P(Rq[0]), P(Rp[0]), P(Rp[1]), P(Rq[1]), T);
+      var nearEnd = Math.hypot(m.x - a0n.x, m.z - a0n.z) < E.w * 0.8 || Math.hypot(m.x - a1n.x, m.z - a1n.z) < E.w * 0.8, zeb = !E.track && ZB.some(function (z) { return sm > z[0] && sm < z[1]; }), dash = !E.track && !nearEnd && !zeb && (dbl || ((sm % 6) > 0.4 && (sm % 6) < 3.6));
+      var OF = zeb ? OFFZ : OFF0; for (var oi = 0; oi < OF.length - 1; oi++) { var o0 = OF[oi], o1 = OF[oi + 1], om = (o0 + o1) / 2, A = P(edgeAt(E, s, false, o0)), B = P(edgeAt(E, s, false, o1)), C2 = P(edgeAt(E, s1, false, o1)), D = P(edgeAt(E, s1, false, o0)), lc = null;
+        if (zeb) { var zi = Math.round((zw - o0) / 0.5); if (Math.abs(om) < zw && zi % 2 === 0 && o0 - o1 > 0.2) lc = WL; } else if (dash) { if (dbl && Math.abs(om) > 0.03 && Math.abs(om) < 0.125) lc = YL; else if (!dbl && Math.abs(om) < 0.09) lc = WL; }
+        if (lc) M0.quad(A, B, C2, D, [0, 0, 1, 0, 1, 1, 0, 1], TW, lc, up); else quadW(A, B, C2, D, T); }
+      var Lp = [edgeAt(E, s, false, hw), edgeAt(E, s1, false, hw)], Rp = [edgeAt(E, s, false, -hw), edgeAt(E, s1, false, -hw)];
       /* the kerb: a stone lip along this side wherever a pavement (not another road) is beside it */
       [1, -1].forEach(function (sd) { var A0 = sd > 0 ? Lp[0] : Rp[0], A1 = sd > 0 ? Lp[1] : Rp[1], nx = -m.dz * sd, nz = m.dx * sd, mx = (A0.x + A1.x) / 2 + nx * 0.7, mz = (A0.z + A1.z) / 2 + nz * 0.7;
         if (E.track || roadF(mx, mz) < 0.25 || kAt(mx, mz) !== K_PAVE) return; kerbSeg(M0, A0.x, A0.z, A1.x, A1.z, nx, nz); }); }
@@ -16890,6 +16913,25 @@ var DRIVE198 = {
   VT.coupe = { n: 'Creamline Coupe', cls: 'car', top: 50, acc: 12, grip: 7.8, len: 4.6, wid: 1.85, hgt: 1.3, col: ['#f1e7d0', '#2a6a6a', '#c4121c', '#12040a', '#ffe36a'], cost: 22000, body: 'coupe' };
   VT.supercar = { n: 'Cumborghini Jizzarro', cls: 'car', top: 74, acc: 20, grip: 10.5, len: 4.5, wid: 2.0, hgt: 1.12, col: ['#ffe36a', '#c4121c', '#5aff6a', '#12040a', '#ff7ab0'], cost: 180000, body: 'supercar' };
   if (typeof TRAFFICTYPES !== 'undefined') TRAFFICTYPES.push('suv', 'suv', 'pickup', 'pickup', 'coupe', 'supercar');
+})();
+
+/* ---------- update 231 (his ask: "really focus on improving the framerate"): people far away are drawn with fewer
+   triangles. Every person was 10,000 to 20,000 points whatever the distance, and up to 25 of them are on screen at once.
+   When the cast and the townsfolk are built, a light copy of each body part is made as well (the same shape, colours
+   and face, roughly a third of the triangles), and anyone more than 25m from the camera is drawn with the light copy.
+   ---------- */
+(function () {
+  if (!window.R3 || !R3.ok) return;
+  var up = R3.Mesh.prototype.upload, cap = 0, Q = [];
+  R3.Mesh.prototype.upload = function () { if (cap && this.a && this.n >= 240 && this.n <= 16000) { this.src231 = new Float32Array(this.a); Q.push(this); } return up.apply(this, arguments); };
+  ['buildCityRigs', 'buildRigs', 'buildRigs2', 'buildAdvRigs', 'buildTB2', 'cumBuild', 'person', 'citizen'].forEach(function (k) { var f = window[k]; if (typeof f !== 'function') return; window[k] = function () { cap++; try { return f.apply(this, arguments); } finally { cap--; } }; });
+  /* vertex clustering: snap the points to a coarse grid, keep the triangles whose corners land in three different cells */
+  function lite(src) { var n = src.length / 16, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (var i = 0; i < n; i++) for (var k = 0; k < 3; k++) { var v = src[i * 16 + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
+    var ext = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) || 1, cell = ext / (n > 3000 ? 10 : n > 1200 ? 8 : 6), key = new Array(n), sum = {};
+    for (var i2 = 0; i2 < n; i2++) { var o = i2 * 16, kk = Math.floor((src[o] - mn[0]) / cell) + ',' + Math.floor((src[o + 1] - mn[1]) / cell) + ',' + Math.floor((src[o + 2] - mn[2]) / cell); key[i2] = kk; var s = sum[kk] || (sum[kk] = [0, 0, 0, 0]); s[0] += src[o]; s[1] += src[o + 1]; s[2] += src[o + 2]; s[3]++; }
+    var out = [], m = 0; for (var t = 0; t + 2 < n; t += 3) { var a = key[t], b = key[t + 1], c = key[t + 2]; if (a === b || b === c || a === c) continue; [t, t + 1, t + 2].forEach(function (vi) { var s2 = sum[key[vi]], o2 = vi * 16; out.push(s2[0] / s2[3], s2[1] / s2[3], s2[2] / s2[3]); for (var q = 3; q < 16; q++) out.push(src[o2 + q]); }); m += 3; }
+    if (m < 3 || m > n * 0.8) return null; var M = new R3.Mesh(); M.a = out; M.n = m; return up.call(M); }
+  setInterval(function () { if (!Q.length) return; var t0 = performance.now(); while (Q.length && performance.now() - t0 < 14) { var me = Q.shift(); try { if (me.src231 && me.buf) me.lo = lite(me.src231); } catch (e) {} me.src231 = null; } }, 50);
 })();
 
 </script>
