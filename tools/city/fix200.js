@@ -254,7 +254,7 @@
      bulbs, framed pictures and wall lights down the side walls, radiators, plants in pots by the door, a rug in the
      middle when the floor is free, a smoke alarm and an air vent on the ceiling. Nothing is put where furniture is. ---- */
 (function () {
-  var CD = {}; function carDet(type) { if (CD[type]) return CD[type]; var t = VT[type], lo = LOFT[t.body], m = new R3.Mesh(), g = new R3.Mesh(); if (!lo) return (CD[type] = null);
+  var CD = {}; function carDet(type) { if (CD[type]) return CD[type]; var t = VT[type], lo = LOFT[t.body], m = new R3.Mesh(), g = new R3.Mesh(); if (!lo || (window.CARDET230 && CARDET230(type))) return (CD[type] = null);
     var L = t.len / 2, Wd = t.wid / 2, low = lo.low, belt = lo.belt, gz = L * 0.4; for (var i = 0; i < lo.st.length; i++) if (lo.st[i][3] === 'g') { gz = lo.st[i][0] * L; break; }
     [-1, 1].forEach(function (s) { var x = s * (Wd + 0.01); boxC(m, x - (s > 0 ? 0 : 0.14), belt + 0.02, gz - 0.25, x + (s > 0 ? 0.14 : 0), belt + 0.16, gz - 0.08, '#12040a'); boxC(m, x + s * 0.1 - 0.02, belt + 0.03, gz - 0.24, x + s * 0.1 + 0.02, belt + 0.15, gz - 0.09, '#8a9aaa'); // mirrors
       [gz - 0.5, gz - 1.6].forEach(function (z) { if (z < -L * 0.7) return; boxC(m, x - 0.012, belt - 0.12, z - 0.12, x + 0.012, belt - 0.08, z, '#c8ccd0'); }); // handles
