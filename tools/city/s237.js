@@ -77,11 +77,11 @@
   function api(cb) { if (window.YT && YT.Player) return cb(); if (Y.fail) return; if (!api.q) { api.q = []; var prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) {} var q = api.q; api.q = []; q.forEach(function (f) { try { f(); } catch (e) {} }); };
       var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function () { Y.fail = 1; }; document.head.appendChild(s); setTimeout(function () { if (!(window.YT && YT.Player)) Y.fail = 1; }, 15000); } api.q.push(cb); }
   function view() { var c = document.getElementById('gl'); return c && c.parentNode; }
-  function kill() { if (Y.pl) try { Y.pl.destroy(); } catch (e) {} Y.pl = null; if (Y.box) Y.box.remove(); Y.box = null; Y.key = null; Y.ok = 0; Y.playing = 0; }
+  function kill() { Y.hole = null; if (Y.pl) try { Y.pl.destroy(); } catch (e) {} Y.pl = null; if (Y.box) Y.box.remove(); Y.box = null; Y.key = null; Y.ok = 0; Y.playing = 0; }
   function make(key, sc) { kill(); var v = view(), gl = document.getElementById('gl'); if (!v || !gl) return; Y.key = key; var asp = sc.w / (sc.y1 - sc.y0), W = 640, H = Math.round(W / asp);
-    var b = Y.box = document.createElement('div'); b.id = 'yt237'; b.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;transform-origin:0 0;pointer-events:none;overflow:hidden;background:#000;visibility:hidden;z-index:1';
+    var b = Y.box = document.createElement('div'); b.id = 'yt237'; b.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;transform-origin:0 0;pointer-events:none;overflow:hidden;background:#000;visibility:hidden';
     b.innerHTML = '<div id="yt237p" style="position:absolute;inset:0"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.07),rgba(0,0,0,0) 55%,rgba(0,0,0,.4) 100%)"></div>'; b.W = W; b.H = H;
-    v.insertBefore(b, gl.nextSibling);
+    v.insertBefore(b, gl); gl.style.background = 'transparent'; if (!v.style.background) v.style.background = '#000'; // under the picture: it shows only through the telly's screen (o.hole), behind anything in front of it
     if (window.__ytTest) { b.querySelector('#yt237p').style.background = 'linear-gradient(135deg,#c4121c,#3a1a6a)'; Y.ok = 1; return; }
     api(function () { if (Y.box !== b) return; try { Y.pl = new YT.Player('yt237p', { width: W, height: H, playerVars: { listType: 'playlist', list: LIST, autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3 },
       events: { onReady: function (e) { if (Y.box !== b) return; var p = e.target; Y.ok = 1; try { p.setShuffle(true); p.setLoop(true); var L = p.getPlaylist(); if (L && L.length) p.playVideoAt(Math.floor(Math.random() * L.length)); else p.playVideo(); } catch (x) {} vol(); Y.t = 0; },
@@ -98,56 +98,63 @@
   function rect() { var gl = document.getElementById('gl'), v = view(), r = gl.getBoundingClientRect(), vr = v.getBoundingClientRect(), a = gl.width / gl.height, w = r.width, h = r.height; if (w / h > a) w = h * a; else h = w / a; return { x: r.left - vr.left + (r.width - w) / 2, y: r.top - vr.top + (r.height - h) / 2, w: w, h: h }; }
   function place(sc) { var b = Y.box, rc = rect(), x = sc.x + 0.004, zl = sc.z + sc.w / 2, zr = sc.z - sc.w / 2;
     var q = [toPage(x, sc.y1, zl, rc), toPage(x, sc.y1, zr, rc), toPage(x, sc.y0, zr, rc), toPage(x, sc.y0, zl, rc)];
-    if (q.some(function (p) { return !p; }) || P.x < sc.x + 0.05) { b.style.visibility = 'hidden'; return; }
+    if (q.some(function (p) { return !p; }) || P.x < sc.x + 0.05) { b.style.visibility = 'hidden'; Y.hole = null; return; }
     var t = homo([[0, 0], [b.W, 0], [b.W, b.H], [0, b.H]], q); for (var i = 0; i < 9; i++) t[i] /= t[8];
     b.style.transform = 'matrix3d(' + [t[0], t[3], 0, t[6], t[1], t[4], 0, t[7], 0, 0, 1, 0, t[2], t[5], 0, t[8]].join(',') + ')';
-    // Cumhead (sitting or stood in front of it) is not covered by the video: his shape is cut out of it
-    var pts = [], hy = P.y + (G.seat || DIR198 ? 1.3 : 1.95); [-0.38, 0.38].forEach(function (dx) { [-0.38, 0.38].forEach(function (dz) { [P.y - 0.05, hy].forEach(function (yy) { var p = toPage(P.x + dx, yy, P.z + dz, rc); if (p) pts.push(p); }); }); });
-    var clip = 'none'; if (pts.length === 8) { var x0 = Math.min.apply(null, pts.map(function (p) { return p[0]; })), x1 = Math.max.apply(null, pts.map(function (p) { return p[0]; })), y0 = Math.min.apply(null, pts.map(function (p) { return p[1]; })), y1 = Math.max.apply(null, pts.map(function (p) { return p[1]; }));
-      var qx0 = Math.min.apply(null, q.map(function (p) { return p[0]; })), qx1 = Math.max.apply(null, q.map(function (p) { return p[0]; })), qy0 = Math.min.apply(null, q.map(function (p) { return p[1]; })), qy1 = Math.max.apply(null, q.map(function (p) { return p[1]; }));
-      x0 = Math.max(x0, qx0 - 2); x1 = Math.min(x1, qx1 + 2); y0 = Math.max(y0, qy0 - 2); y1 = Math.min(y1, qy1 + 2); // only where he overlaps the screen
-      var inv = adj(t), bad = x1 <= x0 || y1 <= y0, s0 = mv(inv, [(qx0 + qx1) / 2, (qy0 + qy1) / 2, 1])[2], L = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(function (p) { var r = mv(inv, [p[0], p[1], 1]); if (r[2] * s0 <= 0) bad = true; return [Math.max(-2000, Math.min(2000, r[0] / r[2])), Math.max(-2000, Math.min(2000, r[1] / r[2]))]; });
-      if (!bad) clip = 'polygon(evenodd, 0px 0px, ' + b.W + 'px 0px, ' + b.W + 'px ' + b.H + 'px, 0px ' + b.H + 'px, 0px 0px, ' + L.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(', ') + ', ' + L[0][0].toFixed(1) + 'px ' + L[0][1].toFixed(1) + 'px)'; }
-    b.style.clipPath = b.style.webkitClipPath = clip; b.style.visibility = Y.ok ? 'visible' : 'hidden'; }
+    b.style.visibility = Y.ok ? 'visible' : 'hidden'; Y.hole = Y.ok && Y.playing !== -1 ? sc : null; }
   var di2 = drawInterior; drawInterior = function (look) { var r = di2.apply(this, arguments); try { tvStep(); } catch (e) { } return r; };
   function tvStep() { var I = G.interior, c = I && I.RM && I.RM.crt, on = c && navigator.onLine !== false && !Y.fail && G.mode === 'play';
     if (!on) { if (Y.box) kill(); return; } var key = (I.key || I.id) + ':' + (I.home || ''); if (Y.key !== key) make(key, CRTSCREEN223(c)); if (!Y.box) return; var sc = Y.sc = CRTSCREEN223(c);
     var busy = (window.SB198 && SB198.on) || (window.MINI236 && MINI236.on()) || G.cut;
-    if (busy) { Y.box.style.visibility = 'hidden'; if (Y.pl && Y.pl.pauseVideo && Y.playing) try { Y.pl.pauseVideo(); Y.paused = 1; } catch (e) {} return; }
+    if (busy) { Y.box.style.visibility = 'hidden'; Y.hole = null; if (Y.pl && Y.pl.pauseVideo && Y.playing) try { Y.pl.pauseVideo(); Y.paused = 1; } catch (e) {} return; }
     if (Y.paused && Y.pl && Y.pl.playVideo) { try { Y.pl.playVideo(); } catch (e) {} Y.paused = 0; }
     vol(); place(sc); }
   // leaving, the menu out to the title, the app going to the background
   setInterval(function () { if (Y.box && (!G.interior || G.mode !== 'play')) kill(); }, 500);
   document.addEventListener('visibilitychange', function () { if (document.hidden && Y.pl && Y.pl.pauseVideo) try { Y.pl.pauseVideo(); } catch (e) {} else if (!document.hidden && Y.pl && Y.pl.playVideo && !(window.SB198 && SB198.on)) try { Y.pl.playVideo(); } catch (e) {} });
+  var HOLE = {}; var dfx = drawFx; drawFx = function () { var r = dfx.apply(this, arguments); var sc = Y.hole; if (sc && Y.box && G.interior) try { var k = [sc.x, sc.z, sc.w, sc.y0, sc.y1].join(','); if (!HOLE[k]) { var m = new R3.Mesh(); standQ(m, sc.x + 0.008, sc.z, Math.PI / 2, sc.w, sc.y0, sc.y1, TL('white'), 1); HOLE[k] = m.upload(); } R3.draw(HOLE[k], ATT, { lit: false, hole: 1 }); } catch (e) {} return r; };
   window.YT237 = Y;
 
   /* ================= 4. the sofa, the joint and the SprayStation ================= */
   var GO = 0;
-  function couchSeat() { var R = CLUBROOM198(); if (!R) return null; return { id: 'spray237', x: R.sx - 0.08, z: R.sz, y: 0, a: -Math.PI / 2, kind: 'sofa', spray: 1 }; }
+  // update 238: on the sofa itself (its seat), not on the floor in front of it. x: the seat, y: its height, tx: the near edge of the coffee table
+  function seatAt() { var I = G.interior, RM = I && I.RM, R = CLUBROOM198(); if (!R) return null;
+    if (I.flat && RM.flat) return { x: RM.flat.sofa.x + 0.3 + 0.35, y: 0.6, tx: 2.7, ty: 0.42 };
+    if (RM.club) return { x: RM.club.sofa.x + 0.4 + 0.35, y: 0.6, tx: 2.6, ty: 0.42 };
+    return { x: 4.82, y: 0.48, tx: 3.5, ty: 0.46 }; }
+  function couchSeat() { var R = CLUBROOM198(), A = seatAt(); if (!R || !A) return null; return { id: 'spray237', x: A.x - 0.08, z: R.sz, y: A.y, a: -Math.PI / 2, kind: 'sofa', spray: 1 }; }
   var sm = sprayMenu; sprayMenu = function () { if (!GO && CLUBROOM198() && !G.seat) { var s = couchSeat(); if (s) { sitDown(s); return; } } return sm.apply(this, arguments); };
   // the use spot says what it does now
   var sf0 = stepFoot; stepFoot = function (dt) { if (G.indoorUses) G.indoorUses.forEach(function (u) { if (u.label === 'PLAY THE SPRAYSTATION') u.label = 'SIT ON THE SOFA'; });
-    var S = G.seat; if (S && S.s.spray && !DIR198 && S.t > 0.3 && KIT.pressed('a')) { sprayGo(); return; } return sf0.apply(this, arguments); };
+    var S = G.seat; if (S && S.s.spray && !DIR198 && S.t > 0.3 && KIT.pressed('a')) { sprayGo(); return; }
+    // after the SprayStation: getting up off the sofa comes down to the floor (not stood on the cushions)
+    if (UP && DIR198 && DIR198 !== UP.D) { var kk = Math.max(0, Math.min(1, (DIR198.t - 0.8) / 0.5)); P.y = UP.y * (1 - kk); } else if (UP && !DIR198) { P.y = 0; UP = null; }
+    return sf0.apply(this, arguments); };
+  var UP = null;
   function lerp(a, b, k) { return a + (b - a) * k; } function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
   function sprayGo() { var S = G.seat, smoking = !!(S && S.lit && (typeof holding !== 'function' || holding(S))); G.seat = null;
     var from = [CAM.x, CAM.y, CAM.z, CAM.at ? [CAM.at[0], CAM.at[1], CAM.at[2]] : [P.x, P.y + 1, P.z]];
-    GO = 1; try { sprayMenu(); } finally { GO = 0; } var D = DIR198, R = CLUBROOM198(); if (!D || !R) return;
+    GO = 1; try { sprayMenu(); } finally { GO = 0; } var D = DIR198, R = CLUBROOM198(), A = seatAt(); if (!D || !R || !A) return; UP = { D: D, y: A.y }; var SX = A.x, SY = A.y, reach = SX - A.tx + 0.15;
     var mix = window.DIRMIX198, T0 = smoking ? 2.7 : 0, a = -Math.PI / 2, fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
-    var head = [R.sx + fx * 0.06, 1.12, R.sz + fz * 0.06], close = [head[0] + fx * 1.45 - rx * 0.6, 1.2, head[2] + fz * 1.45 - rz * 0.6, [head[0] + rx * 0.12, head[1] - 0.12, head[2] + rz * 0.12]];
-    var side = [R.sx + fx * 0.9 - rx * 1.9, 1.45, R.sz + fz * 0.9 - rz * 1.9, [R.sx + fx * 0.45, 0.7, R.sz + fz * 0.45]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], step0 = D.step, puffed = 0;
+    var head = [SX + fx * 0.06, SY + 1.12, R.sz + fz * 0.06], close = [head[0] + fx * 1.45 - rx * 0.6, head[1] + 0.08, head[2] + fz * 1.45 - rz * 0.6, [head[0] + rx * 0.12, head[1] - 0.12, head[2] + rz * 0.12]];
+    var side = [SX + fx * 1.0 - rx * 2.1, SY + 1.0, R.sz + fz * 1.0 - rz * 2.1, [SX + fx * 0.6, SY + 0.2, R.sz + fz * 0.6]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], step0 = D.step, puffed = 0;
     function toke(t) { if (t < 0.3) return 0; if (t < 0.75) return ease((t - 0.3) / 0.45); if (t < 1.65) return 1; if (t < 2.05) return 1 - ease((t - 1.65) / 0.4); return 0; }
     D.cam = function (t) { if (t < T0) return t < 0.85 ? mix(from, close, t / 0.85) : close; var u = t - T0, A = smoking ? close : from; if (u < 0.7) return mix(A, side, u / 0.7); if (u < 1.4) return side; return mix(side, tv, (u - 1.4) / 1.6); }; // to his side to watch him reach for the pad, then in to the telly
     D.pose = function (t) { var Q = pose0(); poseSit(Q); Q.y = -0.45;
       if (t < T0) { var up = toke(t); Q.sh[1] = [0.55 + up * 1.05, -0.15, 0.2 - up * 0.05]; Q.el[1] = 1.3 + up * 1.05; Q.hp = -0.1 * up - (t > 1.7 && t < 2.3 ? 0.18 * Math.sin((t - 1.7) / 0.6 * Math.PI) : 0); Q.sh[0][0] = 0.6; return Q; }
-      var u = t - T0; if (u < 0.95) { var k = Math.sin(Math.min(1, u / 0.95) * Math.PI); Q.lean = 0.55 * k; Q.sh[0] = [0.6 + 0.9 * k, 0.2, 0]; Q.sh[1] = [0.6 + 0.9 * k, -0.2, 0]; Q.el[0] = Q.el[1] = 0.6 - 0.3 * k; return Q; }
+      var u = t - T0; if (u < 0.95) { var k = Math.sin(Math.min(1, u / 0.95) * Math.PI); Q.lean = 0.85 * k; Q.sh[0] = [0.6 + 0.9 * k, 0.2, 0]; Q.sh[1] = [0.6 + 0.9 * k, -0.2, 0]; Q.el[0] = Q.el[1] = 0.6 - 0.3 * k; return Q; }
       var k2 = ease((u - 0.95) / 0.35); Q.sh[0] = [lerp(0.6, 1.0, k2), 0.35, 0]; Q.sh[1] = [lerp(0.6, 1.0, k2), -0.35, 0]; Q.el[0] = Q.el[1] = lerp(0.4, 1.4, k2); return Q; };
-    D.prop = function (t) { var u = t - T0, k = u < 0.45 ? 0 : ease((u - 0.45) / 0.5), fwd = lerp(0.72, 0.36, k), hy = lerp(0.5, P.y + 0.8, k); R3.draw(SPRAYPAD198(), ATT, { m: MD(P.x + fx * fwd, hy, P.z + fz * fwd, a, -0.5 * k, 0) });
+    D.prop = function (t) { var u = t - T0, k = u < 0.45 ? 0 : ease((u - 0.45) / 0.5), fwd = lerp(reach, 0.32, k) - scoot(u) * (1 - k), hy = lerp(A.ty + 0.03, P.y + 0.68, k); R3.draw(SPRAYPAD198(), ATT, { m: MD(P.x + fx * fwd, hy, P.z + fz * fwd, a, -0.5 * k, 0, 1.7) }); /* the size of his hands */
       if (t < T0 + 0.5 && smoking && window.drawJoint) { var up = t < T0 ? toke(t) : 0, tj = up >= 1 ? 0.35 * 2.4 / 2 : Math.asin(Math.min(1, up)) / Math.PI * 0.35 * 2.4; drawJoint(P.x, P.y, P.z, P.a, tj); } };
-    D.step = function (t, dt) { P.x = R.sx; P.z = R.sz; P.a = a; P.y = 0;
+    function scoot(u) { return u > 0 && u < 1.3 ? 0.35 * Math.sin(Math.min(1, u / 1.3) * Math.PI) : 0; } // shuffles to the edge of the seat to reach the table, then back
+    D.step = function (t, dt) { var fin = function () { var u = t - T0; P.x = SX + fx * scoot(u); P.z = R.sz; P.a = a; P.y = SY; }; fin();
       if (smoking && t > 1.85 && !puffed) { puffed = 1; G.high = Math.min(0.9, (G.high || 0) + 0.15); for (var k = 0; k < 9; k++) addFx({ k: 'puff', x: head[0] + fx * 0.2, y: head[1] - 0.05, z: head[2] + fz * 0.2, vx: fx * rnd(0.3, 0.7) + rnd(-0.15, 0.15), vy: rnd(0.15, 0.45), vz: fz * rnd(0.3, 0.7) + rnd(-0.15, 0.15), life: 2.6 + k * 0.2, s0: 0.12, grow: 0.7, col: [0.88, 0.88, 0.85], a0: 0.5 }); }
-      if (t >= T0 && step0) step0(t - T0, dt); };
+      if (t >= T0 && step0) step0(t - T0, dt); fin(); };
   }
   // getting up off it puts you where the SprayStation always did (not into the coffee table)
   var su = standUp; standUp = function () { var S = G.seat; if (!S || !S.s.spray) return su.apply(this, arguments); if (S.lit) toast('You flick the end away. Nice.'); G.seat = null; var R = CLUBROOM198(); if (R) { P.x = R.up != null ? R.up : R.sx + 0.9; P.z = R.sz; P.a = Math.PI / 2; P.y = 0; CAM.snap = 1; } };
   window.SPRAYGO237 = sprayGo;
+  /* update 238 (his ask): Shithead Laboozie stops talking to himself in the Clubhouse. He still talks when you talk to him,
+     in the cutscenes and on his jobs; it is only his idle lines that are gone. */
+  var sy = say; say = function (p, txt) { if (p && p.who === 'lab' && G.interior && G.interior.id === 'club' && !G.cut && !G.talk && !(KIT.menuOpen && KIT.menuOpen())) return; return sy.apply(this, arguments); };
 })();
