@@ -184,6 +184,11 @@
       var fo = document.querySelector('#menu .hs-focus'); if (fo !== BAY.lastFo) { BAY.lastFo = fo; if (fo) BAY.hover = fo; } var f = BAY.hover && document.body.contains(BAY.hover) ? BAY.hover : fo; if (f && f.__prev) { if (BAY.prevFrom !== f) { BAY.prevFrom = f; BAY.prev = clone(f.__prev); var hh = document.querySelector('#menu .mhtml'); if (hh) hh.innerHTML = statHtml(BAY.prev); } } else if (!document.getElementById('c2pin') && BAY.prevFrom) { BAY.prevFrom = null; BAY.prev = clone(BAY.v.cust); var hh2 = document.querySelector('#menu .mhtml'); if (hh2 && !document.getElementById('c2pin')) hh2.innerHTML = statHtml(BAY.prev); }
       if (!KIT.menuOpen || true) { var mEl = document.getElementById('menu'); if (mEl && mEl.hidden) main(); } } }
   window.BAY200 = function () { return BAY; };
+  /* update 236 (his report: online the garage room did not appear, the picture was stuck close up on the street): online the
+     world never pauses, so the game's own camera and the car's driving carried on under the workshop. While you are in
+     Cream Customs they now wait, in story mode and online. */
+  var scB = stepCamera; stepCamera = function () { if (BAY) return; return scB.apply(this, arguments); };
+  var svB = stepVehicle; stepVehicle = function (v) { if (BAY && v === BAY.v) return; return svB.apply(this, arguments); };
   function finish() { var v = BAY.v; v.sp = 0; v.vx = v.vz = 0; BAY.fadeEl.remove(); document.removeEventListener('pointermove', BAY.pm, true); BAY = null; cancelAnimationFrame(RAF); RAF = null; KIT.closeMenu(); CAM.yaw = v.a; CAM.snap = 1; }
   function leave() { if (!BAY) return; BAY.on = 0; BAY.ph = 'out'; BAY.t0 = now(); KIT.menu({ cls: 'cust200g', items: [] }); BAY.v.a = BAY.door.a; }
   customMenu = function () { var v = P.veh; if (!v || v.dead) return; if (v.t.cls !== 'car' && v.t.cls !== 'bike') { toast('Cream Customs only does cars and bikes.'); return; } if (BAY) return;

@@ -170,9 +170,32 @@
   var df = drawFx; drawFx = function () { df.apply(this, arguments); if (G.interior || !window.SHOPS || !SHOPS.custom) return; var D = doorOf(SHOPS.custom.b); if (!D || dist2(D.x, D.z, CAM.x, CAM.z) > 120 * 120) return;
     var dt = Math.min(0.1, G.dtLast || 0.016); OUTT = Math.max(0, OUTT - dt); var w = want(); OPEN += ((w ? 1 : 0) - OPEN) * Math.min(1, dt * (w ? 2.4 : 1.6)); if (Math.abs(OPEN) < 0.002) OPEN = 0;
     var M = gm(), nx = Math.sin(D.a), nz = Math.cos(D.a), fx = D.x - nx * 1.2, fz = D.z - nz * 1.2, y = groundY(D.x, D.z), Mf = MD(fx + nx * 0.02, y, fz + nz * 0.02, D.a, 0, 0);
-    R3.draw(M.dk, ATT, { m: Mf, lit: false, offset: 3 }); R3.draw(M.f, ATT, { m: Mf });
+    if (!GAR) R3.draw(M.dk, ATT, { m: Mf, lit: false, offset: 3 }); R3.draw(M.f, ATT, { m: Mf });
     var up = OPEN * M.H, n = Math.ceil((M.H - up) / 0.135); for (var k = 0; k < n; k++) { var sy = up + k * 0.135; if (sy > M.H - 0.02) break; R3.draw(M.sl, ATT, { m: MM(Mf, MD(0, sy, 0.03, 0, 0, 0)) }); } };
   var st = stepCamera; stepCamera = function (dt) { G.dtLast = dt; return st.apply(this, arguments); };
+  /* update 236 (his report: "the garage door opens but its a wall behind it and you just drive in to a wall, instead of
+     a garage"): there is a real workshop behind the door now. The doorway is a window into it: a 9m deep garage, lit,
+     with a painted floor and bay lines, tool racks and tyre stacks on the walls, strip lights, a car lift, and the big
+     glowing CREAM CUSTOMS sign on the back wall. It is drawn straight after the town, so the car (and you) drive into it
+     and are seen inside it, and the shop's front wall still hides it everywhere but through the doorway. */
+  var GAR = null; function garMesh() { if (GAR) return GAR; var m = new R3.Mesh(), g = new R3.Mesh(), p = new R3.Mesh(), W = 4.6, H = 4.2, D = 9.5, Wd = gm().Wd, Hd = gm().H;
+    function q(mm, a, b, c, d, hex, k) { mm.quad(a, b, c, d, UV1, TL('white'), C(hex, k || 1), [0, 1, 0]); }
+    q(m, [-W, 0.005, 0], [W, 0.005, 0], [W, 0.005, -D], [-W, 0.005, -D], '#3a3a40'); for (var z = -1; z > -D; z -= 1.5) q(m, [-W, 0.01, z], [W, 0.01, z], [W, 0.01, z - 0.04], [-W, 0.01, z - 0.04], '#2e2e34');
+    [-1.9, 1.9].forEach(function (x) { q(m, [x - 0.06, 0.012, -0.3], [x + 0.06, 0.012, -0.3], [x + 0.06, 0.012, -D + 0.6], [x - 0.06, 0.012, -D + 0.6], '#ffd23a', 1.4); });
+    for (var k = 0; k < 4; k++) q(m, [-0.5, 0.012, -2.2 - k * 1.6], [0.5, 0.012, -2.2 - k * 1.6], [0.5, 0.012, -2.5 - k * 1.6], [-0.5, 0.012, -2.5 - k * 1.6], '#ffd23a', 1.4);
+    q(m, [-W, 0, -D], [-W, H, -D], [W, H, -D], [W, 0, -D], '#4a4448', 0.9); q(m, [-W, 0, 0], [-W, H, 0], [-W, H, -D], [-W, 0, -D], '#3e383c', 0.8); q(m, [W, 0, -D], [W, H, -D], [W, H, 0], [W, 0, 0], '#3e383c', 0.8); q(m, [-W, H, 0], [W, H, 0], [W, H, -D], [-W, H, -D], '#26262a', 0.7);
+    [[-W, 1], [W, -1]].forEach(function (sd) { var x = sd[0]; q(m, [x + sd[1] * 0.01, 0, -0.2], [x + sd[1] * 0.01, 1.1, -0.2], [x + sd[1] * 0.01, 1.1, -D + 0.2], [x + sd[1] * 0.01, 0, -D + 0.2], '#c4121c', 0.9); q(m, [x + sd[1] * 0.012, 1.1, -0.2], [x + sd[1] * 0.012, 1.18, -0.2], [x + sd[1] * 0.012, 1.18, -D + 0.2], [x + sd[1] * 0.012, 1.1, -D + 0.2], '#ffd23a', 1.2); });
+    for (var t = 0; t < 4; t++) { var cz = -2 - t * 2; boxC(m, -W + 0.05, 0, cz - 0.8, -W + 0.75, 1.0, cz + 0.8, '#c4121c'); for (var dr = 0; dr < 4; dr++) boxC(m, -W + 0.75, 0.12 + dr * 0.22, cz - 0.75, -W + 0.77, 0.3 + dr * 0.22, cz + 0.75, '#8a0c12'); }
+    for (var h = 0; h < 22; h++) { var hz = -1.2 - h * 0.36, hy = 1.6 + (h % 3) * 0.42; boxC(m, -W + 0.01, hy, hz - 0.03, -W + 0.06, hy + 0.3, hz + 0.03, h % 4 ? '#8a8e96' : '#ffd23a'); }
+    for (var s = 0; s < 3; s++) for (var tt = 0; tt < 4; tt++) tub(m, [W - 0.5, 0.18 + tt * 0.36, -2.5 - s * 2.2], [W - 0.5, 0.18 + tt * 0.36 + 0.3, -2.5 - s * 2.2], 0.38, 0.38, '#17161a', 12, { cap: 1, cap0: 1 });
+    [[-2.4, -6.5], [2.4, -6.5]].forEach(function (c) { boxC(m, c[0] - 0.18, 0, c[1] - 0.18, c[0] + 0.18, 3.4, c[1] + 0.18, '#ffd23a'); }); boxC(m, -2.4, 3.3, -6.6, 2.4, 3.45, -6.4, '#ffd23a');
+    for (var l = 0; l < 3; l++) { var lz = -1.5 - l * 3; boxC(m, -1.6, H - 0.12, lz - 0.14, 1.6, H - 0.04, lz + 0.14, '#2a2a2e'); boxC(g, -1.5, H - 0.16, lz - 0.08, 1.5, H - 0.12, lz + 0.08, '#f4f8ff'); }
+    standQ(g, 0, -D + 0.02, 0, 4.2, 2.3, 3.7, TL('sign_custom'), 1.3);
+    var dW = Wd, dH = Hd; p.quad([-dW, 0, 0], [dW, 0, 0], [dW, dH, 0], [-dW, dH, 0], UV1, TL('white'), [1, 1, 1], [0, 0, 1]);
+    return (GAR = { m: m.upload(), g: g.upload(), p: p.upload() }); }
+  var dwg = drawWorld; drawWorld = function (look) { var r = dwg.apply(this, arguments); try { if (!G.interior && window.SHOPS && SHOPS.custom) { var D = doorOf(SHOPS.custom.b); if (D && dist2(D.x, D.z, CAM.x, CAM.z) < 90 * 90 && ((CAM.x - D.x) * Math.sin(D.a) + (CAM.z - D.z) * Math.cos(D.a)) > -1) {
+      var Gm = garMesh(), nx = Math.sin(D.a), nz = Math.cos(D.a), y = groundY(D.x, D.z), Mp = MD(D.x - nx * 1.2 + nx * 0.02, y, D.z - nz * 1.2 + nz * 0.02, D.a, 0, 0), Mg = MD(D.x - nx * 1.2, y, D.z - nz * 1.2, D.a, 0, 0);
+      R3.draw(Gm.p, ATT, { m: Mp, portal: 1 }); R3.draw(Gm.m, ATT, { m: Mg, lit: false }); R3.draw(Gm.g, ATT, { m: Mg, lit: false }); } } } catch (e) {} return r; };
   var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); var B = window.BAY200 && BAY200(); if (B && B.on) { window.GLNEAR = 0.25; window.GLFAR = 90; } return L; };
 })();
 /* ---- update 220 (his ask: "you got rid of a bunch of sidewalks again so you will need to redo all of the sidewalks,

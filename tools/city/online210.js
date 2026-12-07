@@ -56,7 +56,7 @@
   function saved() { var s = KIT.load('ccn-online', null); return s && s.onlChar ? s : null; }
   function isOwner() { try { return localStorage.getItem('ccno-owner') === O.OWNER; } catch (e) { return false; } }
   O.mainMenu = function () { CS = null; var s = saved(); KIT.menu({ cls: 'clear', title: 'Cum City Online', sub: 'One world, up to 15 players. Everyone lives at their own place.', items: [
-    s ? { label: 'CONTINUE', sub: (s.onlChar === 'cumhead' ? 'Cumhead' : CAST[s.onlChar].name) + ' · $' + Math.floor(s.money || 0).toLocaleString('en-GB') + ' · Day ' + (s.day || 1), cls: 'hot', def: true, fn: function () { if (s.onlChar === 'cumhead' && !isOwner()) { O.ownerOk = function () { O.enterWorld('cumhead'); }; O.selBack = O.mainMenu; O.ownerCode(); return; } O.enterWorld(s.onlChar); } } : null,
+    s ? { label: 'CONTINUE', sub: (s.onlChar === 'cumhead' ? 'Cumhead' : CAST[s.onlChar].name) + ' · $' + Math.floor(s.money || 0).toLocaleString('en-GB') + '', cls: 'hot', def: true, fn: function () { if (s.onlChar === 'cumhead' && !isOwner()) { O.ownerOk = function () { O.enterWorld('cumhead'); }; O.selBack = O.mainMenu; O.ownerCode(); return; } O.enterWorld(s.onlChar); } } : null,
     { label: 'NEW GAME', cls: s ? '' : 'hot', fn: function () { KIT.confirm({ title: 'Start a New Game?', sub: s ? 'Your online character, money, flat and everything in it will be gone.' : 'You will pick who you are in Cum City Online.', yesLabel: 'Yes, start new', yes: select, no: O.mainMenu }); } },
     { label: 'BACK', back: true, fn: titleMenu }] }); };
   O.selBack = select;

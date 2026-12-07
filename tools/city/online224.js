@@ -123,7 +123,7 @@
   var sf = stepFun; stepFun = function (dt) { sf(dt); if (!live()) return; try { regCit();
     if (host()) { remoteSpawn(); hostSend(dt); freeBenches(); if (P.state === 'car' && P.veh && riderOf()) P.veh.passRig = null; }
     else if (client()) { gotT += dt; if (G.netSync && gotT > 2.5) dropSync(); if (G.netSync) { guestPupStep(dt); myCars(); } if (P.state === 'car' && P.veh && riderOf()) P.veh.passRig = null; }
-    if (P.state === 'pass' && !carOf(G.onlRid)) { leavePass(); G.onlRid = 0; }
+    if (P.state === 'pass' && !P.passNPC && !carOf(G.onlRid)) { leavePass(); G.onlRid = 0; } /* update 236 (his bug): riding with a mission driver (Saba's Riding Shotgun) is not riding with another player, so it no longer throws you straight back out */
   } catch (e) { if (!window.__o224err) { window.__o224err = 1; console.warn(e); } } };
   // leaving the world: our own town again
   var lw = O.enterWorld; O.enterWorld = function () { dropSync(); G.onlRid = 0; return lw.apply(this, arguments); };

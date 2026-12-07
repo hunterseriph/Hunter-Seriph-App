@@ -98,7 +98,7 @@
   /* ===== the home screen ===== */
   PIC2.photos = ['#ffe36a', '#e08a20', '<rect x="14" y="16" width="32" height="28" rx="4" fill="#f1e7d0"/><path d="M17 40 l8-10 l6 7 l4-4 l8 7z" fill="#3a8a3a"/><circle cx="38" cy="23" r="3.4" fill="#ff7a30"/>'];
   PIC2.settings = ['#6a6a72', '#2a2a30', '<circle cx="30" cy="30" r="12" fill="none" stroke="#f1e7d0" stroke-width="5" stroke-dasharray="5 3.4"/><circle cx="30" cy="30" r="5" fill="#f1e7d0"/>'];
-  var ORDER = ['Spooger', 'Spooger Eats', 'Bank', 'Bag', 'Map', 'Jobs', 'Insurance', 'Sperm Snake'], DOCK = ['Texts', 'Camera', 'Photos', 'Settings'];
+  var ORDER = ['Spooger', 'Spooger Eats', 'Bank', 'Bag', 'Map', 'Jobs', 'Quests', 'Insurance', 'Sperm Snake'] /* update 236: Quests (online) */, DOCK = ['Texts', 'Camera', 'Photos', 'Settings'];
   function txt(l) { return String(l || '').replace(/<[^>]*>/g, '').replace(/\s*\(\d+\)\s*$/, '').trim(); }
   function bname(b) { var sp = b.querySelector('span'), n = sp && sp.lastChild; return String(n && n.nodeType === 3 ? n.textContent : b.textContent).replace(/\s*\(\d+\)\s*$/, '').trim(); }
   var km = KIT.menu; KIT.menu = function (o) { var home = o && o.cls === 'phone home' && o.items;
