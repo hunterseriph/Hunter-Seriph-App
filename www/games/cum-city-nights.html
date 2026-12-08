@@ -4478,7 +4478,7 @@ function roomMesh(id) {
     else if (pr === 'rack' || pr === 'shelf') { boxT(m, px - 1, 0, d - 0.6, px + 1, 2.4, d, { wall: 'shelf', top: 'wood', u: 2, v: 2.4 }); boxes.push([px - 1, d - 0.6, px + 1, d]); }
     else if (pr === 'table') { var tz = 2.5 + (i % 2) * 2.2; tub(m, [px, 0, tz], [px, 0.75, tz], 0.06, 0.06, '#2a1a10', 5); tub(m, [px, 0.75, tz], [px, 0.8, tz], 0.8, 0.8, '#5a3a20', 10, { cap: 1 }); boxes.push([px - 0.7, tz - 0.7, px + 0.7, tz + 0.7]); }
     else if (pr === 'sofa') { boxC(m, 0.3, 0, 1.6, 2.4, 0.5, 4.2, '#5a0a14'); boxC(m, 0.3, 0.5, 1.6, 0.8, 1.0, 4.2, '#5a0a14'); boxes.push([0.3, 1.6, 2.4, 4.2]); }
-    else if (pr === 'bed') { boxC(m, w - 2.6, 0, 1.2, w - 0.3, 0.55, 3.4, '#f1e7d0'); boxC(m, w - 2.6, 0.55, 1.2, w - 0.3, 0.6, 2.6, '#c4121c'); boxes.push([w - 2.6, 1.2, w - 0.3, 3.4]); }
+    else if (pr === 'bed') { BED240(m, null, w - 2.6, 1.2, w - 0.3, 3.4, 'z', '#8a0c18'); /* update 240: a proper bed */ boxes.push([w - 2.6, 1.2, w - 0.3, 3.4]); }
     else if (pr === 'keg') { tub(m, [px, 0, d - 1.2], [px, 1, d - 1.2], 0.45, 0.45, '#5a3a20', 8, { T: TL('keg'), cap: 1 }); boxes.push([px - 0.5, d - 1.7, px + 0.5, d - 0.7]); }
     else if (pr === 'cabinet') { var ax = 1.2 + i * 1.6; boxT(m, ax - 0.6, 0, 0.8 + (i % 2) * 3, ax + 0.6, 2.0, 1.6 + (i % 2) * 3, { wall: 'black', top: 'black' }); standQ(m, ax, 1.62 + (i % 2) * 3, 0, 1.0, 1.0, 1.7, TL(BILLS[i % BILLS.length]), 1.6, 0.6); boxes.push([ax - 0.6, 0.8 + (i % 2) * 3, ax + 0.6, 1.6 + (i % 2) * 3]); }
     else if (pr === 'speaker') { boxC(m, px - 0.6, 0, d - 1.4, px + 0.6, 2.2, d - 0.4, '#12040a'); tub(m, [px, 1.4, d - 1.4], [px, 1.4, d - 1.41], 0.4, 0.4, '#3a3a3e', 10, { cap: 1 }); boxes.push([px - 0.6, d - 1.4, px + 0.6, d - 0.4]); }
@@ -6030,8 +6030,8 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     // the fireplace on the back wall with the neon over it; posters of the games on the walls
     boxC(m, 1.6, 0, d - 0.7, 4.6, 1.5, d, '#4a4440'); boxC(m, 1.4, 1.5, d - 0.85, 4.8, 1.65, d, '#2a2420'); boxC(m, 2.3, 0, d - 0.72, 3.9, 1.0, d - 0.1, '#0a0606'); RM.fire = { x: 3.1, z: d - 0.4 }; L.push({ x: 3.1, y: 0.8, z: d - 1.2, r: 7, c: [1, 0.55, 0.25], k: 1.0 }); B.push([1.6, d - 0.7, 4.6, d]);
     standQ(gl, 3.1, d - 0.03, Math.PI, 2.2, 2.0, 3.0, TL('neon_home'), 1.5); boxC(m, 1.8, 1.65, d - 0.4, 2.0, 1.95, d - 0.2, '#c8a040'); boxC(m, 4.2, 1.65, d - 0.4, 4.4, 1.85, d - 0.2, H.acc);
-    [[0.03, 2.3, Math.PI / 2], [0.03, d - 2.4, Math.PI / 2]].forEach(function (q, i) { standQ(m, q[0], q[1], q[2], 1.6, 1.6, 2.9, TL(BILLS[(R0.look * 3 + i) % BILLS.length]), 1.3); });
-    standQ(m, w * 0.5 + 2.6, d - 0.03, Math.PI, 1.6, 1.6, 2.9, TL(BILLS[(R0.look * 3 + 5) % BILLS.length]), 1.3);
+    [[0.03, 2.3, Math.PI / 2], [0.03, d - 2.4, Math.PI / 2]].forEach(function (q, i) { boxC(m, 0.0, 1.52, q[1] - 0.47, 0.03, 2.98, q[1] + 0.47, '#2a1a10'); standQ(m, q[0] + 0.01, q[1], q[2], 0.78, 1.6, 2.9, TL('pp_' + ((R0.look * 7 + i * 13) % Math.min(51, POSTERS.length))), 1.3); }); /* update 240: posters at a poster's shape, in a frame, from all of them */
+    boxC(m, w * 0.5 + 2.13, 1.52, d - 0.03, w * 0.5 + 3.07, 2.98, d, '#2a1a10'); standQ(m, w * 0.5 + 2.6, d - 0.04, Math.PI, 0.78, 1.6, 2.9, TL('pp_' + ((R0.look * 7 + 29) % Math.min(51, POSTERS.length))), 1.3);
     // the kitchen on the back right: counters, cooker, sink, fridge, an island with two stools
     var kx0 = w - 7.2, kz = d - 0.9; boxT(m, kx0, 0, kz, w - 1.4, 0.92, d, { wall: 'plank', top: 'steel' }); boxC(m, kx0, 0.92, kz, w - 1.4, 0.97, d, '#2a2a2e'); B.push([kx0, kz, w - 1.4, d]);
     boxC(m, kx0 + 2.2, 0.97, kz + 0.1, kx0 + 3.0, 0.99, d - 0.1, '#0a0a0a'); [[2.4, 0.3], [2.8, 0.3], [2.4, 0.65], [2.8, 0.65]].forEach(function (q) { tub(gl, [kx0 + q[0], 0.99, kz + q[1]], [kx0 + q[0], 1.0, kz + q[1]], 0.1, 0.1, '#c4121c', 8, { cap: 1 }); });
@@ -6041,7 +6041,7 @@ function homeLookOf(id) { var k = +String(id).replace(/\D/g, ''); return isNaN(k
     var iz = d - 3.4; boxT(m, w - 6.2, 0, iz - 0.5, w - 3.2, 0.95, iz + 0.5, { wall: 'wood', top: 'steel' }); B.push([w - 6.2, iz - 0.5, w - 3.2, iz + 0.5]);
     [w - 5.4, w - 4.0].forEach(function (sx, i) { var sz = iz - 1.1; tub(m, [sx, 0, sz], [sx, 0.72, sz], 0.04, 0.04, '#3a3a3e', 5); tub(m, [sx, 0.72, sz], [sx, 0.78, sz], 0.24, 0.24, H.acc, 10, { cap: 1, cap0: 1 }); seats.push({ id: 'stool' + i, x: sx, z: sz - 0.05, a: 0, kind: 'stool', y: 0.78 }); });
     // the bed by the right wall at the front, with a lamp and a wardrobe
-    var bz = 1.4; boxC(m, w - 2.8, 0, bz, w - 0.2, 0.45, bz + 2.4, '#3a2a1a'); boxC(m, w - 2.75, 0.45, bz + 0.05, w - 0.25, 0.65, bz + 2.35, '#f1e7d0'); boxC(m, w - 2.75, 0.65, bz + 0.05, w - 0.9, 0.7, bz + 2.35, H.acc); ell(m, w - 0.55, 0.75, bz + 1.2, 0.25, 0.12, 0.7, '#f1e7d0', 6, 3); boxC(m, w - 0.25, 0, bz - 0.1, w - 0.05, 1.3, bz + 2.5, '#2a1a10'); B.push([w - 2.8, bz, w - 0.2, bz + 2.4]);
+    var bz = 1.4; BED240(m, null, w - 2.8, bz, w - 0.2, bz + 2.4, 'x', H.acc); /* update 240: a proper bed */ B.push([w - 2.8, bz, w - 0.2, bz + 2.4]);
     boxC(m, w - 0.9, 0, bz + 2.6, w - 0.2, 0.55, bz + 3.2, '#3a2a1a'); lamp(w - 0.55, bz + 2.9); boxT(m, w - 1.0, 0, bz + 3.6, w - 0.1, 2.3, bz + 5.4, { wall: 'wood', top: 'wood' }); B.push([w - 1.0, bz + 3.6, w - 0.1, bz + 5.4]);
     uses.push({ x: w - 3.4, z: bz + 1.2, r: 1.3, label: 'SLEEP AND SAVE', fn: sleepSave });
     // the weights by the front wall, the dartboard on the back wall, the radio on a cabinet
@@ -13475,7 +13475,7 @@ var DRIVE198 = {
     // pictures, wall lights and radiators down the side walls
     var pics = (window.POSTERS || []).map(function (q, i) { return 'pp_' + i; }).filter(function (k, i, A) { return ATL && ATL.slots[k] && (i < 43 || i < 51); }); if (!pics.length) pics = ['n_heart']; /* update 239: every poster (the games, the covers, the businesses, the channels), a different run in each room, none twice in a room */ var ph = 0; String(id).split('').forEach(function (ch) { ph = (ph * 31 + ch.charCodeAt(0)) % 9973; }); var pk = 0;
     [[0.02, Math.PI / 2], [w - 0.02, -Math.PI / 2]].forEach(function (sd, si) { for (var z = 2; z < d - 1.5; z += 3.2) { var x = sd[0], s = si ? -1 : 1; if (!free(B, Math.min(x, x + s * 0.9), z - 0.8, Math.max(x, x + s * 0.9), z + 0.8)) continue; if (R0.noPic && R0.noPic(si, z)) continue; (RM.picB || (RM.picB = [])).push([Math.min(x, x + s * 1.0), z - 0.9, Math.max(x, x + s * 1.0), z + 0.9]); /* update 219: remembered, so nothing is put in front of it later */
-        boxC(m, x - (si ? 0.05 : 0), 1.35, z - 0.55, x + (si ? 0 : 0.05), 2.35, z + 0.55, '#5a3a20'); standQ(m, x + s * 0.06, z, sd[1], 0.9, 1.43, 2.27, TL(pics[(ph + (pk++) * 7) % pics.length]), 1.1);
+        var pic = pics[(ph + (pk++) * 7) % pics.length]; if (id === 'club' && /^pp_(4[3-9]|50)$/.test(pic)) pic = 'pp_0'; /* update 240: his own Twitch in the Clubhouse, not someone else's channel */ boxC(m, x - (si ? 0.05 : 0), 1.1, z - 0.45, x + (si ? 0 : 0.05), 2.6, z + 0.45, '#5a3a20'); standQ(m, x + s * 0.06, z, sd[1], 0.78, 1.18, 2.52, TL(pic), 1.1); /* update 240: the frame is the shape of the poster (portrait), so nothing is squashed or cut off */
         if (z + 1.6 < d - 1) { ell(g, x + s * 0.08, 2.6, z + 1.6, 0.08, 0.12, 0.05, '#ffd890', 6, 3); boxC(m, x - (si ? 0.04 : 0), 2.45, z + 1.5, x + (si ? 0 : 0.04), 2.5, z + 1.7, '#c8a040'); }
         if (free(B, Math.min(x, x + s * 0.5), z - 0.7, Math.max(x, x + s * 0.5), z + 0.7)) for (var f = 0; f < 8; f++) boxC(m, x + s * 0.05 - 0.04, 0.3, z - 0.55 + f * 0.15, x + s * 0.05 + 0.04, 0.85, z - 0.47 + f * 0.15, '#e8e4dc'); } });
     // plants by the door
@@ -14258,7 +14258,7 @@ var DRIVE198 = {
     var tx = 0.35, tz = 6.5; TVSTAND223(m, g, tx - 0.25, tx + 0.6, tz - 1.3, tz + 1.3, 0.7); RM.crt = { x: tx + 0.56, z: tz, y: 0.7, w: 2.4 }; // the Seriph TV, a CRT, and the SprayStation on its stand (update 223, tv223.js)
     var sx = 3.8; boxC(m, sx, 0, tz - 1.7, sx + 1.0, 0.5, tz + 1.7, '#5a0a14'); boxC(m, sx + 0.7, 0.5, tz - 1.7, sx + 1.0, 1.15, tz + 1.7, '#5a0a14'); boxC(m, sx, 0.5, tz - 1.7, sx + 1.0, 0.75, tz - 1.45, '#4a0a10'); boxC(m, sx, 0.5, tz + 1.45, sx + 1.0, 0.75, tz + 1.7, '#4a0a10'); boxC(m, sx + 0.1, 0.5, tz - 1.3, sx + 0.65, 0.62, tz - 0.05, '#7a1a24'); boxC(m, sx + 0.1, 0.5, tz + 0.05, sx + 0.65, 0.62, tz + 1.3, '#7a1a24'); boxC(m, 1.7, 0, tz - 0.6, 2.7, 0.42, tz + 0.6, '#3a2418'); // sofa, table
     var gx = 0.3, gz = tz + 2.2; boxC(m, gx, 0, gz, gx + 0.06, 1.8, gz + 1.4, '#3a2416'); boxC(m, gx, 0, gz, gx + 0.42, 1.8, gz + 0.05, '#3a2416'); boxC(m, gx, 0, gz + 1.35, gx + 0.42, 1.8, gz + 1.4, '#3a2416'); boxC(m, gx, 1.76, gz, gx + 0.42, 1.8, gz + 1.4, '#3a2416'); for (var s = 0; s < 4; s++) { boxC(m, gx + 0.02, 0.15 + s * 0.42, gz + 0.05, gx + 0.4, 0.18 + s * 0.42, gz + 1.35, '#5a3a20'); for (var c = 0; c < 9; c++) boxC(m, gx + 0.18, 0.18 + s * 0.42, gz + 0.1 + c * 0.14, gx + 0.38, 0.45 + s * 0.42, gz + 0.2 + c * 0.14, ['#c4121c', '#ffe36a', '#4adfff', '#7aff6a', '#ff7ab0', '#f1e7d0'][(c + s) % 6]); } // the game shelf
-    var bx = w - 2.6, bz = d - 3.4; boxC(m, bx, 0, bz, w - 0.3, 0.55, d - 0.3, '#f1e7d0'); boxC(m, bx, 0.55, bz, w - 0.3, 0.62, d - 1.2, '#c4121c'); boxC(m, bx, 0, d - 0.4, w - 0.3, 1.3, d - 0.3, '#3a2416'); ell(m, bx + 0.6, 0.66, d - 0.8, 0.35, 0.1, 0.25, '#f1e7d0', 8, 3); ell(m, bx + 1.6, 0.66, d - 0.8, 0.35, 0.1, 0.25, '#f1e7d0', 8, 3); // the bed
+    var bx = w - 2.6, bz = d - 3.4; BED240(m, g, bx, bz, w - 0.3, d - 0.3, 'z', '#8a0c18'); /* update 240: a proper bed */ // the bed
     boxC(m, w - 0.7, 0, 1.0, w - 0.05, 0.88, 5.2, '#e8e0d0'); for (var cd = 0; cd < 7; cd++) { var cz2 = 1.05 + cd * 0.6; boxC(m, w - 0.72, 0.1, cz2, w - 0.7, 0.82, cz2 + 0.56, cd === 3 ? '#2a2a2e' : '#f4efe6'); boxC(m, w - 0.74, 0.7, cz2 + 0.2, w - 0.72, 0.72, cz2 + 0.36, '#8a8a90'); boxC(m, w - 0.72, 1.55, cz2, w - 0.7, 2.25, cz2 + 0.56, '#f4efe6'); boxC(m, w - 0.74, 1.6, cz2 + 0.24, w - 0.72, 1.72, cz2 + 0.3, '#8a8a90'); } boxC(g, w - 0.73, 0.2, 2.9, w - 0.72, 0.6, 3.25, '#ff8a30'); boxC(m, w - 0.8, 0, 5.3, w - 0.05, 2.0, 6.1, '#d8dce0'); boxC(m, w - 0.82, 1.2, 5.32, w - 0.8, 1.22, 6.08, '#8a8a90'); boxC(m, w - 0.84, 1.3, 5.4, w - 0.82, 1.8, 5.46, '#8a8a90'); boxC(m, w - 0.84, 0.4, 5.4, w - 0.82, 1.0, 5.46, '#8a8a90'); boxC(m, w - 0.72, 0.88, 1.0, w - 0.03, 0.92, 5.2, '#3a3a3e'); boxC(m, w - 0.6, 0.89, 2.0, w - 0.15, 0.93, 2.6, '#8a8a90'); boxC(m, w - 0.7, 1.5, 1.0, w - 0.05, 2.3, 5.2, '#d8d0c0'); for (var hb = 0; hb < 4; hb++) tub(m, [w - 0.45 + (hb % 2) * 0.25, 0.92, 3.6 + Math.floor(hb / 2) * 0.3], [w - 0.45 + (hb % 2) * 0.25, 0.93, 3.6 + Math.floor(hb / 2) * 0.3], 0.09, 0.09, '#12040a', 8, { cap: 1 }); // the kitchen
     var cx = 0.4, cz = d - 1.6; boxC(m, cx, 0.72, cz, cx + 1.6, 0.78, d - 0.3, '#3a3a3e'); [[cx + 0.05, cz + 0.05], [cx + 1.5, cz + 0.05], [cx + 0.05, d - 0.4], [cx + 1.5, d - 0.4]].forEach(function (q) { boxC(m, q[0], 0, q[1], q[0] + 0.06, 0.72, q[1] + 0.06, '#2a2a2e'); }); boxC(m, cx + 0.4, 0.8, d - 0.55, cx + 1.2, 1.35, d - 0.5, '#12040a'); boxC(g, cx + 0.44, 0.84, d - 0.56, cx + 1.16, 1.31, d - 0.555, '#4adfff'); boxC(m, cx + 0.5, 0.78, cz + 0.3, cx + 1.1, 0.8, cz + 0.55, '#2a2a2e'); boxC(m, cx + 1.25, 0.78, d - 0.75, cx + 1.5, 1.3, d - 0.35, '#12040a'); boxC(g, cx + 1.3, 1.1, d - 0.76, cx + 1.45, 1.12, d - 0.755, '#c4121c'); // the computer desk
     B.push([tx, tz - 1.3, tx + 0.6, tz + 1.3], [sx, tz - 1.7, sx + 1.0, tz + 1.7], [1.7, tz - 0.6, 2.7, tz + 0.6], [gx, gz, gx + 0.4, gz + 1.4], [bx, bz, w - 0.3, d - 0.3], [w - 0.84, 1.0, w - 0.05, 6.1], [cx, cz, cx + 1.6, d - 0.3]);
@@ -14650,10 +14650,10 @@ var DRIVE198 = {
   window.endSmoke212 = endSmoke;
   startSmoke = function () { if (G.smk || (SV.joints || 0) <= 0) return; SV.joints--; G.smk = { t: 0, toke: 0 }; P.hp = Math.min(Math.max(SV.maxHp, P.hp), P.hp + 25); sfx.play('blip'); G.high = Math.max(G.high || 0, 0.5);
     toast(pick(['You spark one up.', 'A long drag. The streetlights go soft at the edges.', 'You light up. Somewhere a dog laughs.'])); };
-  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || G.interior) { endSmoke(); return; } S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
+  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || (G.interior && !G.interior.smoke240)) { endSmoke(); return; } /* update 240: a joint bought in from the stash is smoked indoors too */ S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
     if (S.t > CYC * 0.45) { G.high = Math.min(1, Math.max(G.high || 0, 0.5) + dt * 0.4); G.stim = 90; } /* full on, and the timer holds while you smoke */
     var moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.4; if (moving && S.toke >= 5 && (S.t % CYC) > CYC * 0.8) endSmoke(); };
-  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || G.interior) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
+  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || (G.interior && !G.interior.smoke240)) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
 })();
 /* ---- update 212f (his report: "after playing as another character for a while it turned me back in to cumhead when i
    shouldnt"): getting wasted or busted makes a fresh player, and the fresh one was always Cumhead. Online, you stay the
@@ -17493,8 +17493,8 @@ var DRIVE198 = {
   var SHOPAD = {}; TW.forEach(function (T) { T[3].forEach(function (s) { SHOPAD[s] = ADP[T[0]]; }); }); var ADM = {};
   window.SHOPAD237 = SHOPAD;
   function adMesh(id) { if (ADM[id]) return ADM[id]; var R0 = ROOMS[id] || {}, d = R0.d || 9, z = d >= 8.4 ? 6.8 : 3.6, /* between the framed pictures (every 3.2 m from 2 m) */ m = new R3.Mesh();
-    boxC(m, 0.0, 1.22, z - 0.62, 0.06, 2.98, z + 0.62, '#12040a'); boxC(m, 0.0, 1.18, z - 0.66, 0.05, 1.24, z + 0.66, '#c8a040'); boxC(m, 0.0, 2.96, z - 0.66, 0.05, 3.02, z + 0.66, '#c8a040');
-    standQ(m, 0.065, z, Math.PI / 2, 1.1, 1.3, 2.9, TL(SHOPAD[id]), 1.35); return ADM[id] = m.upload(); }
+    boxC(m, 0.0, 1.22, z - 0.54, 0.06, 2.98, z + 0.54, '#12040a'); boxC(m, 0.0, 1.18, z - 0.58, 0.05, 1.24, z + 0.58, '#c8a040'); boxC(m, 0.0, 2.96, z - 0.58, 0.05, 3.02, z + 0.58, '#c8a040');
+    standQ(m, 0.065, z, Math.PI / 2, 0.96, 1.3, 2.9, TL(SHOPAD[id]), 1.35); /* update 240: the poster's own shape */ return ADM[id] = m.upload(); }
   var di = drawInterior; drawInterior = function (look) { var r = di.apply(this, arguments); var I = G.interior; if (I && !I.home && SHOPAD[I.id]) try { R3.draw(adMesh(I.id), ATT, { lit: false }); } catch (e) {} return r; };
 
   /* ================= 3. his videos on the tellies ================= */
@@ -17609,7 +17609,7 @@ var DRIVE198 = {
     if (RM.mach239 && G.indoorUses) { G.indoorUses = G.indoorUses.filter(function (u) { return !(u.label === 'PLAY CUM CASH (SLOTS)' && RM.mach239.some(function (q) { return Math.hypot(u.x - (q.x + Math.sin(q.a) * 0.95), u.z - (q.z + Math.cos(q.a) * 0.95)) < 0.2; })); });
       RM.mach239.forEach(function (q) { G.indoorUses.push({ x: q.x + Math.sin(q.a) * 0.95, z: q.z + Math.cos(q.a) * 0.95, r: 0.85, label: q.k === 'claw' ? 'PLAY THE CUMHEAD CLAW ($10)' : 'PLAY KNOCKOUT KING ($5)', fn: function () { playMachine(q); } }); }); }
     return r; };
-  function playMachine(q) { var claw = q.k === 'claw', price = claw ? 10 : 5;
+  function playMachine(q) { if (q.k === 'claw' && window.CLAWPLAY240) return CLAWPLAY240(q); var claw = q.k === 'claw', price = claw ? 10 : 5;
     KIT.confirm({ title: claw ? 'THE CUMHEAD CLAW' : 'KNOCKOUT KING', sub: claw ? 'Two goes at the claw. Whatever you get to the chute is yours.' : 'Three punches. Hit each one as the meter peaks. Beat your best.', price: price, have: Math.floor(SV.money), unit: '$',
       yes: function () { KIT.closeMenu(); money(-price); sfx.play('coin'); persist(); q.on = 1; MINI236.open(claw ? 'claw' : 'punch', claw ? 'Steer the claw over a prize, drop it, and hope it holds.' : 'Wind up. Hit it as the meter hits the top.', 0, function () { q.on = 0; q.hit = 1; persist(); }, { sub: claw ? 'PRIZES WON SO FAR: ' + ((SV.prizes239 || []).length) : 'YOUR BEST: ' + (SV.ko239 || 0) }); } }); }
   // the models
@@ -17620,9 +17620,7 @@ var DRIVE198 = {
     boxC(m, -0.47, 1.9, -0.47, 0.47, 2.25, 0.47, '#12040a'); standQ(g, 0, 0.475, 0, 0.9, 1.92, 2.23, TL('mach239_claw'), 1.5);
     boxC(m, 0.15, 0.5, 0.45, 0.4, 0.8, 0.5, '#12040a'); boxC(g, 0.18, 0.55, 0.5, 0.37, 0.75, 0.505, '#ffe36a'); // the prize flap
     boxC(m, -0.35, 0.95, 0.45, 0.05, 1.0, 0.6, '#2a2a30'); tub(m, [-0.2, 1.0, 0.53], [-0.2, 1.16, 0.53], 0.015, 0.015, '#c8ccd4', 5); ell(m, -0.2, 1.18, 0.53, 0.035, 0.035, 0.035, '#c4121c', 6, 4); ell(m, -0.02, 1.01, 0.54, 0.035, 0.015, 0.035, '#ffe36a', 6, 3);
-    var cols = ['#f4f0e0', '#ff7ab0', '#7affd0', '#ffe36a', '#c48aff', '#4aa8ff', '#ff7a40', '#f4f0e0', '#7aff6a', '#ff2630'];
-    for (var i = 0; i < 16; i++) { var px = -0.33 + (i % 5) * 0.16 + (Math.floor(i / 5) % 2) * 0.06, pz = -0.3 + Math.floor(i / 5) * 0.17, py = 1.06 + (i % 3) * 0.03; ell(m, px, py, pz, 0.08, 0.07, 0.08, cols[i % cols.length], 6, 4); ell(m, px, py + 0.08, pz, 0.05, 0.05, 0.05, cols[(i + 3) % cols.length], 6, 4); }
-    boxC(m, 0.2, 1.0, 0.2, 0.42, 1.28, 0.42, '#2a2a30'); // the chute
+    // update 240: the prizes, the chute and the claw are drawn live (the 3D claw game, s240.js)
     MM.claw = { m: m.upload(), g: g.upload() };
     var gl2 = new R3.Mesh(); [[0, -0.46, 0], [0, 0.46, Math.PI], [-0.46, 0, -Math.PI / 2], [0.46, 0, Math.PI / 2]].forEach(function (q) { standQ(gl2, q[0], q[1], q[2], 0.92, 1.0, 1.85, TL('white'), 1.3); }); MM.glass = gl2.upload();
     var cl = new R3.Mesh(); tub(cl, [0, 0.0, 0], [0, 0.35, 0], 0.008, 0.008, '#8a8e96', 4); ell(cl, 0, 0, 0, 0.05, 0.035, 0.05, '#c8ccd4', 6, 3); for (var k = 0; k < 3; k++) { var a = k * 2.094; tub(cl, [Math.sin(a) * 0.03, -0.01, Math.cos(a) * 0.03], [Math.sin(a) * 0.075, -0.11, Math.cos(a) * 0.075], 0.008, 0.006, '#c8ccd4', 4); } MM.clawHead = cl.upload();
@@ -17633,13 +17631,13 @@ var DRIVE198 = {
     boxC(p, -0.05, 1.05, -0.1, 0.05, 1.12, 0.25, '#8a8e96'); boxC(p, -0.4, 0.3, 0.3, 0.4, 0.34, 0.35, '#ffe36a'); MM.punch = { m: p.upload(), g: pg.upload() };
     var bag = new R3.Mesh(); ell(bag, 0, -0.18, 0, 0.13, 0.18, 0.13, '#c4121c', 8, 5); tub(bag, [0, 0, 0], [0, 0.05, 0], 0.03, 0.03, '#12040a', 5); MM.bag = bag.upload();
     return MM; }
-  HIPAINT.mach239_claw = function (g) { g.fillStyle = '#12040a'; g.fillRect(0, 0, 64, 64); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe36a'; g.font = '14px "Pirata One", serif'; g.fillText('CUMHEAD', 32, 24); g.fillStyle = '#ff2630'; g.font = 'bold 15px "Archivo Narrow", sans-serif'; g.fillText('CLAW', 32, 42); g.fillStyle = '#ffe36a'; for (var i = 0; i < 8; i++) { g.beginPath(); g.arc(4 + i * 8, 6, 1.6, 0, 6.283); g.arc(4 + i * 8, 58, 1.6, 0, 6.283); g.fill(); } };
-  HIPAINT.mach239_ko = function (g) { g.fillStyle = '#12040a'; g.fillRect(0, 0, 64, 64); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff2630'; g.font = 'bold 16px "Archivo Narrow", sans-serif'; g.fillText('KNOCKOUT', 32, 24); g.fillStyle = '#ffe36a'; g.font = '16px "Pirata One", serif'; g.fillText('KING', 32, 42); g.fillStyle = '#ff2630'; g.fillRect(4, 54, 56, 3); };
+  HIPAINT.mach239_claw = function (g) { g.fillStyle = '#12040a'; g.fillRect(0, 0, 64, 64); g.save(); g.scale(1, 64 / 22); /* update 240: drawn for the board's shape (0.9 by 0.31 m), so nothing is squashed or cut off */ g.fillStyle = '#c4121c'; g.fillRect(0, 0, 64, 2); g.fillRect(0, 20, 64, 2); g.textAlign = 'left'; g.textBaseline = 'middle'; var f1 = 'bold 12px "Archivo Narrow", "Arial Narrow", sans-serif'; g.font = f1; var w1 = g.measureText('CUMHEAD ').width, w2 = g.measureText('CLAW').width, k = Math.min(1, 56 / (w1 + w2)); g.save(); g.translate(32 - (w1 + w2) * k / 2, 11.5); g.scale(k, 1); g.fillStyle = '#ffe36a'; g.fillText('CUMHEAD ', 0, 0); g.fillStyle = '#ff2630'; g.fillText('CLAW', w1, 0); g.restore(); g.restore(); return; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffe36a'; g.font = '14px "Pirata One", serif'; g.fillText('CUMHEAD', 32, 24); g.fillStyle = '#ff2630'; g.font = 'bold 15px "Archivo Narrow", sans-serif'; g.fillText('CLAW', 32, 42); g.fillStyle = '#ffe36a'; for (var i = 0; i < 8; i++) { g.beginPath(); g.arc(4 + i * 8, 6, 1.6, 0, 6.283); g.arc(4 + i * 8, 58, 1.6, 0, 6.283); g.fill(); } };
+  HIPAINT.mach239_ko = function (g) { g.fillStyle = '#12040a'; g.fillRect(0, 0, 64, 64); g.save(); g.scale(1, 64 / 44.4); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff2630'; g.font = 'bold 14px "Archivo Narrow", sans-serif'; g.fillText('KNOCKOUT', 32, 15, 58); g.fillStyle = '#ffe36a'; g.font = 'bold 14px "Archivo Narrow", sans-serif'; g.fillText('KING', 32, 31, 58); g.fillStyle = '#ff2630'; g.fillRect(6, 40, 52, 2); g.restore(); return; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff2630'; g.font = 'bold 16px "Archivo Narrow", sans-serif'; g.fillText('KNOCKOUT', 32, 24); g.fillStyle = '#ffe36a'; g.font = '16px "Pirata One", serif'; g.fillText('KING', 32, 42); g.fillStyle = '#ff2630'; g.fillRect(4, 54, 56, 3); };
   (function addNow() { if (!window.ATL || !ATL.add) return; var n = 0; ['mach239_claw', 'mach239_ko'].forEach(function (k) { if (!ATL.slots[k]) { ATL.add(k, HIPAINT[k], { hi: true, flat: true }); n++; } }); if (n) try { ATT = R3.texture(ATL.canvas, true); } catch (e) {} })();
   var di = drawInterior; drawInterior = function (look) { var r = di.apply(this, arguments); var I = G.interior; if (!I || !I.RM || !I.RM.mach239) return r; var M0 = meshes(), t = G.t;
     I.RM.mach239.forEach(function (q) { var M = MD(q.x, 0, q.z, q.a, 0, 0), ca = Math.cos(q.a), sa = Math.sin(q.a);
       function W(lx, ly, lz) { return [q.x + lx * ca + lz * sa, ly, q.z - lx * sa + lz * ca]; }
-      if (q.k === 'claw') { R3.draw(M0.claw.m, ATT, { m: M }); R3.draw(M0.claw.g, ATT, { m: M, lit: false, tint: [1 + 0.3 * Math.sin(t * 4), 1, 1] }); var cx = Math.sin(t * 0.7) * 0.25, cz = Math.cos(t * 0.53) * 0.2, p = W(cx, 1.5 + Math.sin(t * 1.3) * 0.08, cz); R3.draw(M0.clawHead, ATT, { m: MD(p[0], p[1], p[2], q.a, 0, 0) }); R3.draw(M0.glass, ATT, { m: M, lit: false, alpha: 0.16, tint: [0.7, 0.85, 1] }); }
+      if (q.k === 'claw') { R3.draw(M0.claw.m, ATT, { m: M }); R3.draw(M0.claw.g, ATT, { m: M, lit: false, tint: [1 + 0.3 * Math.sin(t * 4), 1, 1] }); if (window.CLAW240) CLAW240(q, M, W); R3.draw(M0.glass, ATT, { m: M, lit: false, alpha: 0.16, tint: [0.7, 0.85, 1] }); }
       else { R3.draw(M0.punch.m, ATT, { m: M }); R3.draw(M0.punch.g, ATT, { m: M, lit: false }); var sw = q.hit ? Math.max(0, 1 - ((t * 0.6) % 1)) : 0, p2 = W(0, 1.08, 0.25); R3.draw(M0.bag, ATT, { m: MD(p2[0], p2[1], p2[2], q.a, -0.25 * Math.sin(t * 1.4) * 0.3, 0) }); } });
     return r; };
 
@@ -17706,7 +17704,7 @@ var DRIVE198 = {
     RM.mach239.forEach(function (q) { if (G.indoorUses.some(function (u) { return u.fn && u.q239 === q; })) return; if (G.indoorUses.some(function (u) { return Math.hypot(u.x - (q.x + Math.sin(q.a) * 0.95), u.z - (q.z + Math.cos(q.a) * 0.95)) < 0.05; })) return; G.indoorUses.push({ ex239: 1, q239: q, x: q.x + Math.sin(q.a) * 0.95, z: q.z + Math.cos(q.a) * 0.95, r: 0.85, label: q.k === 'claw' ? 'PLAY THE CUMHEAD CLAW ($10)' : 'PLAY KNOCKOUT KING ($5)', fn: function () { playMachine(q); } }); });
     if (X.cola) G.indoorUses.push({ ex239: 1, x: X.cola.x + Math.sin(X.cola.a) * 0.85, z: X.cola.z + Math.cos(X.cola.a) * 0.85, r: 0.8, label: 'BUY A CUM COLA ($3)', fn: function () { KIT.confirm({ title: 'CUM COLA', sub: 'Ice cold. Tops your health up.', price: 3, have: Math.floor(SV.money), unit: '$', yes: function () { KIT.closeMenu(); money(-3); sfx.play('coin'); P.hp = Math.min(SV.maxHp, P.hp + 25); X.colaT = G.t; toast(pick(['Clunk. Ahh, that hits the spot.', 'Cum Cola. It is what it says it is.', 'Fizzy. Creamy. Wrong. Lovely.'])); persist(); } }); } });
     X.seats.forEach(function (st) { G.indoorUses.push({ ex239: 1, x: st.x + Math.sin(st.a) * 0.6, z: st.z + Math.cos(st.a) * 0.6, r: 0.55, label: 'SIT DOWN', fn: function () { sitDown(st); } }); }); }
-  HIPAINT.mach239_cola = function (g) { g.fillStyle = '#c4121c'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#f1e7d0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '17px "Pirata One", serif'; g.fillText('Cum', 32, 20); g.font = '17px "Pirata One", serif'; g.fillText('Cola', 32, 40); g.fillStyle = '#f1e7d0'; g.beginPath(); g.moveTo(4, 54); g.bezierCurveTo(20, 46, 44, 62, 60, 52); g.lineTo(60, 56); g.bezierCurveTo(44, 66, 20, 50, 4, 58); g.fill(); };
+  HIPAINT.mach239_cola = function (g) { g.fillStyle = '#c4121c'; g.fillRect(0, 0, 64, 64); g.save(); g.scale(1, 2); g.fillStyle = '#f1e7d0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 15px "Archivo Narrow", sans-serif'; g.fillText('CUM COLA', 32, 15, 58); g.fillRect(6, 26, 52, 1.5); g.restore(); return; g.fillStyle = '#f1e7d0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '17px "Pirata One", serif'; g.fillText('Cum', 32, 20); g.font = '17px "Pirata One", serif'; g.fillText('Cola', 32, 40); g.fillStyle = '#f1e7d0'; g.beginPath(); g.moveTo(4, 54); g.bezierCurveTo(20, 46, 44, 62, 60, 52); g.lineTo(60, 56); g.bezierCurveTo(44, 66, 20, 50, 4, 58); g.fill(); };
   (function addNow2() { if (window.ATL && ATL.add && !ATL.slots.mach239_cola) { ATL.add('mach239_cola', HIPAINT.mach239_cola, { hi: true, flat: true }); try { ATT = R3.texture(ATL.canvas, true); } catch (e) {} } })();
   var COLA = null, CHAIRS = null; function colaM() { if (COLA) return COLA; var m = new R3.Mesh(), g = new R3.Mesh(); boxC(m, -0.45, 0, -0.35, 0.45, 1.95, 0.35, '#8a0c14'); standQ(g, 0, 0.352, 0, 0.8, 1.5, 1.9, TL('mach239_cola'), 1.5);
       boxC(m, -0.38, 0.55, 0.35, 0.18, 1.42, 0.37, '#12040a'); for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { tub(g, [-0.3 + c * 0.14, 0.62 + r * 0.2, 0.33], [-0.3 + c * 0.14, 0.76 + r * 0.2, 0.33], 0.035, 0.035, ['#c4121c', '#f1e7d0', '#ffe36a', '#7adfff'][(r + c) % 4], 6, { cap: 1 }); }
@@ -17733,9 +17731,166 @@ var DRIVE198 = {
   // the TV off: kill the video and black the screen; the boombox
   var BOOM = null; function boom() { if (BOOM) return BOOM; var m = new R3.Mesh(), g = new R3.Mesh(); boxC(m, -0.32, 0, -0.12, 0.32, 0.36, 0.12, '#2a2a30'); [-0.18, 0.18].forEach(function (x) { tub(m, [x, 0.17, 0.12], [x, 0.17, 0.13], 0.11, 0.11, '#12040a', 10, { cap: 1 }); tub(m, [x, 0.17, 0.13], [x, 0.17, 0.135], 0.04, 0.04, '#5a5a62', 8, { cap: 1 }); });
     boxC(g, -0.07, 0.25, 0.12, 0.07, 0.31, 0.125, '#7adfff'); tub(m, [-0.26, 0.36, 0], [-0.26, 0.46, 0], 0.012, 0.012, '#8a8e96', 4); tub(m, [0.26, 0.36, 0], [0.26, 0.46, 0], 0.012, 0.012, '#8a8e96', 4); boxC(m, -0.26, 0.44, -0.015, 0.26, 0.47, 0.015, '#8a8e96'); BOOM = { m: m.upload(), g: g.upload() }; return BOOM; }
-  var di2 = drawInterior; drawInterior = function (look) { var r = di2.apply(this, arguments); var I = G.interior; if (I && I.radio239) { var B = boom(); R3.draw(B.m, ATT, { m: MD(I.radio239.x + 0.5, 0, I.radio239.z, Math.PI / 2, 0, 0) }); R3.draw(B.g, ATT, { m: MD(I.radio239.x + 0.5, 0, I.radio239.z, Math.PI / 2, 0, 0), lit: false, tint: RAD.on ? [1.4, 1.4, 1.4] : [0.3, 0.3, 0.3] }); }
+  var di2 = drawInterior; drawInterior = function (look) { var r = di2.apply(this, arguments); var I = G.interior; if (I && I.radio239) { var B = boom(); if (window.RADIOTABLE240) { R3.draw(RADIOTABLE240(), ATT, { m: MD(I.radio239.x + 0.5, 0, I.radio239.z, Math.PI / 2, 0, 0) }); if (!I.RM.rtab240) { I.RM.rtab240 = 1; I.RM.boxes.push([I.radio239.x + 0.25, I.radio239.z - 0.35, I.radio239.x + 0.75, I.radio239.z + 0.35]); } } /* update 240: on its own little table */ R3.draw(B.m, ATT, { m: MD(I.radio239.x + 0.5, 0.62, I.radio239.z, Math.PI / 2, 0, 0) }); R3.draw(B.g, ATT, { m: MD(I.radio239.x + 0.5, 0.62, I.radio239.z, Math.PI / 2, 0, 0), lit: false, tint: RAD.on ? [1.4, 1.4, 1.4] : [0.3, 0.3, 0.3] }); }
     return r; };
   var BLK = {}; var dfx = drawFx; drawFx = function () { var r = dfx.apply(this, arguments); var c = SV.tvOff239 && G.interior && crtOf() && !(window.SB198 && SB198.on) ? crtOf() : null; if (c) try { var sc = CRTSCREEN223(c), k2 = [sc.x, sc.z, sc.w].join(','); if (!BLK[k2]) { var m = new R3.Mesh(); standQ(m, sc.x + 0.009, sc.z, Math.PI / 2, sc.w, sc.y0, sc.y1, TL('black'), 1); BLK[k2] = m.upload(); } R3.draw(BLK[k2], ATT, { lit: false, tint: [0.05, 0.05, 0.06] }); } catch (e) {} return r; };
+})();
+
+/* ---------- update 240 (his asks):
+   1. Spooger Eats: pick how many you want (1, 2, 3, 5 or 10) before you order; the price is for the lot.
+   2. Ordering Spooger Eats at home (your houses, your flat, the Clubhouse): no courier hunting for a road. There is a
+      knock at the door, Cumhead goes and opens it, the Spooger Eats courier is stood there with the bag, says his line,
+      hands it over, Cumhead takes it, the door shuts.
+   3. The radio at home works (it kept switching itself off because you were not in a car), and the boombox in the
+      Clubhouse and your flat sits on its own little table.
+   4. A joint from the Clubhouse stash is smoked there and then, with the smoking animation (it used to be put out the
+      moment it was lit because you were indoors).
+   5. The beds (the Clubhouse, your flat, the houses) are proper beds: a wooden frame on legs, a mattress, a duvet that
+      hangs over the sides with the sheet turned down at the top, two plump pillows, a buttoned velvet headboard with a
+      wooden cap and a throw across the foot.
+   6. The CUMHEAD CLAW is a real 3D claw machine you play in the room, like the UFO Catchers in the Yakuza games: the
+      camera goes up to the glass, the prizes are 3D plushies (Cumhead, Spermaid, TB's gimp, Steve, Blumhead's egg,
+      Pulsar's octopus, a duck, the Spunky Ball), and you play it the Yakuza way: hold A to send the claw right, let go;
+      hold A to send it back, let go and it drops. The arms close on whatever is under them; centred, it holds; off
+      centre, it can slip on the way up or on the way to the chute. Whatever falls in the chute is yours. Y (C) swaps
+      between the front and the side view so you can judge the depth. $10 for two goes.
+   ---------- */
+(function () {
+  /* ================= 5. the bed ================= */
+  function dk(h, k) { var c = hexrgb(h); return '#' + c.map(function (v) { var x = Math.max(0, Math.min(255, Math.round(v * k))).toString(16); return x.length < 2 ? '0' + x : x; }).join(''); } // a darker hex (shade() gives rgb(), which the mesh colours cannot read)
+  window.BED240 = function (m, g, x0, z0, x1, z1, ax, acc) { // the head is at the far end of ax ('x' or 'z')
+    acc = acc || '#8a0c18'; var wood = '#3a2416', dark = '#2a1a10', cream = '#f4efe2';
+    function B(u0, v0, y0, u1, v1, y1, col) { if (ax === 'x') boxC(m, x0 + u0, y0, z0 + v0, x0 + u1, y1, z0 + v1, col); else boxC(m, x0 + v0, y0, z0 + u0, x0 + v1, y1, z0 + u1, col); }
+    function E(u, v, y, ru, rv, ry, col) { if (ax === 'x') ell(m, x0 + u, y, z0 + v, ru, ry, rv, col, 8, 4); else ell(m, x0 + v, y, z0 + u, rv, ry, ru, col, 8, 4); }
+    var L = ax === 'x' ? x1 - x0 : z1 - z0, Wd = ax === 'x' ? z1 - z0 : x1 - x0, hb = 0.12;
+    [[0.05, 0.05], [0.05, Wd - 0.05], [L - hb - 0.05, 0.05], [L - hb - 0.05, Wd - 0.05]].forEach(function (q) { B(q[0] - 0.05, q[1] - 0.05, 0, q[0] + 0.05, q[1] + 0.05, 0.2, dark); });
+    B(0, 0, 0.18, L - hb, Wd, 0.34, wood); B(-0.01, -0.01, 0.31, L - hb + 0.01, Wd + 0.01, 0.34, '#4a3020');
+    B(0.04, 0.04, 0.34, L - hb - 0.02, Wd - 0.04, 0.56, cream);
+    // the duvet: over the top and hanging down the sides and the foot
+    var dEnd = L - hb - 0.62; B(0.0, 0.0, 0.56, dEnd, Wd, 0.64, acc); B(-0.02, -0.02, 0.3, dEnd, 0.0, 0.64, acc); B(-0.02, Wd, 0.3, dEnd, Wd + 0.02, 0.64, acc); B(-0.02, -0.02, 0.3, 0.0, Wd + 0.02, 0.64, acc);
+    B(dEnd - 0.16, 0.0, 0.64, dEnd, Wd, 0.67, cream); B(dEnd, 0.04, 0.56, dEnd + 0.04, Wd - 0.04, 0.665, cream); // the sheet turned down
+    for (var r = 1; r < 4; r++) B(r * dEnd / 4 - 0.01, 0.0, 0.64, r * dEnd / 4 + 0.01, Wd, 0.645, dk(acc, 0.75)); // stitching
+    B(0.12, -0.03, 0.645, 0.46, Wd + 0.03, 0.665, '#12040a'); B(0.2, -0.031, 0.666, 0.24, Wd + 0.031, 0.668, '#c4121c'); B(0.34, -0.031, 0.666, 0.38, Wd + 0.031, 0.668, '#c4121c'); // the throw
+    var pu = L - hb - 0.3; E(pu, Wd * 0.27, 0.66, 0.2, Wd * 0.2, 0.09, '#ffffff'); E(pu, Wd * 0.73, 0.66, 0.2, Wd * 0.2, 0.09, '#ffffff'); E(pu - 0.02, Wd * 0.27, 0.7, 0.14, Wd * 0.14, 0.05, cream); E(pu - 0.02, Wd * 0.73, 0.7, 0.14, Wd * 0.14, 0.05, cream);
+    // the headboard: buttoned velvet with a wooden cap and posts
+    B(L - hb, -0.04, 0.18, L, Wd + 0.04, 1.25, dk(acc, 0.7)); B(L - hb - 0.02, -0.06, 1.25, L + 0.02, Wd + 0.06, 1.31, wood); B(L - hb - 0.02, -0.08, 0, L + 0.01, -0.0, 1.36, wood); B(L - hb - 0.02, Wd, 0, L + 0.01, Wd + 0.08, 1.36, wood);
+    for (var i = 0; i < 6; i++) for (var j = 0; j < 3; j++) E(L - hb - 0.005, (i + 0.5) * Wd / 6, 0.55 + j * 0.24 + (i % 2) * 0.12, 0.018, 0.018, 0.018, dk(acc, 0.4)); };
+
+  /* ================= 3. the radio at home ================= */
+  var sr = stepRadio; stepRadio = function (dt) { if (G.homeRadio && G.interior && RAD.on && P && P.state !== 'car') { var st = P.state; P.state = 'car'; try { return sr.apply(this, arguments); } finally { P.state = st; } } return sr.apply(this, arguments); };
+  var TAB = null; function tableM() { if (TAB) return TAB; var m = new R3.Mesh(); boxC(m, -0.32, 0.56, -0.25, 0.32, 0.62, 0.25, '#3a2416'); [[-0.28, -0.21], [0.28, -0.21], [-0.28, 0.21], [0.28, 0.21]].forEach(function (q) { boxC(m, q[0] - 0.025, 0, q[1] - 0.025, q[0] + 0.025, 0.56, q[1] + 0.025, '#2a1a10'); }); boxC(m, -0.3, 0.14, -0.23, 0.3, 0.17, 0.23, '#3a2416'); TAB = m.upload(); return TAB; }
+  window.RADIOTABLE240 = tableM;
+
+  /* ================= 4. the stash joint indoors ================= */
+  var ss = startSmoke; startSmoke = function () { if (G.interior) G.interior.smoke240 = 1; return ss.apply(this, arguments); };
+
+  /* ================= 1. how many ================= */
+  var QTY = [1, 2, 3, 5, 10];
+  eatsMenu = function () { if (PHONE && PHONE.st !== 'done') { toast('Something is already on its way.'); return; }
+    phoneSub('Spooger Eats', home() ? 'Brought to your door.' : 'Brought to wherever you are.', eatsList().map(function (it) { return { label: prow(it.ic, it.n, it.s, '$' + it.p), fn: function () { howMany(it); } }; })); };
+  function howMany(it) { phoneSub(it.n, 'How many? ' + it.s, QTY.map(function (n) { var p = it.p * n; return { label: prow(it.ic, n + ' × ' + it.n, '$' + it.p + ' each', '$' + p.toLocaleString('en-GB')), dis: SV.money < p, fn: function () {
+      KIT.confirm({ cls: 'phone', title: n + ' × ' + it.n, sub: it.s + (home() ? ' Brought to your door.' : ' A courier brings it to you.'), price: p, have: Math.floor(SV.money), unit: '$', yesLabel: 'Order', yes: function () { if (SV.money < p) return; money(-p);
+        phoneOrder({ n: n > 1 ? n + ' × ' + it.n : it.n, ic: it.ic, p: p, give: function () { for (var k = 0; k < n; k++) it.give(); if (n > 1) toast(n + ' × ' + it.n + ' from Spooger Eats.'); } }); }, no: function () { howMany(it); } }); } }; })); }
+
+  /* ================= 2. answering the door ================= */
+  function home() { var I = G.interior; return !!(I && (I.home || I.flat || I.id === 'club')); }
+  function doorSpot() { var I = G.interior, u = (G.indoorUses || []).filter(function (q) { return /^(LEAVE|DOWNSTAIRS)/.test(q.label); })[0]; return { x: u ? u.x : (I.RM.w || 10) / 2, z: 0.02 }; }
+  var DOORM = null; function doorMeshes() { if (DOORM) return DOORM; var d = new R3.Mesh(), lf = new R3.Mesh(), bag = new R3.Mesh();
+    d.quad([-0.8, 0, 0], [0.8, 0, 0], [0.8, 2.4, 0], [-0.8, 2.4, 0], UV1, TL('black'), [0.06, 0.05, 0.08], [0, 0, 1]); boxC(d, -0.8, 2.25, -0.05, 0.8, 2.4, 0.02, '#2a1a10');
+    boxC(lf, 0, 0, -0.03, 1.55, 2.38, 0.03, '#3a2416'); boxC(lf, 1.35, 1.0, 0.03, 1.45, 1.06, 0.09, '#c8a040'); boxC(lf, 0.15, 1.4, 0.03, 1.4, 2.2, 0.035, '#4a3020'); boxC(lf, 0.15, 0.2, 0.03, 1.4, 1.2, 0.035, '#4a3020');
+    boxC(bag, -0.17, 0, -0.12, 0.17, 0.32, 0.12, '#c4121c'); boxC(bag, -0.171, 0.12, -0.121, 0.171, 0.2, 0.121, '#ffe36a'); tub(bag, [-0.08, 0.32, 0], [-0.08, 0.4, 0], 0.01, 0.01, '#12040a', 4); tub(bag, [0.08, 0.32, 0], [0.08, 0.4, 0], 0.01, 0.01, '#12040a', 4); boxC(bag, -0.08, 0.39, -0.01, 0.08, 0.41, 0.01, '#12040a');
+    DOORM = { d: d.upload(), lf: lf.upload(), bag: bag.upload() }; return DOORM; }
+  var COUR = null; function courier() { if (!COUR) COUR = rigOf(typeof CITIZENS !== 'undefined' && CITIZENS.length ? 3 : 'cumhead'); return COUR; }
+  function doorScene(S) { var I = G.interior, D = doorSpot(), it = S.give, done = 0, said = 0, knocked = 0, ex = P.x, ez = P.z, ea = P.a;
+    var inside = [D.x, 0, 1.3], back = [D.x + 1.5, 1.9, 3.4, [D.x - 0.1, 1.25, 0.3]], close = [D.x + 1.9, 1.55, 1.2, [D.x - 0.25, 1.15, 0.75]]; // the side: both of them in the shot
+    S.st = 'door240'; G.sub = null;
+    window.DIR198 = { t: 0, door240: 1,
+      cam: function (t) { if (t < 1.4) { var k = Math.min(1, t / 1.4); return DIRMIX198([CAM.x0 || ex + 2, 2.2, (CAM.z0 || ez + 2), [ex, 1.2, ez]], back, k); } if (t < 2.4) return DIRMIX198(back, close, (t - 1.4)); return close; },
+      pose: function (t) { var Q = pose0(); if (t > 1.0 && t < 1.5) { var w = Math.sin((t - 1.0) / 0.5 * Math.PI * 2); Q.sh[1] = [0.9, -0.2, 0]; Q.el[1] = 1.2; Q.hp = 0; } if (t > 1.5 && t < 2.2) { Q.sh[1] = [1.2, -0.3, 0]; Q.el[1] = 0.4; } if (t > 3.6 && t < 4.6) { var k2 = Math.sin(Math.min(1, (t - 3.6) / 0.5) * Math.PI / 2); Q.sh[0] = [0.9 * k2 + 0.1, 0.2, 0]; Q.sh[1] = [0.9 * k2 + 0.1, -0.2, 0]; Q.el[0] = Q.el[1] = 0.6; } if (t >= 4.6) { Q.sh[0] = [0.7, 0.2, 0]; Q.sh[1] = [0.7, -0.2, 0]; Q.el[0] = Q.el[1] = 1.0; } return Q; },
+      prop: function (t) { var M0 = doorMeshes(), open = t < 1.6 ? 0 : t < 2.2 ? (t - 1.6) / 0.6 : t < 5.6 ? 1 : t < 6.2 ? 1 - (t - 5.6) / 0.6 : 0, ang = -open * 1.45;
+          if (open > 0.01) R3.draw(M0.d, ATT, { m: MD(D.x, 0, 0.03, 0, 0, 0), lit: false });
+          R3.draw(M0.lf, ATT, { m: MD(D.x - 0.78, 0, 0.06, ang, 0, 0) });
+          if (open > 0.3) { var Q = pose0(); if (t > 3.2 && t < 4.0) { Q.sh[1] = [1.1, -0.2, 0]; Q.el[1] = 0.5; } else { Q.sh[1] = [0.6, -0.2, 0]; Q.el[1] = 1.2; } drawPerson(courier(), D.x - 0.1, 0, 0.3, 0, Q, {}); }
+          // the bag: in his hand, then Cumhead's
+          if (t < 4.6 && open > 0.3) { var k3 = t < 3.4 ? 0 : Math.min(1, (t - 3.4) / 0.6), bx = D.x - 0.1 + 0.25 * (1 - k3), bz = 0.62 + k3 * 0.35, by = 0.75 + 0.1 * Math.sin(k3 * Math.PI); R3.draw(M0.bag, ATT, { m: MD(bx, by, bz, 0, 0, 0) }); }
+          else if (t >= 4.6) R3.draw(M0.bag, ATT, { m: MD(P.x + Math.sin(P.a) * 0.3, 0.8, P.z + Math.cos(P.a) * 0.3, P.a, 0, 0) }); },
+      step: function (t) { if (!knocked && t > 0.1) { knocked = 1; sfx.play('door'); setTimeout(function () { sfx.play('door'); }, 260); subtitle('', '*knock knock*', 1.4); }
+        if (t < 1.4) { var k = Math.min(1, t / 1.4); P.x = ex + (inside[0] - ex) * k; P.z = ez + (inside[2] - ez) * k; P.a = Math.atan2(inside[0] - ex, inside[2] - ez); P.sp = k < 1 ? 3 : 0; } else { P.x = inside[0]; P.z = inside[2]; P.a = Math.PI; P.sp = 0; }
+        if (t > 1.6 && t < 1.7 && !S.opened) { S.opened = 1; sfx.play('door'); }
+        if (t > 2.3 && !said) { said = 1; var line = pick(['Spooger Eats! Here you go, Mister Mayor. Enjoy.', 'Spooger Eats! Still hot. Well, warm. Enjoy, Mister Mayor.', 'Delivery for the droplet in the nice shirt. That is you. Enjoy.']); subtitle('Spooger Eats', line, 3); try { voiceLine('pedM0', line); } catch (e) {} }
+        if (t > 4.4 && !done) { done = 1; sfx.play('coin'); if (it) it(); S.give = null; subtitle(CAST.cumhead.name, pick(['Cheers, mate.', 'Lovely. Ta.', 'Keep the change. There is no change. Cheers.']), 1.8); }
+        if (t > 5.65 && !S.shut) { S.shut = 1; sfx.play('door'); }
+        if (t > 6.6) { window.DIR198 = null; S.st = 'done'; P.a = 0; CAM.snap = 1; } } }; }
+  var sp = stepPhone; stepPhone = function (dt) { var S = PHONE; if (S && S.st === 'door240') return; if (S && S.k === 'order' && S.st === 'call' && S.t > 7.4 && home()) { CAM.x0 = CAM.x; CAM.z0 = CAM.z; doorScene(S); return; } return sp.apply(this, arguments); };
+
+  /* ================= 6. the 3D claw machine ================= */
+  var KINDS = [['CUMHEAD PLUSH', 'drop'], ['SPERMAID PLUSH', 'maid'], ['TB GIMP DOLL', 'gimp'], ['STEVE BOBBLEHEAD', 'steve'], ['BLUMHEAD EGG', 'egg'], ['PULSAR OCTOPUS', 'octo'], ['RUBBER DUCKY', 'duck'], ['SPUNKY BALL', 'ball']];
+  var PM = {}; function plushM(k) { if (PM[k]) return PM[k]; var m = new R3.Mesh(), e = '#12040a';
+    if (k === 'drop') { ell(m, 0, -0.01, 0, 0.075, 0.07, 0.075, '#f4efe2', 8, 5); tub(m, [0, 0.04, 0], [0, 0.1, 0], 0.05, 0.008, '#f4efe2', 8); ell(m, -0.025, 0.0, 0.065, 0.012, 0.016, 0.01, e, 5, 3); ell(m, 0.025, 0.0, 0.065, 0.012, 0.016, 0.01, e, 5, 3); boxC(m, -0.05, -0.07, -0.04, 0.05, -0.04, 0.04, '#12040a'); }
+    else if (k === 'maid') { ell(m, 0, 0.02, 0, 0.055, 0.06, 0.055, '#f4efe2', 8, 5); ell(m, 0, 0.06, -0.01, 0.06, 0.03, 0.06, '#c4121c', 8, 3); tub(m, [0, -0.02, 0], [0, -0.07, -0.05], 0.04, 0.02, '#ff7ab0', 6); ell(m, 0, -0.07, -0.07, 0.05, 0.015, 0.03, '#ff7ab0', 6, 3); ell(m, -0.02, 0.02, 0.05, 0.009, 0.012, 0.008, e, 5, 3); ell(m, 0.02, 0.02, 0.05, 0.009, 0.012, 0.008, e, 5, 3); }
+    else if (k === 'gimp') { ell(m, 0, -0.03, 0, 0.06, 0.05, 0.05, '#2a2a30', 8, 4); ell(m, 0, 0.05, 0, 0.045, 0.045, 0.045, '#1a1a1e', 8, 4); boxC(m, -0.025, 0.05, 0.04, 0.025, 0.06, 0.045, '#c8ccd4'); ell(m, 0, 0.03, 0.042, 0.012, 0.012, 0.008, '#c4121c', 5, 3); }
+    else if (k === 'steve') { ell(m, 0, 0, 0, 0.07, 0.07, 0.07, '#ffe36a', 8, 5); ell(m, -0.025, 0.02, 0.062, 0.014, 0.018, 0.01, '#ffffff', 5, 3); ell(m, 0.025, 0.02, 0.062, 0.014, 0.018, 0.01, '#ffffff', 5, 3); ell(m, -0.025, 0.02, 0.07, 0.006, 0.008, 0.004, e, 4, 2); ell(m, 0.025, 0.02, 0.07, 0.006, 0.008, 0.004, e, 4, 2); boxC(m, -0.03, -0.025, 0.06, 0.03, -0.018, 0.068, e); }
+    else if (k === 'egg') { ell(m, 0, 0, 0, 0.06, 0.08, 0.06, '#7aff3a', 8, 5); [[0.03, 0.03, 0.04], [-0.04, -0.01, 0.035], [0.01, -0.04, 0.05], [-0.02, 0.05, -0.04]].forEach(function (q) { ell(m, q[0], q[1], q[2], 0.014, 0.014, 0.014, '#8a2aff', 5, 3); }); }
+    else if (k === 'octo') { ell(m, 0, 0.02, 0, 0.065, 0.06, 0.065, '#ff7ab0', 8, 5); for (var i = 0; i < 6; i++) { var a = i * 1.047; tub(m, [Math.sin(a) * 0.04, -0.02, Math.cos(a) * 0.04], [Math.sin(a) * 0.08, -0.07, Math.cos(a) * 0.08], 0.016, 0.01, '#ff7ab0', 5); } ell(m, -0.022, 0.03, 0.058, 0.01, 0.012, 0.008, e, 5, 3); ell(m, 0.022, 0.03, 0.058, 0.01, 0.012, 0.008, e, 5, 3); }
+    else if (k === 'duck') { ell(m, 0, -0.02, 0, 0.07, 0.05, 0.08, '#ffd23a', 8, 5); ell(m, 0, 0.045, 0.03, 0.04, 0.04, 0.04, '#ffd23a', 8, 4); ell(m, 0, 0.04, 0.075, 0.02, 0.008, 0.02, '#ff7a20', 6, 3); ell(m, -0.018, 0.055, 0.06, 0.006, 0.008, 0.005, e, 4, 2); ell(m, 0.018, 0.055, 0.06, 0.006, 0.008, 0.005, e, 4, 2); }
+    else { ell(m, 0, 0, 0, 0.065, 0.065, 0.065, '#4aa8ff', 10, 6); tub(m, [-0.066, 0, 0], [0.066, 0, 0], 0.03, 0.03, '#f1e7d0', 8); }
+    PM[k] = m.upload(); return PM[k]; }
+  var SZ = { drop: [0.075, 0.17], maid: [0.065, 0.16], gimp: [0.06, 0.15], steve: [0.07, 0.14], egg: [0.06, 0.16], octo: [0.075, 0.15], duck: [0.075, 0.13], ball: [0.066, 0.13] };
+  function stock(q) { if (q.pz) return q.pz; var L = [], tries = 0; while (L.length < 10 && tries++ < 400) { var K2 = KINDS[Math.floor(Math.random() * KINDS.length)], x = -0.36 + Math.random() * 0.72, z = -0.36 + Math.random() * 0.72; if (x < -0.12 && z > 0.12) continue; if (L.some(function (p) { return Math.hypot(p.x - x, p.z - z) < 0.15; })) continue; var s = SZ[K2[1]]; L.push({ n: K2[0], k: K2[1], x: x, z: z, y: 1.0 + s[1] / 2 - 0.02, r: s[0], h: s[1], yaw: Math.random() * 6.283, roll: (Math.random() - 0.5) * 0.5 }); }
+    q.pz = L; q.cg = { ph: 'idle', cx: -0.29, cz: 0.29, cy: 1.74, arms: 0 }; return L; }
+  var CM = null; function clawM() { if (CM) return CM; CM = {}; var hub = new R3.Mesh(); ell(hub, 0, 0, 0, 0.045, 0.03, 0.045, '#c8ccd4', 8, 4); tub(hub, [0, 0.02, 0], [0, 0.07, 0], 0.025, 0.025, '#8a8e96', 6, { cap: 1 }); CM.hub = hub.upload();
+    var arm = new R3.Mesh(); tub(arm, [0, 0, 0], [0, -0.08, 0.035], 0.008, 0.007, '#c8ccd4', 5); tub(arm, [0, -0.08, 0.035], [0, -0.14, 0.0], 0.007, 0.006, '#c8ccd4', 5); ell(arm, 0, -0.14, 0.0, 0.012, 0.01, 0.012, '#c4121c', 5, 3); CM.arm = arm.upload();
+    var bar = new R3.Mesh(); boxC(bar, -0.44, -0.012, -0.012, 0.44, 0.012, 0.012, '#5a5a62'); CM.bar = bar.upload(); var car = new R3.Mesh(); boxC(car, -0.04, -0.02, -0.04, 0.04, 0.025, 0.04, '#2a2a30'); CM.car = car.upload();
+    var ch = new R3.Mesh(); boxC(ch, -0.44, 1.0, 0.12, -0.12, 1.24, 0.14, '#c8ccd4'); boxC(ch, -0.14, 1.0, 0.12, -0.12, 1.24, 0.44, '#c8ccd4'); boxC(ch, -0.43, 0.99, 0.14, -0.14, 1.0, 0.43, '#12040a'); CM.chute = ch.upload(); return CM; }
+  // drawn every frame for every claw machine (s239 calls this inside the cabinet)
+  window.CLAW240 = function (q, M, W) { stock(q); var C = clawM(), cg = q.cg, a = q.a; R3.draw(C.chute, ATT, { m: M });
+    q.pz.forEach(function (p) { if (p.gone) return; var w = W(p.x, p.y, p.z); R3.draw(plushM(p.k), ATT, { m: MD(w[0], w[1], w[2], a + p.yaw, 0, p.roll) }); });
+    var b = W(0, 1.8, cg.cz); R3.draw(C.bar, ATT, { m: MD(b[0], b[1], b[2], a, 0, 0) }); var c0 = W(cg.cx, 1.8, cg.cz); R3.draw(C.car, ATT, { m: MD(c0[0], c0[1], c0[2], a, 0, 0) });
+    var cl = W(cg.cx, cg.cy, cg.cz), len = 1.8 - cg.cy; if (len > 0.01) { var cb = new R3.Mesh(); tub(cb, [cl[0], cg.cy + 0.07, cl[2]], [c0[0], 1.78, c0[2]], 0.004, 0.004, '#8a8e96', 4); R3.draw(cb, ATT, {}); }
+    R3.draw(C.hub, ATT, { m: MD(cl[0], cl[1], cl[2], a, 0, 0) }); var tilt = 0.75 - cg.arms * 0.6; for (var k = 0; k < 3; k++) R3.draw(C.arm, ATT, { m: MD(cl[0], cl[1], cl[2], a + k * 2.094, -tilt, 0) }); };
+  // the game
+  var CL = { on: 0, q: null, el: null, a: 0, aPrev: 0, view: 0, pad: {} };
+  function ui() { if (CL.el) return CL.el; var el = document.createElement('div'); el.id = 'claw240';
+    el.innerHTML = '<div class="c4t"></div><div class="c4m"></div><div class="c4b"><b data-k="cam">CAMERA</b><b data-k="a" class="a">HOLD</b><b data-k="quit">QUIT</b></div>';
+    var css = document.createElement('style'); css.textContent = '#claw240{position:fixed;left:0;right:0;bottom:0;top:0;pointer-events:none;z-index:9990;display:none;font-family:"Archivo Narrow",sans-serif;color:#f1e7d0}#claw240 .c4t{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(18,4,10,.82);border:2px solid #c4121c;border-radius:10px;padding:6px 14px;font:700 15px "Archivo Narrow",sans-serif;text-align:center;white-space:nowrap}#claw240 .c4m{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:700 13px "Archivo Narrow",sans-serif;color:#ffe36a;text-shadow:0 1px 3px #000;text-align:center}#claw240 .c4b{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;display:flex;gap:10px;align-items:flex-end;pointer-events:auto}#claw240 .c4b b{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:rgba(18,4,10,.7);border:2px solid #c4121c;font:700 12px "Archivo Narrow",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}#claw240 .c4b b.a{width:92px;height:92px;background:rgba(196,18,28,.75);font-size:16px}';
+    document.head.appendChild(css); document.body.appendChild(el); CL.el = el;
+    [].forEach.call(el.querySelectorAll('.c4b b'), function (b) { var k = b.getAttribute('data-k'); b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (k === 'a') CL.ta = 1; else if (k === 'cam') CL.view ^= 1; else quit(); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { if (k === 'a') CL.ta = 0; }); }); }); return el; }
+  window.addEventListener('keydown', function (e) { if (!CL.on) return; var k = e.code; if (k === 'Space' || k === 'Enter' || k === 'KeyZ' || k === 'KeyJ') CL.ka = 1; else if (k === 'KeyC' || k === 'KeyE' || k === 'KeyF' || k === 'KeyV') { if (!e.repeat) CL.view ^= 1; } else if (k === 'Escape' || k === 'Backspace' || k === 'KeyX') quit(); e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  window.addEventListener('keyup', function (e) { if (!CL.on) return; var k = e.code; if (k === 'Space' || k === 'Enter' || k === 'KeyZ' || k === 'KeyJ') CL.ka = 0; e.stopImmediatePropagation(); }, true);
+  function held() { var a = CL.ka || CL.ta; try { var gp = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < gp.length; i++) { var p = gp[i]; if (!p) continue; if (p.buttons[0] && p.buttons[0].pressed) a = 1; var y = p.buttons[3] && p.buttons[3].pressed, bq = p.buttons[1] && p.buttons[1].pressed; if (y && !CL.pad.y) CL.view ^= 1; if (bq && !CL.pad.b) quit(); CL.pad.y = y; CL.pad.b = bq; } } catch (e) {} return !!a; }
+  window.CLAWPLAY240 = function (q) { KIT.confirm({ title: 'THE CUMHEAD CLAW', sub: 'Two goes. Hold A to send the claw right, let go. Hold A to send it back, let go and it drops. Y swaps the view.', price: 10, have: Math.floor(SV.money), unit: '$', yes: function () { KIT.closeMenu(); money(-10); sfx.play('coin'); persist(); start(q); } }); };
+  function W2(q, lx, ly, lz) { var ca = Math.cos(q.a), sa = Math.sin(q.a); return [q.x + lx * ca + lz * sa, ly, q.z - lx * sa + lz * ca]; }
+  function start(q) { stock(q); CL.on = 1; CL.q = q; CL.goes = 2; CL.won = []; CL.view = 0; CL.ka = CL.ta = 0; var cg = q.cg; cg.ph = 'x'; cg.cx = -0.29; cg.cz = 0.29; cg.cy = 1.74; cg.arms = 0; cg.moved = 0; ui().style.display = 'block'; try { if (window.music && music.duck) music.duck(0.5); } catch (e) {}
+    var sa = Math.sin(q.a), ca = Math.cos(q.a); P.x = q.x + sa * 0.78; P.z = q.z + ca * 0.78; P.a = q.a + Math.PI; P.sp = 0;
+    window.DIR198 = { t: 0, claw240: 1, cam: function () { var cg2 = q.cg, fx = Math.max(-0.2, Math.min(0.2, cg2.cx * 0.5)); return CL.view ? [].concat(W2(q, 1.25, 1.62, cg2.cz * 0.4), [W2(q, 0, 1.3, cg2.cz * 0.6)]) : [].concat(W2(q, fx, 1.62, 1.3), [W2(q, fx * 0.8, 1.32, -0.05)]); },
+      pose: function (t) { var Q = pose0(); Q.sh[1] = [1.0, -0.2, 0]; Q.el[1] = 0.6 + (CL.ka || CL.ta ? 0.15 : 0); Q.sh[0] = [0.7, 0.2, 0]; Q.el[0] = 0.8; return Q; },
+      step: function (t, dt) { tick(dt || 1 / 60); } }; }
+  function quit() { if (!CL.on) return; var q = CL.q; if (q.cg.ph === 'x' && !q.cg.moved || q.cg.ph === 'end') end(); }
+  function end() { CL.on = 0; CL.el.style.display = 'none'; window.DIR198 = null; CAM.snap = 1; try { if (window.music && music.duck) music.duck(1); } catch (e) {} var q = CL.q; q.cg.ph = 'idle';
+    if (CL.won.length) { SV.prizes239 = (SV.prizes239 || []).concat(CL.won); toast('You won: ' + CL.won.join(', ') + '!'); if (window.QEV236) { QEV236('mini', 1); QEV236('minia', 1); } } else { toast('No prize this time. The claw always wins.'); if (window.QEV236) QEV236('mini', 1); }
+    if (q.pz.filter(function (p) { return !p.gone; }).length < 5) q.pz = null; persist(); }
+  function surf(q, x, z, skip) { var h = 1.0; q.pz.forEach(function (p) { if (p.gone || p === skip || p.fall) return; if (Math.hypot(p.x - x, p.z - z) < p.r + 0.035) h = Math.max(h, p.y + p.h / 2); }); return h; }
+  function inChute(x, z) { return x < -0.14 && z > 0.14; }
+  function tick(dt) { var q = CL.q; if (!q || !CL.on) return; var cg = q.cg, A = held(), t2 = CL.el.querySelector('.c4t'), m2 = CL.el.querySelector('.c4m');
+    var info = 'GO ' + (3 - CL.goes) + ' OF 2' + (CL.won.length ? '  ·  WON: ' + CL.won.join(', ') : '');
+    if (cg.ph === 'x') { t2.textContent = 'HOLD A: THE CLAW GOES RIGHT. LET GO TO STOP.'; if (A) { cg.cx = Math.min(0.38, cg.cx + 0.17 * dt); cg.moved = 1; if (!CL.tk || G.t - CL.tk > 0.12) { CL.tk = G.t; tone(220, 0.04); } } else if (cg.moved) { cg.ph = 'z'; cg.moved = 0; } }
+    else if (cg.ph === 'z') { t2.textContent = 'HOLD A: THE CLAW GOES BACK. LET GO AND IT DROPS.'; if (A) { cg.cz = Math.max(-0.38, cg.cz - 0.17 * dt); cg.moved = 1; if (!CL.tk || G.t - CL.tk > 0.12) { CL.tk = G.t; tone(260, 0.04); } } else if (cg.moved) { cg.ph = 'down'; tone(160, 0.3, 0.04); } }
+    else if (cg.ph === 'down') { t2.textContent = '...'; cg.arms = Math.max(0, cg.arms - dt * 3); var stop = surf(q, cg.cx, cg.cz) + 0.1; cg.cy -= 0.32 * dt; if (cg.cy <= stop) { cg.cy = stop; cg.ph = 'close'; cg.ct = 0; tone(120, 0.15, 0.05); } }
+    else if (cg.ph === 'close') { cg.ct += dt; cg.arms = Math.min(1, cg.ct / 0.6); if (cg.ct > 0.7) { var best = null, bd = 9; q.pz.forEach(function (p) { if (p.gone) return; var d = Math.hypot(p.x - cg.cx, p.z - cg.cz); if (d < p.r + 0.03 && cg.cy - 0.14 < p.y + p.h / 2 + 0.03 && d < bd) { bd = d; best = p; } });
+        if (best) { var grip = 1 - bd / (best.r + 0.03); if (Math.random() < 0.3 + 0.7 * grip) { cg.held = best; best.hold = 1; cg.slip = Math.random() < (1 - grip) * 0.75 ? 0.2 + Math.random() * 1.4 : -1; cg.st = 0; } } cg.ph = 'up'; } }
+    else if (cg.ph === 'up' || cg.ph === 'home') { cg.st = (cg.st || 0) + dt; if (cg.ph === 'up') { cg.cy = Math.min(1.74, cg.cy + 0.28 * dt); if (cg.cy >= 1.74) cg.ph = 'home'; } else { var dx = -0.29 - cg.cx, dz = 0.29 - cg.cz, dl = Math.hypot(dx, dz); if (dl < 0.004) { cg.ph = 'open'; cg.ot = 0; } else { var st2 = Math.min(dl, 0.22 * dt); cg.cx += dx / dl * st2; cg.cz += dz / dl * st2; } }
+      if (cg.held) { var hp = cg.held; hp.x = cg.cx; hp.z = cg.cz; hp.y = cg.cy - 0.12 - hp.h / 2 + 0.05; if (cg.slip > 0 && cg.st > cg.slip) { dropIt(q, hp); cg.held = null; tone(500, 0.2, 0.04); } } }
+    else if (cg.ph === 'open') { cg.ot += dt; cg.arms = Math.max(0, 1 - cg.ot / 0.4); if (cg.held && cg.ot > 0.2) { dropIt(q, cg.held); cg.held = null; } if (cg.ot > 1.4 && !q.pz.some(function (p) { return p.fall; })) { CL.goes--; if (CL.goes <= 0) { cg.ph = 'end'; cg.et = 0; } else { cg.ph = 'x'; cg.moved = 0; } } }
+    else if (cg.ph === 'end') { cg.et += dt; t2.textContent = CL.won.length ? 'YOU WON: ' + CL.won.join(', ') + '!' : 'NO PRIZE THIS TIME'; if (cg.et > 2.4) end(); }
+    // falling prizes
+    q.pz.forEach(function (p) { if (!p.fall) return; p.vy -= 3.5 * dt; p.y += p.vy * dt; p.roll += dt * 3; if (inChute(p.x, p.z)) { if (p.y < 0.75) { p.fall = 0; p.gone = 1; CL.won.push(p.n); tone(784, 0.12); tone(1046, 0.3); } } else { var s2 = surf(q, p.x, p.z, p) + p.h / 2 - 0.02; if (p.y <= s2) { p.y = s2; p.fall = 0; p.roll = (Math.random() - 0.5) * 0.6; } } });
+    m2.textContent = info; }
+  function dropIt(q, p) { p.hold = 0; p.fall = 1; p.vy = 0; }
+  var AC = null; function tone(f, d, v) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime((v || 0.06) * (sfx.muted ? 0 : 1), t); g.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+  // leaving the room or a menu mid-game ends it
+  setInterval(function () { if (CL.on && (!G.interior || G.mode !== 'play')) { CL.on = 0; if (CL.el) CL.el.style.display = 'none'; if (window.DIR198 && DIR198.claw240) window.DIR198 = null; } }, 500);
+  var dpl = drawPlayer; drawPlayer = function () { if (CL.on && CL.view) return; return dpl.apply(this, arguments); }; // the side view looks past where he stands
+  window.CLAWG240 = CL; window.CLAWSTART240 = start;
 })();
 
 </script>

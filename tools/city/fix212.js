@@ -74,10 +74,10 @@
   window.endSmoke212 = endSmoke;
   startSmoke = function () { if (G.smk || (SV.joints || 0) <= 0) return; SV.joints--; G.smk = { t: 0, toke: 0 }; P.hp = Math.min(Math.max(SV.maxHp, P.hp), P.hp + 25); sfx.play('blip'); G.high = Math.max(G.high || 0, 0.5);
     toast(pick(['You spark one up.', 'A long drag. The streetlights go soft at the edges.', 'You light up. Somewhere a dog laughs.'])); };
-  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || G.interior) { endSmoke(); return; } S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
+  stepSmoke = function (dt) { var S = G.smk; if (!S) return; if (P.state !== 'foot' || G.seat || (G.interior && !G.interior.smoke240)) { endSmoke(); return; } /* update 240: a joint bought in from the stash is smoked indoors too */ S.t += dt; var tk = Math.floor(S.t / CYC); if (tk > S.toke) { S.toke = tk; if (tk === 1) { bigText('COMBAT JOINT', 'Full on while you smoke', '#ff2630', 2.2); CAM.shake = 0.3; } }
     if (S.t > CYC * 0.45) { G.high = Math.min(1, Math.max(G.high || 0, 0.5) + dt * 0.4); G.stim = 90; } /* full on, and the timer holds while you smoke */
     var moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.4; if (moving && S.toke >= 5 && (S.t % CYC) > CYC * 0.8) endSmoke(); };
-  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || G.interior) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
+  var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || !G.smk || P.state !== 'foot' || (G.interior && !G.interior.smoke240)) return u; return { x: P.x, z: P.z, r: 99, label: 'STUB IT OUT', fn: function () { endSmoke(); } }; };
 })();
 /* ---- update 212f (his report: "after playing as another character for a while it turned me back in to cumhead when i
    shouldnt"): getting wasted or busted makes a fresh player, and the fresh one was always Cumhead. Online, you stay the

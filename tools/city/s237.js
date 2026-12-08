@@ -68,8 +68,8 @@
   var SHOPAD = {}; TW.forEach(function (T) { T[3].forEach(function (s) { SHOPAD[s] = ADP[T[0]]; }); }); var ADM = {};
   window.SHOPAD237 = SHOPAD;
   function adMesh(id) { if (ADM[id]) return ADM[id]; var R0 = ROOMS[id] || {}, d = R0.d || 9, z = d >= 8.4 ? 6.8 : 3.6, /* between the framed pictures (every 3.2 m from 2 m) */ m = new R3.Mesh();
-    boxC(m, 0.0, 1.22, z - 0.62, 0.06, 2.98, z + 0.62, '#12040a'); boxC(m, 0.0, 1.18, z - 0.66, 0.05, 1.24, z + 0.66, '#c8a040'); boxC(m, 0.0, 2.96, z - 0.66, 0.05, 3.02, z + 0.66, '#c8a040');
-    standQ(m, 0.065, z, Math.PI / 2, 1.1, 1.3, 2.9, TL(SHOPAD[id]), 1.35); return ADM[id] = m.upload(); }
+    boxC(m, 0.0, 1.22, z - 0.54, 0.06, 2.98, z + 0.54, '#12040a'); boxC(m, 0.0, 1.18, z - 0.58, 0.05, 1.24, z + 0.58, '#c8a040'); boxC(m, 0.0, 2.96, z - 0.58, 0.05, 3.02, z + 0.58, '#c8a040');
+    standQ(m, 0.065, z, Math.PI / 2, 0.96, 1.3, 2.9, TL(SHOPAD[id]), 1.35); /* update 240: the poster's own shape */ return ADM[id] = m.upload(); }
   var di = drawInterior; drawInterior = function (look) { var r = di.apply(this, arguments); var I = G.interior; if (I && !I.home && SHOPAD[I.id]) try { R3.draw(adMesh(I.id), ATT, { lit: false }); } catch (e) {} return r; };
 
   /* ================= 3. his videos on the tellies ================= */
