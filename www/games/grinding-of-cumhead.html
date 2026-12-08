@@ -209,18 +209,18 @@ var KIT = (function () {
   function size(n) { var f = SPR[n]; return f ? { w: f[2], h: f[3] } : { w: 0, h: 0 }; }
   function white(n) { // a white silhouette of a frame, for hit flashes
     if (whites[n]) return whites[n]; var f = SPR[n], c = document.createElement('canvas'); c.width = f[2]; c.height = f[3];
-    var g = c.getContext('2d'); g.drawImage(SHEET, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, f[2], f[3]); return (whites[n] = c);
+    var g = c.getContext('2d'); g.drawImage(f[4] || SHEET, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, f[2], f[3]); return (whites[n] = c);
   }
   /* spr(name, x, y, {flip, sc, alpha, anchor: 'b' (bottom centre, default) | 'c' | 'tl' | 'l', rot, flash}) */
   function spr(n, x, y, o) {
     var f = SPR[n]; if (!f || !ready) return; o = o || {};
     var sc = o.sc || 1, w = f[2] * sc, h = f[3] * sc, an = o.anchor || 'b';
     var dx = an === 'tl' || an === 'l' ? 0 : -w / 2, dy = an === 'b' ? -h : an === 'c' || an === 'l' ? -h / 2 : 0; // 'l' = left middle (a weapon's grip)
-    if (!o.rot && !o.flip && !o.flash && o.alpha === undefined && !o.sx && !o.sy) { ctx.drawImage(SHEET, f[0], f[1], f[2], f[3], Math.round(x) + Math.round(dx), Math.round(y) + Math.round(dy), w, h); return; } // the common case without save/restore
+    if (!o.rot && !o.flip && !o.flash && o.alpha === undefined && !o.sx && !o.sy) { ctx.drawImage(f[4] || SHEET, f[0], f[1], f[2], f[3], Math.round(x) + Math.round(dx), Math.round(y) + Math.round(dy), w, h); return; } // the common case without save/restore
     ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
     ctx.translate(Math.round(x), Math.round(y)); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1);
     if (o.sx || o.sy) ctx.scale(o.sx || 1, o.sy || 1); // squash and stretch round the anchor (the feet by default), for life in a still frame
-    if (o.flash) ctx.drawImage(white(n), Math.round(dx), Math.round(dy), w, h); else ctx.drawImage(SHEET, f[0], f[1], f[2], f[3], Math.round(dx), Math.round(dy), w, h);
+    if (o.flash) ctx.drawImage(white(n), Math.round(dx), Math.round(dy), w, h); else ctx.drawImage(f[4] || SHEET, f[0], f[1], f[2], f[3], Math.round(dx), Math.round(dy), w, h);
     ctx.restore();
   }
   /* ---------- drawing helpers ---------- */
@@ -423,7 +423,7 @@ var KIT = (function () {
       art: o.spr ? '<canvas class="mprev"></canvas>' : null,
       items: [poor ? { label: 'Not enough ' + (unit || 'money').toLowerCase(), dis: true } : { label: o.yesLabel || 'Buy', fn: function () { if (o.yes) o.yes(); } },
         { label: o.noLabel || 'No', back: true, def: true, fn: function () { if (o.no) o.no(); else closeMenu(); } }] });
-    if (o.spr) { var cv = menuEl.querySelector('.mprev'), f = SPR[o.spr]; if (cv && f) { var sc = o.sc || Math.max(2, Math.floor(110 / Math.max(f[2], f[3]))); cv.width = f[2] * sc; cv.height = f[3] * sc; var g = cv.getContext('2d'); g.imageSmoothingEnabled = false; var draw = function () { if (ready) g.drawImage(SHEET, f[0], f[1], f[2], f[3], 0, 0, f[2] * sc, f[3] * sc); else setTimeout(draw, 100); }; draw(); } }
+    if (o.spr) { var cv = menuEl.querySelector('.mprev'), f = SPR[o.spr]; if (cv && f) { var sc = o.sc || Math.max(2, Math.floor(110 / Math.max(f[2], f[3]))); cv.width = f[2] * sc; cv.height = f[3] * sc; var g = cv.getContext('2d'); g.imageSmoothingEnabled = false; var draw = function () { if (ready) g.drawImage(f[4] || SHEET, f[0], f[1], f[2], f[3], 0, 0, f[2] * sc, f[3] * sc); else setTimeout(draw, 100); }; draw(); } }
   }
   /* inv({ title, tabs:[{label, on, fn}], cols, min, slots:[{spr | draw(g,w,h), name, count, desc, tag, gold, dis, act, fn}], stats:[[k, v]], foot, close }):
      a real inventory (update 132, his ask: inventories looked like menus): a grid of square slots with the things drawn in them,
@@ -432,7 +432,7 @@ var KIT = (function () {
   function invIcon(cv, sl, big) { var g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
     if (sl.draw) { sl.draw(g, cv.width, cv.height); return; } var f = SPR[sl.spr]; if (!f) return;
     var go = function () { if (!ready) { setTimeout(go, 100); return; } var k = Math.max(1, Math.floor(Math.min((cv.width - 8) / f[2], (cv.height - 8) / f[3]))); if (f[2] * k > cv.width || f[3] * k > cv.height) k = Math.min(cv.width / f[2], cv.height / f[3]);
-      g.drawImage(SHEET, f[0], f[1], f[2], f[3], Math.round((cv.width - f[2] * k) / 2), Math.round((cv.height - f[3] * k) / 2), f[2] * k, f[3] * k); }; go(); }
+      g.drawImage(f[4] || SHEET, f[0], f[1], f[2], f[3], Math.round((cv.width - f[2] * k) / 2), Math.round((cv.height - f[3] * k) / 2), f[2] * k, f[3] * k); }; go(); }
   function inv(o) {
     menuEl.innerHTML = ''; menuEl.hidden = false; menuEl.className = 'inv ' + (o.cls || ''); document.documentElement.classList.add('hs-menu');
     var box = document.createElement('div'); box.className = 'ibox'; menuEl.appendChild(box);
@@ -1039,14 +1039,14 @@ function fire(d) {
   var shots = [[vx, vy, 0]];
   if (S.double) { var px = -d[1] * 5, py = d[0] * 5; shots = [[vx, vy, 1, px, py], [vx, vy, 1, -px, -py]]; }
   if (S.triple) { var a = Math.atan2(vy, vx); shots = shots.concat([[Math.cos(a - 0.22) * sp, Math.sin(a - 0.22) * sp], [Math.cos(a + 0.22) * sp, Math.sin(a + 0.22) * sp]]); }
-  shots.forEach(function (s) { tears.push({ x: ox + (s[3] || 0), y: oy + (s[4] || 0), vx: s[0], vy: s[1], life: S.life, dmg: S.dmg, r: S.big ? 6 : 4, hit: {}, mine: 1, bag: SV.who === 'lab' ? 1 : 0 }); });
+  shots.forEach(function (s) { tears.push({ x: ox + (s[3] || 0), y: oy + (s[4] || 0), vx: s[0], vy: s[1], life: S.life, dmg: S.dmg, r: S.big ? 6 : 4, hit: {}, mine: 1, bag: (grWho() === 'lab' || S.bags) ? 1 : 0 }); });
   sfx.play('shoot');
 }
 function hurtP(n, by) {
   if (P.inv > 0 || G.mode !== 'play') return;
   if (S.ward && !P.wardUsed) { P.wardUsed = true; P.inv = 1; pop(P.x, P.y - 40, 'BLOCKED', '#7af0ff'); sfx.play('magic'); return; }
   if (P.shield > 0) { var s = Math.min(P.shield, n); P.shield -= s; n -= s; }
-  if (SV.who !== 'lab' && !run.wind && P.hp - n <= 0 && P.hp > 1) { run.wind = 1; P.hp = 1; P.inv = 1.5; pop(P.x, P.y - 40, 'SECOND WIND', '#ffe36a'); sfx.play('magic'); return; } // update 184: Cumhead's passive
+  if ((grWho() === 'cum' || S.wind) && !run.wind && P.hp - n <= 0 && P.hp > 1) { run.wind = 1; P.hp = 1; P.inv = 1.5; pop(P.x, P.y - 40, 'SECOND WIND', '#ffe36a'); sfx.play('magic'); return; } // update 184: Cumhead's passive
   P.hp -= n; P.inv = 1; KIT.shake(6); sfx.play('hurt'); run.by = by;
   if (P.hp <= 0) die();
 }
@@ -1082,7 +1082,7 @@ function updFoes(dt) {
 function eshot(x, y, a, sp, k, delay) { eshots.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 3, r: 4, dmg: 1, k: k || 'r', delay: delay || 0 }); }
 function dmgFoe(e, n, dot) {
   if (e.dead) return; var crit = !dot && S.crit && Math.random() < S.crit; if (crit) n *= 2;
-  if (SV.who === 'lab' && e.poison > 0) n *= 1.33; // update 184: Laboozie's passive, Covered In It
+  if ((grWho() === 'lab' || S.bags) && e.poison > 0) n *= 1.33; // update 184: Laboozie's passive, Covered In It
   e.hp -= n; e.flash = 0.08; if (!dot) sfx.play('hit');
   if (e.hp <= 0) killFoe(e);
 }
@@ -1257,7 +1257,7 @@ function drawWorld() {
   list.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
   // shots over everything
   burns.forEach(function (b) { var x = IX0 + b.x, y = IY0 + b.y, k = Math.min(1, b.t / 1.5); R('rgba(60,30,10,0.7)', x - 14, y - 3, 28, 6); for (var i = 0; i < 5; i++) spr('lab_burn' + ((Math.floor(KIT.t * 10) + i) % 4), x - 12 + i * 6, y + 2, { sc: 0.35 * k + 0.1 }); });
-  tears.forEach(function (t) { if (t.bag) { R('rgba(0,0,0,0.3)', IX0 + t.x - 3, IY0 + t.y + 12, 6, 2); spr('lab_bag' + (Math.floor(KIT.t * 10) % 4), IX0 + t.x, IY0 + t.y, { anchor: 'c', sc: 0.5 * t.r / 4 }); return; } var n = t.pet ? 'gr_tearg' : S.red ? 'gr_tearr' : S.poison ? 'gr_tearg' : S.burn ? 'gr_tearf' : 'gr_tearc'; R('rgba(0,0,0,0.3)', IX0 + t.x - 3, IY0 + t.y + 12, 6, 2); spr(n, IX0 + t.x, IY0 + t.y, { anchor: 'c', sc: t.r / 4 }); });
+  tears.forEach(function (t) { if (t.bag) { R('rgba(0,0,0,0.3)', IX0 + t.x - 3, IY0 + t.y + 12, 6, 2); spr('lab_bag' + (Math.floor(KIT.t * 10) % 4), IX0 + t.x, IY0 + t.y, { anchor: 'c', sc: 0.5 * t.r / 4 }); return; } var n = t.spr ? t.spr : t.pet ? 'gr_tearg' : S.red ? 'gr_tearr' : S.poison ? 'gr_tearg' : S.burn ? 'gr_tearf' : 'gr_tearc'; R('rgba(0,0,0,0.3)', IX0 + t.x - 3, IY0 + t.y + 12, 6, 2); spr(n, IX0 + t.x, IY0 + t.y, { anchor: 'c', sc: t.r / 4 }); });
   eshots.forEach(function (s) {
     if (s.puddle || s.delay > 0) return; var x = IX0 + s.x, y = IY0 + s.y;
     if (s.k === 'drop') { var k = 1 - s.life / s.fall; R('rgba(0,0,0,0.4)', x - s.r * k, y - 2, s.r * 2 * k, 4); spr('gr_tearr', x, y - (1 - k) * 120, { anchor: 'c', sc: 1.6 }); return; }
@@ -1285,7 +1285,7 @@ function drawPlayer() {
   var x = IX0 + P.x, y = IY0 + P.y, moving = Math.hypot(P.vx, P.vy) > 20, f = moving ? Math.floor(P.walk * 9) % 4 : 0;
   var d = P.face === 'sup' ? 'u' : P.face === 'sdown' ? 'd' : 's', open = P.shootT > 0 && d !== 'u' && P.cd > 1 / S.fire * 0.4;
   R('rgba(0,0,0,0.35)', x - 9, y - 2, 18, 4);
-  spr((SV.who === 'lab' ? 'chl_' : 'chb_') + d + f + (open ? '_o' : ''), x, y + 2, { flip: P.face === 'sleft', sc: open ? 1.04 : 1 });
+  spr(grPre() + '_' + d + f + (open ? '_o' : ''), x, y + 2, { flip: P.face === 'sleft', sc: open ? 1.04 : 1 });
 }
 function drawHud() {
   // hearts
@@ -1313,7 +1313,7 @@ function drawHud() {
 function draw() {
   if (G.mode === 'title' || !run) { drawTitle(); return; }
   drawRoom(); drawWorld(); drawHud();
-  if (G.bossIntro > 0) { var k = Math.min(1, (2.2 - G.bossIntro) * 3); KIT.panel(W / 2 - 150, H / 2 - 30, 300, 60); text(BOSSES[run.boss].n, W / 2, H / 2 - 22, { align: 'center', size: 24, font: 'title', col: '#ff2630', alpha: k }); text('VS  CUMHEAD', W / 2, H / 2 + 12, { align: 'center', size: 8, alpha: k }); }
+  if (G.bossIntro > 0) { var k = Math.min(1, (2.2 - G.bossIntro) * 3); KIT.panel(W / 2 - 150, H / 2 - 30, 300, 60); text(BOSSES[run.boss].n, W / 2, H / 2 - 22, { align: 'center', size: 24, font: 'title', col: '#ff2630', alpha: k }); text('VS  ' + grName().toUpperCase(), W / 2, H / 2 + 12, { align: 'center', size: 8, alpha: k }); }
   if (banner) { var a = Math.min(1, banner.t * 2); KIT.panel(W / 2 - 140, 46, 280, 40, { fill: 'rgba(14,7,8,0.85)' }); if (banner.icon) spr(banner.icon, W / 2 - 122, 56, { anchor: 'tl' }); text(banner.a, W / 2 + (banner.icon ? 10 : 0), 52, { align: 'center', size: 16, font: 'title', col: '#ff2630', alpha: a, max: 230 }); text(banner.b, W / 2 + (banner.icon ? 10 : 0), 72, { align: 'center', size: 6, alpha: a, max: 240 }); }
   if (G.fadeIn > 0) R('rgba(0,0,0,' + Math.min(1, G.fadeIn * 4) + ')', 0, 0, W, H);
 }
@@ -1652,5 +1652,936 @@ enterRoom = (function (orig) { return function (c, fromDir) {
   var PAN = null; window.addEventListener('pointerdown', function (e) { var cv = document.getElementById('c'); if (!cv || !run || G.mode === 'title' || KIT.menuOpen()) return; var r = cv.getBoundingClientRect(), s2 = Math.min(r.width / W, r.height / H), x = (e.clientX - r.left - (r.width - W * s2) / 2) / s2, y = (e.clientY - r.top - (r.height - H * s2) / 2) / s2;
     if ((x > 380 && x < W && y > 30 && y < 112) || (big && PAN && x > PAN[0] && x < PAN[2] && y > PAN[1] && y < PAN[3])) { e.preventDefault(); e.stopPropagation(); grMapToggle(); } }, true);
 })();
+/* ==== gr246 begin ==== */
+/* =====================================================================================================
+   update 246 (his ask: a character select screen, hundreds of completion rewards, a progression system like
+   the Binding of Isaac's, hundreds of power ups that start locked, the dungeon getting longer the more you finish
+   it, alternate paths, and every character unique).
+   - Seven playable characters, each with their own health, damage, tears, speed, range, tears that look their
+     own, and passives: Cumhead, Shithead Laboozie, Spermaid, Greebo, Jizzelle, Big Wad and Dribbles. Five of
+     them start locked.
+   - 247 secrets to unlock: 16 completion marks per character (each boss, Blumhead, an alt floor's boss,
+     Super Blumhead, the Pale Moon, the Almighty Egg, a fast win, a boss without a hit, 99 coins) and 135 more
+     for everything else you do. 241 new items, every one locked until its secret is done.
+   - The way splits: after a win, every boss leaves a second, darker trapdoor down to an alternate floor
+     with champion bosses. After three wins Blumhead leaves two ways on: down to the Underlair (Super
+     Blumhead) or up into the Cream Cathedral (the Pale Moon). Beat both and two more floors open below
+     them: the Shell and the Yolk, and the Almighty Egg. Six floors, then eight, then ten.
+   ===================================================================================================== */
+(function () {
+  'use strict';
+  var X = KIT.SPR, OUTC = [18, 4, 10];
+  /* ---------- the new cast's sprite sheet ---------- */
+  var CIMG = new Image(), CSPR = {"chbw_d0":[0,0,32,40],"chbw_d0_o":[33,0,32,40],"chbw_d1":[66,0,32,40],"chbw_d1_o":[99,0,32,40],"chbw_d2":[132,0,32,40],"chbw_d2_o":[165,0,32,40],"chbw_d3":[198,0,32,40],"chbw_d3_o":[231,0,32,40],"chbw_s0":[264,0,32,40],"chbw_s0_o":[297,0,32,40],"chbw_s1":[330,0,32,40],"chbw_s1_o":[363,0,32,40],"chbw_s2":[396,0,32,40],"chbw_s2_o":[429,0,32,40],"chbw_s3":[462,0,32,40],"chbw_s3_o":[0,41,32,40],"chbw_u0":[33,41,32,40],"chbw_u1":[66,41,32,40],"chbw_u2":[99,41,32,40],"chbw_u3":[132,41,32,40],"chdb_d0":[165,41,26,34],"chdb_d0_o":[192,41,26,34],"chdb_d1":[219,41,26,34],"chdb_d1_o":[246,41,26,34],"chdb_d2":[273,41,26,34],"chdb_d2_o":[300,41,26,34],"chdb_d3":[327,41,26,34],"chdb_d3_o":[354,41,26,34],"chdb_s0":[381,41,26,34],"chdb_s0_o":[408,41,26,34],"chdb_s1":[435,41,26,34],"chdb_s1_o":[462,41,26,34],"chdb_s2":[0,82,26,34],"chdb_s2_o":[27,82,26,34],"chdb_s3":[54,82,26,34],"chdb_s3_o":[81,82,26,34],"chdb_u0":[108,82,26,34],"chdb_u1":[135,82,26,34],"chdb_u2":[162,82,26,34],"chdb_u3":[189,82,26,34],"chgr_d0":[216,82,28,38],"chgr_d0_o":[245,82,28,38],"chgr_d1":[274,82,28,38],"chgr_d1_o":[303,82,28,38],"chgr_d2":[332,82,28,38],"chgr_d2_o":[361,82,28,38],"chgr_d3":[390,82,28,38],"chgr_d3_o":[419,82,28,38],"chgr_s0":[448,82,28,38],"chgr_s0_o":[477,82,28,38],"chgr_s1":[0,121,28,38],"chgr_s1_o":[29,121,28,38],"chgr_s2":[58,121,28,38],"chgr_s2_o":[87,121,28,38],"chgr_s3":[116,121,28,38],"chgr_s3_o":[145,121,28,38],"chgr_u0":[174,121,28,38],"chgr_u1":[203,121,28,38],"chgr_u2":[232,121,28,38],"chgr_u3":[261,121,28,38],"chjz_d0":[290,121,28,36],"chjz_d0_o":[319,121,28,36],"chjz_d1":[348,121,28,36],"chjz_d1_o":[377,121,28,36],"chjz_d2":[406,121,28,36],"chjz_d2_o":[435,121,28,36],"chjz_d3":[464,121,28,36],"chjz_d3_o":[0,160,28,36],"chjz_s0":[29,160,28,36],"chjz_s0_o":[58,160,28,36],"chjz_s1":[87,160,28,36],"chjz_s1_o":[116,160,28,36],"chjz_s2":[145,160,28,36],"chjz_s2_o":[174,160,28,36],"chjz_s3":[203,160,28,36],"chjz_s3_o":[232,160,28,36],"chjz_u0":[261,160,28,36],"chjz_u1":[290,160,28,36],"chjz_u2":[319,160,28,36],"chjz_u3":[348,160,28,36],"chsm_d0":[377,160,26,36],"chsm_d0_o":[404,160,26,36],"chsm_d1":[431,160,26,36],"chsm_d1_o":[458,160,26,36],"chsm_d2":[485,160,26,36],"chsm_d2_o":[0,197,26,36],"chsm_d3":[27,197,26,36],"chsm_d3_o":[54,197,26,36],"chsm_s0":[81,197,26,36],"chsm_s0_o":[108,197,26,36],"chsm_s1":[135,197,26,36],"chsm_s1_o":[162,197,26,36],"chsm_s2":[189,197,26,36],"chsm_s2_o":[216,197,26,36],"chsm_s3":[243,197,26,36],"chsm_s3_o":[270,197,26,36],"chsm_u0":[297,197,26,36],"chsm_u1":[324,197,26,36],"chsm_u2":[351,197,26,36],"chsm_u3":[378,197,26,36]}; CIMG.src = 'data:image/png;base64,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';
+  Object.keys(CSPR).forEach(function (n) { var r = CSPR[n]; X[n] = [r[0], r[1], r[2], r[3], CIMG]; });
+  /* ---------- a little pixel painter for icons: paint with canvas shapes, then cut the edges hard and outline them ---------- */
+  function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; return { c: c, g: g }; }
+  function crisp(c, outline) {
+    var g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data, w = c.width, h = c.height, i;
+    for (i = 3; i < d.length; i += 4) d[i] = d[i] >= 110 ? 255 : 0;
+    if (outline) { var src = new Uint8ClampedArray(d);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { i = (y * w + x) * 4; if (src[i + 3]) continue;
+        var n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (o) { var xx = x + o[0], yy = y + o[1]; if (xx < 0 || yy < 0 || xx >= w || yy >= h) return false; var j = (yy * w + xx) * 4; return src[j + 3] && !(src[j] === OUTC[0] && src[j + 1] === OUTC[1] && src[j + 2] === OUTC[2]); });
+        if (n) { d[i] = OUTC[0]; d[i + 1] = OUTC[1]; d[i + 2] = OUTC[2]; d[i + 3] = 255; } } }
+    g.putImageData(id, 0, 0); return c;
+  }
+  function hx(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+  function mix(a, b, k) { var x = hx(a), y = hx(b); return '#' + [0, 1, 2].map(function (i) { return ('0' + Math.round(x[i] + (y[i] - x[i]) * k).toString(16)).slice(-2); }).join(''); }
+  /* g: context; a: main colour; b: accent */
+  var SH = {
+    drop: function (g, a, b) { E(g, 9, 11.5, 5.5, 5.5, a); P(g, [[3.8, 10], [14.2, 10], [9, 1.5]], a); E(g, 6.5, 10, 1.4, 2.2, mix(a, '#ffffff', 0.55)); },
+    pill: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.7); RR(g, -7, -3.5, 7, 7, a); RR(g, 0, -3.5, 7, 7, b); E(g, -7, 0, 3.5, 3.5, a); E(g, 7, 0, 3.5, 3.5, b); g.restore(); },
+    bottle: function (g, a, b) { RR(g, 7, 1, 4, 3, '#8a6a4a'); RR(g, 7.5, 4, 3, 4, a); E(g, 9, 12, 5, 5, a); RR(g, 4, 10, 10, 3, b); RR(g, 6, 9, 1, 5, mix(a, '#ffffff', 0.5)); },
+    heart: function (g, a, b) { E(g, 6, 7, 4, 4, a); E(g, 12, 7, 4, 4, a); P(g, [[2.2, 8.5], [15.8, 8.5], [9, 16]], a); E(g, 5, 6, 1.5, 1.2, mix(a, '#ffffff', 0.6)); },
+    ring: function (g, a, b) { g.lineWidth = 2.4; g.strokeStyle = a; g.beginPath(); g.arc(9, 11, 5, 0, 6.3); g.stroke(); P(g, [[6, 5], [12, 5], [9, 1.5]], b); RR(g, 6, 4, 6, 2, b); },
+    gem: function (g, a, b) { P(g, [[4, 6], [14, 6], [16, 8], [9, 16], [2, 8]], a); P(g, [[4, 6], [14, 6], [12, 3], [6, 3]], mix(a, '#ffffff', 0.4)); P(g, [[7, 8], [11, 8], [9, 14]], b); },
+    skull: function (g, a, b) { E(g, 9, 8, 6, 6, a); RR(g, 6, 11, 6, 5, a); E(g, 6.5, 8, 1.8, 2, '#12040a'); E(g, 11.5, 8, 1.8, 2, '#12040a'); RR(g, 7, 14, 1, 2, '#12040a'); RR(g, 10, 14, 1, 2, '#12040a'); if (b) E(g, 6.5, 8, 0.8, 0.8, b); },
+    shroom: function (g, a, b) { RR(g, 7, 9, 4, 7, '#f1e7d0'); g.fillStyle = a; g.beginPath(); g.ellipse(9, 9, 8, 6.5, 0, Math.PI, 0); g.fill(); E(g, 6, 6, 1.4, 1.4, b); E(g, 11, 5, 1.6, 1.6, b); E(g, 13, 8, 1, 1, b); },
+    key: function (g, a, b) { g.lineWidth = 2.2; g.strokeStyle = a; g.beginPath(); g.arc(5, 9, 3.3, 0, 6.3); g.stroke(); RR(g, 8, 8, 9, 2.4, a); RR(g, 13, 10, 2, 3, a); RR(g, 15.5, 10, 1.5, 2, a); E(g, 5, 9, 1, 1, b); },
+    coin: function (g, a, b) { E(g, 9, 9, 7, 7, a); E(g, 9, 9, 5, 5, mix(a, '#000000', 0.18)); E(g, 9, 9, 4, 4, a); RR(g, 8, 5.5, 2, 7, b); E(g, 6, 6, 1.2, 1.2, mix(a, '#ffffff', 0.6)); },
+    star: function (g, a, b) { var p = []; for (var i = 0; i < 10; i++) { var r = i % 2 ? 3.4 : 8, t = -Math.PI / 2 + i * Math.PI / 5; p.push([9 + Math.cos(t) * r, 9.5 + Math.sin(t) * r]); } P(g, p, a); E(g, 9, 9.5, 2, 2, b); },
+    eye: function (g, a, b) { E(g, 9, 9, 7.5, 5, '#f6f2ea'); E(g, 9, 9, 3.6, 3.6, a); E(g, 9, 9, 1.8, 1.8, '#12040a'); E(g, 8, 8, 0.8, 0.8, '#ffffff'); if (b) { RR(g, 3, 4, 12, 1, b); } },
+    bone: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.78); RR(g, -6, -1.6, 12, 3.2, a); E(g, -6.5, -2, 2.2, 2.2, a); E(g, -6.5, 2, 2.2, 2.2, a); E(g, 6.5, -2, 2.2, 2.2, a); E(g, 6.5, 2, 2.2, 2.2, a); g.restore(); },
+    feather: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(0.7); E(g, 0, -1, 3.6, 7.5, a); RR(g, -0.5, -7, 1, 15, b); g.restore(); },
+    cup: function (g, a, b) { RR(g, 4, 6, 9, 10, a); g.lineWidth = 2; g.strokeStyle = a; g.beginPath(); g.arc(13, 10, 2.6, -1.4, 1.4); g.stroke(); RR(g, 5, 6, 7, 2, b); RR(g, 6, 2, 1, 3, '#d8d0c8'); RR(g, 9, 1, 1, 3, '#d8d0c8'); },
+    can: function (g, a, b) { RR(g, 5, 3, 8, 13, a); E(g, 9, 3, 4, 1.5, '#c8ccd4'); RR(g, 5, 7, 8, 4, b); RR(g, 6, 4, 1, 11, mix(a, '#ffffff', 0.4)); },
+    orb: function (g, a, b) { E(g, 9, 9, 7, 7, a); E(g, 10.5, 10.5, 4, 4, b || mix(a, '#000000', 0.25)); E(g, 6.5, 6.5, 2, 1.6, mix(a, '#ffffff', 0.7)); },
+    tooth: function (g, a, b) { P(g, [[3, 4], [15, 4], [14, 9], [12, 16], [10.5, 11], [7.5, 11], [6, 16], [4, 9]], a); E(g, 6, 5.5, 1.5, 1, '#ffffff'); if (b) RR(g, 8, 6, 2, 2, b); },
+    badge: function (g, a, b) { P(g, [[5, 11], [8, 11], [6, 17], [3, 15]], b); P(g, [[10, 11], [13, 11], [15, 15], [12, 17]], b); E(g, 9, 7.5, 6, 6, a); E(g, 9, 7.5, 3.5, 3.5, mix(a, '#ffffff', 0.35)); },
+    book: function (g, a, b) { RR(g, 4, 2, 11, 14, a); RR(g, 4, 2, 2, 14, b); RR(g, 13, 3, 2, 12, '#f1e7d0'); RR(g, 8, 6, 4, 4, b); },
+    card: function (g, a, b) { RR(g, 4, 2, 10, 14, a); RR(g, 5, 3, 8, 12, mix(a, '#ffffff', 0.3)); P(g, [[9, 5], [12, 9], [9, 13], [6, 9]], b); },
+    die: function (g, a, b) { RR(g, 3, 3, 12, 12, a); RR(g, 3, 3, 12, 2, mix(a, '#ffffff', 0.4)); [[6, 7], [9, 10], [12, 13], [12, 7], [6, 13]].forEach(function (p) { E(g, p[0], p[1], 1.2, 1.2, b); }); },
+    glove: function (g, a, b) { E(g, 9, 11, 5.5, 5, a); for (var i = 0; i < 4; i++) RR(g, 4.5 + i * 2.6, 3 + (i === 0 || i === 3 ? 2 : 0), 2.3, 7, a); E(g, 3.5, 11, 2, 1.6, a); RR(g, 5, 14, 9, 2, b); },
+    hat: function (g, a, b) { RR(g, 1, 13, 16, 2.5, a); RR(g, 4.5, 3, 9, 10.5, a); RR(g, 4.5, 10, 9, 2.5, b); RR(g, 5.5, 4, 1, 6, mix(a, '#ffffff', 0.35)); },
+    shoe: function (g, a, b) { P(g, [[2, 13], [3, 7], [8, 7], [11, 10], [16, 11], [16, 14], [2, 14]], a); RR(g, 2, 14, 14, 2.5, b); RR(g, 5, 8, 2, 1, '#ffffff'); RR(g, 7, 9.5, 2, 1, '#ffffff'); },
+    spanner: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.78); RR(g, -1.6, -3, 3.2, 11, a); E(g, 0, -5, 4, 4, a); g.globalCompositeOperation = 'destination-out'; RR(g, -1.3, -10, 2.6, 6, '#000'); g.globalCompositeOperation = 'source-over'; E(g, 0, 7, 2.6, 2.6, b || a); g.restore(); },
+    cork: function (g, a, b) { P(g, [[5, 15], [13, 15], [12, 6], [6, 6]], a); E(g, 9, 6, 3.2, 1.8, mix(a, '#ffffff', 0.3)); RR(g, 5, 4, 8, 2, b); RR(g, 8, 1, 2, 3, b); },
+    sausage: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.6); RR(g, -6, -2.8, 12, 5.6, a); E(g, -6, 0, 2.8, 2.8, a); E(g, 6, 0, 2.8, 2.8, a); RR(g, -4, -2, 7, 1, mix(a, '#ffffff', 0.35)); if (b) RR(g, -6, 2.4, 12, 1, b); g.restore(); },
+    pie: function (g, a, b) { for (var i = 0; i < 12; i++) { var t = i / 12 * 6.283; E(g, 9 + Math.cos(t) * 6.5, 9 + Math.sin(t) * 6.5, 1.8, 1.8, a); } E(g, 9, 9, 6.5, 6.5, a); E(g, 9, 9, 4.5, 4.5, b); E(g, 7.5, 7.5, 1, 1, '#ffffff'); },
+    pint: function (g, a, b) { RR(g, 4, 4, 9, 12, a); RR(g, 4, 2, 9, 3, b); E(g, 6, 2.5, 2, 1.6, b); E(g, 10, 2, 2, 1.6, b); g.lineWidth = 2; g.strokeStyle = '#d8d0c8'; g.beginPath(); g.arc(13.5, 10, 2.5, -1.4, 1.4); g.stroke(); RR(g, 5, 6, 1, 8, mix(a, '#ffffff', 0.4)); },
+    note: function (g, a, b) { E(g, 6, 13.5, 3.4, 2.6, a); RR(g, 8.4, 3, 1.6, 11, a); P(g, [[10, 3], [15, 6], [15, 8], [10, 6]], b || a); },
+    moon: function (g, a, b) { E(g, 9, 9, 7, 7, a); g.globalCompositeOperation = 'destination-out'; E(g, 12.5, 6.5, 5.6, 5.6, '#000'); g.globalCompositeOperation = 'source-over'; E(g, 5, 11, 1, 1, b || mix(a, '#000000', 0.3)); },
+    crown: function (g, a, b) { P(g, [[2, 15], [2, 5], [6, 10], [9, 3], [12, 10], [16, 5], [16, 15]], a); RR(g, 2, 13, 14, 2, mix(a, '#000000', 0.2)); E(g, 9, 11, 1.5, 1.5, b); E(g, 5, 12, 1, 1, b); E(g, 13, 12, 1, 1, b); },
+    bomb: function (g, a, b) { E(g, 8.5, 11, 6, 6, a); RR(g, 7.5, 4, 3, 2, '#6a5a5e'); g.lineWidth = 1.2; g.strokeStyle = '#c8a070'; g.beginPath(); g.moveTo(9, 4); g.quadraticCurveTo(11, 1, 14, 2); g.stroke(); E(g, 14, 2, 1.8, 1.8, b); E(g, 6, 8.5, 1.5, 1.2, mix(a, '#ffffff', 0.5)); },
+    flame: function (g, a, b) { E(g, 9, 12, 5.5, 5, a); P(g, [[3.5, 12], [14.5, 12], [11, 4], [9, 7], [7, 1]], a); E(g, 9, 13, 2.8, 2.8, b); P(g, [[6.5, 13], [11.5, 13], [9, 7.5]], b); },
+    leaf: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.7); E(g, 0, 0, 4.5, 8, a); RR(g, -0.5, -8, 1, 16, b || mix(a, '#000000', 0.3)); g.restore(); },
+    fish: function (g, a, b) { E(g, 8, 9, 6, 4, a); P(g, [[13, 9], [17, 5], [17, 13]], b || a); E(g, 5, 8, 1, 1, '#12040a'); },
+    egg: function (g, a, b) { E(g, 9, 10, 6, 7, a); E(g, 9, 7, 4.6, 5, a); E(g, 7, 6, 1.4, 2, mix(a, '#ffffff', 0.6)); if (b) { E(g, 11, 11, 1.2, 1.2, b); E(g, 7, 13, 1, 1, b); E(g, 12, 7, 0.9, 0.9, b); } },
+    candle: function (g, a, b) { RR(g, 6, 7, 6, 10, a); E(g, 9, 7, 3, 1, mix(a, '#ffffff', 0.3)); RR(g, 8.5, 4, 1, 3, '#12040a'); E(g, 9, 3, 1.6, 2.4, b); },
+    chain: function (g, a, b) { g.lineWidth = 2; g.strokeStyle = a; [[5, 5], [9, 9], [13, 13]].forEach(function (p, i) { g.beginPath(); g.ellipse(p[0], p[1], 3.4, 2, i % 2 ? -0.78 : 0.78, 0, 6.3); g.stroke(); }); },
+    goggles: function (g, a, b) { RR(g, 1, 8, 16, 2, '#16121a'); E(g, 5.5, 9, 4, 4, a); E(g, 12.5, 9, 4, 4, a); E(g, 5.5, 9, 2.6, 2.6, b); E(g, 12.5, 9, 2.6, 2.6, b); E(g, 4.5, 8, 0.8, 0.8, '#ffffff'); E(g, 11.5, 8, 0.8, 0.8, '#ffffff'); },
+    lips: function (g, a, b) { E(g, 9, 8, 7.5, 3, a); E(g, 9, 11, 6.5, 3, mix(a, '#000000', 0.15)); RR(g, 2.5, 9, 13, 1, '#12040a'); E(g, 7, 7.5, 1.4, 0.8, '#ffffff'); },
+    bow: function (g, a, b) { P(g, [[9, 9], [2, 4], [2, 14]], a); P(g, [[9, 9], [16, 4], [16, 14]], a); E(g, 9, 9, 2.4, 2.4, b || mix(a, '#000000', 0.3)); },
+    cig: function (g, a, b) { g.save(); g.translate(9, 10); g.rotate(-0.5); RR(g, -7, -1.6, 10, 3.2, '#f6f2ea'); RR(g, 3, -1.6, 4, 3.2, a); RR(g, -8, -1.6, 1.5, 3.2, b); g.restore(); E(g, 3, 5, 1.6, 1.6, '#a6968f'); E(g, 4, 2, 1.2, 1.2, '#a6968f'); },
+    bag: function (g, a, b) { E(g, 9, 11.5, 6.5, 5.5, a); P(g, [[6, 8], [12, 8], [13, 3], [5, 3]], a); RR(g, 5.5, 6, 7, 2, b); E(g, 7, 10, 1.4, 1.4, mix(a, '#ffffff', 0.4)); },
+    fork: function (g, a, b) { RR(g, 8, 8, 2, 9, b || a); RR(g, 4.5, 6, 9, 3, a); for (var i = 0; i < 4; i++) RR(g, 4.5 + i * 2.6, 1, 1.6, 6, a); },
+    bolt: function (g, a, b) { P(g, [[10, 1], [4, 10], [8.5, 10], [6.5, 17], [14, 7], [9.5, 7], [12, 1]], a); if (b) P(g, [[10, 3], [7, 9], [9, 9]], b); },
+    shield: function (g, a, b) { P(g, [[3, 3], [15, 3], [15, 9], [9, 16], [3, 9]], a); RR(g, 8, 4, 2, 10, b); RR(g, 4, 7, 10, 2, b); },
+    sword: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(0.78); RR(g, -1.4, -8.5, 2.8, 11, a); P(g, [[-1.4, -8.5], [1.4, -8.5], [0, -10.5]], a); RR(g, -4, 2.5, 8, 2, b); RR(g, -1, 4.5, 2, 4, '#6a3a1a'); g.restore(); },
+    wand: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(0.78); RR(g, -1, -3, 2, 12, a); g.restore(); SH.star(g, b, '#ffffff'); },
+    bell: function (g, a, b) { P(g, [[3, 14], [5, 6], [9, 3], [13, 6], [15, 14]], a); RR(g, 2, 13, 14, 2, mix(a, '#000000', 0.2)); E(g, 9, 15.5, 1.8, 1.8, b); },
+    disc: function (g, a, b) { E(g, 9, 9, 7.5, 7.5, a); g.lineWidth = 0.7; g.strokeStyle = mix(a, '#ffffff', 0.2); g.beginPath(); g.arc(9, 9, 5.5, 0, 6.3); g.stroke(); E(g, 9, 9, 2.8, 2.8, b); E(g, 9, 9, 0.7, 0.7, '#12040a'); },
+    sock: function (g, a, b) { P(g, [[6, 1], [12, 1], [12, 11], [15, 14], [13, 17], [6, 14]], a); RR(g, 6, 1, 6, 3, b); RR(g, 6, 6, 6, 1, b); },
+    jar: function (g, a, b) { RR(g, 4, 5, 10, 11, mix(a, '#ffffff', 0.45)); RR(g, 5, 8, 8, 7, a); RR(g, 4, 2, 10, 3, b); RR(g, 5, 6, 1, 8, '#ffffff'); },
+    scroll: function (g, a, b) { RR(g, 4, 4, 10, 10, a); E(g, 4, 9, 2, 5.5, mix(a, '#000000', 0.2)); E(g, 14, 9, 2, 5.5, mix(a, '#000000', 0.2)); RR(g, 6, 6, 6, 1, b); RR(g, 6, 9, 5, 1, b); RR(g, 6, 12, 6, 1, b); },
+    lipstick: function (g, a, b) { RR(g, 6, 9, 6, 8, b || '#1a161a'); RR(g, 7, 5, 4, 5, '#d8b050'); P(g, [[7, 5], [11, 5], [11, 1], [7, 3]], a); },
+    glass: function (g, a, b) { P(g, [[5, 1], [13, 1], [11, 9], [7, 9]], mix(a, '#ffffff', 0.5)); P(g, [[5.6, 3], [12.4, 3], [10.8, 8.5], [7.2, 8.5]], a); RR(g, 8.5, 9, 1, 6, '#e8e2d4'); RR(g, 6, 15, 6, 1.5, '#e8e2d4'); E(g, 8, 5, 0.6, 0.6, '#ffffff'); E(g, 10, 4, 0.6, 0.6, '#ffffff'); if (b) E(g, 13.5, 2, 1.5, 1.5, b); },
+    boot: function (g, a, b) { P(g, [[6, 1], [11, 1], [11, 12], [15, 14], [15, 16], [6, 16]], a); RR(g, 6, 15, 10, 2, b); RR(g, 10, 2, 1, 9, b); },
+    comb: function (g, a, b) { RR(g, 2, 5, 14, 4, a); for (var i = 0; i < 7; i++) RR(g, 2.5 + i * 2, 9, 1.2, 6, a); RR(g, 3, 6, 12, 1, b || mix(a, '#ffffff', 0.4)); },
+    tail: function (g, a, b) { P(g, [[5, 1], [13, 1], [12, 9], [10, 12], [8, 12], [6, 9]], a); P(g, [[9, 11], [2, 17], [8, 15]], b); P(g, [[9, 11], [16, 17], [10, 15]], b); },
+    anchor: function (g, a, b) { RR(g, 8, 4, 2, 11, a); g.lineWidth = 2; g.strokeStyle = a; g.beginPath(); g.arc(9, 10, 6, 0.3, 2.84); g.stroke(); RR(g, 5, 6, 8, 2, a); g.beginPath(); g.arc(9, 3, 1.8, 0, 6.3); g.stroke(); if (b) E(g, 9, 15, 1, 1, b); },
+    cheese: function (g, a, b) { P(g, [[2, 14], [16, 14], [16, 8], [2, 10]], a); P(g, [[2, 10], [16, 8], [13, 4]], mix(a, '#ffffff', 0.35)); E(g, 6, 12, 1.4, 1.2, b || mix(a, '#000000', 0.25)); E(g, 12, 11, 1, 1, b || mix(a, '#000000', 0.25)); },
+    cloud: function (g, a, b) { E(g, 6, 11, 4, 3.5, a); E(g, 11, 9, 5, 5, a); E(g, 14, 12, 3, 3, a); RR(g, 4, 11, 12, 3.5, a); if (b) { RR(g, 6, 15, 1, 2, b); RR(g, 10, 15, 1, 3, b); RR(g, 13, 15, 1, 2, b); } },
+    sun: function (g, a, b) { for (var i = 0; i < 8; i++) { var t = i / 8 * 6.283; P(g, [[9 + Math.cos(t - 0.25) * 5, 9 + Math.sin(t - 0.25) * 5], [9 + Math.cos(t + 0.25) * 5, 9 + Math.sin(t + 0.25) * 5], [9 + Math.cos(t) * 8.5, 9 + Math.sin(t) * 8.5]], b); } E(g, 9, 9, 5, 5, a); },
+    amp: function (g, a, b) { RR(g, 3, 2, 12, 15, a); E(g, 9, 11, 4, 4, '#2a242c'); E(g, 9, 11, 1.6, 1.6, b); RR(g, 4, 3, 10, 3, mix(a, '#ffffff', 0.25)); E(g, 6, 4.5, 0.8, 0.8, b); E(g, 9, 4.5, 0.8, 0.8, b); },
+    mask: function (g, a, b) { E(g, 9, 9, 7.5, 6, a); E(g, 6, 8, 2, 1.6, '#12040a'); E(g, 12, 8, 2, 1.6, '#12040a'); RR(g, 6, 12, 6, 1, b || '#12040a'); },
+    smiley: function (g, a, b) { E(g, 9, 9, 7, 7, a); E(g, 6.5, 7, 1, 1.6, b); E(g, 11.5, 7, 1, 1.6, b); g.lineWidth = 1.3; g.strokeStyle = b; g.beginPath(); g.arc(9, 9, 4, 0.4, 2.74); g.stroke(); },
+    hand: function (g, a, b) { RR(g, 5, 8, 8, 8, a); for (var i = 0; i < 4; i++) RR(g, 5 + i * 2.1, 2 + (i === 0 ? 2 : 0), 1.8, 7, a); P(g, [[13, 10], [16, 6], [17, 8], [13, 13]], a); if (b) RR(g, 5, 14, 8, 2, b); },
+    rose: function (g, a, b) { RR(g, 8.5, 9, 1.4, 8, '#3a8a2a'); E(g, 11, 13, 2, 1, '#3a8a2a'); E(g, 9, 6, 5, 4.6, a); g.lineWidth = 1; g.strokeStyle = mix(a, '#000000', 0.35); g.beginPath(); g.arc(9, 6, 2.4, 0, 4.5); g.stroke(); },
+    pad: function (g, a, b) { RR(g, 2, 6, 14, 8, a); E(g, 3, 11, 3, 4, a); E(g, 15, 11, 3, 4, a); RR(g, 4, 9, 4, 1.4, b); RR(g, 5.3, 7.6, 1.4, 4, b); E(g, 12, 8.5, 1, 1, b); E(g, 14, 10.5, 1, 1, b); },
+    syrup: function (g, a, b) { SH.bottle(g, a, b); },
+    hammer: function (g, a, b) { g.save(); g.translate(9, 9); g.rotate(-0.6); RR(g, -1, -3, 2, 11, '#8a5a30'); RR(g, -5, -7, 10, 5, a); RR(g, -5, -7, 10, 1.5, b || mix(a, '#ffffff', 0.4)); g.restore(); }
+  };
+  function E(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, 6.2832); g.fill(); }
+  function RR(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+  function P(g, pts, c) { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); }
+  function icon(name, shape, a, b) { var q = cv(18, 18); (SH[shape] || SH.orb)(q.g, a, b || mix(a, '#000000', 0.35)); crisp(q.c, true); X[name] = [0, 0, 18, 18, q.c]; return q.c; }
+  /* tears that look like who fired them */
+  function tearIcon(name, fn) { var q = cv(10, 10); fn(q.g); crisp(q.c, true); X[name] = [0, 0, 10, 10, q.c]; }
+  tearIcon('gr6_pearl', function (g) { E(g, 5, 5, 3.6, 3.6, '#f6eef0'); E(g, 6, 6, 1.8, 1.8, '#ffb0d0'); E(g, 4, 4, 1, 1, '#ffffff'); });
+  tearIcon('gr6_pie', function (g) { E(g, 5, 5, 3.8, 3.8, '#d88a3a'); E(g, 5, 5, 2.3, 2.3, '#f2dea0'); E(g, 4, 4, 0.7, 0.7, '#ffffff'); });
+  tearIcon('gr6_cork', function (g) { P(g, [[2.5, 7.5], [7.5, 7.5], [6.8, 3], [3.2, 3]], '#c89060'); RR(g, 2.5, 1.5, 5, 2, '#e8c040'); E(g, 5, 7.5, 2.5, 1, '#a87040'); });
+  tearIcon('gr6_nut', function (g) { P(g, [[5, 1], [8.6, 3], [8.6, 7], [5, 9], [1.4, 7], [1.4, 3]], '#b8bcc4'); E(g, 5, 5, 1.6, 1.6, '#4a4a54'); RR(g, 3, 2, 2, 1, '#ffffff'); });
+  tearIcon('gr6_gflame', function (g) { E(g, 5, 6, 3.4, 3, '#5ad81a'); P(g, [[1.8, 6], [8.2, 6], [6, 1], [5, 3], [3.5, 0.5]], '#5ad81a'); E(g, 5, 6.5, 1.6, 1.6, '#d8ff9a'); });
+  KIT.grIcon = icon; KIT.grMix = mix;
+  window.__gr246 = { SH: SH, icon: icon, crisp: crisp, cv: cv, E: E, RR: RR, P: P, mix: mix };
+})();
+
+/* update 246: the cast, their marks and every new item and secret (data) */
+(function () {
+  'use strict';
+  var GR6 = window.__gr246;
+  /* ---------- the seven: base stats, passives and how each one unlocks ---------- */
+  GR6.CH = {
+    cum: { n: 'Cumhead', pre: 'chb', col: '#f1e7d0', tear: null,
+      pass: ['Cream tears', 'Second Wind: once a run, a killing blow leaves him on half a heart'], mod: '' },
+    lab: { n: 'Shithead Laboozie', pre: 'chl', col: '#6e3e14', tear: null,
+      pass: ['Flaming Bags of Shit: a hit poisons, the floor burns for 8 seconds', 'Covered In It: poisoned foes take a third more'], mod: '' },
+    spermaid: { n: 'Spermaid', pre: 'chsm', col: '#2a9aa8', tear: 'gr6_pearl', lock: 'a_sm',
+      pass: ['Pearl tears that home in on foes', 'High Tide: a blue shield heart on every floor', 'Only two hearts, a little less damage, more range'], mod: 'hp-2 homing goldheart dmg-0.3 range+0.15' },
+    greebo: { n: 'Greebo', pre: 'chgr', col: '#d88a3a', tear: 'gr6_pie', lock: 'a_gr',
+      pass: ['Cream pies: big, slow tears that splash the foes round what they hit', 'Sticky Fingers: foes drop coins more', 'Four hearts, hits harder, fires slower'], mod: 'hp+2 big dmg+1 ratex0.75 spd-0.05 splash coinfoe:0.1' },
+    jizzelle: { n: 'Jizzelle', pre: 'chjz', col: '#f6cdd3', tear: 'gr6_cork', lock: 'a_jz',
+      pass: ['Guest List: shops 30% cheaper, starts with 10 coins', 'Champagne corks that can charm', 'Tips: a coin she picks up sometimes counts twice'], mod: 'pricex0.7 charm luckycoin:0.3 dmg-0.2 spd+0.05 coins:10' },
+    bigwad: { n: 'Big Wad', pre: 'chbw', col: '#e2d6c2', tear: 'gr6_nut', lock: 'a_bw',
+      pass: ['Mosh Pit: half again the damage, and hits knock foes flying', 'Takes less: big hits do a half heart less, and one in five he shrugs off', 'Four hearts, but slow, and slow to fire'], mod: 'hp+2 dmgx1.45 ratex0.72 spd-0.12 knock shrug:0.2 heavy' },
+    dribbles: { n: 'Dribbles', pre: 'chdb', col: '#9aff2a', tear: 'gr6_gflame', lock: 'a_db',
+      pass: ['Hyper: very fast, fires fast, and faster still on the move', 'A burst of speed when he is hit', 'Short range, a little less damage'], mod: 'spd+0.35 ratex1.3 range-0.2 dmgx0.85 hyper' }
+  };
+  GR6.ORDER = ['cum', 'lab', 'spermaid', 'greebo', 'jizzelle', 'bigwad', 'dribbles'];
+  GR6.MK = ['beast', 'demon', 'sperm', 'pig', 'ratking', 'boner', 'hotload', 'moon', 'blum', 'alt', 'sblum', 'pmoon', 'egg', 'speed', 'nohit', 'rich'];
+  GR6.MKN = { beast: 'the Cum-starved Beast', demon: 'the Legion of Semen Demon', sperm: 'the Sperminator', pig: 'Brothers Load Piggy', ratking: 'the Cult of the Rat', boner: 'the Big Boner', hotload: 'the Hot Load',
+    moon: 'the Crimson Moon', blum: 'Blumhead', alt: "an alternate floor's boss", sblum: 'Super Blumhead', pmoon: 'the Pale Moon', egg: 'the Almighty Egg', speed: 'Blumhead in under 20 minutes', nohit: 'a boss without taking a hit', rich: '' };
+  GR6.MKS = { beast: 'Beast', demon: 'Demons', sperm: 'Sperminator', pig: 'Piggy', ratking: 'Rat', boner: 'Boner', hotload: 'Hot Load', moon: 'Moon', blum: 'Blumhead', alt: 'Alt Path', sblum: 'Super Blumhead', pmoon: 'Pale Moon', egg: 'Egg', speed: 'Speed', nohit: 'No Hit', rich: 'Rich' };
+  /* ---------- each character's 16 mark items, in the order of GR6.MK: id|name|what it does|effects|icon|colour|accent ---------- */
+  GR6.MARKITEMS = {
+    cum: [
+      'cm_drip|Spare Drip|Tears up. A little drip circles you and blocks shots|rate+0.4 orbit:1|drop|#f1e7d0|#c4121c',
+      'cm_wind|Second Second Wind|An extra life|life:1|heart|#ffe36a|#c4121c',
+      'cm_glove|Cumhead\'s Gloves|Damage up. Tears knock foes back|dmg+0.6 knock|glove|#f6f2ea|#c4121c',
+      'cm_load|Lucky Load|Luck up. Coins sometimes count twice|luck+1 luckycoin:0.25|coin|#f1e7d0|#c4121c',
+      'cm_rope|Cream Rope|Tears bounce off walls. Range up|bounce:1 range+0.2|chain|#f1e7d0|#c4121c',
+      'cm_belt|Cumhead\'s Belt|Health up. Damage up|hp+2 dmg+0.4|badge|#c4121c|#16121a',
+      'cm_hot|Hot Cream|Burning tears. Tears up|burn rate+0.3|flame|#ff8a20|#f1e7d0',
+      'cm_shine|Head Shine|Homing tears. Shot speed and range up|homing ss+0.2 range+0.2|orb|#f1e7d0|#ffe36a',
+      'cm_crown|Crown of Cream|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#f1e7d0|#c4121c',
+      'cm_curl|The Curl|Tears wiggle and split when they hit|wiggle split|drop|#ffe36a|#c4121c',
+      'cm_flood|The Flood|Cream creep follows you. Damage up|creep dmg+0.5|jar|#f1e7d0|#8a6a4a',
+      'cm_halo|Cream Halo|Foes close to you burn in the glow|aura|ring|#fff4c0|#f1e7d0',
+      'cm_yolk|First Yolk|Damage way up. An extra life|dmgx1.3 life:1|egg|#ffe36a|#ff9a30',
+      'cm_kicks|Cumhead\'s Trainers|Speed way up|spd+0.3|shoe|#f6f2ea|#c4121c',
+      'cm_sheet|Clean Sheet|Blocks the first hit in each room. A shield heart on every floor|ward goldheart|shield|#f6f2ea|#c4121c',
+      'cm_wallet|Cumhead\'s Wallet|Coins count double. Shops cheaper|coin2 pricex0.85|bag|#c4121c|#f1e7d0'],
+    lab: [
+      'lb_flies|Flies|Two flies circle you and block shots|orbit:2|orb|#3a3a30|#9ad0ff',
+      'lb_bag|Double Bagged|Double shot. Poison tears|double poison|bag|#6e3e14|#e0a030',
+      'lb_stink|The Stink|Foes close to you choke in it. Poison tears|aura poison|cloud|#8aa040|#6e3e14',
+      'lb_socks|Laboozie\'s Socks|Speed up. Brown creep follows you|spd+0.15 creep|sock|#e8e2d4|#6e3e14',
+      'lb_plunger|The Plunger|Tears knock foes flying. Damage up|knock dmg+0.5|cup|#c4121c|#6e3e14',
+      'lb_bog|Bog Roll|Health up. Heals you fully|hp+2 heal:99|scroll|#f6f2ea|#c8c0b8',
+      'lb_match|Lit Match|Burning tears that burst|burn explode|candle|#c8a070|#ff8a20',
+      'lb_moon|The Brown Moon|Tears up. Hits harder on your last heart|rate+0.5 rage|moon|#8a5a30|#3a1a0a',
+      'lb_throne|The Porcelain Throne|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|cup|#f6f2ea|#c8a050',
+      'lb_splat|Splatter|Tears split in two when they hit. Damage up|split dmg+0.3|drop|#6e3e14|#e0a030',
+      'lb_sewer|Sewer Map|The whole floor\'s map, its special rooms and its secrets. Luck up|map compass xray luck+1|scroll|#c8b890|#6e3e14',
+      'lb_flush|The Flush|Tears up. Hits can scare foes off|fear:0.15 rate+0.3|bell|#e8e2d4|#9adfff',
+      'lb_egg|Rotten Egg|Poison tears that burst. Damage up|poison explode dmg+0.8|egg|#c8c080|#6a7a20',
+      'lb_runs|The Runs|Speed way up. Tears up|spd+0.25 rate+0.3|shoe|#6e3e14|#e0a030',
+      'lb_fresh|Air Freshener|One hit in seven misses you|dodge:0.15|can|#7dff9a|#f6f2ea',
+      'lb_nugget|Gold Nugget|Coins count double. Luck up|coin2 luck+1|gem|#ffd040|#c89020'],
+    spermaid: [
+      'sm_pearls|Pearl Necklace|Tears up. Shot speed up|rate+0.4 ss+0.2|ring|#f6eef0|#ffb0d0',
+      'sm_trident|Trident|Triple shot. Damage up|triple dmg+0.4|fork|#d8b050|#2a9aa8',
+      'sm_fin|Spare Fin|Speed up. Float over spikes and pits|spd+0.15 fly|tail|#2a9aa8|#ff3a8a',
+      'sm_shell|Spare Shell|A shield heart on every floor. Health up|goldheart hp+2|shell|#ffb0d0|#f6eef0',
+      'sm_bubble|Bubble Tears|Tears bounce off walls twice|bounce:2|orb|#9adfff|#ffffff',
+      'sm_kelp|Kelp Wrap|Health up. Heal a little now and then|hp+2 mend|leaf|#3a8a3a|#1a5a2a',
+      'sm_steam|Steam|Tears grow as they fly. Range up|grow range+0.2|cloud|#e8f0f0|#9adfff',
+      'sm_tide|Low Tide|Tears can freeze foes for a moment|freeze:0.2|moon|#9adfff|#2a9aa8',
+      'sm_crown|Sea Crown|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#2a9aa8|#ff3a8a',
+      'sm_ink|Squid Ink|Tears pass through rocks and can scare foes off|fear:0.15 spectral|drop|#2a1a3a|#6a4a8a',
+      'sm_anchor|Anchor|Damage way up. Tears knock foes back|dmgx1.3 knock|anchor|#6a6a74|#2a9aa8',
+      'sm_siren|Siren Song|Tears can charm. Tears up|charm rate+0.4|note|#ff3a8a|#2a9aa8',
+      'sm_roe|Roe|Three little ones swim with you and fight|pet:3|egg|#ff8a5a|#ffd0a0',
+      'sm_current|The Current|Speed up. Tears up|spd+0.2 rate+0.3|wand|#2a9aa8|#9adfff',
+      'sm_scales|Mermaid Scales|One hit in five misses you|dodge:0.2|shell|#2a9aa8|#9adfff',
+      'sm_treasure|Sunken Treasure|25 coins. Luck up|coins:25 luck+1|jar|#ffd040|#2a9aa8'],
+    greebo: [
+      'gb_pin|Rolling Pin|Damage up. Tears knock foes back|dmg+0.8 knock|bone|#c89060|#8a5a30',
+      'gb_ladle|Ladle|Big tears. Tears up|big rate+0.3|fork|#c8ccd4|#6a6a74',
+      'gb_whisk|Whisk|Tears wiggle. Tears way up|wiggle rate+0.5|fork|#e8e2d4|#c8ccd4',
+      'gb_tips|Tip Jar|15 coins. Shops cheaper|coins:15 pricex0.85|jar|#ffd040|#f6f2ea',
+      'gb_cheese|Mouldy Cheese|Poison tears. Luck up|poison luck+1|cheese|#f0d040|#7aa040',
+      'gb_gravy|Gravy Boat|Health up. Heals you fully|hp+2 heal:99|cup|#8a5a30|#f6f2ea',
+      'gb_oven|Oven Glove|Burning tears. Damage up|burn dmg+0.4|glove|#c4121c|#f6f2ea',
+      'gb_crust|Golden Crust|A shield heart on every floor. Damage up|goldheart dmg+0.4|pie|#e8b040|#f6e0a0',
+      'gb_hat|Head Chef\'s Hat|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|hat|#f6f2ea|#d4141e',
+      'gb_slice|A Slice Missing|Tears split in two when they hit|split|pie|#d88a3a|#c4121c',
+      'gb_cauldron|Cauldron|Creep follows you. Poison tears|creep poison|jar|#3a3a40|#7dff3a',
+      'gb_meringue|Meringue|Tears grow as they fly. Range up|grow range+0.3|cloud|#fff4e0|#e8b040',
+      'gb_omelette|The Omelette|Damage way up. Health up|dmgx1.25 hp+2|egg|#ffe36a|#f6f2ea',
+      'gb_trolley|Pie Trolley|Speed way up|spd+0.3|shoe|#c8ccd4|#d88a3a',
+      'gb_lid|Pot Lid|Blocks the first hit in each room. A lid circles you|ward orbit:1|shield|#c8ccd4|#6a6a74',
+      'gb_fork|Silver Fork|Coins count double. Critical hits|coin2 crit+0.1|fork|#e8e8f0|#c8ccd4'],
+    jizzelle: [
+      'jz_cork|Popped Cork|Tears pierce. Shot speed way up|pierce ss+0.3|cork|#c89060|#e8c040',
+      'jz_heel|Stiletto|Critical hits|crit+0.2|boot|#1a161a|#c4121c',
+      'jz_lash|Lash Extensions|Range up. Tears can charm|range+0.3 charm|eye|#ff86c4|#1a161a',
+      'jz_vip|VIP Wristband|Shops way cheaper. Luck up|pricex0.7 luck+1|ring|#ff3a8a|#ffd040',
+      'jz_whip|Chain Whip|Hits can jump to the next foe|chain:0.2|chain|#c8ccd4|#1a161a',
+      'jz_corset|Corset|Health up. Blocks the first hit in each room|hp+2 ward|badge|#1a161a|#c4121c',
+      'jz_shot|Flaming Shot|Burning tears. Tears up|burn rate+0.4|glass|#ff8a20|#ffe36a',
+      'jz_ball|Mirror Ball|Shoots four ways. Tears down a bit|quad ratex0.85|disc|#c8ccd4|#ff86c4',
+      'jz_queen|Queen of the Drop|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#ff86c4|#c4121c',
+      'jz_bow|Red Bow|Homing tears. Damage up|homing dmg+0.4|bow|#c4121c|#8a0a14',
+      'jz_decks|The Decks|Tears wiggle and bounce|wiggle bounce:1|disc|#1a161a|#ff3a8a',
+      'jz_neon|Neon Sign|Spread shot. Tears down|spread ratex0.8|bolt|#ff3a8a|#ffd0e8',
+      'jz_magnum|Magnum of Bubbly|Tears burst. Damage way up|explode dmgx1.25|bottle|#2a5a2a|#ffd040',
+      'jz_platform|Platform Boots|Speed up. Float over spikes and pits|spd+0.2 fly|boot|#1a161a|#ff3a8a',
+      'jz_bouncer|The Bouncer|Foes that hurt you get hurt back. One hit in ten misses|thorns dodge:0.1|shield|#1a161a|#ffd040',
+      'jz_tips|Wad of Tips|30 coins. Coins count double|coins:30 coin2|bag|#3a8a3a|#ffd040'],
+    bigwad: [
+      'bw_studs|Stud Belt|Damage way up|dmg+1|badge|#1a161a|#c8ccd4',
+      'bw_collar|Spiked Collar|Health up. Foes that hurt you get hurt back|thorns hp+2|chain|#1a161a|#c8ccd4',
+      'bw_spanner|Nattyboro\'s Spanner|Damage way up. Tears knock foes back|dmgx1.3 knock|spanner|#c8ccd4|#7dff3a',
+      'bw_grease|Engine Grease|Creep follows you. Speed up|creep spd+0.1|can|#2a242c|#ffd040',
+      'bw_toes|Steel Toe Caps|Tears knock foes back. Damage up|knock dmg+0.6|boot|#1a161a|#c8ccd4',
+      'bw_jacket|Leather Jacket|Health way up|hp+4|shield|#1a161a|#c4121c',
+      'bw_exhaust|Twin Exhaust|Burning tears. Fires backwards too|burn back|can|#c8ccd4|#ff8a20',
+      'bw_wax|Mohawk Wax|Range up. Damage up|range+0.3 dmg+0.5|comb|#d4141e|#1a161a',
+      'bw_king|King of the Pit|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#d4141e|#1a161a',
+      'bw_patch|Plaid Patch|Bigger bombs. Five bombs|bigbomb bombs:5|card|#b0141e|#1a161a',
+      'bw_amp|Stack Amp|Foes close to you get blasted. Hits can scare foes off|aura fear:0.2|amp|#1a161a|#d4141e',
+      'bw_pick|Guitar Pick|Tears pierce. Critical hits|pierce crit+0.1|tooth|#d4141e|#1a161a',
+      'bw_v8|V8|Damage way up. Tears up|dmgx1.3 rate+0.4|spanner|#4a4a54|#d4141e',
+      'bw_keys|Pickup Keys|Speed up. Three keys|spd+0.15 keys:3|key|#c8ccd4|#1a161a',
+      'bw_smoke|Last Smoke|Blocks the first hit in each room. Hits harder on your last heart|rage ward|cig|#ff5a20|#c8a070',
+      'bw_till|The Till|Coins count double. Shops cheaper|coin2 pricex0.85|jar|#c8ccd4|#ffd040'],
+    dribbles: [
+      'db_goggles|Spiral Goggles|Homing tears. Range up|homing range+0.2|goggles|#4a4a54|#9aff2a',
+      'db_spray|Spray Can|Tears way up|rate+0.7|can|#9aff2a|#16121a',
+      'db_flames|Green Flames|Burning tears. Tears up|burn rate+0.3|flame|#5ad81a|#d8ff9a',
+      'db_decals|Decal Sheet|Luck way up. 10 coins|luck+2 coins:10|card|#9aff2a|#16121a',
+      'db_glow|Green Underglow|Speed up. Green creep follows you|spd+0.15 creep|bolt|#9aff2a|#d8ff9a',
+      'db_tee|Smiley Tee|Health up. Tears up|hp+2 rate+0.2|smiley|#9aff2a|#16121a',
+      'db_nitro|Nitro|Speed way up. Tears way up|spd+0.25 rate+0.4|bottle|#3a8aff|#9aff2a',
+      'db_spoiler|Spoiler|Shot speed way up. Tears pierce|ss+0.3 pierce|wand|#16121a|#9aff2a',
+      'db_king|Customs King|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#9aff2a|#16121a',
+      'db_swirl|The Swirl|Tears wiggle and come back to you|wiggle boomer|orb|#9aff2a|#16121a',
+      'db_turbo|Turbo|Tears way up. Double shot|ratex1.3 double|spanner|#c8ccd4|#9aff2a',
+      'db_battery|Battery|Hits can jump to the next foe|chain:0.25|can|#16121a|#9aff2a',
+      'db_key|Cumbourghini Key|Damage way up. Speed up|dmgx1.25 spd+0.15|key|#9aff2a|#16121a',
+      'db_slicks|Slick Tyres|Speed up. One hit in ten misses|spd+0.2 dodge:0.1|disc|#16121a|#9aff2a',
+      'db_airbag|Airbag|An extra life|life:1|bag|#f6f2ea|#9aff2a',
+      'db_cheque|Customs Cheque|30 coins. Shops cheaper|coins:30 pricex0.85|card|#f6f2ea|#9aff2a']
+  };
+  /* ---------- the other 137 secrets: id|name|how|test|reward. Rewards are an item (id|name|does|effects|icon|colour|accent), a character (ch:who) or a feature (f:what) ---------- */
+  GR6.GEN = [
+    /* the characters and the way deeper */
+    ['a_sm', 'Fished Out', 'Beat your first boss', 'st:bosses:1', 'ch:spermaid'],
+    ['a_gr', 'Fresh From the Oven', 'Reach floor 3', 'st:best:3', 'ch:greebo'],
+    ['a_jz', 'Big Spender', 'Hold 50 coins at once', 'st:maxcoins:50', 'ch:jizzelle'],
+    ['a_bw', 'Into the Pit', 'Kill 500 foes', 'st:kills:500', 'ch:bigwad'],
+    ['a_db', 'Hyper', "Beat the first floor's boss in under 3 minutes", 'ev:f1fast', 'ch:dribbles'],
+    ['a_alt', 'The Way Splits', 'Win once. Every boss leaves a second, darker trapdoor down to an alternate floor', 'st:wins:1', 'f:alt'],
+    ['a_ext', 'Deeper Still', 'Win 3 times. After Blumhead: down to the Underlair or up into the Cream Cathedral', 'st:wins:3', 'f:ext'],
+    ['a_egg', 'Something Stirs', 'Beat Super Blumhead and the Pale Moon. Two more floors open below them', 'both', 'f:egg'],
+    /* killing */
+    ['k_50', 'First Blood', 'Kill 50 foes', 'st:kills:50', 'g_knuckles|Brass Knuckles|Damage up|dmg+0.5|glove|#d8b050|#8a6a30'],
+    ['k_100', 'Grinder', 'Kill 100 foes', 'st:kills:100', 'g_grinder|The Grinder|Tears up|rate+0.4|spanner|#c8ccd4|#c4121c'],
+    ['k_250', 'Meat Mincer', 'Kill 250 foes', 'st:kills:250', 'g_mincer|Meat Mincer|Damage up. Tears up|dmg+0.4 rate+0.3|can|#c8ccd4|#c4121c'],
+    ['k_1000', 'Lair Sweeper', 'Kill 1,000 foes', 'st:kills:1000', 'g_broom|Lair Broom|Pierce. Range up|pierce range+0.3|wand|#c89060|#f1e7d0'],
+    ['k_2500', 'Exterminator', 'Kill 2,500 foes', 'st:kills:2500', 'g_spray|Bug Spray|Poison tears. Tears up|poison rate+0.4|can|#7dff3a|#16121a'],
+    ['k_5000', 'Mass Grave', 'Kill 5,000 foes', 'st:kills:5000', 'g_shovel|Grave Shovel|Damage way up|dmgx1.25|spanner|#8a8490|#6a3a1a'],
+    ['k_10000', 'The Grind Never Stops', 'Kill 10,000 foes', 'st:kills:10000', 'g_halo|Grinder\'s Halo|Every stat up a lot|dmg+1 rate+0.6 spd+0.2 range+0.3 hp+4|ring|#ffe36a|#ffffff'],
+    /* each kind of foe, 30 times */
+    ['f_bat', 'Batty', 'Kill 30 bats', 'fk:bat:30', 'g_wing|Bat Wing|Speed up. Float over spikes and pits|spd+0.1 fly|feather|#3a2a3a|#8a6a8a'],
+    ['f_batP', 'Pink Batty', 'Kill 30 pink bats', 'fk:batP:30', 'g_pwing|Pink Bat Wing|Homing tears. Range up|homing range+0.2|feather|#ff86c4|#8a3a6a'],
+    ['f_crawler', 'Crawl Space', 'Kill 30 crawlers', 'fk:crawler:30', 'g_leg|Crawler Leg|Speed up|spd+0.15|bone|#8a6a5a|#3a2a2a'],
+    ['f_slime', 'Slimed', 'Kill 30 slimes', 'fk:slime:30', 'g_slime|Jar of Slime|Green creep follows you|creep|jar|#7dff3a|#c8ccd4'],
+    ['f_slimeR', 'Red Slimed', 'Kill 30 red slimes', 'fk:slimeR:30', 'g_rslime|Red Slime|Burning creep follows you. Burning tears|creep burn|jar|#ff3a3a|#c8ccd4'],
+    ['f_creamblob', 'Cream of the Crop', 'Kill 30 cream blobs', 'fk:creamblob:30', 'g_blob|Cream Blob|Tears split in two when they hit|split|drop|#f1e0b0|#c8b890'],
+    ['f_rat', 'Rat Catcher', 'Kill 30 rats', 'fk:rat:30', 'g_tail|Rat Tail|Luck up. 5 coins|luck+1 coins:5|tail|#8a6a6e|#ff9ab0'],
+    ['f_ghoul', 'Ghoulish', 'Kill 30 ghouls', 'fk:ghoul:30', 'g_gtooth|Ghoul Tooth|Kills sometimes heal. Damage up|steal dmg+0.3|tooth|#c8bca0|#6a5a3a'],
+    ['f_imp', 'Impish', 'Kill 30 imps', 'fk:imp:30', 'g_impfork|Imp Fork|Triple shot|triple ratex0.85|fork|#c4121c|#3a0a0a'],
+    ['f_blumling', 'Little Blum', 'Kill 30 blumlings', 'fk:blumling:30', 'g_blumling|Pet Blumling|A little one fights with you|pet:1|egg|#ff86c4|#8a1a4a'],
+    ['f_blumeye', 'Eye for an Eye', 'Kill 30 blumeyes', 'fk:blumeye:30', 'g_eye|Spare Eye|Homing tears. Shot speed up|homing ss+0.15|eye|#ff3a8a|#ff86c4'],
+    ['f_blumspore', 'Spored', 'Kill 30 blumspores', 'fk:blumspore:30', 'g_spore|Spore Sac|Poison tears that burst|poison explode|shroom|#c43a8a|#ffd0e8'],
+    ['f_wraith', 'Ghostbuster', 'Kill 30 wraiths', 'fk:wraith:30', 'g_sheet|Wraith Sheet|Tears pass through rocks. One hit in ten misses|spectral dodge:0.1|cloud|#d8e0ff|#8a8aaa'],
+    ['f_magmaslug', 'Slug It Out', 'Kill 30 magma slugs', 'fk:magmaslug:30', 'g_magma|Magma Trail|Burning creep follows you. Damage up|creep burn dmg+0.3|flame|#ff5a10|#ffe36a'],
+    ['f_emberbat', 'Ember Glow', 'Kill 30 ember bats', 'fk:emberbat:30', 'g_ember|Ember|Burning tears. Tears up|burn rate+0.3|gem|#ff8a20|#ffe36a'],
+    ['f_golem', 'Rock Bottom', 'Kill 30 golems', 'fk:golem:30', 'g_golem|Golem Heart|Health way up. Speed down|hp+4 spd-0.1|heart|#8a8490|#5a5a60'],
+    ['f_skeleton', 'Rattled', 'Kill 30 skeletons', 'fk:skeleton:30', 'g_ribs|Rib Cage|Health up. Blocks the first hit in each room|hp+2 ward|bone|#e8e2d4|#a8a090'],
+    ['f_bonehound', 'Good Boy', 'Kill 30 bonehounds', 'fk:bonehound:30', 'g_collar|Bonehound Collar|A little one fights with you. Tears knock foes back|pet:1 knock|chain|#c4121c|#ffd040'],
+    ['f_crow', 'Murder', 'Kill 30 crows', 'fk:crow:30', 'g_crow|Crow Feather|Speed up. Range up|spd+0.2 range+0.2|feather|#1a1a2a|#5a5a8a'],
+    ['f_vampire', 'Stake Out', 'Kill 30 vampires', 'fk:vampire:30', 'g_fangs|Vampire Teeth|Hits sometimes heal. Kills sometimes heal|leech:0.04 steal|tooth|#f6f2ea|#c4121c'],
+    ['f_cultrat', 'Cult Classic', 'Kill 30 cult rats', 'fk:cultrat:30', 'g_robe|Cult Robe|Luck way up|luck+2|book|#5a1a3a|#c4121c'],
+    /* each boss, five times */
+    ['b_beast', 'Beast Mode', 'Beat the Cum-starved Beast 5 times', 'bk:beast:5', 'g_bfang|Beast Fang|Damage up. Kills sometimes heal|dmg+0.6 steal|tooth|#f6f2ea|#8a1a1a'],
+    ['b_demon', 'Legion', 'Beat the Legion of Semen Demon 5 times', 'bk:demon:5', 'g_horn|Demon Horn|Damage up. Hits harder on your last heart|dmg+0.4 rage|tooth|#c4121c|#3a0a0a'],
+    ['b_sperm', 'Terminated', 'Beat the Sperminator 5 times', 'bk:sperm:5', 'g_chip|Sperminator Chip|Shot speed up. Tears up|ss+0.3 rate+0.3|card|#2a3a2a|#7dff3a'],
+    ['b_pig', 'Bring Home the Bacon', 'Beat Brothers Load Piggy 5 times', 'bk:pig:5', 'g_snout|Golden Snout|Coins count double. Coins sometimes count twice again|coin2 luckycoin:0.2|coin|#ffd040|#ff9ab0'],
+    ['b_ratking', 'Long Live the King', 'Beat the Cult of the Rat 5 times', 'bk:ratking:5', 'g_ratcrown|Rat Crown|Two little ones fight with you|pet:2|crown|#8a6a6e|#c4121c'],
+    ['b_boner', 'Boned', 'Beat the Big Boner 5 times', 'bk:boner:5', 'g_bigbone|Big Bone|Big tears. Damage up|big dmg+0.5|bone|#f1e7d0|#c8b890'],
+    ['b_hotload', 'Too Hot to Handle', 'Beat the Hot Load 5 times', 'bk:hotload:5', 'g_coal|Hot Coal|Burning tears. Damage up|burn dmg+0.4|gem|#3a2a2a|#ff5a10'],
+    ['b_moon', 'Moonstruck', 'Beat the Crimson Moon 5 times', 'bk:moon:5', 'g_shard|Moon Shard|Red tears. Damage up|red dmgx1.2|moon|#ff2630|#8a0a14'],
+    /* runs and wins */
+    ['r_5', 'Regular', 'Start 5 runs', 'st:runs:5', 'g_kaya|Kaya\'s Flat White|Tears up|rate+0.6|cup|#f6f2ea|#8a5a30'],
+    ['r_10', 'Grinding Away', 'Start 10 runs', 'st:runs:10', 'g_fate|Stacked Fate\'s Card|Critical hits. Luck up|crit+0.1 luck+1|card|#f6f2ea|#c4121c'],
+    ['r_25', 'Can\'t Stop', 'Start 25 runs', 'st:runs:25', 'g_beeb|Uncle Beeb\'s Second Pint|Heal now and then, and when a room is cleared|regen mend|pint|#e0a030|#f6f2ea'],
+    ['r_50', 'Lifer', 'Start 50 runs', 'st:runs:50', 'g_hatter|Harold\'s Top Hat|Luck up. Range up|luck+1 range+0.3|hat|#3a2a5a|#ffd040'],
+    ['r_100', 'Hundred Runs', 'Start 100 runs', 'st:runs:100', 'g_tbmix|TB\'s Mystery Mix|Two stats up. Which? Who knows|roll|pill|#7dff3a|#ff3a8a'],
+    ['w_2', 'Again!', 'Win twice', 'st:wins:2', 'g_crown2|Paper Crown|Damage up. Tears up|dmg+0.3 rate+0.3|crown|#ffe36a|#c4121c'],
+    ['w_5', 'Five Times Down', 'Win 5 times', 'st:wins:5', 'g_core|Blumhead\'s Core|Damage up. Tears up. Health up|dmgx1.2 rate+0.3 hp+2|heart|#ff3a8a|#8a1a4a'],
+    ['w_10', 'Ten Times Down', 'Win 10 times', 'st:wins:10', 'g_trophy|The Grind Trophy|Every stat up|dmg+0.6 rate+0.4 spd+0.1 range+0.3 hp+2|cup|#ffd040|#c89020'],
+    ['w_20', 'Twenty Times Down', 'Win 20 times', 'st:wins:20', 'g_belt|Champion\'s Belt|An extra life. Damage up|life:1 dmg+0.5|badge|#ffd040|#c4121c'],
+    ['w_30', 'Blumhead\'s Nightmare', 'Win 30 times', 'st:wins:30', 'g_nightmare|Blumhead\'s Nightmare|Damage way up. Homing. Pierce|dmgx1.3 homing pierce|eye|#ff2630|#12040a'],
+    /* how deep */
+    ['d_2', 'Down We Go', 'Reach floor 2', 'st:best:2', 'g_torch|Wall Torch|Range up|range+0.25|candle|#8a5a30|#ff8a20'],
+    ['d_4', 'Into the Fire', 'Reach floor 4', 'st:best:4', 'g_bellows|Bellows|Shot speed up. Tears up|ss+0.25 rate+0.2|bag|#8a5a30|#c8a070'],
+    ['d_5', 'Bone Dry', 'Reach floor 5', 'st:best:5', 'g_ossu|Ossuary Key|Two keys. Luck up|keys:2 luck+1|key|#e8e2d4|#a8a090'],
+    ['d_6', 'The Heart of It', 'Reach floor 6', 'st:best:6', 'g_beat|Heartbeat|Health up. Heal a little now and then|hp+2 mend|heart|#c4121c|#ff86c4'],
+    ['d_7', 'Below the Bottom', 'Reach floor 7', 'st:best:7', 'g_lantern|Underlair Lantern|Range up. Shot speed up. The map|range+0.3 ss+0.2 map|candle|#4a3a5a|#b04aff'],
+    ['d_8', 'Deeper Than Deep', 'Reach floor 8', 'st:best:8', 'g_rosary|Cathedral Beads|Blocks the first hit in each room. Tears up|ward rate+0.4|ring|#f6f2ea|#9adfff'],
+    ['d_9', 'Shell Shock', 'Reach floor 9', 'st:best:9', 'g_shellshard|Eggshell Shard|Tears pierce. Damage up|pierce dmg+0.6|tooth|#fff4e0|#e8c070'],
+    ['d_10', 'Yolked', 'Reach floor 10', 'st:best:10', 'g_yolk2|Double Yolk|Double shot. Damage up|double dmg+0.6|egg|#ffe36a|#ff9a30'],
+    /* items */
+    ['i_10', 'Collector', 'Pick up 10 items', 'st:items:10', 'g_jar|Collector\'s Jar|Luck up|luck+1|jar|#9adfff|#ffd040'],
+    ['i_25', 'Hoarder', 'Pick up 25 items', 'st:items:25', 'g_box|Shoebox|Two random stats up|roll|card|#c8a070|#8a5a30'],
+    ['i_50', 'Magpie', 'Pick up 50 items', 'st:items:50', 'g_magpie|Magpie Feather|Coins sometimes count twice. Luck up|luckycoin:0.3 luck+1|feather|#1a1a2a|#f6f2ea'],
+    ['i_100', 'Full Pockets', 'Pick up 100 items', 'st:items:100', 'g_pockets|Deep Pockets|20 coins. 3 bombs. 3 keys|coins:20 bombs:3 keys:3|bag|#5a4a3a|#c8a070'],
+    ['i_250', 'Museum Piece', 'Pick up 250 items', 'st:items:250', 'g_plinth|Golden Plinth|Every stat up|dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|crown|#ffd040|#f6f2ea'],
+    ['i_500', 'Seen It All', 'Pick up 500 items', 'st:items:500', 'g_allseeing|The All-Seeing Drip|Map, special rooms and secrets. Homing. Damage up|map compass xray homing dmg+0.5|eye|#ffd040|#c4121c'],
+    ['i_r8', 'Stacked', 'Hold 8 items in one run', 'st:runitems:8', 'g_stack|Stacked Plates|Health up. Tears up|hp+2 rate+0.2|disc|#f6f2ea|#c8ccd4'],
+    ['i_r12', 'Loaded Up', 'Hold 12 items in one run', 'st:runitems:12', 'g_loaded|Loaded Dice|Critical hits. Damage up|crit+0.15 dmg+0.3|die|#c4121c|#f6f2ea'],
+    ['i_r16', 'Broken Build', 'Hold 16 items in one run', 'st:runitems:16', 'g_broken|Broken Mirror|Shoots four ways. Damage up|quad dmg+0.5|disc|#9adfff|#ffffff'],
+    ['i_r20', 'Godhead', 'Hold 20 items in one run', 'st:runitems:20', 'g_godhead|Cream God\'s Drip|Homing tears that burst. Damage way up|homing explode dmgx1.3|drop|#ffe36a|#ffffff'],
+    /* money */
+    ['c_100', 'Pocket Money', 'Pick up 100 coins', 'st:coins:100', 'g_purse|Coin Purse|10 coins. Luck up|coins:10 luck+1|bag|#c4121c|#ffd040'],
+    ['c_500', 'Savings', 'Pick up 500 coins', 'st:coins:500', 'g_piggy|Piggy Bank|Coins sometimes count twice|luckycoin:0.25|coin|#ff9ab0|#ffd040'],
+    ['c_1000', 'Minted', 'Pick up 1,000 coins', 'st:coins:1000', 'g_potbelly|Potbelly\'s Jackpot|30 coins. Luck up|coins:30 luck+1|coin|#ffd040|#c4121c'],
+    ['c_2500', 'Loaded', 'Pick up 2,500 coins', 'st:coins:2500', 'g_gold|Gold Tooth|Coins count double. Damage up|coin2 dmg+0.5|tooth|#ffd040|#c89020'],
+    ['c_99', 'Ninety-Nine', 'Hold 99 coins at once', 'st:maxcoins:99', 'g_vault|Vault Key|Shops way cheaper. Two keys|pricex0.7 keys:2|key|#ffd040|#c89020'],
+    /* secrets and special rooms */
+    ['s_1', 'Hidden', 'Find a secret room', 'st:secrets:1', 'g_spyglass|Peeper\'s Spyglass|See every secret room. Range up|xray range+0.2|eye|#d8b050|#3a2a1a'],
+    ['s_5', 'Wall Knocker', 'Find 5 secret rooms', 'st:secrets:5', 'g_dowse|Dowsing Rod|See every special room. Luck up|compass luck+1|wand|#c89060|#9adfff'],
+    ['s_10', 'Nothing Stays Hidden', 'Find 10 secret rooms', 'st:secrets:10', 'g_blueprint|Lair Blueprint|The whole map. 2 bombs|map bombs:2|scroll|#3a6aff|#f6f2ea'],
+    ['s_25', 'Mole', 'Find 25 secret rooms', 'st:secrets:25', 'g_mole|Mole Claw|Bigger bombs. Bombs can\'t hurt you. 5 bombs|bigbomb bombimmune bombs:5|hand|#3a2a3a|#ff9ab0'],
+    ['x_ch1', 'Challenger', 'Clear a challenge room', 'st:chal:1', 'g_whistle|Referee\'s Whistle|Tears up|rate+0.4|bell|#c8ccd4|#16121a'],
+    ['x_ch10', 'Survivor', 'Clear 10 challenge rooms', 'st:chal:10', 'g_medal|Survivor\'s Medal|Health up. A shield heart on every floor|hp+2 goldheart|badge|#ffd040|#c4121c'],
+    ['x_mb1', 'A Nasty One', 'Beat a miniboss', 'st:mini:1', 'g_trophy2|Miniboss Trophy|Damage up|dmg+0.5|cup|#c8ccd4|#ff9a30'],
+    ['x_mb10', 'Nastier', 'Beat 10 minibosses', 'st:mini:10', 'g_pelt|Elite Pelt|Damage up. Foes that hurt you get hurt back|dmg+0.5 thorns|leaf|#8a5a30|#ff9a30'],
+    ['x_jack', 'Jackpot!', 'Win the jackpot at Potbelly\'s corner', 'st:jackpot:1', 'g_cherry|Lucky Cherries|Luck way up|luck+2|shroom|#c4121c|#3a8a3a'],
+    ['x_pull', 'One More Pull', 'Pull the slot machine 50 times', 'st:pulls:50', 'g_lever|Slot Lever|Coins sometimes count twice. 5 coins|luckycoin:0.2 coins:5|wand|#c4121c|#ffd040'],
+    ['x_curse', 'Cursed', 'Go into 5 curse rooms', 'st:rt_curse:5', 'g_hex|Hex Doll|Hits can scare foes off. Damage up|fear:0.15 dmg+0.4|mask|#8a6a5a|#b04aff'],
+    ['x_shrine', 'Devoted', 'Visit 5 of Spermaid\'s shrines', 'st:rt_shrine:5', 'g_icon|Shrine Icon|Health up. Heal fully|hp+2 heal:99|book|#9adfff|#ffd040'],
+    ['x_vault', 'Safe Cracker', 'Open 10 chests', 'st:chests:10', 'g_crowbar|Crowbar|Damage up. Tears knock foes back|dmg+0.4 knock|spanner|#c4121c|#3a3a40'],
+    ['x_sac6', 'Bleeder', 'Bleed on the sacrifice spikes 6 times in one room', 'st:sacmax:6', 'g_dagger|Sacrificial Dagger|Damage way up. Hits harder on your last heart|dmgx1.2 rage|sword|#c8ccd4|#8a0a14'],
+    ['x_sac20', 'Martyr', 'Bleed on the sacrifice spikes 20 times', 'st:sac:20', 'g_stigmata|Stigmata|Health up. Damage up|hp+2 dmg+0.6|hand|#f1e7d0|#c4121c'],
+    /* bombs, rocks, piles */
+    ['o_b10', 'Fuse', 'Drop 10 bombs', 'st:bombs:10', 'g_fuse|Long Fuse|3 bombs|bombs:3|bomb|#2a2a2e|#ff8a20'],
+    ['o_b50', 'Demolition', 'Drop 50 bombs', 'st:bombs:50', 'g_tnt|Big Bang|Bigger bombs. 3 bombs|bigbomb bombs:3|bomb|#c4121c|#ffe36a'],
+    ['o_b200', 'Mad Bomber', 'Drop 200 bombs', 'st:bombs:200', 'g_bombsuit|Bomb Suit|Bombs can\'t hurt you. Health up|bombimmune hp+2|shield|#4a5a3a|#ffe36a'],
+    ['o_r50', 'Rock Breaker', 'Break 50 rocks', 'st:rocks:50', 'g_pick|Pickaxe|Tears pass through rocks|spectral|hammer|#8a8490|#c89060'],
+    ['o_r250', 'Quarry', 'Break 250 rocks', 'st:rocks:250', 'g_drill|Drill|Tears pierce. Shot speed up|pierce ss+0.2|spanner|#ffd040|#4a4a54'],
+    ['o_p50', 'Pile Driver', 'Break 50 cream piles', 'st:piles:50', 'g_scoop|Cream Scoop|Health up|hp+2|fork|#c8ccd4|#f1e7d0'],
+    ['o_p250', 'Cream Miner', 'Break 250 cream piles', 'st:piles:250', 'g_churn|Butter Churn|Big tears. Health up|big hp+2|can|#c89060|#f1e7d0'],
+    /* shops */
+    ['p_5', 'Customer', 'Buy 5 things', 'st:buys:5', 'g_card|Saba\'s Loyalty Card|Shops cheaper|pricex0.85|card|#7dff3a|#16121a'],
+    ['p_25', 'Regular Customer', 'Buy 25 things', 'st:buys:25', 'g_coupon|Coupon Book|Shops cheaper. 10 coins|pricex0.85 coins:10|book|#ffd040|#c4121c'],
+    ['p_75', 'Shopaholic', 'Buy 75 things', 'st:buys:75', 'g_member|Hemporium Membership|Shops way cheaper. Luck up|pricex0.7 luck+1|badge|#7dff3a|#ffd040'],
+    /* dying */
+    ['z_1', 'Done', 'Die', 'st:deaths:1', 'g_tissue|Tissue|Health up|hp+2|cloud|#f6f2ea|#c8c0b8'],
+    ['z_10', 'Done Again', 'Die 10 times', 'st:deaths:10', 'g_plaster|Plaster|A shield heart on every floor|goldheart|card|#e8c0a0|#c89070'],
+    ['z_25', 'Done For', 'Die 25 times', 'st:deaths:25', 'g_ankh|Cream Ankh|An extra life|life:1|key|#ffe36a|#f1e7d0'],
+    ['z_sp', 'Ouch', 'Die on the spikes', 'ev:die_spikes', 'g_boots|Thick Boots|Float over spikes and pits|fly|boot|#5a4a3a|#c8a070'],
+    ['z_bo', 'Own Goal', 'Get killed by your own bomb', 'ev:die_bomb', 'g_helmet|Hard Hat|Bombs can\'t hurt you. 5 bombs|bombimmune bombs:5|hat|#ffd040|#c89020'],
+    /* clean play */
+    ['n_25', 'Untouchable', 'Clear 25 rooms without being hit', 'st:clean:25', 'g_saba|Saba\'s Spare Charm|Blocks the first hit in each room. Health up|ward hp+2|badge|#7dff3a|#ffd040'],
+    ['n_100', 'Hitless', 'Clear 100 rooms without being hit', 'st:clean:100', 'g_mantis|Mantis Shrimp|One hit in five misses you|dodge:0.2|fish|#ff8a20|#3a8aff'],
+    ['n_300', 'Saba Would Be Proud', 'Clear 300 rooms without being hit', 'st:clean:300', 'g_hitless|The Hitless Crown|Damage way up while you have all your health|full|crown|#7dff3a|#ffd040'],
+    ['h_20', 'Patched Up', 'Heal 20 half hearts', 'st:heal:20', 'g_bandage|Bandage|Heal a little now and then|mend|card|#f6f2ea|#c4121c'],
+    ['h_100', 'Medic', 'Heal 100 half hearts', 'st:heal:100', 'g_kit|First Aid Kit|Health up. Heal fully. A heart when a room is cleared sometimes|hp+2 heal:99 regen|bag|#f6f2ea|#c4121c'],
+    ['y_10', 'Keyholder', 'Use 10 keys', 'st:keys:10', 'g_ring|Key Ring|Two keys|keys:2|chain|#ffd040|#c89020'],
+    ['y_50', 'Jailer', 'Use 50 keys', 'st:keys:50', 'g_skeleton|Skeleton Key|Three keys. Luck up|keys:3 luck+1|key|#e8e2d4|#a8a090'],
+    ['q_dark', 'Lights Out', 'Clear 10 dark rooms', 'st:dark:10', 'g_candle|Black Candle|Range up. Foes close to you burn|range+0.2 aura|candle|#1a161a|#b04aff'],
+    ['q_amb', 'Ambushed', 'Survive 5 ambushes', 'st:ambush:5', 'g_mirror|Rear Mirror|Fires backwards too|back|disc|#c8ccd4|#9adfff'],
+    ['t_30', 'Steady', 'Win in under 30 minutes', 'ev:win30', 'g_watch|Pocket Watch|Speed up. Tears up|spd+0.1 rate+0.3|coin|#ffd040|#f6f2ea'],
+    ['t_20', 'Quick', 'Win in under 20 minutes', 'ev:win20', 'g_stopwatch|Stopwatch|Foes\' shots fly slower|slowmo|coin|#c8ccd4|#c4121c'],
+    ['t_15', 'Speedrunner', 'Win in under 15 minutes', 'ev:win15', 'g_lightning|Bottled Lightning|Speed way up. Hits can jump to the next foe|spd+0.25 chain:0.15|bottle|#3a6aff|#ffe36a'],
+    ['q_pets', 'Babysitter', 'Have 3 little ones with you at once', 'st:pets:3', 'g_whistle2|Dog Whistle|A little one fights with you. Luck up|pet:1 luck+1|bell|#c8ccd4|#7dff3a'],
+    ['q_charm', 'Heartbreaker', 'Kill 25 charmed foes', 'st:kcharm:25', 'g_amy|Amy\'s Lipstick|Tears can charm. Tears up|charm rate+0.3|lipstick|#ff3a6a|#1a161a'],
+    ['q_poison', 'Toxic', 'Kill 100 poisoned foes', 'st:kpoison:100', 'g_ali|Ali\'s Second Garlic|Poison tears. Damage up|poison dmg+0.5|shroom|#f6f2ea|#7aa040'],
+    ['q_burn', 'Arsonist', 'Kill 100 burning foes', 'st:kburn:100', 'g_elden|Elden\'s Barbecue|Burning tears. Burning creep follows you|burn creep|flame|#ff5a10|#ffd040'],
+    ['q_champ', 'Champion Slayer', 'Beat 10 champion bosses', 'st:champs:10', 'g_judge|Judgement\'s Gavel|Critical hits. Tears knock foes back|crit+0.15 knock|hammer|#8a5a30|#ffd040'],
+    /* the alternate floors */
+    ['af_6', 'Down the Drain', 'Reach the Drain Cells', 'ev:af6', 'g_drain|Drain Grate|Tears pass through rocks. Tears up|spectral rate+0.2|shield|#4a5a6a|#9adfff'],
+    ['af_7', 'Works Outing', 'Reach the Sludge Works', 'ev:af7', 'g_valve|Sludge Valve|Green creep follows you. Poison tears|creep poison|spanner|#6a8a3a|#c4121c'],
+    ['af_8', 'Gristle', 'Reach the Gristle Halls', 'ev:af8', 'g_gristle|Gristle|Health way up|hp+4|sausage|#e8a0a0|#c4121c'],
+    ['af_9', 'Kiln Time', 'Reach the Kiln', 'ev:af9', 'g_kiln|Kiln Brick|Burning tears that burst|burn explode|card|#c4521c|#ffd040'],
+    ['af_10', 'Ossified', 'Reach the Ossuary', 'ev:af10', 'g_femur|Femur|Damage way up. Tears down|dmgx1.35 ratex0.85|bone|#e8e2d4|#a8a090'],
+    ['af_11', 'Mind Games', 'Reach Blumhead\'s Mind', 'ev:af11', 'g_brain|Blumhead\'s Brain|Homing tears. Hits can jump to the next foe|homing chain:0.2|heart|#ff86c4|#c4121c'],
+    /* the people of the lair */
+    ['m_pulsar', 'Octobeats', 'Clear 50 rooms', 'st:rooms:50', 'g_pulsar|Pulsar\'s Vinyl|Shoots four ways|quad ratex0.85|disc|#16121a|#b04aff'],
+    ['m_bonjo', 'Banjo Picker', 'Clear 150 rooms', 'st:rooms:150', 'g_banjo|Bonjo\'s Banjo|Tears can charm and scare foes off|charm fear:0.1|note|#c89060|#ffd040'],
+    ['m_t', 'Feather Boa', 'Clear 300 rooms', 'st:rooms:300', 'g_fishnet|T\'s Fishnets|Speed up. One hit in ten misses|spd+0.15 dodge:0.1|sock|#1a161a|#ff86c4'],
+    ['m_master', 'Master of the Arts', 'Clear 600 rooms', 'st:rooms:600', 'g_incense|Master Bates\' Incense|Foes close to you burn. Range up|aura range+0.3|candle|#b04aff|#ff8a20'],
+    ['m_natty', 'Spanner in the Works', 'Clear 1,000 rooms', 'st:rooms:1000', 'g_natty|Nattyboro\'s Wrench|Damage way up|dmg+0.7 dmgx1.1|spanner|#c8ccd4|#7dff3a'],
+    ['m_jessiah', 'Pray for Me', 'Clear 25 floors', 'st:floors:25', 'g_beads|Jessiah\'s Prayer Beads|Blocks the first hit in each room. Tears up|ward rate+0.2|ring|#8a5a30|#ffd040'],
+    ['m_steve', 'Up, Up and Away', 'Clear 50 floors', 'st:floors:50', 'g_balloons|Steve\'s Bunch of Balloons|Float over spikes and pits. Speed up. Range up|fly spd+0.1 range+0.2|orb|#ff3a8a|#ffe36a'],
+    ['m_joff', 'Pineapple Express', 'Clear 100 floors', 'st:floors:100', 'g_joff|Joff\'s Second Pineapple|Damage up. Speed up|dmg+0.5 spd+0.1|shroom|#ffd040|#3a8a3a'],
+    ['m_kaya', 'Double Shot', 'Clear 10 floors as one character', 'st:charfloors:10', 'g_espresso2|Kaya\'s Double Espresso|Tears way up|rate+0.9|cup|#3a2a1a|#f6f2ea'],
+    ['m_tb', 'Silly Billy', 'Pick up 3 of TB\'s pills', 'st:tbpills:3', 'g_tbpills|TB\'s Pill Bottle|Two stats up, and Second Wind for anyone|roll wind|bottle|#7dff3a|#ff3a8a'],
+    ['m_saba', 'Hemp Dealer', 'Spend 300 coins in shops', 'st:spent:300', 'g_hemp|Hemp Bag|Shops cheaper. Luck up. 10 coins|pricex0.85 luck+1 coins:10|bag|#7dff3a|#3a8a2a'],
+    ['m_amy', 'Lipstick on the Collar', 'Charm 50 foes', 'st:charms:50', 'g_kiss|A Kiss|Tears can charm. Homing|charm homing|lips|#ff3a6a|#c4121c'],
+    ['m_judge', 'Court Is in Session', 'Land 500 critical hits', 'st:crits:500', 'g_scales2|The Scales Again|Critical hits. Double shot|crit+0.1 double|bell|#ffd040|#c89020'],
+    ['m_ghost', 'Spook', 'Scare off 50 foes', 'st:fears:50', 'g_sheet2|Bedsheet|Tears pass through rocks. Hits can scare foes off|spectral fear:0.15|cloud|#f6f2ea|#c8c0b8'],
+    ['m_ice', 'Cold Shoulder', 'Freeze 50 foes', 'st:freezes:50', 'g_ice|Ice Cube|Tears can freeze foes. Shot speed up|freeze:0.2 ss+0.2|gem|#9adfff|#ffffff'],
+    ['m_zap', 'Live Wire', 'Make 100 hits jump to the next foe', 'st:chains:100', 'g_zap|Jump Leads|Hits can jump to the next foe. Tears up|chain:0.25 rate+0.3|chain|#c4121c|#16121a'],
+    ['m_bounce', 'Rebound', 'Bounce 200 tears off walls', 'st:bounces:200', 'g_ball|Rubber Ball|Tears bounce off walls twice. Range up|bounce:2 range+0.2|orb|#ff3a3a|#ffd040'],
+    ['m_boom', 'Fireworks', 'Burst 200 tears', 'st:booms:200', 'g_rocket|Rocket|Tears burst. Shot speed up|explode ss+0.3|bolt|#c4121c|#ffe36a'],
+    ['m_creep', 'Leaving a Trail', 'Kill 50 foes with creep', 'st:kcreep:50', 'g_snail|Snail Shell|Creep follows you. Health up|creep hp+2|shell|#c89060|#f6e0a0'],
+    ['m_orbit', 'In Orbit', 'Block 100 shots with things that circle you', 'st:blocks:100', 'g_moonlet|Moonlet|Two moons circle you and block shots|orbit:2|moon|#c8ccd4|#9adfff'],
+    ['m_pet', 'Little Helpers', 'Your little ones kill 100 foes', 'st:petkills:100', 'g_treat|Bag of Treats|Two little ones fight with you|pet:2|bag|#c89060|#ff9ab0'],
+    ['m_thorn', 'Prickly', 'Hurt 50 foes back with thorns', 'st:thorns:50', 'g_cactus|Cactus|Foes that hurt you get hurt back. Health up|thorns hp+2|leaf|#3a8a3a|#ffd040'],
+    ['m_dodge', 'Slippery', 'Dodge 50 hits', 'st:dodges:50', 'g_soap|Bar of Soap|One hit in five misses you. Speed up|dodge:0.2 spd+0.1|card|#9adfff|#f6f2ea'],
+    ['m_life', 'Back From the Dead', 'Use an extra life', 'st:revives:1', 'g_phoenix|Cream Phoenix Feather|An extra life. Burning tears|life:1 burn|feather|#ff8a20|#ffe36a'],
+    ['m_all', 'Every Item', 'See 200 different items', 'st:seen:200', 'g_cumbook|The Book of Cum|Every stat up a lot. Homing. Pierce|dmg+1 rate+0.6 spd+0.2 range+0.3 hp+4 homing pierce|book|#f1e7d0|#c4121c'],
+    /* every mark for each character */
+    ['all_cum', 'Cumhead\'s Done It All', 'Get all 16 marks as Cumhead', 'all:cum', 'g_t_cum|Cumhead\'s Trophy|Second Wind for anyone. Every stat up|wind dmg+0.5 rate+0.3 spd+0.1 range+0.2 hp+2|cup|#f1e7d0|#c4121c'],
+    ['all_lab', 'Laboozie\'s Done It All', 'Get all 16 marks as Shithead Laboozie', 'all:lab', 'g_t_lab|Laboozie\'s Trophy|Burning poison bags for anyone. Damage up|bags dmg+0.6|cup|#6e3e14|#e0a030'],
+    ['all_sm', 'Spermaid\'s Done It All', 'Get all 16 marks as Spermaid', 'all:spermaid', 'g_t_sm|Spermaid\'s Trophy|Homing tears and a shield heart on every floor|homing goldheart|cup|#2a9aa8|#ff3a8a'],
+    ['all_gr', 'Greebo\'s Done It All', 'Get all 16 marks as Greebo', 'all:greebo', 'g_t_gr|Greebo\'s Trophy|Big tears that splash. Health up|big splash hp+2|cup|#d88a3a|#d4141e'],
+    ['all_jz', 'Jizzelle\'s Done It All', 'Get all 16 marks as Jizzelle', 'all:jizzelle', 'g_t_jz|Jizzelle\'s Trophy|Shops way cheaper. Coins sometimes count twice. Charm|pricex0.7 luckycoin:0.3 charm|cup|#ff86c4|#1a161a'],
+    ['all_bw', 'Big Wad\'s Done It All', 'Get all 16 marks as Big Wad', 'all:bigwad', 'g_t_bw|Big Wad\'s Trophy|Damage way up. Shrug off some hits|dmgx1.3 shrug:0.2 knock|cup|#d4141e|#1a161a'],
+    ['all_db', 'Dribbles\' Done It All', 'Get all 16 marks as Dribbles', 'all:dribbles', 'g_t_db|Dribbles\' Trophy|Speed way up. Faster on the move|spd+0.3 hyper|cup|#9aff2a|#16121a']
+  ];
+})();
+
+/* update 246: the systems. Who you are, the items' effects, the secrets, the floors and the ways down */
+(function () {
+  'use strict';
+  var GR6 = window.__gr246, CH = GR6.CH, X = KIT.SPR;
+  /* ---------- the save ---------- */
+  ['unl', 'st', 'mk', 'ev', 'fk', 'bk'].forEach(function (k) { if (!SV[k] || typeof SV[k] !== 'object') SV[k] = {}; });
+  if (!SV.who || !CH[SV.who]) SV.who = 'cum';
+  function who() { return (run && run.who) || SV.who || 'cum'; }
+  function st(k, n) { SV.st[k] = (SV.st[k] || 0) + (n === undefined ? 1 : n); }
+  function stMax(k, v) { if (v > (SV.st[k] || 0)) SV.st[k] = v; }
+  GR6.who = who; window.grWho = who;
+  /* ---------- effects: 'dmg+0.5 ratex0.8 homing bounce:2 coins:10' ---------- */
+  var STAT = { dmg: ['dmgAdd', 'dmgMul'], rate: ['rate', 'rateMul'], spd: ['spd', 'spdMul'], range: ['range', 'rangeMul'], ss: ['ss', 'ssMul'], hp: ['hpMax', 'hpMul'], luck: ['luck', 'luckMul'], crit: ['crit', 'critMul'], price: ['priceAdd', 'priceMul'] };
+  var NOW = { heal: 1, coins: 1, bombs: 1, keys: 1, shield: 1, pet: 1, life: 1 };
+  function parse(eff) {
+    var mods = [], now = [];
+    String(eff || '').split(' ').filter(Boolean).forEach(function (t) {
+      var m = t.match(/^([a-z]+)([+\-x])([\d.]+)$/);
+      if (m && STAT[m[1]]) { var v = +m[3]; if (m[2] === 'x') mods.push(['m', STAT[m[1]][1], v]); else mods.push(['a', STAT[m[1]][0], m[2] === '-' ? -v : v]); return; }
+      m = t.match(/^([a-z]+):([\d.]+)$/);
+      if (m) { if (NOW[m[1]]) now.push([m[1], +m[2]]); else mods.push(['a', m[1], +m[2]]); return; }
+      if (t === 'roll') { mods.push(['roll']); return; }
+      mods.push(['a', t, 1]);
+    });
+    return {
+      f: function (s, it) { mods.forEach(function (q) {
+        if (q[0] === 'a') s[q[1]] = (s[q[1]] || 0) + q[2];
+        else if (q[0] === 'm') s[q[1]] = (s[q[1]] === undefined ? 1 : s[q[1]]) * q[2];
+        else { var r = (it && it.roll) || 0; [r % 4, (r + 2) % 4].forEach(function (k) { if (k === 0) s.dmgAdd += 0.6; else if (k === 1) s.rate += 0.5; else if (k === 2) s.spd += 0.12; else s.range += 0.25; }); } }); },
+      now: now.length ? function () { now.forEach(function (q) { var v = q[1];
+        if (q[0] === 'heal') heal(v); else if (q[0] === 'coins') P.coins += v; else if (q[0] === 'bombs') P.bombs += v; else if (q[0] === 'keys') P.keys += v; else if (q[0] === 'shield') P.shield += v;
+        else if (q[0] === 'pet') { for (var i = 0; i < v; i++) spawnPet(); } else if (q[0] === 'life') run.lives = (run.lives || 0) + v; }); } : null };
+  }
+  GR6.parse = parse;
+  GR6.ORDER.forEach(function (w) { var c = CH[w], p = parse(c.mod); c.modF = p.f; c.modNow = p.now; });
+  /* ---------- the new items and the secrets that unlock them ---------- */
+  var ITEMLOCK = {}, ACH = [], ACHI = {};
+  function addItem(spec, achId) { var p = spec.split('|'), e = parse(p[3]); var it = { id: p[0], n: p[1], d: p[2], f: e.f, now: e.now, g6: 1 }; ITEMS.push(it); ITEM[it.id] = it; GR6.icon('it_' + p[0], p[4], p[5], p[6]); ITEMLOCK[p[0]] = achId; return it; }
+  GR6.ORDER.forEach(function (w) { GR6.MK.forEach(function (k, i) { var id = 'm_' + w + '_' + k, spec = GR6.MARKITEMS[w][i];
+    ACH.push({ id: id, n: CH[w].n + ': ' + GR6.MKS[k], d: k === 'rich' ? 'As ' + CH[w].n + ', hold 99 coins at once' : 'As ' + CH[w].n + ', beat ' + GR6.MKN[k], t: 'mk:' + w + ':' + k, r: spec.split('|')[0], who: w, key: k, mark: 1 }); addItem(spec, id); }); });
+  GR6.GEN.forEach(function (a) { var r = a[4], rid = r; if (r.indexOf('|') > 0) { addItem(r, a[0]); rid = r.split('|')[0]; } ACH.push({ id: a[0], n: a[1], d: a[2], t: a[3], r: rid }); });
+  ACH.forEach(function (a) { ACHI[a.id] = a; });
+  ITEM._ch = { id: '_ch', n: '', d: '', f: function (s, it) { s.priceMul = 1; var c = CH[who()]; if (c && c.modF) c.modF(s, it); } };
+  function unl(id) { return !!SV.unl[id]; }
+  function itemOK(id) { return !ITEMLOCK[id] || unl(ITEMLOCK[id]); }
+  function charOK(w) { return !!CH[w] && (!CH[w].lock || unl(CH[w].lock)); }
+  function test(a) { var p = a.t.split(':'), T = SV.st;
+    if (p[0] === 'st') return (T[p[1]] || 0) >= +p[2]; if (p[0] === 'fk') return (SV.fk[p[1]] || 0) >= +p[2]; if (p[0] === 'bk') return (SV.bk[p[1]] || 0) >= +p[2];
+    if (p[0] === 'ev') return !!SV.ev[p[1]]; if (p[0] === 'mk') return !!(SV.mk[p[1]] && SV.mk[p[1]][p[2]]);
+    if (p[0] === 'all') return GR6.MK.every(function (k) { return SV.mk[p[1]] && SV.mk[p[1]][k]; }); if (p[0] === 'both') return !!(SV.ev.sblum && SV.ev.pmoon); return false; }
+  var toasts = [];
+  function grCheck(silent) {
+    SV.st.best = Math.max(SV.st.best || 0, SV.best || 0); SV.st.wins = Math.max(SV.st.wins || 0, SV.wins || 0); SV.st.runs = Math.max(SV.st.runs || 0, SV.runs || 0); SV.st.seen = Object.keys(SV.seen || {}).length;
+    var any = false;
+    ACH.forEach(function (a) { if (SV.unl[a.id] || !test(a)) return; SV.unl[a.id] = 1; any = true; if (!silent) { toasts.push({ a: a, t: 3.4 }); try { sfx.play('power'); } catch (e) {} } if (run) (run.newUnl = run.newUnl || []).push(a.id); });
+    if (any) persist(); return any;
+  }
+  function mark(k) { var w = who(); SV.mk[w] = SV.mk[w] || {}; if (!SV.mk[w][k]) { SV.mk[w][k] = 1; } if (k === 'sblum' || k === 'pmoon' || k === 'egg') SV.ev[k] = 1; }
+  function marksOf(w) { var m = SV.mk[w] || {}; return GR6.MK.filter(function (k) { return m[k]; }).length; }
+  GR6.ACH = ACH; GR6.ACHI = ACHI; GR6.ITEMLOCK = ITEMLOCK; GR6.unl = unl; GR6.itemOK = itemOK; GR6.charOK = charOK; GR6.grCheck = grCheck; GR6.marksOf = marksOf; GR6.toasts = toasts; GR6.st = st;
+  /* ---------- stats from items, with who you are first ---------- */
+  var calc0 = calc;
+  calc = function () { if (!run) { calc0(); return; } run.items.unshift('_ch'); (run.rolls = run.rolls || []).unshift(0); try { calc0(); } finally { run.items.shift(); run.rolls.shift(); }
+    if (S.full && P && P.hp >= S.hpMax) {} S.priceMul = Math.max(0.3, S.priceMul || 1); S.baseSpeed = S.speed; };
+  rollItem = function () { var have = run.items.concat(run.offered || []), ok = ITEMS.filter(function (it) { return it.id !== '_ch' && itemOK(it.id); }), pool = ok.filter(function (it) { return have.indexOf(it.id) < 0; }); if (!pool.length) pool = ok; var it = pick(pool); (run.offered = run.offered || []).push(it.id); return it.id; };
+  var take0 = takeItem; takeItem = function (id) { take0(id); st('items'); if (id === 'pill') st('tbpills'); stMax('runitems', run.items.length); };
+  /* ---------- a run ---------- */
+  var newRun0 = newRun;
+  newRun = function () {
+    if (!charOK(SV.who)) SV.who = 'cum';
+    run = { who: SV.who, items: [] }; // so the first calc knows who it is
+    newRun0(); run.who = SV.who; run.lives = 0; run.newUnl = []; run.hits = 0; run.lastCoins = P.coins; run.lastKeys = P.keys; run.chk = 0.5;
+    calc(); P.hp = S.hpMax; var c = CH[who()]; if (c.modNow) c.modNow(); run.lastCoins = P.coins; run.lastKeys = P.keys;
+    grCheck();
+  };
+  /* tears: their look, the extra ways they fly, and what they do */
+  var fire0 = fire;
+  fire = function (d) {
+    var n0 = tears.length; fire0(d); var c = CH[who()], nw = tears.slice(n0), extra = [];
+    function dup(t, a, k) { var sp = Math.hypot(t.vx, t.vy); var q = {}; for (var key in t) q[key] = t[key]; q.vx = Math.cos(a) * sp; q.vy = Math.sin(a) * sp; q.hit = {}; q.dmg = t.dmg * k; extra.push(q); }
+    var base = nw.length > 2 ? [nw[0]] : nw;
+    base.forEach(function (t) { var a = Math.atan2(t.vy, t.vx);
+      if (S.back) dup(t, a + Math.PI, 0.8);
+      if (S.quad) { dup(t, a + Math.PI / 2, 0.8); dup(t, a - Math.PI / 2, 0.8); if (!S.back) dup(t, a + Math.PI, 0.8); }
+      if (S.spread) { dup(t, a + 0.38, 0.8); dup(t, a - 0.38, 0.8); } });
+    tears.push.apply(tears, extra);
+    tears.slice(n0).forEach(function (t) { if (c.tear && !t.bag) t.spr = c.tear; if (S.boomer) t.life *= 1.5; t.l0 = t.life; t.r0 = t.r; t.d0 = t.dmg; t.bnc = Math.round(S.bounce || 0); t.wph = Math.random() * 6; if (who() === 'bigwad') t.r = Math.max(t.r, 5); });
+  };
+  /* damage: rage, full health, crits we can count */
+  var dmg0 = dmgFoe;
+  dmgFoe = function (e, n, dot) {
+    if (e.dead) return; var c = S.crit; S.crit = 0;
+    if (!dot) { if (c && Math.random() < c) { n *= 2; st('crits'); } if (S.rage && P.hp <= 2) n *= 1 + 0.5 * S.rage; if (S.full && P.hp >= S.hpMax) n *= 1.6; }
+    try { dmg0(e, n, dot); } finally { S.crit = c; }
+  };
+  var kill0 = killFoe;
+  killFoe = function (e) {
+    if (e.dead) return; var ch = e.charm > 0, po = e.poison > 0, bu = e.burn > 0; kill0(e);
+    st('kills'); if (!e.boss && e.k) SV.fk[e.k] = (SV.fk[e.k] || 0) + 1; if (ch) st('kcharm'); if (po) st('kpoison'); if (bu) st('kburn');
+    if (!e.boss && S.coinfoe && Math.random() < S.coinfoe) room.pick.push({ k: 'coin', x: e.x, y: e.y });
+  };
+  /* getting hit: dodges, shrugs, thorns, the hyper burst */
+  var hurt0 = hurtP;
+  hurtP = function (n, by) {
+    if (!P || P.inv > 0 || G.mode !== 'play') return;
+    var sac = room && room.type === 'sacrifice' && by === 'spikes';
+    if (by === 'your own bomb' && S.bombimmune) return;
+    if (!sac && S.dodge && Math.random() < Math.min(0.5, S.dodge)) { P.inv = 0.5; pop(P.x, P.y - 40, 'DODGE', '#9adfff'); st('dodges'); sfx.play('jump'); return; }
+    if (!sac && S.shrug && Math.random() < S.shrug) { P.inv = 0.6; pop(P.x, P.y - 40, 'SHRUGGED OFF', '#e2d6c2'); sfx.play('land'); return; }
+    if (S.heavy && n >= 2 && !sac) n -= 1;
+    var hp0 = P.hp + P.shield; hurt0(n, by);
+    if (P.hp + P.shield < hp0) { run.hits++; room.gotHit = 1; if (room.type === 'boss') run.bossHit = 1; if (S.hyper) run.burst = 1.6;
+      if (S.thorns) foes.forEach(function (e) { if (!e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 56 + e.r) { dmgFoe(e, S.dmg * 2 * S.thorns, true); st('thorns'); fxPuff(e.x, e.y - 8, '#7dff3a', 5); } }); }
+  };
+  /* another life */
+  die = function () {
+    if (run && run.lives > 0 && run.by !== 'giving up') { run.lives--; P.hp = Math.min(S.hpMax, 4); P.inv = 2.5; G.mode = 'play'; pop(P.x, P.y - 40, 'ANOTHER LIFE', '#ffe36a'); sfx.play('power'); KIT.flash(0.3); st('revives'); grCheck(); return; }
+    st('deaths'); if (run.by === 'spikes') SV.ev.die_spikes = 1; if (run.by === 'your own bomb') SV.ev.die_bomb = 1; grCheck(); persist();
+    G.mode = 'dead'; sfx.play('lose'); music.stop(1); G.endT = 1;
+    KIT.menu({ title: CH[who()].n + ' Is Done', sub: 'Killed by ' + (run.by || 'the lair') + ' on floor ' + (run.floor + 1) + ': ' + run.F.name,
+      html: '<p style="text-align:center;margin:0">Rooms cleared: <b>' + run.rooms.list.filter(function (c) { return c.cleared && c.type === 'normal'; }).length + '</b>  ·  Foes: <b>' + run.kills + '</b>  ·  Items: <b>' + run.items.length + '</b><br>Best floor ever: <b>' + SV.best + '</b></p>' + GR6.unlockHtml(),
+      items: [{ label: 'GO AGAIN', fn: function () { KIT.closeMenu(); pets = []; newRun(); }, cls: 'hot', def: true }, { label: 'SOMEONE ELSE', fn: GR6.charSelect }, { label: 'TITLE', fn: titleMenu, back: true }] });
+  };
+  function grWin(kind) {
+    G.mode = 'won'; var t = run.t; if (t < 1800) SV.ev.win30 = 1; if (t < 1200) SV.ev.win20 = 1; if (t < 900) SV.ev.win15 = 1; grCheck(); persist();
+    sfx.play('win'); music.play('super');
+    var T = { blum: 'Blumhead Is Ground Down', sblum: 'Super Blumhead Is Ground Down', pmoon: 'The Pale Moon Sets', egg: 'The Almighty Egg Is Cracked' }[kind], F = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][run.floor + 1] || String(run.floor + 1);
+    KIT.menu({ title: T, sub: F + ' floors. ' + run.items.length + ' items. ' + run.kills + ' foes. ' + CH[who()].n + ' climbs out of the lair.',
+      html: '<p style="text-align:center;margin:0">Time: <b>' + Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2) + '</b>  ·  Wins: <b>' + SV.wins + '</b></p>' + GR6.unlockHtml(),
+      items: [{ label: 'GRIND AGAIN', fn: function () { KIT.closeMenu(); pets = []; newRun(); }, cls: 'hot', def: true }, { label: 'SOMEONE ELSE', fn: GR6.charSelect }, { label: 'TITLE', fn: titleMenu, back: true }] });
+  }
+  win = function () { grWin('blum'); };
+  GR6.unlockHtml = function () { var L = (run && run.newUnl) || []; if (!L.length) return '';
+    return '<p style="text-align:center;margin:10px 0 0;color:#ffe36a">UNLOCKED THIS RUN</p><p style="text-align:center;margin:4px 0 0;font-size:13px">' + L.map(function (id) { var a = ACHI[id]; return '<b>' + a.n + '</b> <span style="color:#a6968f">(' + GR6.rewardName(a) + ')</span>'; }).join('<br>') + '</p>'; };
+  GR6.rewardName = function (a) { var r = a.r; if (r.indexOf('ch:') === 0) return CH[r.slice(3)].n + ' can play'; if (r.indexOf('f:') === 0) return { alt: 'Alternate floors', ext: 'Two more floors', egg: 'The last two floors' }[r.slice(2)]; return ITEM[r] ? ITEM[r].n : r; };
+
+  /* ---------- the floors: six, the alternates, the Underlair, the Cathedral, the Shell and the Yolk ---------- */
+  FLOORS.push(
+    { name: 'The Drain Cells', floor: '#1c2026', tile: '#242a32', wall: '#3a4a5a', song: 'dungeon', pool: ['bat', 'crawler', 'slime', 'rat', 'ghoul', 'cultrat'] },
+    { name: 'The Sludge Works', floor: '#1e2414', tile: '#28301a', wall: '#4a5a2a', song: 'sewer', pool: ['creamblob', 'slime', 'slimeR', 'imp', 'cultrat', 'magmaslug'] },
+    { name: 'The Gristle Halls', floor: '#2a1014', tile: '#36161c', wall: '#6a2a32', song: 'lair', pool: ['blumeye', 'blumling', 'blumspore', 'wraith', 'ghoul', 'batP', 'vampire'] },
+    { name: 'The Kiln', floor: '#2a1406', tile: '#38200c', wall: '#7a3a14', song: 'furnace', pool: ['magmaslug', 'emberbat', 'slimeR', 'imp', 'golem', 'skeleton'] },
+    { name: 'The Ossuary', floor: '#1a1a1e', tile: '#24242a', wall: '#5a5a64', song: 'bone', pool: ['skeleton', 'bonehound', 'wraith', 'crow', 'vampire', 'golem'] },
+    { name: "Blumhead's Mind", floor: '#1a0420', tile: '#26062e', wall: '#5a1a6a', song: 'moonarea', pool: ['blumeye', 'blumling', 'vampire', 'blumspore', 'imp', 'wraith', 'skeleton', 'golem'] },
+    { name: 'The Underlair', floor: '#0e0a16', tile: '#16101e', wall: '#3a2a4a', song: 'lair', pool: ['golem', 'vampire', 'wraith', 'blumspore', 'bonehound', 'magmaslug', 'imp'] },
+    { name: 'The Deep Gut', floor: '#1a0208', tile: '#26040e', wall: '#5a0a20', song: 'furnace', pool: ['golem', 'vampire', 'blumeye', 'slimeR', 'emberbat', 'skeleton', 'ghoul'] },
+    { name: 'The Cream Cathedral', floor: '#2a2620', tile: '#36302a', wall: '#a89a80', song: 'moonarea', pool: ['wraith', 'crow', 'batP', 'skeleton', 'vampire', 'blumeye', 'creamblob'] },
+    { name: 'The Pale Spire', floor: '#20242a', tile: '#2a3038', wall: '#9aa8b8', song: 'bone', pool: ['wraith', 'crow', 'vampire', 'golem', 'bonehound', 'blumspore', 'imp'] },
+    { name: 'The Shell', floor: '#2a2418', tile: '#363020', wall: '#c8b890', song: 'dungeon', pool: ['golem', 'vampire', 'wraith', 'bonehound', 'blumspore', 'magmaslug', 'creamblob', 'imp'] },
+    { name: 'The Yolk', floor: '#2a1e04', tile: '#382806', wall: '#c89020', song: 'moonarea', pool: ['golem', 'vampire', 'blumeye', 'blumspore', 'emberbat', 'slimeR', 'skeleton', 'wraith'] });
+  GRSTYLE.push('slab', 'plate', 'flesh', 'cobble', 'bone', 'heart', 'cobble', 'flesh', 'slab', 'plate', 'bone', 'heart');
+  roomBack = function () {
+    var fi = run.fi || 0, v = ((room.gx || 0) * 7 + (room.gy || 0) * 13) % 4, key = 'grroom' + fi + '_' + v + (room.type === 'boss' ? 'b' : '');
+    KIT.blit(KIT.layer(key, W, H, function () { paintRoom(fi, v, room.type === 'boss'); }, { px: 1 }), 0, 0);
+    var c = KIT.ctx, t = KIT.t, col = fi === 1 || fi === 7 ? ['#7dff3a', '#d8ffa0'] : fi === 2 || fi === 5 || fi === 8 || fi === 11 || fi === 13 ? ['#ff4a8a', '#ffd0e0'] : fi === 14 || fi === 15 ? ['#9adfff', '#ffffff'] : fi === 12 || fi === 6 ? ['#b04aff', '#e0c0ff'] : fi >= 16 ? ['#ffe36a', '#fff8d0'] : ['#ff8a20', '#ffe36a'];
+    [IX0 + TS * 2.5, IX0 + IW - TS * 2.5].forEach(function (tx, i) { var ty = RY + 7, fl = Math.sin(t * 13 + i * 2) * 0.5 + Math.sin(t * 7.3 + i) * 0.5;
+      c.globalAlpha = 0.1 + fl * 0.02; c.fillStyle = col[0]; c.beginPath(); c.arc(tx, ty + 8, 34 + fl * 2, 0, 6.29); c.fill(); c.globalAlpha = 0.12; c.beginPath(); c.arc(tx, ty + 6, 18 + fl * 2, 0, 6.29); c.fill(); c.globalAlpha = 1;
+      R('#12040a', tx - 2, ty + 2, 4, 8); R('#5a4a40', tx - 1, ty + 3, 2, 6); R('#12040a', tx - 4, ty + 1, 8, 2);
+      var fh = 6 + Math.round(fl * 1.5); R(col[0], tx - 3, ty - fh + 2, 6, fh); R(col[1], tx - 1, ty - fh + 4, 2, fh - 3); R(col[0], tx - 1 + Math.round(fl), ty - fh, 2, 2); });
+  };
+  /* depth 0-5: the six floors, or their alternates (6-11) down the darker trapdoor. 6-7: the Underlair (12, 13) or the Cathedral (14, 15). 8-9: the Shell and the Yolk (16, 17) */
+  function depthFi(n) { if (n <= 5) { var a = run.nextAlt; run.nextAlt = false; return a ? 6 + n : n; } if (n <= 7) return (run.route === 'cath' ? 14 : 12) + (n - 6); return 16 + Math.min(1, n - 8); }
+  var NORMB = ['beast', 'demon', 'sperm', 'pig', 'ratking', 'boner', 'hotload', 'moon'];
+  function pickBoss(n, fi) {
+    if (n === 5) return fi >= 6 && X.f_cblum_0 ? 'c_blum' : 'blum';
+    if (n === 7) return run.route === 'cath' ? 'pmoon' : 'sblum';
+    if (n === 9) return 'egg';
+    var done = run.bossesDone.map(function (b) { return b.replace(/^c_/, ''); }), pool = NORMB.filter(function (b) { return done.indexOf(b) < 0; }); if (!pool.length) pool = NORMB.slice();
+    var id = pick(pool); if (fi >= 6 && id !== 'demon' && X['f_c' + id + '_0']) id = 'c_' + id; return id;
+  }
+  newFloor = function (n) {
+    var fi = depthFi(n), F = FLOORS[fi], rooms, tries = 0; run.floor = n; run.fi = fi; run.F = F;
+    do { rooms = genFloor(Math.min(20, 8 + n * 2)); } while (!rooms && tries++ < 80);
+    run.rooms = rooms; run.boss = pickBoss(n, fi); run.bossHit = 0;
+    if (S.goldheart) P.shield = Math.min(12, P.shield + 2 * S.goldheart);
+    rooms.list.forEach(function (c) { if ((S.map && c.type !== 'secret') || (S.compass && c.type !== 'normal' && c.type !== 'secret') || (S.xray && c.type === 'secret')) c.seen = true; });
+    enterRoom(rooms.start, null);
+    G.mode = 'play'; banner = { t: 3, a: 'FLOOR ' + (n + 1), b: F.name.toUpperCase() }; music.play(F.song);
+    if (n + 1 > SV.best) SV.best = n + 1; if (fi >= 6 && fi <= 11) SV.ev['af' + fi] = 1; persist(); grCheck();
+  };
+  var gen0 = genFloor;
+  genFloor = function (N) { var F = gen0(N); if (!F || !S) return F; var k = S.priceMul || 1;
+    if (k !== 1) F.list.forEach(function (c) { c.peds.forEach(function (p) { if (p.price) p.price = Math.max(1, Math.round(p.price * k)); }); c.pick.forEach(function (p) { if (p.price) p.price = Math.max(1, Math.round(p.price * k)); }); });
+    return F; };
+  /* ---------- the bosses: champions on the alternate floors, and the three at the very bottom ---------- */
+  BOSSES.sblum = { n: 'Super Blumhead', s: 'f_blum2_', hp: 450, spd: 0, moves: ['ring', 'aim', 'spiral', 'summon', 'slam', 'rain', 'beams', 'homing'], fly: 1, summon: 'blumeye', song: 'blum' };
+  BOSSES.pmoon = { n: 'The Pale Moon', s: 'f_moon_', hp: 420, spd: 0, moves: ['beams', 'rain', 'ring', 'spiral', 'homing', 'beams'], fly: 1, song: 'bmoon' };
+  BOSSES.egg = { n: 'The Almighty Egg', s: 'f_egg_', hp: 500, spd: 0, moves: ['ring', 'spiral', 'rain', 'summon', 'burst', 'beams', 'spread', 'homing', 'slam'], fly: 1, summon: 'creamblob', song: 'blum' };
+  var EXTRA = { beast: 'ring', sperm: 'spiral', pig: 'rain', ratking: 'homing', boner: 'ring', hotload: 'spiral', moon: 'homing', blum: 'beams' };
+  Object.keys(EXTRA).forEach(function (id) { var B = BOSSES[id], C = {}; for (var k in B) C[k] = B[k]; C.n = 'Champion ' + B.n.replace(/^The /, ''); C.s = 'f_c' + id + '_'; C.hp = Math.round(B.hp * 1.3); C.moves = B.moves.concat([EXTRA[id]]); C.champ = 1; BOSSES['c_' + id] = C; });
+  /* recoloured copies of the bosses' frames, once the sheet has loaded */
+  function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2; if (mx !== mn) { var d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function hsl2rgb(h, s, l) { function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 0.5) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; } if (!s) return [l * 255, l * 255, l * 255]; var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255]; }
+  function tint(src, dst, fn) { var f = X[src]; if (!f) return false; var q = GR6.cv(f[2], f[3]); q.g.drawImage(f[4] || KIT.sheet, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
+    var id = q.g.getImageData(0, 0, f[2], f[3]), d = id.data; for (var i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; var o = fn(d[i], d[i + 1], d[i + 2]); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; } q.g.putImageData(id, 0, 0); X[dst] = [0, 0, f[2], f[3], q.c]; return true; }
+  function hue(dh, ds, dl) { return function (r, g, b) { if (Math.max(r, g, b) - Math.min(r, g, b) < 14) return [r, g, b]; var h = rgb2hsl(r, g, b); return hsl2rgb((h[0] + dh + 1) % 1, Math.min(1, h[1] * ds), Math.min(1, h[2] * dl)); }; }
+  var tinted = false;
+  function makeTints() { if (tinted || !KIT.sheetReady) return; tinted = true;
+    Object.keys(EXTRA).forEach(function (id) { [0, 1].forEach(function (k) { tint('f_' + id + '_' + k, 'f_c' + id + '_' + k, hue(0.55, 1.1, 1.05)); }); });
+    [0, 1].forEach(function (k) { if (tint('f_blum2_' + k, 'f_sblum_' + k, function (r, g, b) { if (Math.max(r, g, b) - Math.min(r, g, b) < 14) return [r, g, b]; var h = rgb2hsl(r, g, b); return hsl2rgb(0.79, Math.min(1, h[1] * 1.15), h[2] * 0.82); })) BOSSES.sblum.s = 'f_sblum_';
+      if (tint('f_moon_' + k, 'f_pmoon_' + k, function (r, g, b) { var l = (r * 0.3 + g * 0.59 + b * 0.11); return [Math.min(255, l * 0.92 + 40), Math.min(255, l * 0.98 + 46), Math.min(255, l + 60)]; })) BOSSES.pmoon.s = 'f_pmoon_'; }); }
+  var tw = setInterval(function () { if (KIT.sheetReady) { makeTints(); clearInterval(tw); } }, 200);
+  /* the Almighty Egg, painted here: a huge cracked egg with an eye looking out of the crack */
+  (function () { [0, 1].forEach(function (k) { var q = GR6.cv(72, 90), g = q.g, E = GR6.E, RR = GR6.RR, Pp = GR6.P;
+    E(g, 36, 52, 32, 36, '#e8dcc0'); E(g, 36, 34, 25, 30, '#e8dcc0'); E(g, 32, 46, 27, 32, '#f6eed8'); E(g, 30, 30, 18, 22, '#fbf6e8'); E(g, 24, 22, 5, 8, '#ffffff');
+    E(g, 50, 66, 12, 14, '#d4c4a0');
+    g.strokeStyle = '#8a6a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 44); g.lineTo(18, 40); g.lineTo(24, 48); g.lineTo(34, 41); g.lineTo(44, 49); g.lineTo(54, 42); g.lineTo(64, 46); g.stroke();
+    g.fillStyle = '#12040a'; g.beginPath(); g.moveTo(14, 42); g.lineTo(24, 38 - k * 3); g.lineTo(34, 44 - k * 4); g.lineTo(46, 38 - k * 3); g.lineTo(58, 43); g.lineTo(46, 52 + k * 3); g.lineTo(34, 50 + k * 4); g.lineTo(22, 53); g.closePath(); g.fill();
+    E(g, 36, 46, 9, 6 + k * 2, '#ffe36a'); E(g, 36, 46, 5, 4 + k * 2, '#c4121c'); E(g, 36, 46, 2, 3 + k, '#12040a'); E(g, 34, 44, 1, 1, '#ffffff');
+    g.strokeStyle = '#c89020'; g.lineWidth = 1.2; [[20, 60, 26, 72, 22, 80], [50, 24, 56, 16, 62, 22], [44, 70, 52, 76, 50, 84]].forEach(function (l) { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.lineTo(l[4], l[5]); g.stroke(); });
+    if (k) { g.globalAlpha = 0.5; E(g, 36, 46, 16, 12, '#ffe36a'); g.globalAlpha = 1; E(g, 36, 46, 5, 6, '#c4121c'); E(g, 36, 46, 2, 4, '#12040a'); }
+    GR6.crisp(q.c, true); X['f_egg_' + k] = [0, 0, 72, 90, q.c]; }); })();
+  /* ---------- a boss goes down: marks, secrets, and the ways on ---------- */
+  function bossClear() {
+    room.cleared = true; sfx.play('door'); P.wardUsed = false;
+    if (S.regen && Math.random() < 0.4) { heal(1); pop(P.x, P.y - 40, '+HEALTH', '#ff6a74'); }
+    var b = run.boss, base = b.replace(/^c_/, ''); run.bossesDone.push(b);
+    room.pick.push({ k: 'heart', x: IW / 2 - 40, y: IH / 2 + 30 }); room.pick.push({ k: 'heart', x: IW / 2 + 40, y: IH / 2 + 30 });
+    st('bosses'); st('floors'); SV.bk[base] = (SV.bk[base] || 0) + 1; if (BOSSES[b].champ) st('champs');
+    var cf = 'cf_' + who(); st(cf); stMax('charfloors', SV.st[cf]);
+    if (NORMB.indexOf(base) >= 0) mark(base);
+    if (run.fi >= 6 && b !== 'egg') mark('alt');
+    if (!run.bossHit) mark('nohit');
+    if (run.floor === 0 && run.t < 180) SV.ev.f1fast = 1;
+    if (S.bossheal) heal(2 * S.bossheal);
+    var cx = IW / 2, way = 'IS DOWN. THE WAY DOWN IS OPEN';
+    if (base === 'blum') {
+      mark('blum'); SV.wins++; if (run.t < 1200) mark('speed'); grCheck(); persist();
+      if (!unl('a_ext')) { grWin('blum'); return; }
+      run.route = 'under'; room.trap = { x: cx - 60, y: IH / 2 + 40 }; room.beam = { x: cx + 60, y: IH / 2 + 40 }; way = 'IS DOWN. DOWN INTO THE UNDERLAIR, OR UP INTO THE LIGHT';
+    } else if (b === 'sblum' || b === 'pmoon') {
+      mark(b); grCheck(); persist();
+      if (!unl('a_egg')) { grWin(b); return; }
+      room.trap = { x: cx, y: IH / 2 + 50 }; way = 'IS DOWN. SOMETHING BELOW IS CRACKING';
+    } else if (b === 'egg') { mark('egg'); grCheck(); persist(); grWin('egg'); return; }
+    else {
+      room.trap = { x: cx, y: IH / 2 + 50 };
+      if (unl('a_alt') && run.floor < 5) { room.trap.x = cx - 50; room.trap2 = { x: cx + 50, y: IH / 2 + 50 }; way = 'IS DOWN. TWO WAYS DOWN'; }
+    }
+    room.peds.push({ x: cx, y: IH / 2 - 40, item: rollItem() });
+    banner = { t: 3, a: BOSSES[b].n.toUpperCase(), b: way }; music.play(run.F.song); sfx.play('win'); grCheck(); persist();
+  }
+  var clear0 = roomClear;
+  roomClear = function () {
+    var was = room.cleared, ty = room.type;
+    if (ty === 'boss') bossClear(); else clear0();
+    if (!was && room.cleared && G.mode === 'play') { st('rooms');
+      if (!room.gotHit && (ty === 'normal' || ty === 'challenge' || ty === 'miniboss' || ty === 'boss')) st('clean');
+      if (room.dark) st('dark'); if (room.form === 'ambush') st('ambush'); if (ty === 'challenge') st('chal'); if (ty === 'miniboss') st('mini');
+      if (S.soulroom && Math.random() < S.soulroom) room.pick.push({ k: 'shield', x: IW / 2, y: IH / 2 + 20 });
+      grCheck(); persist(); }
+  };
+  var enter0 = enterRoom;
+  enterRoom = function (c, fromDir) {
+    enter0(c, fromDir); c.gotHit = 0;
+    if (!c.g6v) { c.g6v = 1; st('rt_' + c.type); if (c.type === 'secret') st('secrets'); }
+    if (c.type === 'boss') run.bossHit = 0;
+    if (S && S.xray && room.hidden) for (var d in room.hidden) { var o = room.hidden[d]; room.doors[d] = o; o.doors[OPP[d]] = room; o.seen = true; delete room.hidden[d]; }
+    run.tiles = null; run.orbs = run.orbs || []; run.creep = []; run.mines = []; run.boomFx = [];
+  };
+  var pop0 = pop;
+  pop = function (x, y, t, c) { pop0(x, y, t, c); if (t === 'JACKPOT') st('jackpot'); var m = /^SACRIFICE (\d+)$/.exec(t); if (m) { st('sac'); stMax('sacmax', +m[1]); } };
+  GR6.grWin = grWin; GR6.bossClear = bossClear; GR6.who = who; GR6.mark = mark; GR6.depthFi = depthFi;
+})();
+
+/* update 246: what the new items do each step, how it all looks, and the screens (who goes down, secrets, items, marks) */
+(function () {
+  'use strict';
+  var GR6 = window.__gr246, CH = GR6.CH, X = KIT.SPR, ACH = GR6.ACH, ACHI = GR6.ACHI, st = GR6.st, who = GR6.who;
+  function stMax(k, v) { if (v > (SV.st[k] || 0)) SV.st[k] = v; }
+  window.grPre = function () { return CH[who()].pre; };
+  window.grName = function () { return CH[who()].n; };
+  /* ---------- each step of play ---------- */
+  function burst(x, y, d) { foes.forEach(function (e) { if (!e.dead && !e.ghost && Math.hypot(e.x - x, e.y - 8 - y) < 30 + e.r) dmgFoe(e, d, true); }); run.boomFx.push({ k: 'b', x: x, y: y, t: 0.25, r: 30 }); }
+  function bigBoom(b) {
+    foes.forEach(function (e) { var d = Math.hypot(e.x - b.x, e.y - b.y); if (!e.dead && d >= 50 + e.r && d < 88 + e.r) dmgFoe(e, 40 + run.floor * 6, true); });
+    for (var cy = 0; cy < ROWS; cy++) for (var cx = 0; cx < COLS; cx++) { var tx = cx * TS + 13, ty = cy * TS + 13, t = room.tiles[cy][cx]; if ((t === 1 || t === 3) && Math.hypot(tx - b.x, ty - b.y) < 76) { room.tiles[cy][cx] = 0; fxPuff(tx, ty, '#8a6a6e', 6); } }
+    run.boomFx.push({ k: 'b', x: b.x, y: b.y, t: 0.4, r: 88 });
+  }
+  function pre(dt) {
+    var moving = Math.hypot(P.vx, P.vy) > 20, fl = run.floor;
+    if (S.hyper && moving) P.cd -= dt * 0.3 * S.hyper;
+    if (run.burst > 0) run.burst -= dt;
+    if (S.baseSpeed) S.speed = Math.min(220, S.baseSpeed * (run.burst > 0 ? 1.3 : 1));
+    tears.forEach(function (t) { if (t.pet || t.bag) return;
+      if (S.wiggle) { t.wph = (t.wph || 0) + dt * 14; var a = Math.atan2(t.vy, t.vx) + Math.cos(t.wph) * 7 * dt, sp = Math.hypot(t.vx, t.vy); t.vx = Math.cos(a) * sp; t.vy = Math.sin(a) * sp; }
+      if (S.grow && t.l0) { var k = t.l0 - t.life; t.r = Math.min(t.r0 * 2.4, t.r0 + k * 6); t.dmg = t.d0 * (1 + k * 0.9); }
+      if (S.boomer && t.l0 && t.life < t.l0 * 0.55) { if (!t.back) { t.back = 1; t.hit = {}; }
+        var a2 = Math.atan2(P.y - 16 - t.y, P.x - t.x), sp2 = Math.hypot(t.vx, t.vy), ca = Math.atan2(t.vy, t.vx), dA = ((a2 - ca + Math.PI * 3) % (Math.PI * 2)) - Math.PI; ca += clamp(dA, -8 * dt, 8 * dt); t.vx = Math.cos(ca) * sp2; t.vy = Math.sin(ca) * sp2;
+        if (Math.hypot(P.x - t.x, P.y - 16 - t.y) < 10) t.life = 0; }
+      if (t.bnc > 0) { var nx = t.x + t.vx * dt, ny = t.y + t.vy * dt, bx = nx < 1 || nx > IW - 1, by = ny < -8 || ny > IH - 2;
+        if (!bx && !by && !S.spectral) { var tt = tileAt(nx, ny + 12); if (tt === 1 || tt === 3) { var t1 = tileAt(nx, t.y + 12); if (t1 === 1 || t1 === 3) bx = true; else by = true; } }
+        if (bx || by) { if (bx) t.vx = -t.vx; if (by) t.vy = -t.vy; t.bnc--; t.life = Math.max(t.life, 0.3); t.hit = {}; st('bounces'); } }
+    });
+    eshots.forEach(function (s) { if (s.g6) return; s.g6 = 1; if (S.slowmo) { s.vx *= 0.72; s.vy *= 0.72; if (s.life) s.life /= 0.72; } });
+    /* things that circle you: block shots, hurt what they touch */
+    var no = Math.min(6, Math.round(S.orbit || 0)); run.orbA = (run.orbA || 0) + dt * 2.6; run.orbs = [];
+    for (var i = 0; i < no; i++) { var oa = run.orbA + i * 6.283 / no, ox = P.x + Math.cos(oa) * 26, oy = P.y - 12 + Math.sin(oa) * 17; run.orbs.push({ x: ox, y: oy });
+      eshots.forEach(function (s) { if (s.puddle || s.k === 'drop' || s.delay > 0 || s.life <= 0) return; if (Math.hypot(s.x - ox, s.y - oy) < 8) { s.life = 0; st('blocks'); fxPuff(s.x, s.y, '#f1e7d0', 3); } });
+      foes.forEach(function (e) { if (e.dead || e.ghost) return; var ey = e.boss ? e.y - e.h * 0.4 : e.y - 8; e.orbT = (e.orbT || 0) - dt / no; if (e.orbT <= 0 && Math.hypot(e.x - ox, ey - oy) < e.r + 6) { e.orbT = 0.3; dmgFoe(e, 2 + fl * 0.6 + S.dmg * 0.3, true); } }); }
+    if (S.aura) { run.auraT = (run.auraT || 0) - dt; if (run.auraT <= 0) { run.auraT = 0.5; foes.forEach(function (e) { if (!e.dead && !e.ghost && Math.hypot(e.x - P.x, e.y - P.y) < 38 + e.r) { dmgFoe(e, Math.max(0.8, S.dmg * 0.3 * S.aura), true); if (S.poison) e.poison = Math.max(e.poison, 1); } }); } }
+    if (S.creep) { run.crT = (run.crT || 0) - dt; if (moving && run.crT <= 0) { run.crT = 0.18; run.creep.push({ x: P.x, y: P.y, t: 2.4 }); if (run.creep.length > 40) run.creep.shift(); } }
+    run.creep = (run.creep || []).filter(function (c) { c.t -= dt; return c.t > 0; });
+    if (run.creep.length) foes.forEach(function (e) { if (e.dead || e.ghost || (e.f && e.f.fly) || (e.B && e.B.fly)) return; e.crT = (e.crT || 0) - dt; if (e.crT > 0) return;
+      for (var j = 0; j < run.creep.length; j++) { var c = run.creep[j]; if (Math.hypot(e.x - c.x, e.y - c.y) < 10 + e.r) { e.crT = 0.4; dmgFoe(e, Math.max(0.6, S.dmg * 0.28), true); if (S.burn) e.burn = Math.max(e.burn, 1); if (S.poison) e.poison = Math.max(e.poison, 1); if (e.dead) st('kcreep'); break; } } });
+    if (S.mend) { run.mendT = (run.mendT || 0) + dt * S.mend; if (run.mendT >= 35) { run.mendT = 0; if (P.hp < S.hpMax) { heal(1); pop(P.x, P.y - 40, '+HEALTH', '#ff6a74'); } } }
+    if (S.bigbomb) bombs.forEach(function (b) { if (b.t - dt <= 0 && !b.g6x) { b.g6x = 1; bigBoom(b); } });
+    /* the other ways down */
+    if (room.trap2 && Math.hypot(P.x - room.trap2.x, P.y - room.trap2.y) < 12) { room.trap2 = null; run.nextAlt = true; sfx.play('door'); G.fadeIn = 0.6; newFloor(run.floor + 1); return; }
+    if (room.beam && Math.hypot(P.x - room.beam.x, P.y - room.beam.y) < 14) { room.beam = null; room.trap = null; run.route = 'cath'; sfx.play('power'); G.fadeIn = 0.8; KIT.flash(0.4); newFloor(run.floor + 1); return; }
+    /* keeping count */
+    var dc = P.coins - run.lastCoins;
+    if (dc > 0) { st('coins', dc); if (S.luckycoin && Math.random() < Math.min(0.8, S.luckycoin)) { P.coins += dc; pop(P.x, P.y - 40, 'x2', '#ffe36a'); } }
+    else if (dc < 0 && room.type !== 'arcade') st('spent', -dc);
+    run.lastCoins = P.coins; stMax('maxcoins', P.coins); if (P.coins >= 99) GR6.mark('rich');
+    if (P.keys < run.lastKeys) st('keys', run.lastKeys - P.keys); run.lastKeys = P.keys;
+    bombs.forEach(function (b) { if (!b.g6) { b.g6 = 1; st('bombs'); } });
+    var r = 0, p = 0; room.tiles.forEach(function (row) { row.forEach(function (t) { if (t === 1) r++; else if (t === 3) p++; }); });
+    if (run.tilesRoom === room && run.tiles) { if (r < run.tiles[0]) st('rocks', run.tiles[0] - r); if (p < run.tiles[1]) st('piles', run.tiles[1] - p); } run.tiles = [r, p]; run.tilesRoom = room;
+    if (room.chests) { var op = room.chests.filter(function (c) { return c.open; }).length; if (op > (room.g6ch || 0)) { st('chests', op - (room.g6ch || 0)); room.g6ch = op; } }
+    if (room.slot && room.slot.pulls > (room.g6pl || 0)) { st('pulls', room.slot.pulls - (room.g6pl || 0)); room.g6pl = room.slot.pulls; }
+    room.peds.forEach(function (pd) { if (pd.price && !pd.item && !pd.g6b) { pd.g6b = 1; st('buys'); } });
+    var pr = room.pick.filter(function (q) { return q.price; }).length; if (room.g6pr !== undefined && pr < room.g6pr) st('buys', room.g6pr - pr); room.g6pr = pr;
+    stMax('pets', pets.length);
+    run.chk = (run.chk || 0) - dt; if (run.chk <= 0) { run.chk = 0.6; GR6.grCheck(); }
+  }
+  function onHit(t, e) {
+    if (t.pet) { if (e.dead) st('petkills'); return; }
+    if (e.charm > 2.3 && !e.g6ch) { e.g6ch = 1; st('charms'); }
+    if (!e.boss) {
+      if (S.knock) { var sp = Math.hypot(t.vx, t.vy) || 1; moveBody(e, t.vx / sp * 14 * S.knock, t.vy / sp * 14 * S.knock, e.r, !!(e.f && e.f.fly)); }
+      if (S.freeze && Math.random() < S.freeze) { e.frz = 1.3; st('freezes'); }
+      if (S.fear && Math.random() < S.fear) { e.fear = 2.5; st('fears'); }
+    }
+    if (S.leech && Math.random() < S.leech) { heal(1); pop(P.x, P.y - 40, '+HEALTH', '#ff6a74'); }
+    if (S.chain && Math.random() < Math.min(0.8, S.chain)) { var o = null, bd = 90; foes.forEach(function (f) { if (f !== e && !f.dead && !f.ghost) { var d = Math.hypot(f.x - e.x, f.y - e.y); if (d < bd) { bd = d; o = f; } } });
+      if (o) { run.boomFx.push({ k: 'zap', x: e.x, y: e.y - 8, x2: o.x, y2: o.y - 8, t: 0.18 }); dmgFoe(o, (t.d0 || t.dmg) * 0.6, true); st('chains'); } }
+    if (S.splash) { foes.forEach(function (f) { if (f !== e && !f.dead && !f.ghost && Math.hypot(f.x - e.x, f.y - e.y) < 26 + f.r) dmgFoe(f, t.dmg * 0.4 * S.splash, true); }); fxPuff(e.x, e.y - 8, '#d88a3a', 6); fxPuff(e.x, e.y - 8, '#f2dea0', 4); }
+    if (S.split && !t.child && !t.g6split) { t.g6split = 1; var a = Math.atan2(t.vy, t.vx), sp2 = Math.hypot(t.vx, t.vy), rr = Math.max(2.5, t.r * 0.7);
+      [-0.7, 0.7].forEach(function (o2) { var h = {}; h[e.id] = 1; tears.push({ x: t.x, y: t.y, vx: Math.cos(a + o2) * sp2 * 0.85, vy: Math.sin(a + o2) * sp2 * 0.85, life: 0.45, dmg: t.dmg * 0.5, r: rr, hit: h, mine: 1, child: 1, spr: t.spr, l0: 0.45, r0: rr, d0: t.dmg * 0.5, bnc: 0 }); }); }
+  }
+  function post(before, hn) {
+    var byId = {}; foes.forEach(function (e) { if (e.id) byId[e.id] = e; });
+    before.forEach(function (t, i) {
+      var keys = t.hit ? Object.keys(t.hit) : []; if (keys.length > hn[i]) keys.slice(hn[i]).forEach(function (id) { var e = byId[id]; if (e) onHit(t, e); });
+      if (t.life <= 0 && !t.pet && !t.bag && S.explode && !t.g6dead) { t.g6dead = 1; burst(t.x, t.y, t.dmg * 0.6 * S.explode); st('booms'); }
+    });
+  }
+  var ush0 = updShots;
+  updShots = function (dt) {
+    if (G.mode !== 'play' || !room || !run || !S) { ush0(dt); return; }
+    var r0 = room; pre(dt); if (G.mode !== 'play' || room !== r0) return;
+    var before = tears.slice(), hn = before.map(function (t) { return t.hit ? Object.keys(t.hit).length : 0; });
+    ush0(dt); post(before, hn);
+    (run.boomFx || []).forEach(function (f) { f.t -= dt; }); run.boomFx = (run.boomFx || []).filter(function (f) { return f.t > 0; });
+  };
+  /* frozen foes stand still; scared ones run */
+  var uf0 = updFoes;
+  updFoes = function (dt) {
+    var held = [];
+    foes.forEach(function (e) { if (e.frz > 0 || e.fear > 0) { if (e.boss) { e.frz = e.fear = 0; return; } held.push([e, e.charm]); e.charm = 1e-9; } });
+    uf0(dt);
+    held.forEach(function (h) { var e = h[0]; e.charm = h[1];
+      if (e.frz > 0) e.frz -= dt;
+      else if (e.fear > 0) { e.fear -= dt; var dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1, sp = (e.f.spd || 40) * 0.8; e.face = dx > 0 ? 1 : -1; moveBody(e, dx / d * sp * dt, dy / d * sp * dt, e.r, !!e.f.fly); } });
+  };
+  /* ---------- drawing ---------- */
+  var dr0 = drawRoom;
+  drawRoom = function () {
+    dr0(); var c = KIT.ctx, t = KIT.t;
+    if (run.creep && run.creep.length) { var col = S.burn ? '#ff7a20' : S.poison ? '#7dff3a' : who() === 'lab' ? '#6e3e14' : who() === 'dribbles' ? '#9aff2a' : '#f1e0b0';
+      run.creep.forEach(function (q) { c.globalAlpha = Math.min(0.55, q.t * 0.4); c.fillStyle = col; c.beginPath(); c.ellipse(IX0 + q.x, IY0 + q.y, 9, 5, 0, 0, 6.29); c.fill(); }); c.globalAlpha = 1; }
+    if (room.trap2) { var x = IX0 + room.trap2.x, y = IY0 + room.trap2.y; KIT.spr('gr_trap', x, y, { anchor: 'c' }); c.globalAlpha = 0.35 + Math.sin(t * 4) * 0.1; c.fillStyle = '#8a0a3a'; c.beginPath(); c.ellipse(x, y, 16, 11, 0, 0, 6.29); c.fill(); c.globalAlpha = 1; KIT.text('THE DARK WAY', x, y + 14, { align: 'center', size: 6, col: '#ff6a9a' }); }
+    if (room.beam) { var bx = IX0 + room.beam.x, by = IY0 + room.beam.y, k = 0.5 + Math.sin(t * 3) * 0.15;
+      c.globalAlpha = 0.18 * k * 2; c.fillStyle = '#e8f4ff'; c.fillRect(bx - 14, IY0, 28, by - IY0); c.globalAlpha = 0.3 * k * 2; c.fillRect(bx - 6, IY0, 12, by - IY0); c.globalAlpha = 0.6; c.beginPath(); c.ellipse(bx, by, 16, 7, 0, 0, 6.29); c.fill(); c.globalAlpha = 1;
+      for (var i = 0; i < 5; i++) { var py = IY0 + ((t * 40 + i * 37) % (by - IY0)); R('#ffffff', bx - 6 + (i * 5) % 12, py, 1, 2); }
+      KIT.text('UP INTO THE LIGHT', bx, by + 10, { align: 'center', size: 6, col: '#9adfff' }); }
+    if (room.trap && (room.trap2 || room.beam)) KIT.text(room.beam ? 'DOWN' : 'DOWN', IX0 + room.trap.x, IY0 + room.trap.y + 14, { align: 'center', size: 6, col: '#a6968f' });
+  };
+  var dw0 = drawWorld;
+  drawWorld = function () {
+    dw0(); var c = KIT.ctx;
+    if (S.aura) { c.globalAlpha = 0.12 + Math.sin(KIT.t * 5) * 0.04; c.fillStyle = S.poison ? '#7dff3a' : '#ffe36a'; c.beginPath(); c.ellipse(IX0 + P.x, IY0 + P.y - 8, 42, 28, 0, 0, 6.29); c.fill(); c.globalAlpha = 1; }
+    (run.orbs || []).forEach(function (o, i) { var x = IX0 + o.x, y = IY0 + o.y; c.globalAlpha = 0.3; c.fillStyle = '#fff4c0'; c.beginPath(); c.arc(x, y, 6, 0, 6.29); c.fill(); c.globalAlpha = 1; KIT.spr(CH[who()].tear || 'gr_tearc', x, y, { anchor: 'c', sc: 1.3 }); });
+    foes.forEach(function (e) { if (e.dead) return; var x = IX0 + e.x, y = IY0 + e.y - 26;
+      if (e.frz > 0) { R('#9adfff', x - 4, y, 8, 1); R('#9adfff', x - 0.5, y - 4, 1, 9); R('#ffffff', x - 1, y - 1, 2, 2); }
+      else if (e.fear > 0) KIT.text('!', x, y - 4, { align: 'center', size: 8, col: '#b04aff' }); });
+    (run.boomFx || []).forEach(function (f) {
+      if (f.k === 'zap') { c.strokeStyle = '#ffe36a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(IX0 + f.x, IY0 + f.y); var mx = (f.x + f.x2) / 2 + rnd(-8, 8), my = (f.y + f.y2) / 2 + rnd(-8, 8); c.lineTo(IX0 + mx, IY0 + my); c.lineTo(IX0 + f.x2, IY0 + f.y2); c.stroke(); }
+      else { var k = 1 - f.t / 0.3; c.fillStyle = 'rgba(255,' + Math.round(220 - k * 120) + ',80,' + Math.max(0, 0.8 - k * 0.8) + ')'; c.beginPath(); c.arc(IX0 + f.x, IY0 + f.y, 6 + k * f.r, 0, 6.28); c.fill(); } });
+  };
+  /* secrets pop up at the bottom as they unlock */
+  function rewardDraw(a, x, y) { var r = a.r;
+    if (r.indexOf('ch:') === 0) KIT.spr(CH[r.slice(3)].pre + '_d0', x + 9, y + 20, { sc: 0.6 });
+    else if (r.indexOf('f:') === 0) KIT.spr(r === 'f:egg' ? 'f_egg_1' : 'gr_trap', x + 9, y + 9, { anchor: 'c', sc: r === 'f:egg' ? 0.22 : 0.8 });
+    else KIT.spr('it_' + r, x, y, { anchor: 'tl' }); }
+  function drawToasts() { var q = GR6.toasts[0]; if (!q) return; q.t -= 1 / 60; if (q.t <= 0) { GR6.toasts.shift(); return; }
+    var a = Math.max(0, Math.min(1, q.t * 3, (3.4 - q.t) * 4)), y = H - 50, x0 = W / 2 - 140; KIT.ctx.save(); KIT.ctx.globalAlpha = a;
+    KIT.panel(x0, y, 280, 42, { fill: 'rgba(14,7,8,0.92)' }); rewardDraw(q.a, x0 + 10, y + 12);
+    KIT.text('SECRET UNLOCKED', W / 2 + 10, y + 6, { align: 'center', size: 6, col: '#ffe36a' }); KIT.text(q.a.n, W / 2 + 10, y + 16, { align: 'center', size: 8, max: 230 }); KIT.text(GR6.rewardName(q.a), W / 2 + 10, y + 28, { align: 'center', size: 6, col: '#a6968f', max: 230 });
+    KIT.ctx.restore(); }
+  var dh0 = drawHud;
+  drawHud = function () { dh0(); if (run && run.lives > 0) { KIT.spr('gr_heart', 6, 31, { anchor: 'tl', sc: 0.8 }); KIT.text('x' + run.lives, 18, 33, { size: 6, col: '#ffe36a' }); } drawToasts(); };
+  var dt0 = drawTitle;
+  drawTitle = function () { dt0(); drawToasts(); };
+
+  /* ---------- the screens ---------- */
+  function whenReady(img, fn) { if (img && img.tagName === 'IMG' && !img.complete) img.addEventListener('load', fn); else fn(); }
+  function drawSpr(g, name, x, y, sc, sil) { var f = X[name]; if (!f) return; var img = f[4] || KIT.sheet;
+    whenReady(img, function () { if (!KIT.sheetReady && !f[4]) { setTimeout(function () { drawSpr(g, name, x, y, sc, sil); }, 150); return; }
+      g.imageSmoothingEnabled = false;
+      if (sil) { var q = GR6.cv(f[2], f[3]); q.g.drawImage(img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); q.g.globalCompositeOperation = 'source-in'; q.g.fillStyle = '#6a4a52'; q.g.fillRect(0, 0, f[2], f[3]); g.drawImage(q.c, 0, 0, f[2], f[3], Math.round(x), Math.round(y), f[2] * sc, f[3] * sc); }
+      else g.drawImage(img, f[0], f[1], f[2], f[3], Math.round(x), Math.round(y), f[2] * sc, f[3] * sc); }); }
+  function fitSpr(g, name, w, h, sil, pad) { var f = X[name]; if (!f) return; pad = pad || 6; var k = Math.max(1, Math.floor(Math.min((w - pad) / f[2], (h - pad) / f[3]))); if (f[2] * k > w || f[3] * k > h) k = Math.min(w / f[2], h / f[3]); drawSpr(g, name, (w - f[2] * k) / 2, (h - f[3] * k) / 2, k, sil); }
+  function drawChar(g, w, W2, H2, sil, big) {
+    var name = CH[w].pre + '_d0';
+    if (!big) { fitSpr(g, name, W2, H2, sil, 4); return; }
+    var f = X[name]; if (!f) return; var k = Math.max(1, Math.floor(Math.min((W2 - 10) / f[2], (H2 - 24) / f[3]))); drawSpr(g, name, (W2 - f[2] * k) / 2, 2, k, sil);
+    if (sil) return; var m = SV.mk[w] || {}; GR6.MK.forEach(function (key, i) { var x = 4 + (i % 8) * 11, y = H2 - 20 + Math.floor(i / 8) * 9; g.fillStyle = '#12040a'; g.fillRect(x, y, 9, 7); g.fillStyle = m[key] ? '#ffe36a' : '#3a2a2e'; g.fillRect(x + 1, y + 1, 7, 5); });
+  }
+  function charStats(w) { var s = { dmgAdd: 0, dmgMul: 1, rate: 2.7, rateMul: 1, range: 0.75, ss: 0, spd: 1, hpMax: 6 }; if (CH[w].modF) CH[w].modF(s, { roll: 0 }); return { hp: s.hpMax / 2, dmg: (3.5 + s.dmgAdd) * s.dmgMul, fire: s.rate * s.rateMul, spd: s.spd, range: s.range }; }
+  function lockHow(w) { var a = ACHI[CH[w].lock]; return a ? a.d + '.' : ''; }
+  function charSelect() {
+    var slots = GR6.ORDER.map(function (w) { var c = CH[w], ok = GR6.charOK(w), m = GR6.marksOf(w), s = charStats(w);
+      return { draw: function (g, W2, H2) { drawChar(g, w, W2, H2, !ok, W2 > 70); }, name: ok ? c.n : 'Locked', desc: ok ? c.pass.join('. ') + '.' : 'To unlock: ' + lockHow(w),
+        stats: ok ? [['HEARTS', String(s.hp)], ['DAMAGE', s.dmg.toFixed(1)], ['TEARS', s.fire.toFixed(1)], ['SPEED', s.spd.toFixed(2)], ['RANGE', s.range.toFixed(2)], ['MARKS', m + ' / 16']] : [],
+        tag: ok ? (m ? String(m) : '') : '?', gold: ok && w === SV.who, dim: !ok, dis: !ok, act: 'PLAY AS ' + (ok ? c.n.split(' ').pop().toUpperCase() : '???'), def: w === SV.who,
+        fn: function () { if (!ok) return; SV.who = w; persist(); KIT.closeMenu(); pets = []; newRun(); } }; });
+    KIT.inv({ cls: 'gr6', title: 'Who Goes Down?', cols: 4, min: 8, slots: slots, close: titleMenu, foot: 'Every character has 16 marks to earn, and every mark unlocks an item.' });
+  }
+  function rewardIcon(g, a, w, h, sil) { var r = a.r;
+    if (r.indexOf('ch:') === 0) fitSpr(g, CH[r.slice(3)].pre + '_d0', w, h, sil, 4);
+    else if (r.indexOf('f:') === 0) fitSpr(g, r === 'f:egg' ? 'f_egg_1' : r === 'f:ext' ? 'f_blum_0' : 'gr_trap', w, h, sil, 6);
+    else fitSpr(g, 'it_' + r, w, h, sil, 8); }
+  function progress(tab) {
+    var tabs = [['sec', 'SECRETS'], ['items', 'ITEMS'], ['marks', 'MARKS']].map(function (q) { return { label: q[1], on: q[0] === tab, fn: function () { progress(q[0]); } }; });
+    var nU = ACH.filter(function (a) { return GR6.unl(a.id); }).length, slots, title, foot;
+    if (tab === 'sec') { title = 'Secrets  ' + nU + ' / ' + ACH.length; foot = 'Do what a secret asks and what it unlocks joins the lair for every run after.';
+      slots = ACH.map(function (a) { var ok = GR6.unl(a.id); return { draw: function (g, w, h) { rewardIcon(g, a, w, h, !ok); }, name: a.n, desc: a.d + '. ' + (ok ? 'Unlocked: ' : 'Unlocks: ') + GR6.rewardName(a) + (ITEM[a.r] && ok ? ' (' + ITEM[a.r].d + ')' : ''), tag: ok ? '✓' : '', gold: ok, dim: !ok }; }); }
+    else if (tab === 'items') { var L = ITEMS.filter(function (it) { return it.id !== '_ch'; }), nOk = L.filter(function (it) { return GR6.itemOK(it.id); }).length, nSeen = L.filter(function (it) { return SV.seen[it.id]; }).length;
+      title = 'Items  ' + nSeen + ' found  ·  ' + nOk + ' / ' + L.length + ' unlocked'; foot = 'Locked items never turn up until their secret is done.';
+      slots = L.map(function (it) { var ok = GR6.itemOK(it.id), seen = SV.seen[it.id], la = ACHI[GR6.ITEMLOCK[it.id]];
+        return { draw: function (g, w, h) { fitSpr(g, 'it_' + it.id, w, h, !ok, 8); }, name: ok ? it.n : 'Locked', desc: ok ? it.d + (seen ? '.' : '. Not found yet.') : 'To unlock: ' + (la ? la.d + '.' : ''), tag: '', gold: !!seen, dim: !ok }; }); }
+    else { var tot = 0; GR6.ORDER.forEach(function (w) { tot += GR6.marksOf(w); }); title = 'Completion Marks  ' + tot + ' / ' + GR6.ORDER.length * 16; foot = 'Beat each boss, Blumhead and the lair\'s deepest with everyone.';
+      slots = GR6.ORDER.map(function (w) { var ok = GR6.charOK(w), m = SV.mk[w] || {};
+        return { draw: function (g, W2, H2) { drawChar(g, w, W2, H2, !ok, W2 > 70); }, name: ok ? CH[w].n : 'Locked', desc: ok ? GR6.marksOf(w) + ' of 16 marks, each one unlocks an item. ' + (GR6.marksOf(w) ? 'Done: ' + GR6.MK.filter(function (k) { return m[k]; }).map(function (k) { return GR6.MKS[k]; }).join(', ') + '. ' : '') + (GR6.marksOf(w) < 16 ? 'Still to do: ' + GR6.MK.filter(function (k) { return !m[k]; }).map(function (k) { return GR6.MKS[k]; }).join(', ') + '.' : '') : 'To unlock: ' + lockHow(w),
+          tag: ok ? String(GR6.marksOf(w)) : '?', gold: GR6.marksOf(w) === 16, dim: !ok }; }); }
+    KIT.inv({ cls: 'gr6', title: title, tabs: tabs, cols: tab === 'marks' ? 4 : 10, min: tab === 'marks' ? 8 : 0, slots: slots, close: titleMenu, foot: foot });
+  }
+  function floorsNow() { return GR6.unl('a_egg') ? 'Ten' : GR6.unl('a_ext') ? 'Eight' : 'Six'; }
+  titleMenu = function () {
+    G.mode = 'title'; run = null; music.play('grtitle'); GR6.grCheck(true);
+    var nU = ACH.filter(function (a) { return GR6.unl(a.id); }).length, tot = 0; GR6.ORDER.forEach(function (w) { tot += GR6.marksOf(w); });
+    var L = ITEMS.filter(function (it) { return it.id !== '_ch'; }), nOk = L.filter(function (it) { return GR6.itemOK(it.id); }).length, nSeen = L.filter(function (it) { return SV.seen[it.id]; }).length;
+    var sub = floorsNow() + " floors of Blumhead's Lair" + (GR6.unl('a_alt') ? ', and an alternate for each' : '') + '. A boss at the end of every one.' + (GR6.unl('a_egg') ? ' The Almighty Egg at the very bottom.' : GR6.unl('a_ext') ? ' Super Blumhead or the Pale Moon at the bottom.' : ' Blumhead at the bottom.');
+    KIT.menu({ cls: 'clear', logo: '../assets/gr-logo.webp', title: 'The Grinding of Cumhead', sub: sub,
+      items: [{ label: 'START A RUN', sub: 'As ' + CH[SV.who].n + '. Pick someone else on the next screen', fn: charSelect, cls: 'hot', def: true },
+        { label: 'SECRETS', sub: nU + ' of ' + ACH.length + ' unlocked', fn: function () { progress('sec'); } },
+        { label: 'ITEMS', sub: nSeen + ' found  ·  ' + nOk + ' of ' + L.length + ' unlocked', fn: function () { progress('items'); } },
+        { label: 'COMPLETION MARKS', sub: tot + ' of ' + GR6.ORDER.length * 16, fn: function () { progress('marks'); } },
+        { label: 'HOW TO PLAY', fn: helpMenu }],
+      note: 'Best floor ' + SV.best + '  ·  Runs ' + SV.runs + '  ·  Wins ' + SV.wins });
+  };
+  itemsMenu = function () { progress('items'); };
+  GR6.charSelect = charSelect; GR6.progress = progress;
+  var css = document.createElement('style'); css.textContent = '#menu.inv.gr6 .igrid{max-height:min(60vh,380px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c4121c #12040a}'; document.head.appendChild(css);
+  GR6.grCheck(true);
+  window.__gr6 = { GR6: GR6, SV: SV, ACH: ACH, CH: CH, get run() { return run; }, get S() { return S; }, get P() { return P; }, get room() { return room; }, get foes() { return foes; }, get tears() { return tears; },
+    unlockAll: function () { ACH.forEach(function (a) { SV.unl[a.id] = 1; }); persist(); }, lockAll: function () { SV.unl = {}; persist(); },
+    start: function (w) { SV.who = w; pets = []; newRun(); }, take: function (id) { takeItem(id); }, newFloor: function (n) { newFloor(n); }, roomClear: function () { roomClear(); }, enterRoom: function (c, d) { enterRoom(c, d); },
+    killAll: function () { foes.forEach(function (e) { e.hp = 0; killFoe(e); }); }, charSelect: charSelect, progress: progress, step: function (n) { for (var i = 0; i < n; i++) { KIT.tick(); update(1 / 60); } } };
+})();
+if (G.mode === 'title') titleMenu();
+
+/* ==== gr246 end ==== */
 </script>
 </body></html>
