@@ -20,8 +20,8 @@
 (function () {
   /* ================= 5. the bed ================= */
   function dk(h, k) { var c = hexrgb(h); return '#' + c.map(function (v) { var x = Math.max(0, Math.min(255, Math.round(v * k))).toString(16); return x.length < 2 ? '0' + x : x; }).join(''); } // a darker hex (shade() gives rgb(), which the mesh colours cannot read)
-  window.BED240 = function (m, g, x0, z0, x1, z1, ax, acc) { // the head is at the far end of ax ('x' or 'z')
-    acc = acc || '#8a0c18'; var wood = '#3a2416', dark = '#2a1a10', cream = '#f4efe2';
+  window.BED240 = function (m, g, x0, z0, x1, z1, ax, acc, pal) { // the head is at the far end of ax ('x' or 'z'); pal (update 241) recolours it
+    acc = acc || '#8a0c18'; pal = pal || {}; var wood = pal.wood || '#3a2416', dark = pal.dark || '#2a1a10', cream = pal.cream || '#f4efe2', pil = pal.pillow || '#ffffff', head = pal.head || dk(acc, 0.7), btn = pal.btn || dk(acc, 0.4);
     function B(u0, v0, y0, u1, v1, y1, col) { if (ax === 'x') boxC(m, x0 + u0, y0, z0 + v0, x0 + u1, y1, z0 + v1, col); else boxC(m, x0 + v0, y0, z0 + u0, x0 + v1, y1, z0 + u1, col); }
     function E(u, v, y, ru, rv, ry, col) { if (ax === 'x') ell(m, x0 + u, y, z0 + v, ru, ry, rv, col, 8, 4); else ell(m, x0 + v, y, z0 + u, rv, ry, ru, col, 8, 4); }
     var L = ax === 'x' ? x1 - x0 : z1 - z0, Wd = ax === 'x' ? z1 - z0 : x1 - x0, hb = 0.12;
@@ -32,11 +32,11 @@
     var dEnd = L - hb - 0.62; B(0.0, 0.0, 0.56, dEnd, Wd, 0.64, acc); B(-0.02, -0.02, 0.3, dEnd, 0.0, 0.64, acc); B(-0.02, Wd, 0.3, dEnd, Wd + 0.02, 0.64, acc); B(-0.02, -0.02, 0.3, 0.0, Wd + 0.02, 0.64, acc);
     B(dEnd - 0.16, 0.0, 0.64, dEnd, Wd, 0.67, cream); B(dEnd, 0.04, 0.56, dEnd + 0.04, Wd - 0.04, 0.665, cream); // the sheet turned down
     for (var r = 1; r < 4; r++) B(r * dEnd / 4 - 0.01, 0.0, 0.64, r * dEnd / 4 + 0.01, Wd, 0.645, dk(acc, 0.75)); // stitching
-    B(0.12, -0.03, 0.645, 0.46, Wd + 0.03, 0.665, '#12040a'); B(0.2, -0.031, 0.666, 0.24, Wd + 0.031, 0.668, '#c4121c'); B(0.34, -0.031, 0.666, 0.38, Wd + 0.031, 0.668, '#c4121c'); // the throw
-    var pu = L - hb - 0.3; E(pu, Wd * 0.27, 0.66, 0.2, Wd * 0.2, 0.09, '#ffffff'); E(pu, Wd * 0.73, 0.66, 0.2, Wd * 0.2, 0.09, '#ffffff'); E(pu - 0.02, Wd * 0.27, 0.7, 0.14, Wd * 0.14, 0.05, cream); E(pu - 0.02, Wd * 0.73, 0.7, 0.14, Wd * 0.14, 0.05, cream);
+    B(0.12, -0.03, 0.645, 0.46, Wd + 0.03, 0.665, pal.throwc || '#12040a'); B(0.2, -0.031, 0.666, 0.24, Wd + 0.031, 0.668, '#c4121c'); B(0.34, -0.031, 0.666, 0.38, Wd + 0.031, 0.668, '#c4121c'); // the throw
+    var pu = L - hb - 0.3; E(pu, Wd * 0.27, 0.66, 0.2, Wd * 0.2, 0.09, pil); E(pu, Wd * 0.73, 0.66, 0.2, Wd * 0.2, 0.09, pil); E(pu - 0.02, Wd * 0.27, 0.7, 0.14, Wd * 0.14, 0.05, cream); E(pu - 0.02, Wd * 0.73, 0.7, 0.14, Wd * 0.14, 0.05, cream);
     // the headboard: buttoned velvet with a wooden cap and posts
-    B(L - hb, -0.04, 0.18, L, Wd + 0.04, 1.25, dk(acc, 0.7)); B(L - hb - 0.02, -0.06, 1.25, L + 0.02, Wd + 0.06, 1.31, wood); B(L - hb - 0.02, -0.08, 0, L + 0.01, -0.0, 1.36, wood); B(L - hb - 0.02, Wd, 0, L + 0.01, Wd + 0.08, 1.36, wood);
-    for (var i = 0; i < 6; i++) for (var j = 0; j < 3; j++) E(L - hb - 0.005, (i + 0.5) * Wd / 6, 0.55 + j * 0.24 + (i % 2) * 0.12, 0.018, 0.018, 0.018, dk(acc, 0.4)); };
+    B(L - hb, -0.04, 0.18, L, Wd + 0.04, 1.25, head); B(L - hb - 0.02, -0.06, 1.25, L + 0.02, Wd + 0.06, 1.31, wood); B(L - hb - 0.02, -0.08, 0, L + 0.01, -0.0, 1.36, wood); B(L - hb - 0.02, Wd, 0, L + 0.01, Wd + 0.08, 1.36, wood);
+    for (var i = 0; i < 6; i++) for (var j = 0; j < 3; j++) E(L - hb - 0.005, (i + 0.5) * Wd / 6, 0.55 + j * 0.24 + (i % 2) * 0.12, 0.018, 0.018, 0.018, btn); };
 
   /* ================= 3. the radio at home ================= */
   var sr = stepRadio; stepRadio = function (dt) { if (G.homeRadio && G.interior && RAD.on && P && P.state !== 'car') { var st = P.state; P.state = 'car'; try { return sr.apply(this, arguments); } finally { P.state = st; } } return sr.apply(this, arguments); };
