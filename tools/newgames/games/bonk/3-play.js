@@ -4,7 +4,7 @@ var BONK = (function () {
   var UNIT = B3.UNIT, ENV = W3.ENV;
   B3.load();
   /* ---------- which model is who ---------- */
-  var CH3 = { cumhead: 'c_cumhead', spermaid: 'c_spermaid', greebo: 'c_greebo', pulsar: 'c_pulsar', ali: 'c_ali', tb: 'c_tb', amy: 'c_amy', sirj: 'cat', bonjo: 'c_bonjo', t: 'c_t', joff: 'c_joff', kaya: 'c_kaya', elden: 'c_elden', potbelly: 'c_potbelly', beebs: 'c_beeb', saba: 'c_saba' };
+  var CH3 = { cumhead: 'c_cumhead', spermaid: 'c_spermaid', greebo: 'c_greebo', pulsar: 'c_pulsar', ali: 'c_ali', tb: 'c_tb', amy: 'c_amy', sirj: 'cat', bonjo: 'c_bonjo', t: 'c_t', joff: 'c_joff', kaya: 'c_kaya', elden: 'c_elden', potbelly: 'c_potbelly', beebs: 'c_beeb', saba: 'c_saba', jizzelle: 'c_jizzelle', bigwad: 'c_bigwad', dribbles: 'c_dribbles' };
   var FR3 = { kaya: 'c_kaya', bonjo: 'c_bonjo', tb: 'c_tb', potbelly: 'c_potbelly', saba: 'c_saba', pulsar: 'c_pulsar', greebo: 'c_greebo', amy: 'c_amy', ali: 'c_ali', joff: 'c_joff' };
   var G_ = [0.45, 1.05, 0.45];
   var FOE3 = { rat: { m: 'f_rat' }, cultrat: { m: 'cultrat' }, creamblob: { m: 'f_blob' }, slime: { m: 'f_blob', t: [0.42, 1.05, 0.4] }, slimeY: { m: 'f_blob', t: [1.1, 0.95, 0.3] }, slimeB: { m: 'f_blob', t: [0.4, 0.6, 1.25] },
@@ -113,13 +113,15 @@ var BONK = (function () {
         B3.add(mdl, p.x, gy - B3.MODELS[mdl].bot * sc * UNIT, p.y, p._yaw || 0, { sc: sc, ph: (p.t || 0) * 10, am: p.mv ? 1 : 0.15 }); shadowAt(p.x, gy, p.y, 8); });
       [w.cat].concat(w.cats || []).forEach(function (c) { if (!c) return; var gy = hgt(c.x, c.y), sc = scaleFor('cat', 18); var px = c._px === undefined ? c.x : c._px, dx = c.x - px, dy = c.y - (c._py === undefined ? c.y : c._py); c._px = c.x; c._py = c.y; if (Math.hypot(dx, dy) > 0.1) c._yaw = Math.atan2(dx, dy);
         B3.add('cat', c.x, gy + (c.z || 0) - B3.MODELS.cat.bot * sc * UNIT, c.y, c._yaw || 0, { sc: sc, ph: KIT.t * 12, am: 1, tilt: c.j ? -0.4 : 0 }); shadowAt(c.x, gy, c.y, 9); }); }); }
-  var SHOTM = { heart: 's_heart', pizza: 's_pizza', coffee: 's_coffee', cleaver: 's_cleaver', token: 's_token', beer: 's_beer', drop: 'p_drop', sperm: 'p_drop', pie: 's_pie', pill: 'p_pill', saus: 's_saus', sausage: 's_saus', wave: 's_wave', cres: 's_cres', trident: 's_dagger', bone: 's_bone', coin: 's_coin', dagger: 's_dagger', pillb: 'p_pill' };
+  var SHOTM = { heart: 's_heart', pizza: 's_pizza', coffee: 's_coffee', cleaver: 's_cleaver', token: 's_token', beer: 's_beer', drop: 'p_drop', sperm: 'p_drop', pie: 's_pie', pill: 'p_pill', saus: 's_saus', sausage: 's_saus', wave: 's_wave', cres: 's_cres', trident: 's_dagger', bone: 's_bone', coin: 's_coin', dagger: 's_dagger', pillb: 'p_pill', cork: 's_cork', spanner: 's_spanner' };
   function shotModel(s) { if (SHOTM[s.k]) return SHOTM[s.k]; var n = s.spr || ''; if (/pie/.test(n)) return 's_pie'; if (/pill/.test(n)) return 'p_pill'; if (/saus/.test(n)) return 's_saus'; if (/wave/.test(n)) return 's_wave'; if (/tri|bolt/.test(n)) return 's_dagger'; return 'p_drop'; }
   var ORB3 = { fire: [1, 0.6, 0.19], goo: [0.6, 0.23, 0.85], bolt: [1, 0.78, 0.25], orb: [0.77, 0.07, 0.11], shard: [1, 0.2, 0.25], cork: [0.65, 0.4, 0.23] };
   function drawShots3() {
     shots.forEach(function (s) { var gy = hgt(s.x, s.y), m = shotModel(s), a = Math.atan2(s.vx || 0, s.vy || 0), H0 = 14, z = s.y + 16;
       if (s.k === 'wave') { B3.add('s_wave', s.x, gy, z, a, { sc: s.r / 13 * 1.1 }); B3.add('fx_ring', s.x, gy + 2, z, 0, { sc: s.r, sy: 3, unlit: 1, tint: [0.6, 0.95, 0.95], a: 0.6, glow: 1 }); return; }
       if (s.land && s.tx !== undefined) { var kl = Math.min(1, s.t / s.T), lx = s.x0 + (s.tx - s.x0) * kl, lz = s.y0 + (s.ty - s.y0) * kl; B3.add(m, lx, hgt(lx, lz) + 8 + Math.sin(kl * Math.PI) * 60, lz, s.t * 9, { sc: 1.1 * (s.vs || 1), tilt: s.t * 7 }); return; }
+      if (s.k === 'gflame') { var fk = s.vs || 1; B3.add('fx_ball', s.x, gy + 12, z, 0, { sc: s.r * 0.5 * fk, unlit: 1, tint: [0.3, 0.85, 0.08], a: 0.9 }); B3.add('fx_ball', s.x, gy + 12, z, 0, { sc: s.r * 0.95 * fk, unlit: 1, tint: [0.35, 0.9, 0.1], a: 0.25, glow: 1 }); return; }
+      if (s.k === 'spanner') B3.add('fx_ball', s.x, gy + H0, z, 0, { sc: 4.5 * (s.sc || 1), unlit: 1, tint: [0.45, 1, 0.2], a: 0.22, glow: 1 });
       if (s.k === 'pie' || m === 's_pie') { var k = Math.min(1, s.t / Math.max(0.2, s.life || 1)); H0 = 12 + Math.sin(k * Math.PI) * 50; }
       var sc = (s.k === 'drop' ? s.r / 4 : (s.sc || 1) * (s.vs || 1)) * (m === 'p_drop' ? 0.55 : m === 'p_pill' ? 0.6 : 0.045 * UNIT / 1);
       B3.add(m, s.x, gy + H0, z, m === 'p_drop' || m === 's_dagger' || m === 's_saus' || m === 's_heart' ? a : (s.rot || 0) + s.t * 6, { sc: sc, tilt: m === 'p_drop' ? 1.4 : 0, am: 0 });

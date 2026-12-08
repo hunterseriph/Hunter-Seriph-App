@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
 const DIR = __dirname, OUT = path.join(DIR, 'models.js');
 (async () => { const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 900, height: 520 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
-  await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + path.resolve(DIR, '../../../../www/games/cum-city-nights.html')); await p.waitForTimeout(1500);
+  await p.route(/^https?:\/\/(?!localhost)/, r => r.abort()); await p.goto(process.env.BAKE_URL || ('file://' + path.resolve(DIR, '../../../../www/games/cum-city-nights.html'))); // BAKE_URL: http://localhost:<port>/games/cum-city-nights.html when a texture is an image file (file:// taints the atlas) await p.waitForTimeout(1500);
   await p.addScriptTag({ content: fs.readFileSync(path.join(DIR, 'bake-shim.js'), 'utf8') });
   await p.addScriptTag({ content: fs.readFileSync(path.join(DIR, 'm-new.js'), 'utf8') });
   if (errs.length) { console.log('LOAD ERR', errs); }
@@ -16,7 +16,7 @@ const DIR = __dirname, OUT = path.join(DIR, 'models.js');
     function xfm(M, d, out) { for (var i = 0; i < d.length; i += 16) { var x = d[i], y = d[i + 1], z = d[i + 2], nx = d[i + 12], ny = d[i + 13], nz = d[i + 14];
         out.push(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14], d[i + 3], d[i + 4], d[i + 5], d[i + 6], d[i + 7], d[i + 8], d[i + 9], d[i + 10], d[i + 11],
           M[0] * nx + M[4] * ny + M[8] * nz, M[1] * nx + M[5] * ny + M[9] * nz, M[2] * nx + M[6] * ny + M[10] * nz, d[i + 15]); } }
-    var RIGL = ['cumhead', 'spermaid', 'greebo', 'pulsar', 'ali', 'amy', 'tb', 'saba', 'joff', 'potbelly', 'laboozie', 'pieclown', 'knight2', 'zombie2', 'goon', 'bonjo', 't', 'kaya', 'elden', 'beeb'], META = {};
+    var RIGL = ['cumhead', 'spermaid', 'greebo', 'pulsar', 'ali', 'amy', 'tb', 'saba', 'joff', 'potbelly', 'laboozie', 'pieclown', 'knight2', 'zombie2', 'goon', 'bonjo', 't', 'kaya', 'elden', 'beeb', 'jizzelle', 'bigwad', 'dribbles'], META = {};
     RIGL.forEach(function (n) { var r = RIGS[n]; if (!r) { META[n] = null; return; } var D = r.D, S = r.P, parts = {};
       
       META[n] = { D: D, eyeY: r.eyeY, drip: r.drip ? 1 : 0, dripAt: r.dripAt || null, parts: parts };
@@ -62,6 +62,9 @@ const DIR = __dirname, OUT = path.join(DIR, 'models.js');
     var bytes = [], head = [], miss = [];
     function pushArr(ta) { var u8 = new Uint8Array(ta.buffer, ta.byteOffset, ta.byteLength); var o = 0; bytes.forEach(function (bb) { o += bb.length; }); bytes.push(u8.slice()); return o; }
     LIST.forEach(function (q) { var name = q[0], d = q[1], tg = q[2], fn = q[3]; if (!d) { miss.push(name); return; }
+      // a triangle with a broken corner (a zero-length part makes NaN) is dropped, or the whole model's size reads as nothing
+      var badT = false; for (var bi = 0; bi < d.length; bi++) if (!isFinite(d[bi])) { badT = true; break; }
+      if (badT) { var dv = [], tv = []; for (var ti = 0; ti + 48 <= d.length; ti += 48) { var ok = true; for (var bj = ti; bj < ti + 48; bj++) if (!isFinite(d[bj])) { ok = false; break; } if (!ok) continue; for (bj = ti; bj < ti + 48; bj++) dv.push(d[bj]); if (tg) for (bj = ti / 4; bj < ti / 4 + 12; bj++) tv.push(tg[bj]); } d = new Float32Array(dv); if (tg) tg = new Float32Array(tv); }
       var map = {}, uv = [], idx = [], mx = 0.001; for (var i = 0; i < d.length; i += 16) mx = Math.max(mx, Math.abs(d[i]), Math.abs(d[i + 1]), Math.abs(d[i + 2]));
       var ps = mx / 32000, PV = [], tagT = {}, nt = 0, tagI = [];
       for (var j = 0, n = d.length / 16; j < n; j++) { var i2 = j * 16, t = tg ? [tg[j * 4], tg[j * 4 + 1], tg[j * 4 + 2], tg[j * 4 + 3]] : null; if (fn) { var r = fn(d[i2], d[i2 + 1], d[i2 + 2]); if (r) t = r; }
