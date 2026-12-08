@@ -103,7 +103,7 @@
     b.style.transform = 'matrix3d(' + [t[0], t[3], 0, t[6], t[1], t[4], 0, t[7], 0, 0, 1, 0, t[2], t[5], 0, t[8]].join(',') + ')';
     b.style.visibility = Y.ok ? 'visible' : 'hidden'; Y.hole = Y.ok && Y.playing !== -1 ? sc : null; }
   var di2 = drawInterior; drawInterior = function (look) { var r = di2.apply(this, arguments); try { tvStep(); } catch (e) { } return r; };
-  function tvStep() { var I = G.interior, c = I && I.RM && I.RM.crt, on = c && navigator.onLine !== false && !Y.fail && G.mode === 'play';
+  function tvStep() { var I = G.interior, c = I && I.RM && I.RM.crt, on = c && navigator.onLine !== false && !Y.fail && G.mode === 'play' && !SV.tvOff239; /* update 239: the TV can be turned off */
     if (!on) { if (Y.box) kill(); return; } var key = (I.key || I.id) + ':' + (I.home || ''); if (Y.key !== key) make(key, CRTSCREEN223(c)); if (!Y.box) return; var sc = Y.sc = CRTSCREEN223(c);
     var busy = (window.SB198 && SB198.on) || (window.MINI236 && MINI236.on()) || G.cut;
     if (busy) { Y.box.style.visibility = 'hidden'; Y.hole = null; if (Y.pl && Y.pl.pauseVideo && Y.playing) try { Y.pl.pauseVideo(); Y.paused = 1; } catch (e) {} return; }
@@ -134,10 +134,10 @@
   function lerp(a, b, k) { return a + (b - a) * k; } function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
   function sprayGo() { var S = G.seat, smoking = !!(S && S.lit && (typeof holding !== 'function' || holding(S))); G.seat = null;
     var from = [CAM.x, CAM.y, CAM.z, CAM.at ? [CAM.at[0], CAM.at[1], CAM.at[2]] : [P.x, P.y + 1, P.z]];
-    GO = 1; try { sprayMenu(); } finally { GO = 0; } var D = DIR198, R = CLUBROOM198(), A = seatAt(); if (!D || !R || !A) return; UP = { D: D, y: A.y }; var SX = A.x, SY = A.y, reach = SX - A.tx + 0.15;
+    GO = 1; try { sprayMenu(); } finally { GO = 0; } var D = DIR198, R = CLUBROOM198(), A = seatAt(); if (!D || !R || !A) return; UP = { D: D, y: A.y }; var SS = S && S.s, SX = SS ? SS.x + 0.08 : A.x, SY = SS ? SS.y : A.y, SZ = SS ? SS.z : R.sz, reach = SX - A.tx + 0.15; UP.y = SY; /* update 239: from whichever seat on the sofa you are in */
     var mix = window.DIRMIX198, T0 = smoking ? 2.7 : 0, a = -Math.PI / 2, fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
-    var head = [SX + fx * 0.06, SY + 1.12, R.sz + fz * 0.06], close = [head[0] + fx * 1.45 - rx * 0.6, head[1] + 0.08, head[2] + fz * 1.45 - rz * 0.6, [head[0] + rx * 0.12, head[1] - 0.12, head[2] + rz * 0.12]];
-    var side = [SX + fx * 1.0 - rx * 2.1, SY + 1.0, R.sz + fz * 1.0 - rz * 2.1, [SX + fx * 0.6, SY + 0.2, R.sz + fz * 0.6]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], step0 = D.step, puffed = 0;
+    var head = [SX + fx * 0.06, SY + 1.12, SZ + fz * 0.06], close = [head[0] + fx * 1.45 - rx * 0.6, head[1] + 0.08, head[2] + fz * 1.45 - rz * 0.6, [head[0] + rx * 0.12, head[1] - 0.12, head[2] + rz * 0.12]];
+    var side = [SX + fx * 1.0 - rx * 2.1, SY + 1.0, SZ + fz * 1.0 - rz * 2.1, [SX + fx * 0.6, SY + 0.2, SZ + fz * 0.6]], tv = R.cam || [R.tvx + 1.25, R.tvy, R.tvz, [R.tvx, R.tvy, R.tvz]], step0 = D.step, puffed = 0;
     function toke(t) { if (t < 0.3) return 0; if (t < 0.75) return ease((t - 0.3) / 0.45); if (t < 1.65) return 1; if (t < 2.05) return 1 - ease((t - 1.65) / 0.4); return 0; }
     D.cam = function (t) { if (t < T0) return t < 0.85 ? mix(from, close, t / 0.85) : close; var u = t - T0, A = smoking ? close : from; if (u < 0.7) return mix(A, side, u / 0.7); if (u < 1.4) return side; return mix(side, tv, (u - 1.4) / 1.6); }; // to his side to watch him reach for the pad, then in to the telly
     D.pose = function (t) { var Q = pose0(); poseSit(Q); Q.y = -0.45;
@@ -147,7 +147,7 @@
     D.prop = function (t) { var u = t - T0, k = u < 0.45 ? 0 : ease((u - 0.45) / 0.5), fwd = lerp(reach, 0.32, k) - scoot(u) * (1 - k), hy = lerp(A.ty + 0.03, P.y + 0.68, k); R3.draw(SPRAYPAD198(), ATT, { m: MD(P.x + fx * fwd, hy, P.z + fz * fwd, a, -0.5 * k, 0, 1.7) }); /* the size of his hands */
       if (t < T0 + 0.5 && smoking && window.drawJoint) { var up = t < T0 ? toke(t) : 0, tj = up >= 1 ? 0.35 * 2.4 / 2 : Math.asin(Math.min(1, up)) / Math.PI * 0.35 * 2.4; drawJoint(P.x, P.y, P.z, P.a, tj); } };
     function scoot(u) { return u > 0 && u < 1.3 ? 0.35 * Math.sin(Math.min(1, u / 1.3) * Math.PI) : 0; } // shuffles to the edge of the seat to reach the table, then back
-    D.step = function (t, dt) { var fin = function () { var u = t - T0; P.x = SX + fx * scoot(u); P.z = R.sz; P.a = a; P.y = SY; }; fin();
+    D.step = function (t, dt) { var fin = function () { var u = t - T0; P.x = SX + fx * scoot(u); P.z = SZ; P.a = a; P.y = SY; }; fin();
       if (smoking && t > 1.85 && !puffed) { puffed = 1; G.high = Math.min(0.9, (G.high || 0) + 0.15); for (var k = 0; k < 9; k++) addFx({ k: 'puff', x: head[0] + fx * 0.2, y: head[1] - 0.05, z: head[2] + fz * 0.2, vx: fx * rnd(0.3, 0.7) + rnd(-0.15, 0.15), vy: rnd(0.15, 0.45), vz: fz * rnd(0.3, 0.7) + rnd(-0.15, 0.15), life: 2.6 + k * 0.2, s0: 0.12, grow: 0.7, col: [0.88, 0.88, 0.85], a0: 0.5 }); }
       if (t >= T0 && step0) step0(t - T0, dt); fin(); };
   }
