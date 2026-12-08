@@ -38,7 +38,10 @@
     natty: [[3, 3, 5, 3, 3], ['A Blade With Bite', 'Hits do 40% more damage.', { dmg: 1.4 }], 'Nattyboro enchants blades for a living. A blade without a bite is merely a stick, and Nattyboro does not carry sticks.'],
     judge: [[3, 3, 3, 3, 4], ['Light or Shadow', 'Every crime brings 40% less heat.', { heat: 0.6 }], 'Judgement sells spells of light and shadow, and both have a price. The cops never quite remember seeing Judgement there.'],
     fate: [[3, 3, 3, 3, 5], ['Stacked Deck', 'Earns 30% more money.', { cash: 1.3 }], 'Stacked Fate deals at his own table, and the deck was never yours. He always seems to know how the next hand goes.'],
-    bates: [[4, 3, 3, 3, 3], ['Inner Peace', 'Health comes back on its own.', { regen: 1.6 }], 'Master Bates keeps an Emporium and a very clear head. One must clear one\'s head before one proceeds.']
+    bates: [[4, 3, 3, 3, 3], ['Inner Peace', 'Health comes back on its own.', { regen: 1.6 }], 'Master Bates keeps an Emporium and a very clear head. One must clear one\'s head before one proceeds.'],
+    jizzelle: [[3, 4, 2, 4, 5], ['Guest List', 'Earns 20% more money, and 10% off everything you buy.', { cash: 1.2, shop: 0.9 }], 'Spermaid\'s relative, new in town. Runs The Drop, the red light district\'s nightclub, and lives over it. Lashes like spiders, and everyone\'s on her guest list until they aren\'t.'],
+    bigwad: [[5, 2, 5, 3, 2], ['Mosh Pit', 'Hits do 50% more damage, and he takes 15% less damage.', { dmg: 1.5, def: 0.85 }], 'Spermaid\'s brother and the biggest load in Cum City. Runs the motor shop now Saba\'s busy with his Hemporium. Doesn\'t talk much. Doesn\'t need to.'],
+    dribbles: [[3, 5, 2, 4, 3], ['Hyper', 'Runs 20% faster, and cars go 10% faster.', { run: 1.2, drive: 1.1 }], 'Cumhead\'s cousin. Works the bays at Cream Customs and has never once sat still. Goggles on, tongue out, foot down.']
   };
   var ORDER = Object.keys(C).filter(function (k) { return k !== 'cumhead' && CAST[k]; }), STN = ['HEALTH', 'SPEED', 'STRENGTH', 'DRIVING', 'STYLE'];
   function homeOf(k) { var s = CAST[k] && CAST[k].shop; return SHOPS[s] ? s : 'club'; }

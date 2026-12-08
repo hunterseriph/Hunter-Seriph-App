@@ -31,9 +31,9 @@ var RACERS = [
   { id: 'blumhead', n: 'Blumhead', head: '#6a2a8a', pod: '#2a0a2a', trim: '#7aff3a', glow: '#c040ff', st: [5, 2, 3, 4], face: 'blum', crown: 1, big: 1.15, d: 'He wants the Egg for himself. Fast and heavy.' },
   { id: 'lab', n: 'Shithead Laboozie', head: '#7a4a22', pod: '#5a3010', trim: '#ff7a1a', glow: '#ffb040', st: [3, 3, 4, 3], face: 'lab', hat: 'sheriff', d: 'The Sheriff of Cum City, sunglasses on, in the tunnel.' },
   { id: 'greebo', n: 'Greebo', head: '#f1e7d0', pod: '#f1e7d0', trim: '#c8903a', glow: '#ffe36a', st: [4, 2, 2, 5], face: 'greebo', beard: '#c86a2a', hat: 'chef', d: 'Heavy as a cream pie. Hard to stop once he gets going.' },
-  { id: 'jizzelle', n: 'Jizzelle', head: '#ffc8dc', pod: '#ff3aa0', trim: '#12040a', glow: '#ff7ab0', st: [3, 4, 4, 2], face: 'jizz', bow: '#ff2630', d: 'New in town. Lashes like spiders, drives like the devil.' },
-  { id: 'bigwad', n: 'Big Wad', head: '#c8c4bc', pod: '#3a3a42', trim: '#ffe36a', glow: '#ffe36a', st: [5, 1, 2, 5], face: 'wad', mohawk: '#c4121c', big: 1.2, d: 'The biggest load in the tunnel. Turns like a fridge.' },
-  { id: 'dribbles', n: 'Dribbles', head: '#e8f0c8', pod: '#3a8a2a', trim: '#ffe36a', glow: '#7aff6a', st: [2, 4, 5, 1], face: 'drib', goggles: 1, small: 1, big: 0.85, d: 'Tiny, twitchy, goggles on. Corners like nothing else.' }
+  { id: 'jizzelle', n: 'Jizzelle', head: '#f4c6cc', pod: '#ff3aa0', trim: '#12040a', glow: '#ff7ab0', st: [3, 4, 4, 2], face: 'jizz', bow: '#ff2630', d: 'New in town. Lashes like spiders, drives like the devil.' },
+  { id: 'bigwad', n: 'Big Wad', head: '#ddd0bc', pod: '#3a3a42', trim: '#ffe36a', glow: '#ffe36a', st: [5, 1, 2, 5], face: 'wad', mohawk: '#c4121c', big: 1.2, d: 'The biggest load in the tunnel. Turns like a fridge.' },
+  { id: 'dribbles', n: 'Dribbles', head: '#f2cf9e', pod: '#3a8a2a', trim: '#ffe36a', glow: '#7aff6a', st: [2, 4, 5, 1], face: 'drib', goggles: 1, small: 1, big: 0.85, d: 'Tiny, twitchy, goggles on. Corners like nothing else.' }
 ];
 var RC = {}; RACERS.forEach(function (r) { RC[r.id] = r; });
 
@@ -72,7 +72,7 @@ var HIPAINT = {
   finish: function (g) { for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#12040a' : '#f1e7d0'; g.fillRect(x * 8, y * 8, 8, 8); } }
 };
 // the faces: big cartoon eyes on the droplets
-function faceP(o) { return function (g) { g.clearRect(0, 0, 64, 64);
+function faceP(o) { return function (g) { g.clearRect(0, 0, 64, 64); if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, 64, 64); }
   function eye(x, y, rx, ry) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.283); g.fill(); g.strokeStyle = '#12040a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#12040a'; g.beginPath(); g.ellipse(x + rx * 0.2, y + ry * 0.15, rx * 0.5, ry * 0.55, 0, 0, 6.283); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + rx * 0.35, y - ry * 0.15, rx * 0.18, 0, 6.283); g.fill(); }
   if (o.shades) { g.fillStyle = '#12040a'; g.beginPath(); g.ellipse(21, 28, 11, 7, 0, 0, 6.283); g.ellipse(43, 28, 11, 7, 0, 0, 6.283); g.fill(); g.fillRect(28, 26, 8, 3); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(14, 24, 6, 2); g.fillRect(36, 24, 6, 2); }
   else { eye(21, 28, o.er || 9, o.ery || 11); eye(43, 28, o.er || 9, o.ery || 11); }
@@ -84,8 +84,54 @@ function faceP(o) { return function (g) { g.clearRect(0, 0, 64, 64);
   if (o.beard) { g.fillStyle = o.beard; g.beginPath(); g.moveTo(8, 40); g.quadraticCurveTo(32, 76, 56, 40); g.quadraticCurveTo(32, 58, 8, 40); g.fill(); }
   if (o.lips) { g.fillStyle = '#ff2630'; g.beginPath(); g.ellipse(32, 49, 7, 3.5, 0, 0, 6.283); g.fill(); }
 }; }
-HIPAINT.f_cum = faceP({ grin: 1 }); HIPAINT.f_maid = faceP({ lash: 1, lips: 1 }); HIPAINT.f_blum = faceP({ brow: 1, sneer: 1, er: 8, ery: 8 }); HIPAINT.f_lab = faceP({ shades: 1, grin: 1 });
-HIPAINT.f_greebo = faceP({ beard: '#c86a2a' }); HIPAINT.f_jizz = faceP({ lash: 1, lips: 1, er: 10, ery: 12 }); HIPAINT.f_wad = faceP({ brow: 1, sneer: 1, er: 7, ery: 7 }); HIPAINT.f_drib = faceP({ goggles: 1, grin: 1, er: 7, ery: 8 });
+HIPAINT.f_cum = faceP({ grin: 1, bg: '#f1e7d0' }); HIPAINT.f_maid = faceP({ lash: 1, lips: 1, bg: '#f4ece0' }); HIPAINT.f_blum = faceP({ brow: 1, sneer: 1, er: 8, ery: 8, bg: '#6a2a8a' }); HIPAINT.f_lab = faceP({ shades: 1, grin: 1, bg: '#7a4a22' });
+HIPAINT.f_greebo = faceP({ beard: '#c86a2a', bg: '#f1e7d0' });
+/* update 243: Jizzelle, Big Wad and Dribbles have the faces from their Cum City Nights models, and every face is painted on
+   its head's own colour and wrapped round the head (no flat patch on the front any more) */
+var K0 = '#12040a';
+function fEll(g, x, y, rx, ry, fill, line, lw) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = lw || 3; g.strokeStyle = line; g.stroke(); } }
+function fLine(g, pts, w, col) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) { var p = pts[i]; if (p.length === 4) g.quadraticCurveTo(p[0], p[1], p[2], p[3]); else g.lineTo(p[0], p[1]); } g.lineWidth = w; g.strokeStyle = col || K0; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
+function fShape(g, pts, fill, line, lw) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) { var p = pts[i]; if (p.length === 4) g.quadraticCurveTo(p[0], p[1], p[2], p[3]); else g.lineTo(p[0], p[1]); } g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = lw || 3; g.strokeStyle = line; g.lineJoin = 'round'; g.stroke(); } }
+function face2(fn, bg) { return function (g) { g.fillStyle = bg; g.fillRect(0, 0, 64, 64); g.save(); g.scale(0.5, 0.5); fn(g); g.restore(); }; }
+var K = K0, JZ = '#f4c6cc', BW = '#ddd0bc', DB = '#f2cf9e';
+function bigEye(g, x, y, rx, ry, px, py) { fEll(g, x, y, rx, ry, '#fffaf0', K, 5); fEll(g, x + px, y + py, rx * 0.66, ry * 0.66, K); g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(x + px, y + py); g.lineTo(x + px - rx * 0.6, y + py - ry * 0.45); g.lineTo(x + px - rx * 0.05, y + py - ry * 0.62); g.closePath(); g.fill(); }
+function sweat(g, x, y, col, line) { g.globalAlpha = 0.6; fShape(g, [[x, y], [x - 6, y + 14, x, y + 20], [x + 6, y + 14, x, y]], col, line, 2); g.globalAlpha = 1; }
+HIPAINT.f_jizz = face2(function (g) {
+    g.globalAlpha = 0.85; fShape(g, [[28, 52], [44, 30, 62, 46], [50, 50, 28, 52]], '#ff86c4'); fShape(g, [[68, 44], [86, 28, 102, 48], [86, 46, 68, 44]], '#ff86c4'); g.globalAlpha = 1;
+    bigEye(g, 46, 62, 14, 18, 4, 4); bigEye(g, 84, 60, 14, 18, 4, 4);
+    [[32, 52, 22, 44], [30, 58, 20, 54], [33, 46, 26, 36]].forEach(function (l) { fLine(g, [[l[0], l[1]], [l[2], l[3]]], 3.2); });
+    [[98, 50, 108, 42], [100, 56, 110, 52], [96, 44, 102, 34]].forEach(function (l) { fLine(g, [[l[0], l[1]], [l[2], l[3]]], 3.2); });
+    fLine(g, [[34, 32], [46, 24, 58, 30]], 2.6); fLine(g, [[72, 28], [86, 22, 98, 30]], 2.6);
+    fLine(g, [[50, 92], [66, 104, 86, 92]], 4.2); fLine(g, [[84, 88], [90, 90, 88, 96]], 3);
+    fLine(g, [[104, 70], [113, 76, 106, 84]], 3.5);
+    sweat(g, 20, 58, '#ffeef0', '#d89aa0');
+    g.globalAlpha = 0.4; fEll(g, 30, 84, 9, 5, '#ff7aa0'); fEll(g, 100, 80, 9, 5, '#ff7aa0'); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(220,120,130,.55)'; [[24, 92], [30, 96], [22, 98]].forEach(function (d) { g.beginPath(); g.arc(d[0], d[1], 1.6, 0, 6.3); g.fill(); });
+  }, JZ);
+HIPAINT.f_wad = face2(function (g) {
+    function eye(x, y, ang) { fEll(g, x, y, 13, 15, '#fffaf0', K, 4.5); fEll(g, x + 3, y + 4, 8, 10, K); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x - 1, y, 2.6, 0, 6.3); g.fill();
+      g.fillStyle = BW; g.beginPath(); g.moveTo(x - 18, y - 20); g.lineTo(x + 18, y - 20); g.lineTo(x + 18, y - 4 + ang); g.lineTo(x - 18, y - 4 - ang); g.closePath(); g.fill(); fLine(g, [[x - 14, y - 4 - ang * 0.8], [x + 14, y - 4 + ang * 0.8]], 4.5); }
+    eye(46, 62, 6); eye(84, 62, -6);
+    fShape(g, [[26, 34], [44, 36], [62, 50], [58, 54], [42, 44], [24, 40]], K); fShape(g, [[104, 34], [86, 36], [68, 50], [72, 54], [88, 44], [106, 40]], K);
+    fLine(g, [[60, 30], [62, 40]], 2.4); fLine(g, [[68, 30], [66, 40]], 2.4); fLine(g, [[54, 26], [74, 26]], 2, '#a89a88');
+    fLine(g, [[50, 98], [62, 90, 78, 96]], 4.6); fLine(g, [[48, 100], [44, 104]], 3); fLine(g, [[80, 97], [86, 100]], 3);
+    fLine(g, [[106, 68], [116, 76, 108, 86]], 3.5); fLine(g, [[100, 92], [106, 98]], 2, '#a89a88');
+    fLine(g, [[22, 76], [34, 88]], 2.6, '#6a4a40'); fLine(g, [[34, 76], [22, 88]], 2.6, '#6a4a40');
+    sweat(g, 22, 46, '#f6f2ea', '#a89a88');
+    g.fillStyle = 'rgba(90,70,60,.55)'; for (var i = 0; i < 26; i++) { var x = 40 + (i * 37) % 52, y = 104 + (i * 23) % 18; g.fillRect(x, y, 1.6, 1.6); }
+    g.fillStyle = 'rgba(150,120,100,.35)'; [[30, 50], [98, 50], [40, 110], [90, 110], [70, 112]].forEach(function (d) { g.beginPath(); g.arc(d[0], d[1], 2, 0, 6.3); g.fill(); });
+  }, BW);
+HIPAINT.f_drib = face2(function (g) {
+    bigEye(g, 46, 64, 14, 17, -5, 2); bigEye(g, 84, 62, 14, 17, -5, 2);
+    fLine(g, [[30, 44], [44, 30, 60, 38]], 4); fLine(g, [[70, 42], [84, 38, 98, 42]], 4); fLine(g, [[62, 34], [66, 30]], 2);
+    fLine(g, [[44, 94], [50, 88], [56, 94], [62, 88], [68, 94], [74, 88], [80, 94], [86, 90]], 4);
+    fShape(g, [[54, 94], [52, 108, 61, 110], [70, 108, 68, 94]], '#ff8aa8', K, 3); fLine(g, [[61, 96], [61, 104]], 1.6, '#c44a6a');
+    fLine(g, [[104, 70], [114, 76, 106, 84]], 3.5);
+    sweat(g, 20, 54, '#fff4e4', '#c8a070');
+    g.fillStyle = 'rgba(200,130,90,.6)'; [[26, 80], [32, 84], [24, 86], [100, 78]].forEach(function (d) { g.beginPath(); g.arc(d[0], d[1], 1.7, 0, 6.3); g.fill(); });
+    g.globalAlpha = 0.35; fEll(g, 28, 84, 8, 5, '#e8906a'); fEll(g, 100, 82, 8, 5, '#e8906a'); g.globalAlpha = 1;
+  }, DB);
+HIPAINT.spiral = face2(function (g) { g.strokeStyle = '#10180a'; g.lineWidth = 7; [52, 34, 16].forEach(function (r) { g.beginPath(); g.arc(64, 64, r, 0, 6.3); g.stroke(); }); g.fillStyle = '#10180a'; g.beginPath(); g.arc(64, 64, 6, 0, 6.3); g.fill(); }, '#9aff2a');
 var ATL = null, ATT = null;
 function buildAtlas() { if (ATL) return; ATL = Atlas(91, 1024);
   Object.keys(PAINT).forEach(function (k) { ATL.add(k, PAINT[k], { flat: k === 'white' || k === 'black' || k === 'glow' || k === 'pod' }); });
@@ -108,6 +154,13 @@ function ellM(m, cx, cy, cz, rx, ry, rz, col, T, seg, rings, g) { seg = seg || 1
   for (var i = 0; i < rings; i++) for (var j = 0; j < seg; j++) { var a0 = i / rings * Math.PI, a1 = (i + 1) / rings * Math.PI, b0 = j / seg * 6.2832, b1 = (j + 1) / seg * 6.2832;
     function P(a, b) { return [cx + rx * Math.sin(a) * Math.cos(b), cy + ry * Math.cos(a), cz + rz * Math.sin(a) * Math.sin(b)]; } function N(a, b) { return vnorm([Math.sin(a) * Math.cos(b) / rx, Math.cos(a) / ry, Math.sin(a) * Math.sin(b) / rz]); }
     m.quadN([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)], UV1, T, C, [N(a0, b0), N(a1, b0), N(a1, b1), N(a0, b1)], g); } }
+/* a droplet head: the face wrapped on the front, the top rising into the tip and curling over (update 243) */
+function ellF(m, cx, cy, cz, rx, ry, rz, col, face, tip, curl, seg, rings) { var C = lcol(col), T = TL('white'), F = face ? TL(face) : null, TB = 0.75;
+  function V(a, b) { var nx = Math.sin(a) * Math.sin(b), nz = Math.cos(a) * Math.sin(b), ny = Math.cos(b), u = b < TB ? (TB - b) / TB : 0, sq = 1 - 0.35 * u * u; return { p: [cx + nx * rx * sq - curl * u * u * u, cy + ny * ry + u * TB * tip * (1 + 0.25 * u), cz + nz * rz * sq], n: vnorm([nx - u * u * 0.8 * (curl ? 1 : 0), ny, nz]), nx: nx, ny: ny, nz: nz }; }
+  function bAt(r) { var t = r / rings; return t < 0.5 ? Math.pow(t / 0.5, 1.6) * 0.5 * Math.PI : t * Math.PI; }
+  for (var r = 0; r < rings; r++) for (var i = 0; i < seg; i++) { var q = [V(i / seg * 6.2832, bAt(r)), V((i + 1) / seg * 6.2832, bAt(r)), V((i + 1) / seg * 6.2832, bAt(r + 1)), V(i / seg * 6.2832, bAt(r + 1))], mz = (q[0].nz + q[1].nz + q[2].nz + q[3].nz) / 4;
+    if (F && mz > 0.22) { var uv = []; q.forEach(function (v) { uv.push(Math.max(0.01, Math.min(0.99, 0.5 + v.nx * 0.5 / 0.82)), Math.max(0.01, Math.min(0.99, 0.5 - v.ny * 0.5 / 0.82 + 0.02))); }); m.quadN(q.map(function (v) { return v.p; }), uv, F, [0.5, 0.5, 0.5], q.map(function (v) { return v.n; })); }
+    else m.quadN(q.map(function (v) { return v.p; }), UV1, T, C, q.map(function (v) { return v.n; })); } }
 function tubM(m, a, b, r0, r1, col, seg, cap, g) { seg = seg || 8; var C = lcol(col), T = TL('white'), d = vnorm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u = vnorm(vcross(d, up)), v = vcross(d, u);
   for (var j = 0; j < seg; j++) { var t0 = j / seg * 6.2832, t1 = (j + 1) / seg * 6.2832, n0 = vadd(vsc(u, Math.cos(t0)), vsc(v, Math.sin(t0))), n1 = vadd(vsc(u, Math.cos(t1)), vsc(v, Math.sin(t1)));
     m.quadN([vadd(a, vsc(n0, r0)), vadd(b, vsc(n0, r1)), vadd(b, vsc(n1, r1)), vadd(a, vsc(n1, r0))], UV1, T, C, [n0, n0, n1, n1], g);
@@ -129,15 +182,21 @@ function podMesh(r) { if (PODM[r.id]) return PODM[r.id]; var m = new R3.Mesh(), 
   boxM(m, -0.03, 0.35, -1.3, 0.03, 0.85, -0.7, r.trim); // the tail fin
   // the driver: a droplet head poking out of the cockpit
   var hy = 0.5, hs = 0.6 * b, H = r.head;
-  ellM(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, null, 12, 7); tubM(m, [0, hy + hs * 1.35, -0.1], [0, hy + hs * 2.25, -0.25], hs * 0.55, 0.02, H, 10);
-  var F = TL('f_' + r.face); m.quad([-hs * 0.8, hy + hs * 0.15, -0.1 + hs * 0.93], [hs * 0.8, hy + hs * 0.15, -0.1 + hs * 0.93], [hs * 0.8, hy + hs * 1.3, -0.1 + hs * 0.86], [-hs * 0.8, hy + hs * 1.3, -0.1 + hs * 0.86], [0, 1, 1, 1, 1, 0, 0, 0], F, [0.5, 0.5, 0.5], [0, 0, 1]);
+  ellF(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, 'f_' + r.face, hs * 0.95, hs * 0.4, 16, 16);
   if (r.hair) { ellM(m, 0, hy + hs * 1.05, -0.2, hs * 1.08, hs * 0.7, hs * 1.05, r.hair, null, 10, 5); tubM(m, [0, hy + hs * 1.0, -0.2 - hs], [0, hy + 0.1, -0.2 - hs * 1.6], hs * 0.5, hs * 0.2, r.hair, 8); }
   if (r.crown) { tubM(m, [0, hy + hs * 1.45, -0.12], [0, hy + hs * 1.75, -0.12], hs * 0.55, hs * 0.55, '#ffe36a', 8); for (var k = 0; k < 5; k++) { var a = k / 5 * 6.283; tubM(m, [Math.sin(a) * hs * 0.5, hy + hs * 1.75, -0.12 + Math.cos(a) * hs * 0.5], [Math.sin(a) * hs * 0.5, hy + hs * 2.05, -0.12 + Math.cos(a) * hs * 0.5], 0.06, 0.005, '#ffe36a', 4); } [[0.4, 0.5], [-0.5, 0.9], [0.2, 1.1]].forEach(function (q) { ellM(m, q[0] * hs, hy + hs * q[1], -0.1 + hs * 0.78, hs * 0.12, hs * 0.12, hs * 0.12, '#7aff3a', null, 6, 3); }); }
   if (r.hat === 'sheriff') { ellM(m, 0, hy + hs * 1.55, -0.12, hs * 1.4, hs * 0.12, hs * 1.3, '#3a2010', null, 12, 3); ellM(m, 0, hy + hs * 1.75, -0.12, hs * 0.65, hs * 0.38, hs * 0.65, '#3a2010', null, 10, 4); ellM(g, 0, hy + hs * 1.45, -0.1 + hs * 0.7, hs * 0.14, hs * 0.14, hs * 0.04, '#ffe36a', null, 6, 3, 1); }
   if (r.hat === 'chef') { tubM(m, [0, hy + hs * 1.45, -0.12], [0, hy + hs * 1.95, -0.12], hs * 0.5, hs * 0.55, '#ffffff', 10); ellM(m, 0, hy + hs * 2.05, -0.12, hs * 0.75, hs * 0.35, hs * 0.75, '#ffffff', null, 10, 4); }
-  if (r.bow) { ellM(m, -hs * 0.35, hy + hs * 1.5, -0.12, hs * 0.3, hs * 0.2, hs * 0.12, r.bow, null, 8, 3); ellM(m, hs * 0.35, hy + hs * 1.5, -0.12, hs * 0.3, hs * 0.2, hs * 0.12, r.bow, null, 8, 3); }
-  if (r.mohawk) for (var q = 0; q < 6; q++) tubM(m, [0, hy + hs * 1.2 + q * 0.02, -0.1 + hs * 0.6 - q * hs * 0.25], [0, hy + hs * 1.75 + q * 0.03, -0.1 + hs * 0.55 - q * hs * 0.25], hs * 0.1, 0.01, r.mohawk, 5);
-  if (r.goggles) tubM(m, [-hs * 1.02, hy + hs * 0.75, -0.1], [hs * 1.02, hy + hs * 0.75, -0.1], hs * 0.06, hs * 0.06, '#3a3a42', 6);
+  var hc = [0, hy + hs * 0.65, -0.1];
+  if (r.bow) { var kn = [hc[0] - hs * 0.72, hc[1] + hs * 0.62, hc[2] + hs * 0.3]; ellM(m, kn[0], kn[1], kn[2], hs * 0.14, hs * 0.14, hs * 0.12, r.bow, null, 8, 4); tubM(m, kn, [kn[0] - hs * 0.25, kn[1] + hs * 0.38, kn[2]], hs * 0.1, hs * 0.22, r.bow, 9, 1); tubM(m, kn, [kn[0] - hs * 0.42, kn[1] - hs * 0.05, kn[2] - hs * 0.05], hs * 0.1, hs * 0.2, r.bow, 9, 1);
+    [-1, 1].forEach(function (sd) { for (var k = 0; k < 10; k++) { var a0 = k / 10 * 6.283, a1 = (k + 1) / 10 * 6.283, c = [sd * hs * 0.97, hc[1] - hs * 0.55, hc[2] + hs * 0.05]; tubM(m, [c[0], c[1] + Math.cos(a0) * hs * 0.15, c[2] + Math.sin(a0) * hs * 0.15], [c[0], c[1] + Math.cos(a1) * hs * 0.15, c[2] + Math.sin(a1) * hs * 0.15], hs * 0.025, hs * 0.025, '#cfd0d8', 5); } }); }
+  if (r.id === 'bigwad') { tubM(m, [hc[0] + hs * 0.3, hc[1] - hs * 0.45, hc[2] + hs * 0.88], [hc[0] + hs * 0.8, hc[1] - hs * 0.55, hc[2] + hs * 1.0], hs * 0.04, hs * 0.04, '#f6f2ea', 6, 1); ellM(g, hc[0] + hs * 0.82, hc[1] - hs * 0.55, hc[2] + hs * 1.0, hs * 0.04, hs * 0.04, hs * 0.04, '#ff5a20', null, 6, 3, 1); }
+  if (r.mohawk) for (var q = 0; q < 18; q++) { var tq = q / 17, ang = 0.8 - tq * 2.35, bb = Math.abs(ang), uu = bb < 0.75 ? (0.75 - bb) / 0.75 : 0, px = -hs * 0.4 * uu * uu * uu, py = hc[1] + Math.cos(bb) * hs * 0.95 + uu * 0.75 * hs * 0.95 * (1 + 0.25 * uu), pz = hc[2] + Math.sin(ang) * hs * (1 - 0.35 * uu * uu), ln = hs * (0.3 + Math.sin(Math.min(1, tq * 1.4) * Math.PI) * 0.45);
+    [-1, 0, 1].forEach(function (sd) { var d = vnorm([sd * 0.35, Math.cos(ang) + 0.25, Math.sin(ang) * (ang < 0 ? 1.2 : 0.8) - 0.2]); tubM(m, [px + sd * hs * 0.06, py - hs * 0.05, pz], [px + sd * hs * 0.06 + d[0] * ln, py + d[1] * ln, pz + d[2] * ln], hs * (sd ? 0.06 : 0.085), 0.005, (q + sd) % 3 ? r.mohawk : '#a00c16', 6); }); }
+  if (r.goggles) { var gy = hc[1] + hs * 0.42; for (var k2 = 0; k2 < 24; k2++) { var b0 = k2 / 24 * 6.283, b1 = (k2 + 1) / 24 * 6.283, kk = 0.92; tubM(m, [Math.sin(b0) * hs * kk + hc[0], gy + Math.cos(b0) * hs * 0.12, Math.cos(b0) * hs * kk + hc[2]], [Math.sin(b1) * hs * kk + hc[0], gy + Math.cos(b1) * hs * 0.12, Math.cos(b1) * hs * kk + hc[2]], hs * 0.07, hs * 0.07, '#1a1a1c', 5); }
+    [-1, 1].forEach(function (sd) { var c = [sd * hs * 0.37, gy + hs * 0.2, hc[2] + hs * 0.78], n = vnorm([sd * 0.35, 0.4, 1]), e = vadd(c, vsc(n, hs * 0.22)); tubM(m, c, e, hs * 0.3, hs * 0.33, '#3c3c44', 14); var u = vnorm(vcross([0, 1, 0], n)), v = vcross(n, u), F2 = TL('spiral');
+      for (var k3 = 0; k3 < 14; k3++) { var a0 = k3 / 14 * 6.283, a1 = (k3 + 1) / 14 * 6.283, R2 = hs * 0.27; m.tri(vadd(e, vsc(n, 0.005)), vadd(vadd(e, vsc(u, Math.cos(a1) * R2)), vsc(v, Math.sin(a1) * R2)), vadd(vadd(e, vsc(u, Math.cos(a0) * R2)), vsc(v, Math.sin(a0) * R2)), [0.5, 0.5, 0.5 + Math.cos(a1) * 0.5, 0.5 - Math.sin(a1) * 0.5, 0.5 + Math.cos(a0) * 0.5, 0.5 - Math.sin(a0) * 0.5], F2, [0.5, 0.5, 0.5], n);
+        tubM(m, vadd(vadd(e, vsc(u, Math.cos(a0) * hs * 0.31)), vsc(v, Math.sin(a0) * hs * 0.31)), vadd(vadd(e, vsc(u, Math.cos(a1) * hs * 0.31)), vsc(v, Math.sin(a1) * hs * 0.31)), hs * 0.05, hs * 0.05, '#4a4a52', 5); } }); }
   PODM[r.id] = { m: m.upload(), g: g.upload() };
   var t = new R3.Mesh(); tubM(t, [0, 0, 0], [0, 0, -1], 0.16, 0.13, r.pod, 8); TAILM[r.id] = t.upload(); return PODM[r.id]; }
 

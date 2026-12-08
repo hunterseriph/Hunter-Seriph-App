@@ -38,6 +38,7 @@ V = { # update 157 (he said people sounded robotic and weird): no pitch shifting
  'ss': (LT, 66, 1.05, 1.0, 'highpass=f=100,lowpass=f=7000'),  # update 198: the Sounds of the Seriph DJ
  # update 165: the Knights of Cum-a-lot speak through their helmets, Uncle Spooge is slow and wheezy
  'worker': (LT, 30, 1.05, 1.0, ''), 'knight': (LT, 135, 1.02, 1.0, 'lowpass=f=3800,aecho=0.8:0.35:18:0.3'), 'spooge': (LT, 111, 1.14, 1.0, 'lowpass=f=6000'),
+ 'jizzelle': (LT, 59, 1.05, 1.0, ''), 'bigwad': (LT, 137, 1.12, 1.0, ''), 'dribbles': (LT, 69, 0.92, 1.0, ''),  # update 243
 }
 # update 184 (his ask: some characters had more than one voice): nobody shares a speaker with a named character any more
 # (the Pie Clown, Cowboy Load, the knights, the street men, the traffic and sports desks got their own), and the game
