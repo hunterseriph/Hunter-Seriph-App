@@ -28,10 +28,12 @@
     if (!A || A.phys || !v.driver) return;
     try {
       if (A.ovt) { var O = A.ovt, fl = O.blk ? fwdLat(v, O.blk.x, O.blk.z) : [-99, 0], past = fl[0] < -((O.blk && O.blk.t ? O.blk.t.len : 4) / 2 + v.t.len / 2 + 2.5);
-        if (O.ph === 'out') { O.k = Math.min(1, O.k + dt * 0.9); if (!oncomingClear(v, A, A.E, A.s, A.s + 26, O.lane1, O.blk) && !past && O.k < 0.7) O.ph = 'in'; else if (O.k >= 1) O.ph = 'pass'; }
+        var kr = Math.min(0.9, 0.32 * (Math.max(0, A.sp) + 1.5) / Math.max(1, Math.abs(O.lane1 - O.lane0))); /* update 254: it eases out at the speed a car can steer, not sideways */
+        if (O.ph === 'out') { O.k = Math.min(1, O.k + dt * kr); if (!oncomingClear(v, A, A.E, A.s, A.s + 26, O.lane1, O.blk) && !past && O.k < 0.7) O.ph = 'in'; else if (O.k >= 1) O.ph = 'pass'; }
         if (O.ph === 'pass' && (past || A.turn)) O.ph = 'in';
-        if (O.ph === 'in') { O.k = Math.max(0, O.k - dt * 0.9); if (O.k <= 0) { A.lane = O.lane0; A.ovt = null; return; } }
-        A.lane = O.lane0 + (O.lane1 - O.lane0) * O.k; var dl = (O.ph === 'out' ? 1 : O.ph === 'in' ? -1 : 0) * (O.lane1 - O.lane0) * 0.9; v.a += clamp(Math.atan2(dl, Math.max(2, A.sp)), -0.3, 0.3);
+        if (O.ph === 'in') { O.k = Math.max(0, O.k - dt * kr); if (O.k <= 0) { A.lane = O.lane0; A.ovt = null; return; } }
+        A.lane = O.lane0 + (O.lane1 - O.lane0) * O.k; var dk = (O.ph === 'out' ? kr : O.ph === 'in' ? -kr : 0) * (O.lane1 - O.lane0), tg = edgeAt(A.E, A.s, A.back, A.lane), side = [Math.cos(v.a), -Math.sin(v.a)], pl = (edgeAt(A.E, A.s, A.back, A.lane + 1).x - tg.x) * side[0] + (edgeAt(A.E, A.s, A.back, A.lane + 1).z - tg.z) * side[1]; /* which way a bigger lane number moves the car */
+        v.a += clamp(Math.atan2(dk * (pl >= 0 ? 1 : -1), Math.max(1.5, A.sp)), -0.35, 0.35);
         if (A.sp < 4 && O.ph !== 'in') A.sp = Math.min(A.want || 8, A.sp + dt * 3); return; }
       var b = A.blk; if (A.turn || !b || !(A.why === 'parked' || A.why === 'carStopped') || !stationary(b) || A.sp > 4 || fwdLat(v, b.x, b.z)[0] > 16) { A.ovW = 0; return; }
       A.ovW = (A.ovW || 0) + dt; if (A.ovW < 1.0) return; A.ovW = 0.5;

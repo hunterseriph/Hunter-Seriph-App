@@ -1967,7 +1967,7 @@ function collide(x, z, r, y, hh) {
   var px = 0, pz = 0, hit = null, L = near(BGRID, x, z, r + 1);
   for (var n = 0; n < 2; n++) {
     var ls = n ? near(SOLID, x, z, r + 1) : L;
-    for (var k = 0; k < ls.length; k++) { var b = ls[k]; if (b.o && b.o.deck) continue; if (b.o && b.o.c253 && window.C253SKIP && C253SKIP(b)) continue; var top = n ? b.y1 : b.y0 + b.h, bot = n ? b.y0 : b.y0 - 2; /* update 161: bridge decks are only floors (they were invisible walls) */ if (y + (hh || 1.6) < bot || y > top - 0.05) continue;
+    for (var k = 0; k < ls.length; k++) { var b = ls[k]; if (b.o && b.o.deck) continue; if (b.o && b.o.c253 && window.C253SKIP && C253SKIP(b, x + px, z + pz, r)) continue; var top = n ? b.y1 : b.y0 + b.h, bot = n ? b.y0 : b.y0 - 2; /* update 161: bridge decks are only floors (they were invisible walls) */ if (y + (hh || 1.6) < bot || y > top - 0.05) continue;
       if (b.o && b.o.kp) { if (KNOCKED[b.o.kp]) continue; if (COLLV && Math.abs(COLLV.sp) > 2.5 && Math.hypot(x - b.x, z - b.z) < r + b.r) { knockProp(b.o, COLLV); continue; } }
       if (b.post) { var dx = x + px - b.x, dz = z + pz - b.z, d = Math.hypot(dx, dz), m = r + b.r; if (d < m && d > 0.0001) { px += dx / d * (m - d); pz += dz / d * (m - d); hit = b; } continue; }
       var cx = clamp(x + px, b.x0, b.x1), cz = clamp(z + pz, b.z0, b.z1), ex = x + px - cx, ez = z + pz - cz, dd = Math.hypot(ex, ez);
@@ -2659,14 +2659,14 @@ function buildStreet(M0, GLOW, x0, z0, CS, lamps, first) { // furniture, lamps, 
     if (first) { var rad = { bus: 0.6, bench: 0.5, phone: 0.45, tree: 0.3, planter: 0.55, pole: 0.18, bollard: 0.0, meter: 0.12, hyd: 0.2, bin: 0.28, news: 0.3, vend: 0.5, kiosk: 0.9, cabinet: 0.45, clock: 0.14, mapboard: 0.7, drink: 0.25, post: 0.35, cones: 0.5, aboard: 0.35, wbins: 0.8, bike: 0.9, grit: 0.45, flowerbox: 0.9 }[kind]; if (rad === undefined) rad = 0.28; if (rad) addPost(px, pz, rad, py, py + 2.5, kp || undefined); } }
   // junctions: traffic lights and a street-name sign on the corners
   RN.forEach(function (nd, ni) { if (nd.x < x0 || nd.x >= x0 + CS || nd.z < z0 || nd.z >= z0 + CS || nd.e.length < 3) return; var d = dAt(nd.x, nd.z); if (!/downtown|redlight|cafe|suburb|labs|docks|industrial/.test(d.style)) return;
-    nd.e.forEach(function (ei, q) { var E = RE[ei], back = E.b === ni, p = edgeAt(E, Math.min(E.len - 1, E.w * 0.75 + 2.2), back, E.w / 2 + 1.0), x = p.x, z = p.z; if (kAt(x, z) !== K_PAVE) return; var y = groundY(x, z) + 0.15, a = Math.atan2(p.dx, p.dz) + (back ? 0 : Math.PI);
+    nd.e.forEach(function (ei, q) { var E = RE[ei], back = E.b === ni, p = edgeAt(E, Math.min(E.len - 1, E.w * 0.75 + 2.2), back, E.w / 2 + 1.0), x = p.x, z = p.z; if (kAt(x, z) !== K_PAVE || (window.ONROAD254 && ONROAD254(x, z, 0.35))) return; var y = groundY(x, z) + 0.15, a = Math.atan2(p.dx, p.dz) + (back ? 0 : Math.PI);
       tub(M0, [x, y, z], [x, y + 3.2, z], 0.07, 0.06, '#1a1a1e', 6); var c = Math.cos(a), s = Math.sin(a); boxR(M0, x, z, a, 0.16, 0.13, y + 2.2, y + 3.1, '#141418');
       ['#ff2630', '#ffb030', '#3aff7a'].forEach(function (col, k) { var on = (q + ni) % 3 === k; ell(on ? GLOW : M0, x + s * 0.14, y + 2.95 - k * 0.3, z + c * 0.14, 0.085, 0.085, 0.03, on ? col : ['#3a0a0c', '#3a2a0c', '#0c3a1a'][k], 7, 3); boxR(M0, x + s * 0.17, z + c * 0.17, a, 0.11, 0.05, y + 3.02 - k * 0.3, y + 3.04 - k * 0.3, '#141418'); });
       if (q % 2 === 0) { var T = TL('st_' + (ei % STREETS.length)), sa = Math.atan2(p.dx, p.dz) + Math.PI / 2; tub(M0, [x, y + 3.2, z], [x, y + 3.32, z], 0.04, 0.04, '#1a1a1e', 5); boxR(M0, x, z, sa, 0.67, 0.1, y + 3.3, y + 3.87, '#12040a'); standQ(M0, x + Math.sin(sa) * 0.106, z + Math.cos(sa) * 0.106, sa, 1.3, y + 3.31, y + 3.86, T, 1.15, 0.15); standQ(M0, x - Math.sin(sa) * 0.106, z - Math.cos(sa) * 0.106, sa + Math.PI, 1.3, y + 3.31, y + 3.86, T, 1.15, 0.15); } // update 160: the sign sits on top of the pole on a board (the pole ran through it, and the two faces flickered)
       if (first) addPost(x, z, 0.12, y, y + 3); }); });
   // lamps on the pavement at the kerb, the arm over the road
   CITY.lamps.forEach(function (Lm) { var x = Lm[0] * CT, z = Lm[1] * CT; if (x < x0 || x >= x0 + CS || z < z0 || z >= z0 + CS) return; var r = nearestRoad(x, z, 14); if (!r) return; var nx = (x - r.x) / (r.d || 1), nz = (z - r.z) / (r.d || 1); if (r.d < 0.5) { nx = r.dz; nz = -r.dx; }
-    var off = r.E.w / 2 + 0.55, px = r.x + nx * off, pz = r.z + nz * off, k = kAt(px, pz); if (k === K_ROAD || k === K_BRIDGE || isWaterK(k)) return; var y = groundY(px, pz) + (k === K_PAVE ? 0.15 : 0);
+    var off = r.E.w / 2 + 0.55, px = r.x + nx * off, pz = r.z + nz * off, k = kAt(px, pz); if (k === K_ROAD || k === K_BRIDGE || isWaterK(k) || (window.ONROAD254 && ONROAD254(px, pz, 0.3))) return; var y = groundY(px, pz) + (k === K_PAVE ? 0.15 : 0);
     var L2 = sfDraw(M0, 'lamp', px, y, pz, Math.atan2(-nx, -nz), GLOW); lamps.push(L2); if (first) addPost(px, pz, 0.16, y, y + 6); });
 }
 function pavePiece(M0, i, j, k, d, h, first, outK, MN) { outK = outK === undefined ? K_PAVE : outK; // a road or pavement tile at the road's edge, cut along the real edge. Returns true when it drew the tile
@@ -3904,7 +3904,7 @@ function stepVehicle(v, inp, dt) {
   var nx = v.x + v.vx * dt, nz = v.z + v.vz * dt, rad = Math.max(0.3, t.wid * 0.44), hit = null;
   COLLV = v; [t.len * 0.3, -t.len * 0.3].forEach(function (o) { var cx = nx + f[0] * o, cz = nz + f[1] * o, c = collide(cx, cz, rad, v.y + 0.2, t.hgt); if (c.hit) { nx += c.x; nz += c.z; hit = c; } }); COLLV = null;
   if (boat) { var k2 = kAt(nx + f[0] * t.len * 0.5, nz + f[1] * t.len * 0.5); if (!isWaterK(k2) && !(k2 === K_BRIDGE && window.boatUnder212 && boatUnder212(nx + f[0] * t.len * 0.5, nz + f[1] * t.len * 0.5))) { /* update 212: boats go under the bridges */ nx = v.x; nz = v.z; hit = hit || { x: -v.vx, z: -v.vz }; } }
-  if (hit) { var imp = Math.abs(fs); if (imp > 6) { hurtVeh(v, (imp - 6) * 2.5, null); if ((imp > 9 || v === (P && P.veh)) && G.t > (v.crashT || 0) && dist2(v.x, v.z, P.x, P.z) < 30 * 30) { v.crashT = G.t + 1.2; sfx.play('crash'); } if (v === (P && P.veh)) CAM.shake = 0.35; } var hl = Math.hypot(hit.x, hit.z) || 1, nn = [hit.x / hl, hit.z / hl], vn = v.vx * nn[0] + v.vz * nn[1]; if (vn < 0) { v.vx -= nn[0] * vn * 1.5; v.vz -= nn[1] * vn * 1.5; } v.vx *= 0.6; v.vz *= 0.6; }
+  if (hit) { var imp = Math.abs(fs); if (imp > 6) { hurtVeh(v, (imp - 6) * 2.5, null); if ((imp > 9 || v === (P && P.veh)) && G.t > (v.crashT || 0) && dist2(v.x, v.z, P.x, P.z) < 30 * 30) { v.crashT = G.t + 1.2; sfx.play('crash'); } if (v === (P && P.veh)) CAM.shake = 0.35; } var hl = Math.hypot(hit.x, hit.z) || 1, nn = [hit.x / hl, hit.z / hl], vn = v.vx * nn[0] + v.vz * nn[1]; if (window.WALLHIT254) WALLHIT254(v, nn, vn); else { if (vn < 0) { v.vx -= nn[0] * vn * 1.5; v.vz -= nn[1] * vn * 1.5; } v.vx *= 0.6; v.vz *= 0.6; } }
   v.x = clamp(nx, 4, WX - 4); v.z = clamp(nz, 4, WZ - 4);
   // up and down: follow the ground, fly off crests and ramps, fall in the water
   if (boat) { var wy = waterY(v.x, v.z); v.y = (wy > -50 ? wy : v.y) + Math.sin(G.t * 2 + v.x) * 0.05 + 0.1; v.pitch = -clamp(fs / top, 0, 1) * 0.12 + Math.sin(G.t * 1.7) * 0.03; v.roll = -v.steer * clamp(fs / top, 0, 1) * 0.15; }
@@ -8103,7 +8103,7 @@ collide = function (x, z, r, y, hh) {
   var px = 0, pz = 0, hit = null, L = near(BGRID, x, z, r + 1);
   for (var n = 0; n < 2; n++) {
     var ls = n ? near(SOLID, x, z, r + 1) : L;
-    for (var k = 0; k < ls.length; k++) { var b = ls[k]; if (b.o && b.o.deck) continue; if (b.o && b.o.c253 && window.C253SKIP && C253SKIP(b)) continue; var top = n ? b.y1 : b.y0 + b.h, bot = n ? b.y0 : b.y0 - 2; if (y + (hh || 1.6) < bot || y > top - 0.05) continue;
+    for (var k = 0; k < ls.length; k++) { var b = ls[k]; if (b.o && b.o.deck) continue; if (b.o && b.o.c253 && window.C253SKIP && C253SKIP(b, x + px, z + pz, r)) continue; var top = n ? b.y1 : b.y0 + b.h, bot = n ? b.y0 : b.y0 - 2; if (y + (hh || 1.6) < bot || y > top - 0.05) continue;
       if (b.o && b.o.kp) { if (KNOCKED[b.o.kp]) continue; if (COLLV && Math.abs(COLLV.sp) > 2.5 && Math.hypot(x - b.x, z - b.z) < r + b.r) { knockProp(b.o, COLLV); continue; } }
       if (b.post) { var dx = x + px - b.x, dz = z + pz - b.z, d = Math.hypot(dx, dz), m = r + b.r; if (d < m && d > 0.0001) { px += dx / d * (m - d); pz += dz / d * (m - d); hit = b; } continue; }
       if (b.obb) { var l = obbLocal(b, x + px, z + pz), cu = clamp(l[0], -b.hw, b.hw), cv = clamp(l[1], -b.hd, b.hd), eu = l[0] - cu, ev = l[1] - cv, de = Math.hypot(eu, ev);
@@ -18563,7 +18563,8 @@ var DRIVE198 = {
       if (best && bs < 3) { used[best.i] = 1; b.bi253 = best.i; if (!b.h || b.h === 8) b.h = best.h || b.h; } }); })();
 
   /* ================= nothing in front of a door ================= */
-  var DOORS = null; function doors() { if (DOORS) return DOORS; DOORS = []; for (var k in SHOPS) { var s = SHOPS[k]; if (s && s.b) try { var d = doorOf(s.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} } (window.HOUSES || []).forEach(function (h) { if (h.b) try { var d = doorOf(h.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} }); return DOORS; }
+  var DOORS = null; function doors() { if (DOORS && DOORS.length) return DOORS; DOORS = []; for (var k in SHOPS) { var s = SHOPS[k]; if (s && s.b) try { var d = doorOf(s.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} } (window.HOUSES || []).forEach(function (h) { if (h.b) try { var d = doorOf(h.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} }); return DOORS; }
+  window.DOORS253 = doors;
   if (window.sfSpot200) { var sp = window.sfSpot200; window.sfSpot200 = function (t, kind, px, pz) { var r = sp.apply(this, arguments); if (!r || kind === 'lamp') return r; var D = doors(); for (var i = 0; i < D.length; i++) if (Math.abs(D[i][0] - r[0]) < 3.2 && Math.abs(D[i][1] - r[1]) < 3.2 && Math.hypot(D[i][0] - r[0], D[i][1] - r[1]) < 3.0) return null; return r; }; }
 
   /* ================= graphics memory: what a street built is let go with it ================= */
@@ -18720,7 +18721,7 @@ var DRIVE198 = {
   function cellK(x, z) { return Math.floor(x / 32) + ',' + Math.floor(z / 32); }
   window.REC253 = function (C, key, L, fn) { var outer = RS; RS = { prims: [], depth: 0, meshes: [], data: [] }; var X; try { X = fn(); } finally { var R = RS; RS = outer; try { if (X) finish(C, key, L, X, R); } catch (e) { if (window.console) console.warn('rec253', e); } } return X; };
   function dataOf(R, m) { var i = R.meshes.indexOf(m); return i >= 0 ? R.data[i] : (m.a ? m.a : null); }
-  function finish(C, key, L, X, R) { var prims = []; R.prims.forEach(function (p) { var D = dataOf(R, p.m); if (!D) return; var x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0, n = 0;
+  function finish(C, key, L, X, R) { var prims = []; R.prims.forEach(function (p) { if (R.meshes.indexOf(p.m) < 0 && p.m.a && p.m.a.length) { R.meshes.push(p.m); R.data.push(new Float32Array(p.m.a)); } }); /* update 254: the streets of Dead Loads upload their meshes later, so keep their shape now (they were not knocked away) */ R.prims.forEach(function (p) { var D = dataOf(R, p.m); if (!D) return; var x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0, n = 0;
       for (var v = p.a; v < p.b; v++) { var o = v * STRIDE, x = D[o], y = D[o + 1], z = D[o + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; sx += x; sz += z; sxx += x * x; szz += z * z; sxz += x * z; n++; }
       if (!n) return; p.bb = [x0, y0, z0, x1, y1, z1]; var mx = sx / n, mz = sz / n, cxx = sxx / n - mx * mx, czz = szz / n - mz * mz, cxz = sxz / n - mx * mz, th = 0.5 * Math.atan2(2 * cxz, cxx - czz); p.c = [mx, mz]; p.th = th;
       var ux = Math.cos(th), uz = Math.sin(th), hu = 0, hv = 0; for (var v2 = p.a; v2 < p.b; v2++) { var o2 = v2 * STRIDE, dx = D[o2] - mx, dz = D[o2 + 2] - mz, pu = Math.abs(dx * ux + dz * uz), pv = Math.abs(-dx * uz + dz * ux); if (pu > hu) hu = pu; if (pv > hv) hv = pv; } p.hu = hu; p.hv = hv; prims.push(p); });
@@ -18731,25 +18732,27 @@ var DRIVE198 = {
     var list = []; Object.keys(groups).forEach(function (g) { var P = groups[g], bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; P.forEach(function (p) { for (var k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], p.bb[k]); bb[k + 3] = Math.max(bb[k + 3], p.bb[k + 3]); } });
       var cx = (bb[0] + bb[3]) / 2, cz = (bb[2] + bb[5]) / 2, gy = groundY(cx, cz), ext = Math.max(bb[3] - bb[0], bb[5] - bb[2]), hgt = bb[4] - gy;
       if (hgt < 0.28 || bb[1] > gy + 2.3 || ext > 40) return; // flat paint, things overhead, whole ruins
-      var k = key + ':' + L + ':' + Math.round(cx * 4) + ',' + Math.round(cz * 4), O = CLS[k];
+      var k = key + ':' + L + ':' + Math.round(cx * 4) + ',' + Math.round(cz * 4) + ':' + Math.round((bb[3] - bb[0]) * 4) + 'x' + Math.round((bb[5] - bb[2]) * 4) + 'x' + Math.round(bb[4] * 4), O = CLS[k];
       if (!O) { O = CLS[k] = { c253: 1, key: k, L: L, x: cx, z: cz, y0: gy, y1: bb[4], ext: ext, small: ext < 1.9 && hgt < 1.45 && P.length <= 40, posts: [] }; addColliders(O, P); var rr = nearestRoad(cx, cz, 10); if (rr && rr.d < rr.E.w / 2 + 0.6 && hgt > 0.35) { O.road = 1; (ROADOB[cellK(cx, cz)] = ROADOB[cellK(cx, cz)] || []).push(O); } }
-      O.prims = P; list.push(O); });
+      O.prims = P; O.bb = bb; list.push(O); });
+    // update 254: nothing piled in front of a door (the rubble outside TB's)
+    var D = window.DOORS253 ? DOORS253() : []; list.forEach(function (O) { if (!O.bb || O.ext > 12) return; if (O.road && O.y1 - O.y0 > 2 && O.ext < 1.3) { KN[O.key] = 1; O.gone254 = 1; return; } /* and no poles standing in a lane */ for (var i = 0; i < D.length; i++) { var qx = clamp(D[i][0], O.bb[0], O.bb[3]), qz = clamp(D[i][1], O.bb[2], O.bb[5]); if (Math.hypot(D[i][0] - qx, D[i][1] - qz) < 2.6) { KN[O.key] = 1; O.gone254 = 1; return; } } });
     // the wrecked cars of Dead Loads and after: solid, along their length
     (X.wrecks || []).forEach(function (w) { var k = 'wr:' + L + ':' + Math.round(w.x * 4) + ',' + Math.round(w.z * 4); if (CLS[k]) return; var t = VT[w.type] || VT.saloon, O = CLS[k] = { c253: 1, key: k, L: L, x: w.x, z: w.z, y0: w.y, y1: w.y + (t.hgt || 1.4), ext: t.len, wreck: 1, posts: [] }, r = (t.wid || 1.9) / 2, ux = Math.sin(w.a), uz = Math.cos(w.a), half = t.len / 2 - r;
       for (var s = -half; s <= half + 0.01; s += r * 1.2) O.posts.push(addPost(w.x + ux * s, w.z + uz * s, r, w.y - 0.5, O.y1, O)); var rr = nearestRoad(w.x, w.z, 10); if (rr && rr.d < rr.E.w / 2 + 0.8) { O.road = 1; O.a = w.a; O.len = t.len; O.wid = t.wid; (ROADOB[cellK(w.x, w.z)] = ROADOB[cellK(w.x, w.z)] || []).push(O); } });
-    X.c253 = { list: list, R: R };
+    X.c253 = { list: list, R: R }; if (typeof WeakRef !== 'undefined') list.forEach(function (O) { O.Xw = new WeakRef(X); }); /* update 254: which street built it, even when it stands over the edge of that street's square */
     // what was knocked away before stays gone when the street is built again
     var dirty = []; list.forEach(function (O) { if (KN[O.key] && O.prims) O.prims.forEach(function (p) { p.dead = 1; if (dirty.indexOf(p.m) < 0) dirty.push(p.m); }); }); dirty.forEach(function (m) { var i = R.meshes.indexOf(m); if (i >= 0) rebuild(m, R, i); }); }
   function addColliders(O, P) { P.forEach(function (p) { var top = p.bb[4]; if (top - O.y0 < 0.25 || p.bb[1] > O.y0 + 2.3) return; var hu = p.hu, hv = p.hv, ux = Math.cos(p.th), uz = Math.sin(p.th); if (hv > hu) { var t = hu; hu = hv; hv = t; var t2 = ux; ux = -uz; uz = t2; }
       if (hu < 0.04) return; var r = Math.max(0.12, Math.min(hv, 2.5)), half = Math.max(0, hu - r), n = 0; for (var s = -half; s <= half + 0.01 && n < 40; s += Math.max(0.2, r * 1.5), n++) O.posts.push(addPost(p.c[0] + ux * s, p.c[1] + uz * s, r, Math.min(p.bb[1], O.y0) - 0.2, top, O)); }); }
   /* ---- in the way, or knocked flying ---- */
   var FLY = []; window.FLY253 = FLY;
-  window.C253SKIP = function (b) { var O = b.o; if (O.L !== lvl() || KN[O.key]) return true; if (O.small && typeof COLLV !== 'undefined' && COLLV && Math.abs(COLLV.sp || 0) > 2.2) { knock(O, COLLV); return true; } return false; };
+  window.C253SKIP = function (b, x, z, r) { var O = b.o; if (O.L !== lvl() || KN[O.key]) return true; if (O.small && typeof COLLV !== 'undefined' && COLLV && Math.abs(COLLV.sp || 0) > 2.2) { /* update 254: only when it is really touched */ if (x === undefined || Math.hypot(x - b.x, z - b.z) < r + (b.r || 0) + 0.05) { knock(O, COLLV); return true; } } return false; };
   function chunkOf(O) { return CHUNKS[chunkKey(Math.floor(O.x / CS), Math.floor(O.z / CS))]; }
   function rebuild(m, R, i) { var D = R.data[i], keep = [], dead = []; R.prims.forEach(function (p) { if (p.m === m && p.dead) dead.push([p.a, p.b]); }); dead.sort(function (a, b) { return a[0] - b[0]; });
     var n = D.length / STRIDE, out = new Float32Array(D.length), w = 0, di = 0; for (var v = 0; v < n; v++) { while (di < dead.length && v >= dead[di][1]) di++; if (di < dead.length && v >= dead[di][0] && v < dead[di][1]) continue; out.set(D.subarray(v * STRIDE, v * STRIDE + STRIDE), w * STRIDE); w++; }
-    var gl = R3.gl; if (!gl || !m.buf) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, w * STRIDE), gl.STATIC_DRAW); m.count = w; m.n = w; }
-  function knock(O, v) { if (KN[O.key]) return; KN[O.key] = 1; var C = chunkOf(O), X = null; if (C) X = [C.ch196, C.ch198].filter(function (q) { return q && q.c253 && q.c253.list.indexOf(O) >= 0; })[0];
+    var gl = R3.gl; if (!m.buf) { if (m.a) dead.forEach(function (q) { for (var v2 = q[0]; v2 < q[1]; v2++) m.a[v2 * STRIDE + 1] = -1000; }); return; } if (!gl) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, w * STRIDE), gl.STATIC_DRAW); m.count = w; m.n = w; }
+  function knock(O, v) { if (KN[O.key]) return; KN[O.key] = 1; var C = chunkOf(O), X = null; if (C) X = [C.ch196, C.ch198].filter(function (q) { return q && q.c253 && q.c253.list.indexOf(O) >= 0; })[0]; if (!X && O.Xw) { var xw = O.Xw.deref(); if (xw && xw.c253 && xw.c253.list.indexOf(O) >= 0) X = xw; }
     var sp = Math.max(4, Math.abs(v.sp || 0)), a = (v.a || 0) + rnd(-0.45, 0.45);
     if (X && O.prims) { var R = X.c253.R, fm = new R3.Mesh(), cy = (O.y0 + O.y1) / 2; O.prims.forEach(function (p) { p.dead = 1; var D = dataOf(R, p.m); if (!D) return; for (var q = p.a; q < p.b; q++) { var o = q * STRIDE; fm.a.push(D[o] - O.x, D[o + 1] - cy, D[o + 2] - O.z); for (var k = 3; k < STRIDE; k++) fm.a.push(D[o + k]); fm.n++; } });
       R.meshes.forEach(function (m, i) { if (O.prims.some(function (p) { return p.m === m; })) rebuild(m, R, i); });
@@ -18799,10 +18802,12 @@ var DRIVE198 = {
     if (!A || A.phys || !v.driver) return;
     try {
       if (A.ovt) { var O = A.ovt, fl = O.blk ? fwdLat(v, O.blk.x, O.blk.z) : [-99, 0], past = fl[0] < -((O.blk && O.blk.t ? O.blk.t.len : 4) / 2 + v.t.len / 2 + 2.5);
-        if (O.ph === 'out') { O.k = Math.min(1, O.k + dt * 0.9); if (!oncomingClear(v, A, A.E, A.s, A.s + 26, O.lane1, O.blk) && !past && O.k < 0.7) O.ph = 'in'; else if (O.k >= 1) O.ph = 'pass'; }
+        var kr = Math.min(0.9, 0.32 * (Math.max(0, A.sp) + 1.5) / Math.max(1, Math.abs(O.lane1 - O.lane0))); /* update 254: it eases out at the speed a car can steer, not sideways */
+        if (O.ph === 'out') { O.k = Math.min(1, O.k + dt * kr); if (!oncomingClear(v, A, A.E, A.s, A.s + 26, O.lane1, O.blk) && !past && O.k < 0.7) O.ph = 'in'; else if (O.k >= 1) O.ph = 'pass'; }
         if (O.ph === 'pass' && (past || A.turn)) O.ph = 'in';
-        if (O.ph === 'in') { O.k = Math.max(0, O.k - dt * 0.9); if (O.k <= 0) { A.lane = O.lane0; A.ovt = null; return; } }
-        A.lane = O.lane0 + (O.lane1 - O.lane0) * O.k; var dl = (O.ph === 'out' ? 1 : O.ph === 'in' ? -1 : 0) * (O.lane1 - O.lane0) * 0.9; v.a += clamp(Math.atan2(dl, Math.max(2, A.sp)), -0.3, 0.3);
+        if (O.ph === 'in') { O.k = Math.max(0, O.k - dt * kr); if (O.k <= 0) { A.lane = O.lane0; A.ovt = null; return; } }
+        A.lane = O.lane0 + (O.lane1 - O.lane0) * O.k; var dk = (O.ph === 'out' ? kr : O.ph === 'in' ? -kr : 0) * (O.lane1 - O.lane0), tg = edgeAt(A.E, A.s, A.back, A.lane), side = [Math.cos(v.a), -Math.sin(v.a)], pl = (edgeAt(A.E, A.s, A.back, A.lane + 1).x - tg.x) * side[0] + (edgeAt(A.E, A.s, A.back, A.lane + 1).z - tg.z) * side[1]; /* which way a bigger lane number moves the car */
+        v.a += clamp(Math.atan2(dk * (pl >= 0 ? 1 : -1), Math.max(1.5, A.sp)), -0.35, 0.35);
         if (A.sp < 4 && O.ph !== 'in') A.sp = Math.min(A.want || 8, A.sp + dt * 3); return; }
       var b = A.blk; if (A.turn || !b || !(A.why === 'parked' || A.why === 'carStopped') || !stationary(b) || A.sp > 4 || fwdLat(v, b.x, b.z)[0] > 16) { A.ovW = 0; return; }
       A.ovW = (A.ovW || 0) + dt; if (A.ovW < 1.0) return; A.ovW = 0.5;
@@ -19669,5 +19674,149 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c253 end ==== */
+/* ==== c254 begin ==== */
+/* ---------- update 254 (his asks after 253): Jizzelle, Big Wad and Dribbles one job at a time, no car horns heard indoors,
+   and nothing standing in the road. ---------- */
+(function () {
+  /* ---- their jobs open one after another: each needs every one of theirs before it ---- */
+  var THREE = { jizzelle: 1, bigwad: 1, dribbles: 1 };
+  function chainOK(m) { if (!m || !THREE[m.who] || !window.MISSIONS) return true; var i = MISSIONS.indexOf(m); if (i < 0) return true;
+    for (var k = 0; k < i; k++) { var q = MISSIONS[k]; if (q.who === m.who && !SV.done[q.id]) return false; } return true; }
+  window.CHAIN254 = chainOK;
+  var ma = missionAvailable; missionAvailable = function (m) { if (!chainOK(m)) return false; return ma.apply(this, arguments); };
+  var sm = startMission; startMission = function (m) { if (m && !chainOK(m)) { try { toast((CAST[m.who] ? CAST[m.who].name : 'They') + ' has an earlier job for you first.'); } catch (e) {} return; } return sm.apply(this, arguments); };
+
+  /* ---- car horns are outside: none heard once you are in a building ---- */
+  if (window.sfx && sfx.play) { var sp = sfx.play; sfx.play = function (n) { if (n === 'horn' && G.interior) return; return sp.apply(this, arguments); }; }
+  if (typeof honk === 'function') { var hk = honk; honk = function (v) { if (G.interior) return; return hk.apply(this, arguments); }; }
+
+  /* ---- nothing standing in a road (lamp posts, traffic lights, street furniture) ---- */
+  window.ONROAD254 = function (x, z, pad) { var k = kAt(x, z); if (k === K_ROAD) return true; var r = nearestRoad(x, z, 16); return !!(r && r.E && !r.E.track && !r.E.off && r.d < r.E.w / 2 + (pad || 0)); };
+  if (window.sfSpot200) { var sf = window.sfSpot200; window.sfSpot200 = function (t, kind) { var r = sf.apply(this, arguments); if (r && ONROAD254(r[0], r[1], kind === 'lamp' ? 0.3 : 0.4)) return null; return r; }; }
+})();
+
+/* ---------- update 254 (his ask: "hitting another car looks a bit cartoony, can we make the physics a little more realistic
+   like the car getting visible damage"):
+   - crashes: the knock goes through where the cars touch, so a hit on a corner spins a car round; heavier cars push
+     lighter ones; very little bounce, and the paint scrapes drag along each other. Walls are the same: a head-on stops
+     you dead, a glancing scrape keeps you going.
+   - damage you can see: the panel that took the hit crumples in. Bonnets and boots fold back and dip, doors and wings
+     cave in round the point of impact, the dented metal goes dark and scuffed. Sparks fly off the hit, and a car that
+     has taken a beating smokes from under the bonnet. A respray or repair at Cream Customs puts it right. ---------- */
+(function () {
+  var E_CAR = 0.12, E_WALL = 0.1, MU = 0.45, ST = 16;
+  function cls(v) { return v && v.t ? v.t.cls : ''; }
+  function mass(v) { var t = v.t, c = t.cls; return Math.max(0.6, t.len * t.wid) * (t.heavy ? 2.2 : 1) * (c === 'bike' || c === 'board' ? 0.35 : 1); }
+  function inert(v, m) { var t = v.t; return m * (t.len * t.len + t.wid * t.wid) / 12; }
+  function fw(v) { return [Math.sin(v.a), Math.cos(v.a)]; }
+  function rt(v) { return [Math.cos(v.a), -Math.sin(v.a)]; }
+  function kx(rx, rz, nx, nz) { return rz * nx - rx * nz; } // how a push at (rx, rz) turns the car
+  function vel(v) { if (v.ai && !v.ai.phys && v.vx === undefined) { var f = fw(v), s = v.ai.sp || 0; return [f[0] * s, f[1] * s]; } return [v.vx || 0, v.vz || 0]; }
+  /* the corner (or the middle of the side) of a car furthest along a direction */
+  function support(v, dx, dz) { var f = fw(v), r = rt(v), hl = v.t.len / 2 * 0.95, hw = v.t.wid / 2, a1 = dx * f[0] + dz * f[1], a2 = dx * r[0] + dz * r[1];
+    var s1 = Math.abs(a1) < 0.35 ? a1 / 0.35 : Math.sign(a1), s2 = Math.abs(a2) < 0.35 ? a2 / 0.35 : Math.sign(a2); return [v.x + f[0] * hl * s1 + r[0] * hw * s2, v.z + f[1] * hl * s1 + r[1] * hw * s2]; }
+
+  /* ================= car against car ================= */
+  carHits = function (dt) {
+    var v = P.veh; if (!v || cls(v) === 'heli' || cls(v) === 'plane') return; var sp = Math.hypot(v.vx, v.vz), c = Math.cos(v.a), s = Math.sin(v.a);
+    PEDS.forEach(function (p) { if (p.dead || p.inVeh || p.downT > 0) return; var dx = p.x - v.x, dz = p.z - v.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < v.t.wid / 2 + 0.12 && Math.abs(lz) < v.t.len / 2 + 0.12) {
+      if (sp > 4) { hurtPed(p, sp * 4, P, [v.vx / sp, 0.5, v.vz / sp], 1); p.vx = v.vx * 0.9; p.vz = v.vz * 0.9; p.vy = 3 + sp * 0.15; if (sp > 15) stuntBonus('splat'); } else { p.x += lx > 0 ? 0.1 : -0.1; } } });
+    VEH.forEach(function (o) { if (o === v || cls(o) === 'heli' || cls(o) === 'plane') return; if (Math.abs(o.x - v.x) > 9 || Math.abs(o.z - v.z) > 9) return; var hb = obbHit(v, o); if (!hb) return;
+      var nx = hb.nx, nz = hb.nz, ma = mass(v), mb = mass(o), Ia = inert(v, ma), Ib = inert(o, mb);
+      // pushed apart, the lighter one further
+      var push = hb.d; o.rest = 0; if (o.ai) o.ai.phys = 1; o.x += nx * push * ma / (ma + mb); o.z += nz * push * ma / (ma + mb); v.x -= nx * push * mb / (ma + mb); v.z -= nz * push * mb / (ma + mb);
+      var p1 = support(v, nx, nz), p2 = support(o, -nx, -nz), cx = (p1[0] + p2[0]) / 2, cz = (p1[1] + p2[1]) / 2, rax = cx - v.x, raz = cz - v.z, rbx = cx - o.x, rbz = cz - o.z;
+      var va = vel(v), vb = vel(o), wa = v.spin254 || 0, wb = o.spin254 || 0;
+      var pax = va[0] + wa * raz, paz = va[1] - wa * rax, pbx = vb[0] + wb * rbz, pbz = vb[1] - wb * rbx, ux = pax - pbx, uz = paz - pbz, un = ux * nx + uz * nz;
+      if (un <= 0) return;
+      var ka = kx(rax, raz, nx, nz), kb = kx(rbx, rbz, nx, nz), j = (1 + E_CAR) * un / (1 / ma + 1 / mb + ka * ka / Ia + kb * kb / Ib);
+      var tx = -nz, tz = nx, ut = ux * tx + uz * tz, kta = kx(rax, raz, tx, tz), ktb = kx(rbx, rbz, tx, tz), jt = clamp(ut / (1 / ma + 1 / mb + kta * kta / Ia + ktb * ktb / Ib), -MU * j, MU * j);
+      if (o.vx === undefined) { o.vx = vb[0]; o.vz = vb[1]; }
+      v.vx -= (nx * j + tx * jt) / ma; v.vz -= (nz * j + tz * jt) / ma; o.vx += (nx * j + tx * jt) / mb; o.vz += (nz * j + tz * jt) / mb;
+      v.spin254 = clamp(wa - (ka * j + kta * jt) / Ia, -4, 4); o.spin254 = clamp(wb + (kb * j + ktb * jt) / Ib, -4, 4);
+      if (o.ai) { o.ai.bump = 1.2; o.ai.phys = 1; }
+      var rel = un;
+      if (rel > 2.5) { dent(v, cx, cz, rel * mb / (ma + mb) * 2); dent(o, cx, cz, rel * ma / (ma + mb) * 2); sparks(cx, (v.y + o.y) / 2 + 0.55, cz, rel, nx, nz); }
+      if (rel > 5) { hurtVeh(o, rel * 2.2, P); hurtVeh(v, rel * 1.2, null); if (G.t > (v.crashT || 0) && dist2(v.x, v.z, P.x, P.z) < 35 * 35) { v.crashT = G.t + 1.2; sfx.play('crash'); } CAM.shake = Math.min(0.5, 0.12 + rel * 0.02); if (o.t.cop) crime('hitcop', v.x, v.z); else crime('ram', v.x, v.z, 0.3); }
+      else if (rel > 2 && G.t > (v.scrT || 0)) { v.scrT = G.t + 0.5; try { sfx.play('hit'); } catch (e) {} } });
+  };
+
+  /* ================= car against a wall, a post or a building ================= */
+  window.WALLHIT254 = function (v, nn, vn) { var c0 = cls(v); if (c0 === 'boat' || c0 === 'heli' || c0 === 'plane') { if (vn < 0) { v.vx -= nn[0] * vn * 1.2; v.vz -= nn[1] * vn * 1.2; } v.vx *= 0.8; v.vz *= 0.8; return; }
+    var m = mass(v), I = inert(v, m), p = support(v, -nn[0], -nn[1]), rx = p[0] - v.x, rz = p[1] - v.z, w = v.spin254 || 0, px = v.vx + w * rz, pz = v.vz - w * rx, un = -(px * nn[0] + pz * nn[1]);
+    if (un <= 0) return; var k = kx(rx, rz, nn[0], nn[1]), j = (1 + E_WALL) * un / (1 / m + k * k / I);
+    var tx = -nn[1], tz = nn[0], ut = px * tx + pz * tz, kt = kx(rx, rz, tx, tz), jt = clamp(-ut / (1 / m + kt * kt / I), -MU * j, MU * j);
+    v.vx += (nn[0] * j + tx * jt) / m; v.vz += (nn[1] * j + tz * jt) / m; v.spin254 = clamp(w + (k * j + kt * jt) / I * 0.6, -3.5, 3.5);
+    if (un > 3) { dent(v, p[0], p[1], un * 1.6); sparks(p[0], v.y + 0.5, p[1], un, nn[0], nn[1]); } };
+
+  /* ================= sparks and smoke ================= */
+  function sparks(x, y, z, sp, nx, nz) { if (dist2(x, z, CAM.x, CAM.z) > 70 * 70) return; var n = Math.min(10, 2 + Math.floor(sp / 2.5)); for (var i = 0; i < n; i++) addFx({ k: 'spark', x: x, y: y + rnd(-0.2, 0.25), z: z, vx: -nz * rnd(-5, 5) + rnd(-1.5, 1.5), vy: rnd(0.5, 3.5), vz: nx * rnd(-5, 5) + rnd(-1.5, 1.5), life: rnd(0.15, 0.4) }); }
+  var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var r = sv.apply(this, arguments);
+    if (v.spin254) { if (!v.air) v.a += v.spin254 * dt; v.spin254 *= Math.exp(-(v.air ? 0.4 : 3.0) * dt); if (Math.abs(v.spin254) < 0.02) v.spin254 = 0; }
+    if (v.hpTop254 === undefined || v.hp > v.hpTop254) v.hpTop254 = v.hp;
+    if (v.dmg254 && ((v.hpLast254 !== undefined && v.hp > v.hpLast254 + 15) || (v.dmCol254 !== undefined && v.col !== v.dmCol254))) fixed(v); // repaired or resprayed
+    v.hpLast254 = v.hp; v.dmCol254 = v.col;
+    if (!v.dead && v.hpTop254 && v.hp < v.hpTop254 * 0.45 && cls(v) !== 'boat' && G.t > (v.smk254 || 0) && dist2(v.x, v.z, CAM.x, CAM.z) < 80 * 80) { var bad = 1 - v.hp / (v.hpTop254 * 0.45); v.smk254 = G.t + 0.22 - bad * 0.12; var f = fw(v), L = v.t.len / 2;
+      addFx({ k: 'puff', x: v.x + f[0] * L * 0.62, y: v.y + (v.t.hgt || 1.4) * 0.72, z: v.z + f[1] * L * 0.62, vx: rnd(-0.3, 0.3), vy: 1.2 + bad, vz: rnd(-0.3, 0.3), life: 1.4 + bad, s0: 0.35, grow: 0.9, col: [0.42 - bad * 0.25, 0.4 - bad * 0.25, 0.4 - bad * 0.25], a0: 0.35 + bad * 0.3 }); }
+    return r; };
+
+  /* ================= visible damage ================= */
+  // a dent is kept in the car's own frame: which panel, across (x, to the right) and along (z, to the front), and how deep
+  function dent(v, wx, wz, amt) { var c = cls(v); if (c !== 'car' || !amt || amt < 1) return; var f = fw(v), r = rt(v), dx = wx - v.x, dz = wz - v.z, lz = dx * f[0] + dz * f[1], lx = dx * r[0] + dz * r[1], L = v.t.len / 2, W = v.t.wid / 2;
+    var side = Math.abs(lz) / L * 1.12 > Math.abs(lx) / W ? (lz > 0 ? 'f' : 'b') : (lx > 0 ? 'r' : 'l'), s = clamp(amt / 22, 0, 0.5), D = v.dmg254 = v.dmg254 || [];
+    for (var i = 0; i < D.length; i++) { var d = D[i]; if (d.side === side && Math.hypot(d.x - lx, d.z - lz) < 0.7) { d.s = Math.min(1, d.s + s * (1 - d.s * 0.6)); d.x = (d.x + lx) / 2; d.z = (d.z + lz) / 2; v.dmgDirty254 = 1; return; } }
+    if (D.length >= 10) D.shift(); D.push({ side: side, x: lx, z: lz, s: s, h: Math.random() * 100 }); v.dmgDirty254 = 1; }
+  function fixed(v) { v.dmg254 = null; v.dmgDirty254 = 0; drop(v); }
+  window.DENT254 = dent; window.FIXCAR254 = fixed;
+
+  function hsh(x, y, z) { var h = Math.sin(Math.round(x * 40) * 12.9898 + Math.round(y * 40) * 78.233 + Math.round(z * 40) * 37.719) * 43758.5453; return h - Math.floor(h); }
+  function deform(src, v, D) { var A = new Float32Array(src), L = v.t.len / 2, W = v.t.wid / 2, H = v.t.hgt || 1.4, n = A.length / ST, mv = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var o = i * ST, x = A[o], y = A[o + 1], z = A[o + 2], h = hsh(x, y, z) - 0.5, h2 = hsh(z, x, y) - 0.5, dx = 0, dy = 0, dz = 0;
+      for (var k = 0; k < D.length; k++) { var d = D[k], am;
+        if (d.side === 'f' || d.side === 'b') { var sg = d.side === 'f' ? 1 : -1, zz = z * sg, w = clamp((zz - (L - 1.05)) / 0.95, 0, 1); if (w <= 0) continue; var wl = clamp(1.25 - Math.abs(x - d.x) / (W * 1.3), 0.3, 1); am = d.s * w * w * wl;
+          dz -= sg * am * 0.6; dy -= am * (y > H * 0.4 ? 0.2 : 0.05) * (0.7 + h); dx += am * 0.1 * h2 * (x > 0 ? 1 : -1); }
+        else { var ss = d.side === 'r' ? 1 : -1; if (x * ss < W * 0.3) continue; var q = Math.hypot((z - d.z) / 1.05, (y - H * 0.42) / 0.75); if (q >= 1) continue; am = d.s * (1 - q * q) * (1 - q * q);
+          dx -= ss * am * 0.3 * (0.85 + h * 0.5); dy += am * 0.04 * h2; dz += am * 0.05 * h; } }
+      A[o] = x + dx; A[o + 1] = y + dy; A[o + 2] = z + dz; mv[i] = Math.hypot(dx, dy, dz); }
+    // the crumpled panels catch the light differently and the paint is scuffed where it moved
+    for (var t = 0; t + 2 < n; t += 3) { var a = t * ST, b = a + ST, c = b + ST, ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], wx = A[c] - A[a], wy = A[c + 1] - A[a + 1], wz = A[c + 2] - A[a + 2];
+      var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, nl = Math.hypot(nx, ny, nz); var m = Math.max(mv[t], mv[t + 1], mv[t + 2]); if (m < 0.004 || nl < 1e-7) continue; nx /= nl; ny /= nl; nz /= nl;
+      var on = [A[a + 12], A[a + 13], A[a + 14]], dt0 = nx * on[0] + ny * on[1] + nz * on[2]; if (dt0 < 0) { nx = -nx; ny = -ny; nz = -nz; dt0 = -dt0; }
+      var sh = (0.62 + 0.38 * dt0) * (1 - Math.min(0.42, m * 1.5)), grey = Math.min(0.5, m * 1.2);
+      for (var e = 0; e < 3; e++) { var p = a + e * ST; for (var q2 = 0; q2 < 3; q2++) A[p + 9 + q2] = (A[p + 9 + q2] * (1 - grey) + 0.42 * grey) * sh; A[p + 12] = nx; A[p + 13] = ny; A[p + 14] = nz; } }
+    return A; }
+
+  var SRC = {};
+  // the glass and the lamps are shared by every car of a model: keep their shape when they are first made, so a dented car's can follow its body
+  var up0 = R3.Mesh.prototype.upload; R3.Mesh.prototype.upload = function () { if (this.a && this.n >= 3 && this.n <= 12000 && !this.src254 && !this.no254) { var st = (new Error()).stack || ''; if (/baseBody|carDet|partMesh|decalMesh|DECAL253|spoilerMesh|livery/.test(st)) this.src254 = this.a.slice(); } return up0.apply(this, arguments); };
+  function capture(v) { var vk = v.type + ':' + v.col; if (SRC[vk] !== undefined) return SRC[vk]; SRC[vk] = null;
+    var up = R3.Mesh.prototype.upload, old = VMESH[vk];
+    R3.Mesh.prototype.upload = function () { if (this.a && this.a.length) this.src254 = this.a.slice(); return up.apply(this, arguments); };
+    try { delete VMESH[vk]; vmesh(v.type, v.col); } catch (e) {} finally { R3.Mesh.prototype.upload = up; var nw = VMESH[vk]; if (old) VMESH[vk] = old;
+      if (nw && nw !== old) { var out = {}, any = 0; Object.keys(nw).forEach(function (k) { var m = nw[k]; if (!m || typeof m !== 'object' || !m.upload) return; if (m.src254 && k !== 'wheel' && k !== 'sh' && k !== 'tur') { out[k] = m.src254; any = 1; } if (m !== (old && old[k]) && m.free) { m.free(); m.n = 0; m.count = 0; } m.src254 = null; }); SRC[vk] = any ? out : null; } }
+    return SRC[vk]; }
+  var LIVE = [];
+  function drop(v) { var d = v.dm254; if (!d) return; Object.keys(d.own).forEach(function (k) { var m = d.own[k]; if (m.free) m.free(); m.n = 0; m.count = 0; }); d.extra.m.forEach(function (m, i) { if (m !== d.extra.k[i] && m.free) { m.free(); m.n = 0; m.count = 0; } }); v.dm254 = null; var i = LIVE.indexOf(v); if (i >= 0) LIVE.splice(i, 1); }
+  function build(v) { v.dmgDirty254 = 0; v.dmT254 = G.t; var S = capture(v); if (!S || !v.dmg254 || !v.dmg254.length) { drop(v); return; } var base = vmesh(v.type, v.col); if (!base) return;
+    var own = {}, VM = Object.create(base), S2 = {}; Object.keys(S).forEach(function (k) { S2[k] = S[k]; }); ['glassM', 'hl'].forEach(function (k) { if (!S2[k] && base[k] && base[k].src254) S2[k] = base[k].src254; });
+    Object.keys(S2).forEach(function (k) { var m = new R3.Mesh(), A = deform(S2[k], v, v.dmg254); m.a = A; m.n = A.length / ST; m.no254 = 1; own[k] = m.upload(); VM[k] = own[k]; });
+    drop(v); v.dm254 = { VM: VM, own: own, base: base, type: v.type, col: v.col, extra: { k: [], m: [] } }; LIVE.push(v);
+    while (LIVE.length > 14) { var far = null, fd = -1; LIVE.forEach(function (q) { if (q === (P && P.veh)) return; var d2 = dist2(q.x, q.z, CAM.x, CAM.z); if (d2 > fd) { fd = d2; far = q; } }); if (!far) break; var dm = far.dmg254; drop(far); far.dmg254 = dm; far.dmgDirty254 = 1; } }
+
+  // the parts drawn on top of the body (grille, plates, lamps, glass, kit, decals) are bent the same way
+  function plate(c, o) { var f = fw(c), dx = o.m[12] - c.x, dz = o.m[14] - c.z, lz = dx * f[0] + dz * f[1], sd = lz > 0 ? 'f' : 'b', sh = 0, W = c.t.wid / 2;
+    c.dmg254.forEach(function (d) { if (d.side === sd) sh += 0.6 * d.s * clamp(1.25 - Math.abs(d.x) / (W * 1.3), 0.3, 1); }); if (sh > 0.3) return null; if (sh <= 0) return o;
+    var o2 = {}; for (var k in o) o2[k] = o[k]; var M = new Float32Array(o.m), sg = sd === 'f' ? 1 : -1; M[12] -= f[0] * sg * sh; M[14] -= f[1] * sg * sh; M[13] -= sh * 0.1; o2.m = M; return o2; }
+  var rd0 = R3.draw; R3.draw = function (m, t, o) { var c = CUR; if (c && c.dm254 && m && !m.src254 && m.count === 6 && o && o.offset === 2 && o.m && c.t.cls === 'car') { var o2 = plate(c, o); if (!o2) return; arguments[2] = o2; } // the number plates: pushed in, or knocked off
+    if (c && c.dm254 && m && m.src254) { var X = c.dm254.extra, i = X.k.indexOf(m), dm; if (i < 0) { try { var nm = new R3.Mesh(), A = deform(m.src254, c, c.dmg254); nm.a = A; nm.n = A.length / ST; nm.no254 = 1; dm = nm.upload(); } catch (e) { dm = m; } X.k.push(m); X.m.push(dm); } else dm = X.m[i]; arguments[0] = dm; } return rd0.apply(this, arguments); };
+  var CUR = null, vm = vmesh; vmesh = function (type, colI) { var c = CUR; if (c && c.dm254 && c.dm254.type === type && c.dm254.col === colI) return c.dm254.VM; return vm.apply(this, arguments); };
+  var dv = drawVeh; drawVeh = function (v) { if (v.dmg254 && v.dmgDirty254 && G.t - (v.dmT254 || -9) > 0.3 && dist2(v.x, v.z, CAM.x, CAM.z) < 90 * 90) { try { build(v); } catch (e) { v.dmgDirty254 = 0; } }
+    if (v.dm254 && (v.dm254.type !== v.type || v.dm254.col !== v.col)) { drop(v); if (v.dmg254) v.dmgDirty254 = 1; } // a different body or a respray
+    CUR = v.dm254 ? v : null; try { return dv.apply(this, arguments); } finally { CUR = null; } };
+  // cars that have gone let their dented bodies go too
+  var lt = 0, sf = stepFx; stepFx = function (dt) { var r = sf.apply(this, arguments); if (G.t > lt) { lt = G.t + 2; LIVE.slice().forEach(function (v) { if (VEH.indexOf(v) < 0) drop(v); }); } return r; };
+})();
+
+/* ==== c254 end ==== */
 </script>
 </body></html>

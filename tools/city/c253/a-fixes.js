@@ -49,7 +49,8 @@
       if (best && bs < 3) { used[best.i] = 1; b.bi253 = best.i; if (!b.h || b.h === 8) b.h = best.h || b.h; } }); })();
 
   /* ================= nothing in front of a door ================= */
-  var DOORS = null; function doors() { if (DOORS) return DOORS; DOORS = []; for (var k in SHOPS) { var s = SHOPS[k]; if (s && s.b) try { var d = doorOf(s.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} } (window.HOUSES || []).forEach(function (h) { if (h.b) try { var d = doorOf(h.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} }); return DOORS; }
+  var DOORS = null; function doors() { if (DOORS && DOORS.length) return DOORS; DOORS = []; for (var k in SHOPS) { var s = SHOPS[k]; if (s && s.b) try { var d = doorOf(s.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} } (window.HOUSES || []).forEach(function (h) { if (h.b) try { var d = doorOf(h.b); if (d) DOORS.push([d.x, d.z]); } catch (e) {} }); return DOORS; }
+  window.DOORS253 = doors;
   if (window.sfSpot200) { var sp = window.sfSpot200; window.sfSpot200 = function (t, kind, px, pz) { var r = sp.apply(this, arguments); if (!r || kind === 'lamp') return r; var D = doors(); for (var i = 0; i < D.length; i++) if (Math.abs(D[i][0] - r[0]) < 3.2 && Math.abs(D[i][1] - r[1]) < 3.2 && Math.hypot(D[i][0] - r[0], D[i][1] - r[1]) < 3.0) return null; return r; }; }
 
   /* ================= graphics memory: what a street built is let go with it ================= */
