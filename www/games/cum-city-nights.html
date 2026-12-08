@@ -5005,14 +5005,14 @@ var SPRAYGAMES = {
   dark: ['Dark Loads', 'dark-loads.html', 1500], legend: ['The Legend of Cumhead', 'legend-of-cumhead.html', 1200], cumstein: ['Cumstein 3D', 'cumstein-3d.html', 700],
   faprooms: ['The Fap Rooms', 'fap-rooms.html', 700], keeper: ['Gooning Cave Keeper', 'gooning-cave-keeper.html', 900], spunky: ['Super Spunky Ball', 'super-spunky-ball.html', 600],
   octo: ["Pulsar's Octobeats", 'pulsars-octobeats.html', 600], cq: ['Cumheads Quest', 'cumheads-quest.html', 1500], ll: ['Load Legacy', 'load-legacy.html', 1500],
-  bonk: ['Spermabonk', 'spermabonk.html', 1200] /* update 185: its cabinet stands next to Spermaid Survivors in the Ejaculand arcade */
+  bonk: ['Spermabonk', 'spermabonk.html', 1200], battle: ['Battle Loads', 'battle-loads.html', 1200] /* update 185: its cabinet stands next to Spermaid Survivors in the Ejaculand arcade */
 };
 // each arcade has its own cabinets
 var ARCADES = {
   arcade: { name: "Potbelly's Arcade", games: ['overdrive', 'meatnado', 'spermhog', 'skeet', 'kart', 'cq'] },
   arcade2: { name: "Potbelly's Arcade: Red Light", games: ['psycho', 'faprooms', 'cumstein', 'dark', 'grinding'] },
   arcade3: { name: "Potbelly's Arcade: Ejaculand", games: ['spunky', 'octo', 'willy', 'survivors', 'bonk', 'adv'] },
-  arcade4: { name: "Potbelly's Arcade: The Docks", games: ['legend', 'void', 'keeper', 'spuzz', 'll'] }
+  arcade4: { name: "Potbelly's Arcade: The Docks", games: ['legend', 'void', 'keeper', 'spuzz', 'll', 'battle'] }
 };
 (function () { // cabinet art: the game's name on the marquee and a screen glow
   Object.keys(SPRAYGAMES).forEach(function (g) { var nm = SPRAYGAMES[g][0].toUpperCase(); HIPAINT['cab_' + g] = function (c) { c.fillStyle = '#12040a'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#c4121c'; c.fillRect(2, 2, 60, 18); c.fillStyle = '#ffe36a'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -5263,7 +5263,7 @@ var GAMEART = { // logo file id, body colour, accent
   grinding: ['gr', '#2a0a10', '#ff2630'], overdrive: ['ao', '#2a0a3a', '#ff3aa0'], void: ['jv', '#0a1a4a', '#4adfff'], kart: ['ck', '#4a0a0a', '#ffe36a'], skeet: ['sk', '#3a0a0a', '#ffb030'],
   psycho: ['pn', '#0a1a0a', '#7aff6a'], adv: ['sa', '#0a2a5a', '#ffe36a'], dark: ['dk', '#1a1418', '#c8a040'], legend: ['lc', '#0a3a1a', '#ffe36a'], cumstein: ['c3', '#2e2e30', '#ff2630'],
   faprooms: ['fr', '#4a4418', '#ffe8a0'], keeper: ['gk', '#2a1a0a', '#ff7a20'], spunky: ['sb', '#3a0a4a', '#4adfff'], octo: ['ob', '#2a0a4a', '#ff3aa0'], cq: ['cq', '#12040a', '#c4121c'], ll: ['ll', '#12040a', '#ffe36a'],
-  bonk: ['bonk', '#2a0a10', '#ff2630']
+  bonk: ['bonk', '#2a0a10', '#ff2630'], battle: ['bl', '#3a0610', '#ffe36a']
 };
 var LOGO = {};
 (function () { Object.keys(GAMEART).forEach(function (g) { var im = new Image(); im.onload = function () { im.ok = 1; logoRefresh(g); }; im.src = '../assets/' + GAMEART[g][0] + '-logo.webp'; LOGO[g] = im; });
@@ -5308,7 +5308,7 @@ function cabinet(m, gl, c) { var g = c.g, A = GAMEART[g], a = c.a, cs = Math.cos
   function box(u0, v0, u1, v1, y0, y1, col, T) { var p = P((u0 + u1) / 2, (v0 + v1) / 2); boxR(m, p[0], p[1], a, (u1 - u0) / 2, (v1 - v0) / 2, y0, y1, col, T); }
   box(-0.42, -0.35, 0.42, 0.25, 0, 0.95, A[1]); box(-0.42, -0.35, 0.42, -0.05, 0.95, 2.05, A[1]); box(-0.45, -0.38, 0.45, 0.28, 2.05, 2.12, '#0a0a0c');
   [-1, 1].forEach(function (s) { var p = P(s * 0.43, -0.05); standQ(m, p[0], p[1], a + s * Math.PI / 2, 0.62, 0.05, 2.0, TL('side_' + g), 1.2, 0.2); });
-  var im = LOGO[g], hb = im && im.ok ? Math.min(0.9, (im.height * Math.min(60 / im.width, 56 / im.height) + 4) / 64) : 0.5, mh = Math.min(0.42, 0.8 * hb), my = 1.93; /* update 161: the logo keeps its own shape (it was squashed into a strip) */
+  var im = LOGO[g], hb = im && im.ok ? Math.min(0.9, (im.height * Math.min(60 / im.width, 56 / im.height) + 4) / 64) : 0.5, mh = Math.min(0.26, 0.8 * hb), my = 1.99 - mh / 2; /* update 161: the logo keeps its own shape (it was squashed into a strip); update 242: it sits under the hood, so a two-line logo isn't cut off by it */
   var mq = P(0, -0.04); boxR(m, mq[0], mq[1], a, 0.44, 0.07, my - mh / 2 - 0.04, my + mh / 2 + 0.04, '#0a0a0c'); standQ(gl, mq[0] + sn * 0.075, mq[1] + Math.cos(a) * 0.075, a, mh / hb, my - mh / 2, my + mh / 2, TL('logo_' + g), 1.5, 0.9, [0, 0.5 + hb / 2, 1, 0.5 + hb / 2, 1, 0.5 - hb / 2, 0, 0.5 - hb / 2]);
   // neon trim up the front edges and round the marquee, a speaker grille, a stool, a pool of light on the carpet
   [-1, 1].forEach(function (s2) { var e = P(s2 * 0.425, 0.0); boxR(gl, e[0], e[1], a, 0.012, 0.012, 0.05, 2.05, A[2], null, 1); var e2 = P(s2 * 0.425, 0.26); boxR(gl, e2[0], e2[1], a, 0.012, 0.012, 0.05, 0.95, A[2], null, 1); });
@@ -17346,7 +17346,7 @@ var DRIVE198 = {
     ['hog', 'CUMHEAD THE\nSPERMHOG', 'RED HILLS. FAST LOADS.', 'PLATFORMER'], ['jv', 'JOURNEY TO\nTHE VOID', 'THE VOID STARES BACK.', 'TURN-BASED RPG'], ['lc', 'THE LEGEND\nOF CUMHEAD', 'FIVE DUNGEONS. ONE BALLOON.', 'ADVENTURE'],
     ['ll', 'LOAD\nLEGACY', 'EVERY HEIR DIES.', 'ROGUELITE'], ['meat', 'MEATNADO\nESCAPE', 'RUN. JUST RUN.', 'ENDLESS RUNNER'], ['ob', "PULSAR'S\nOCTOBEATS", 'HIT THE NOTES. ALL EIGHT ARMS.', 'RHYTHM'],
     ['pn', 'PSYCHO\nNIGHTMARE', 'TAKE YOUR PILLS.', 'SURVIVAL HORROR'], ['sa', 'SPERMHOG\nADVENTURE', 'A BIG WORLD. A SMALL HOG.', '3D ADVENTURE'], ['sb', 'SUPER\nSPUNKY BALL', "ROLL IT. DON'T DROP IT.", 'BALL ROLLING'],
-    ['sk', 'SKEET\nFIGHTER', 'ROUND ONE. FIGHT!', "BEAT 'EM UP"], ['surv', 'SPERMAID\nSURVIVORS', 'TEN MINUTES TO DAWN.', 'HORDE SURVIVAL'], ['sw', 'SPUZZWORLD', "CUM'S ODDYSEE. SQUEEZE THROUGH.", 'PUZZLE PLATFORMER'], ['wn', 'WILLY\nNILLY', 'MILD, HOT OR DYNAMITE?', 'DINER DASH']];
+    ['sk', 'SKEET\nFIGHTER', 'ROUND ONE. FIGHT!', "BEAT 'EM UP"], ['surv', 'SPERMAID\nSURVIVORS', 'TEN MINUTES TO DAWN.', 'HORDE SURVIVAL'], ['sw', 'SPUZZWORLD', "CUM'S ODDYSEE. SQUEEZE THROUGH.", 'PUZZLE PLATFORMER'], ['wn', 'WILLY\nNILLY', 'MILD, HOT OR DYNAMITE?', 'DINER DASH'], ['bl', 'BATTLE\nLOADS', 'FIND THE ALMIGHTY EGG.', '3D HOVER RACING']];
   var IMG = {}, BIGS = [], SMALLS = [];
   function F(k, s) { return k === 'p' ? s + 'px "Pirata One", serif' : 'bold ' + s + 'px "Archivo Narrow", "Arial Narrow", sans-serif'; }
   function fitText(g, s, x, y, maxW, size, kind, col, stroke) { var z = size; g.font = F(kind, z); while (g.measureText(s).width > maxW && z > 4) { z -= 0.5; g.font = F(kind, z); } if (stroke) { g.lineWidth = Math.max(1, z / 6); g.strokeStyle = stroke; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); return z; }

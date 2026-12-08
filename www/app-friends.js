@@ -16,7 +16,7 @@
   if (!window.HSProfile || !HSProfile.code) return;
   var SIGURL = (function () { try { var s = localStorage.getItem('ck-sig'); if (s) return s; } catch (e) {} return 'wss://0.peerjs.com/peerjs?key=peerjs'; })();
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
-  var GAMES = { 'cumhead-kart': 'Cumhead Kart', 'cum-city-nights': 'Cum City Nights', 'skeet-fighter': 'Skeet Fighter', 'psycho-nightmare': 'Psycho Nightmare' };
+  var GAMES = { 'cumhead-kart': 'Cumhead Kart', 'cum-city-nights': 'Cum City Nights', 'skeet-fighter': 'Skeet Fighter', 'psycho-nightmare': 'Psycho Nightmare', 'battle-loads': 'Battle Loads' };
   function rid(n) { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 

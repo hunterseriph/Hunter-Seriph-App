@@ -48,6 +48,7 @@ COVERS = {
     'ob': ('pulsars-octobeats', ["PULSAR'S", 'OCTOBEATS'], PURP, 0.5, 'RHYTHM'),
     'sk': ('skeet-fighter', ['SKEET', 'FIGHTER'], RED, 0.6, "BEAT 'EM UP", dict(th=125)),
     'pn': ('psycho-nightmare', ['PSYCHO', 'NIGHTMARE'], RED, 0.47, 'SURVIVAL HORROR', dict(zoom=1.35, cy=0.463, tpos='bottom')),
+    'bl': ('battle-loads', ['BATTLE', 'LOADS'], RED, 0.47, '3D HOVER RACING', dict(zoom=1.25, cy=0.5, bright=1.25)),
 }
 
 
@@ -102,7 +103,13 @@ def bonk_logo():
     t = title(['SPERMA', 'BONK'], RED, 300); out = os.path.join(APP, 'www', 'assets', 'bonk-logo.webp'); t.save(out, 'WEBP', quality=88, method=6); return out
 
 
+def bl_logo():
+    """Battle Loads' logo (the title screen, its arcade cabinet's marquee and its cartridge in Cum City Nights): the cover's lettering on its own"""
+    t = title(['BATTLE', 'LOADS'], RED, 300); out = os.path.join(APP, 'www', 'assets', 'bl-logo.webp'); t.save(out, 'WEBP', quality=88, method=6); return out
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['bonk-logo']: print(bonk_logo()); sys.exit()
+    if sys.argv[1:] == ['bl-logo']: print(bl_logo()); sys.exit()
     shots = sys.argv[1]; want = sys.argv[2:] or list(COVERS)
     for k in want: print(cover(k, shots))
