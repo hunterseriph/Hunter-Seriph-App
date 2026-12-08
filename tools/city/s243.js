@@ -378,3 +378,145 @@
   window.BUILD243 = function () { fixCum(); if (RIGS.jizzelle && RIGS.jizzelle.v243) return; RIGS.jizzelle = buildJizz(); RIGS.bigwad = buildWad(); RIGS.dribbles = buildDrib(); };
   var bcr = buildCityRigs; buildCityRigs = function () { var r = bcr.apply(this, arguments); try { BUILD243(); } catch (e) { console.error(e); } return r; };
 })();
+
+/* ---------- update 243 (his ask: "theyre meant to have atleast 5 missions per chapter/world state"): Jizzelle, Big Wad and
+   Dribbles have five jobs each in every chapter, the same as everyone else: Chapter One (Welcome to Cum City), Dead
+   Loads, Rise of the Machines and Blumhead's Plan, each opening after the one before it, with their friends in them. ---------- */
+(function () {
+  if (!window.MISSIONS || typeof SIDE !== 'function') return;
+  /* ---- Chapter One: three more each after their first two ---- */
+  if (!MISSIONS.some(function (q) { return q.id === 'jizzelle_s1'; })) {
+  SIDE('jizzelle', 'shop:drop', 'jizz2', [
+    { title: 'Dress Code', pay: 900, steps: [TALK(['jizzelle', 'Bonjo is making outfits for my bar staff, darling, and they need collecting before the rush.'], ['jizzelle', 'Take the Spunkster. Do not put anything on the back seat that is not a box from Bonjo.']),
+      { t: 'getin', type: 'sports', at: 'road:shop:drop', msg: 'Get in Jizzelle\'s Spunkster GT.', dress: 'jizzelle' }, GO('shop:bonjo', 'Drive to Bonjo\'s BJ Boutique.', { car: 1 }),
+      TALK(['bonjo', 'Allow me to get the door. The boxes are heavy, and terribly fashionable.'], ['bonjo', 'Corners gently, please. There is silk in there.']),
+      { t: 'deliver', to: 'shop:drop', car: 1, time: 170, minHp: 55, msg: 'Get the outfits to The Drop. Mind the silk.' },
+      TALK(['jizzelle', 'Oh, these are perfect. Bonjo, you genius. Darling, you can have a hanger.'])] },
+    { title: 'Chilli Night', pay: 1000, steps: [TALK(['jizzelle', 'Amy is doing a chilli night at The Drop. Dynamite only. I may regret this.'], ['amy', 'Mild, hot or dynamite? Tonight it is dynamite. My van tipped six pots out round the cafe streets.']),
+      { t: 'collect', n: 6, around: 'dist:cafe', spread: 120, time: 260, tile: 'crate', msg: 'Pick up Amy\'s six pots of chilli.' }, GO('shop:drop', 'Take the chilli to The Drop.'),
+      TALK(['amy', 'The dance floor is on fire. In a good way.'], ['jizzelle', 'The fire brigade disagrees, darling. Here, for the pots.'])] },
+    { title: 'Followed', pay: 1200, steps: [TALK(['spermaid', 'Sweetie, Jizzelle is family, and somebody has been following her home.'], ['jizzelle', 'A black van, three nights running. Find it, darling, and make it stop.']),
+      { t: 'night' }, { t: 'chase', type: 'van', at: 'road:dist:red', crew: 'gimp', hp: 90, stall: 1, msg: 'Stop the van that has been following Jizzelle: ram it until it stalls.' },
+      TALK(['jizzelle', 'Gimps. Of course it was gimps.'], ['spermaid', 'Thank you, sweetie. Come by the Sanctum, there is always a hug for you.'])] }]);
+  SIDE('bigwad', 'shop:motors', 'wad2', [
+    { title: 'Test Ride', pay: 900, steps: [TALK(['saba', 'Hitless runs only. Big Wad wants my old Spunk Rocket tested before he sells it.'], ['bigwad', 'Ride it to the Bone Pit and back. Do not drop it.']),
+      { t: 'getin', type: 'moto', at: 'road:shop:motors', msg: 'Get on the Spunk Rocket.' }, GO('poi:quarry', 'Ride to the Bone Pit.', { car: 1, r: 22 }), { t: 'deliver', to: 'shop:motors', car: 1, time: 160, minHp: 60, msg: 'Ride it back to Cum Motors. Do not drop it.' },
+      TALK(['bigwad', 'No scratches. Good.'], ['saba', 'A hitless run. Respect, my friend.'])] },
+    { title: 'Stacked Odds', pay: 1100, steps: [TALK(['fate', 'The deck says a car will be stolen from Cum Motors tonight. The deck is never wrong.'], ['bigwad', 'Then we wait.']),
+      { t: 'night' }, { t: 'chase', type: 'muscle', at: 'road:shop:motors', crew: 'gimp', hp: 100, stall: 1, msg: 'Stop the stolen Dickhead Charger: ram it until it stalls.' },
+      { t: 'getin', type: 'muscle', target: 'chase', msg: 'Get in the Charger.' }, GO('shop:motors', 'Bring it back to Cum Motors.', { car: 1 }),
+      TALK(['fate', 'As the cards said.'], ['bigwad', 'Tell your cards thanks.'])] },
+    { title: 'Spanners With Bite', pay: 1300, steps: [TALK(['natty', 'A blade without a bite is merely a stick. I enchanted Big Wad\'s spanners, and somebody took them.'], ['bigwad', 'Gimps. In the cemetery. Get them back.']),
+      GO('dist:cemetery', 'Go to the cemetery.', { r: 40 }), { t: 'kill', spawn: [{ who: 'gimp', n: 6, at: 'dist:cemetery', spread: 24, wpn: null }], msg: 'Get the spanners back from the gimps.' },
+      GO('shop:motors', 'Take the spanners back to Big Wad.'), TALK(['bigwad', 'They glow now. Fine.'], ['natty', 'Every spanner deserves a little bite.'])] }]);
+  SIDE('dribbles', 'shop:custom', 'drib2', [
+    { title: 'Pie Run', pay: 900, steps: [TALK(['greebo', 'Fresh cream pies. Dribbles wants to deliver them in his Cumborghini. He is not allowed.'], ['dribbles', 'So you deliver them! In my Cumborghini! Four houses, go go go!']),
+      { t: 'getin', type: 'supercar', at: 'road:shop:custom', msg: 'Get in Dribbles\' Cumborghini.', dress: 'dribbles' }, { t: 'drops', n: 4, around: 'dist:hills', spread: 120, car: 1, msg: 'Drop a pie at each house in Cum Hills.' },
+      TALK(['greebo', 'Not one splat. Dribbles, you could learn from this.'], ['dribbles', 'I am learning! Right now!'])] },
+    { title: 'Hollow Larder', pay: 1100, steps: [TALK(['jessiah', 'An empty stomach makes a hollow man. Gimps have raided my larder.'], ['dribbles', 'We get it back! Fists! We use fists!']),
+      GO('shop:jessiah', 'Get to Jessiah\'s.'), { t: 'kill', spawn: [{ who: 'gimp', n: 5, at: 'shop:jessiah', spread: 10, wpn: null }], fists: 1, msg: 'Throw the gimps out of Jessiah\'s. Fists only.' },
+      TALK(['jessiah', 'Eat. Both of you.'], ['dribbles', 'Ooh, roast!'])] },
+    { title: 'Sheriff Says', pay: 1300, steps: [TALK(['lab', 'Sheriff business. Dribbles has been doing a hundred down the boulevard. As sheriff I must race him.'], ['dribbles', 'Race! Race race race!']),
+      { t: 'getin', type: 'muscle', at: 'road:shop:custom', msg: 'Get in the Sheriff\'s Charger.' }, { t: 'race', to: 'poi:terminal', rival: 'dribbles', rtype: 'supercar', msg: 'Beat Dribbles to the airport.', dress: 'dribbles' },
+      TALK(['lab', 'Justice. Probably.'], ['tb', T2], ['lab', 'TB says he bet on Dribbles. TB is sad.'])] }]); }
+
+  /* ---- the three chapters: five jobs each, the same tools as everyone else's ---- */
+  var REQ = { zombie: 'z1', robot: 'r1', blum: 'b1' }, KIND = { zombie: 'zombie', robot: 'robot', blum: 'goon' }, NOUN = { zombie: 'zombies', robot: 'robots', blum: 'goons' };
+  var BASE = { zombie: 2400, robot: 3800, blum: 5400 }, LONG = { zombie: 1, robot: 1.12, blum: 1.25 };
+  var PN = { coaster: 'the coaster', ferris: 'the big wheel', carousel: 'the carousel', flume: 'the Load Flume', mirrors: 'the hall of mirrors', gate: 'the Ejaculand gate', clock: 'the clock tower', crane: 'the docks',
+    dome: 'the Spunk Brain dome', lighthouse: 'the lighthouse', volcano: 'the volcano', mast: 'the radio mast', windmill: 'the windmill', runway: 'the airport runway', terminal: 'the airport terminal', hangar: 'the airport hangar',
+    dodgems: 'the dodgems', bigtop: 'the big top', ghost: 'the ghost train', farm: 'the farm', jetty: 'the fishing jetty', view: 'the view point', lookout: 'the Ranger Lookout', cabin: 'the hunting cabin', picnic: 'the picnic spot' };
+  var VN = { hatch: 'car', saloon: 'car', muscle: 'car', van: 'van', scooter: 'scooter', limo: 'limo', truck: 'lorry', ambulance: 'ambulance', icecream: 'ice cream van' };
+  function the(s) { return s ? s.replace(/^The /, 'the ') : 'there'; }
+  function nm(at) { var a = at.split(':');
+    if (a[0] === 'shop') return SHOPS[a[1]] ? the(SHOPS[a[1]].name) : 'there';
+    if (a[0] === 'poi') { if (a[2]) return a[2]; if (PN[a[1]]) return PN[a[1]]; var p = POIS.filter(function (q) { return q.k === a[1]; })[0]; return the(p && p.name); }
+    if (a[0] === 'dist') { var d = DIST[DISTID[a[1]]]; return the(d && d.name); }
+    return 'there'; }
+  function lazy(s, f) { Object.defineProperty(s, 'msg', { get: f, enumerable: true, configurable: true }); return s; }
+  var CH = 'zombie', WHO = 'lab', K0 = 1;
+  function home() { return WHO === 'steve' ? 'poi:gate' : 'shop:' + (CAST[WHO] && CAST[WHO].shop || 'club'); }
+  function r(at) { return at.indexOf('dist:') === 0 ? 60 : 26; }
+  function go(at) { return lazy({ t: 'go', to: at, r: r(at) }, function () { return 'Get to ' + nm(at) + '.'; }); }
+  /* kill: n of the chapter's monsters at a place (o.hp and o.what for one big one) */
+  function K(n, at, o) { o = o || {}; var kind = KIND[CH], n2 = o.hp ? n : Math.round(n * LONG[CH]);
+    return [go(at), lazy({ t: 'kill', spawn: [{ kind: kind, n: n2, at: at, spread: at.indexOf('dist:') === 0 ? 30 : 20, wpn: kind === 'goon' ? 'pistol' : null, hp: o.hp || null }] },
+      function () { return o.what ? 'Take down ' + o.what + '.' : 'Clear the ' + NOUN[CH] + ' at ' + nm(at) + '.'; })]; }
+  function S(t, at) { return [go(at), lazy({ t: 'survive', time: Math.round(t * LONG[CH]), kind: KIND[CH], at: at }, function () { return 'Hold out against the ' + NOUN[CH] + ' at ' + nm(at) + '.'; })]; }
+  function G(veh, at) { at = at || 'road:' + home(); return { t: 'getin', type: veh, at: at, msg: 'Get in the ' + (VN[veh] || 'car') + '.' }; }
+  function D(n, around, what, veh) { var L = veh ? [G(veh)] : []; L.push(lazy({ t: 'drops', n: n, around: around, spread: around.indexOf('dist:') === 0 ? 150 : 110, car: 1 }, function () { return what + ' round ' + nm(around) + '.'; })); return L; }
+  function C(n, around, what) { var to = home(); return [lazy({ t: 'collect', n: n, around: around, spread: around.indexOf('dist:') === 0 ? 120 : 90, time: 200 + n * 30, tile: 'crate' }, function () { return 'Pick up ' + what + ' round ' + nm(around) + '.'; }),
+    lazy({ t: 'go', to: to }, function () { return 'Bring ' + what + ' back to ' + (CAST[WHO] ? CAST[WHO].name : 'them') + '.'; })]; }
+  function X(n, type, around, what, sp) { return [lazy({ t: 'destroy', n: n, type: type, around: around, spread: sp || 90, moving: 1, robots: CH === 'robot' ? 1 : 0 }, function () { return 'Wreck ' + what + ' round ' + nm(around) + '.'; })]; }
+  function CS(type, at, what, hp) { var s = { t: 'chase', type: type, at: at, hp: hp || 140, stall: 1, msg: 'Stop ' + what + '.' }; if (CH === 'blum') s.crew = 'goon'; return [s]; }
+  function V(to, what) { return [lazy({ t: 'deliver', to: to, car: 1, time: 200 + Math.round(60 * LONG[CH]), minHp: 30, horde: KIND[CH] }, function () { return 'Get ' + what + ' to ' + nm(to) + '.'; })]; }
+  function N() { return [{ t: 'night' }]; }
+  function lines(x) { if (typeof x === 'string') x = [x]; return x.map(function (l) { return typeof l === 'string' ? [WHO, l] : l; }); }
+  function W(ch, who) { CH = ch; WHO = who; K0 = 0; }
+  function J(title, intro, outro) { K0++; if (MISSIONS.some(function (q) { return q.id === 'c' + CH[0] + '_' + WHO + (K0 === 1 ? '' : K0); })) return; var steps = [TALK.apply(null, lines(intro))]; for (var i = 3; i < arguments.length; i++) steps = steps.concat(arguments[i]); steps.push(TALK.apply(null, lines(outro)));
+    var pre = 'c' + CH[0] + '_' + WHO; if (K0 === 1) MI({ id: pre, who: WHO, title: title, at: home(), chap: CH, req: [REQ[CH]], steps: steps, chapJob: 1, jobK: 1, pay: BASE[CH] });
+    else MI({ id: pre + K0, who: WHO, title: title, at: home(), chap: CH, req: [REQ[CH], K0 === 2 ? pre : pre + (K0 - 1)], steps: steps, chapJob: 1, jobK: K0, pay: Math.round(BASE[CH] * (1 + 0.35 * (K0 - 1)) / 50) * 50 }); }
+  var TB = function (t) { return ['lab', t]; }, TBQ = ['tb', T2], ST = ['steve', '...'];
+  var BLC = "poi:castle:Blumhead's Castle";
+
+
+  /* ======================= Dead Loads ======================= */
+  W('zombie', 'jizzelle');
+  J('Dead on the Dance Floor', 'Darling, the dead have got into The Drop. They are not dancing well.', 'Lovely. Mop, anyone?', K(10, 'shop:drop'));
+  J('Last Dance', ['Survivors are hiding round the red light district. I have locked the doors and kept the music on. Bring them in.'], 'Everyone is inside. Pulsar is playing something soothing. The dead hate it.', D(4, 'dist:red', 'Pick up each survivor', 'van'), V('shop:drop', 'the survivors'));
+  J('Hussy House', [['t', 'Darling, the dead are at T\'s Hussy House and my girls are on the roof.'], ['jizzelle', 'Go. I will keep a drink warm.']], [['t', 'My hero. The roof is very draughty.']], K(12, 'shop:t'), S(40, 'shop:t'));
+  J('Sanctuary', ['Spermaid has opened the Sanctum to everyone. The dead want in too.'], [['spermaid', 'Thank you, sweetie. The water is still clean. Mostly.']], K(12, 'shop:sanct'), S(45, 'shop:sanct'));
+  J('Lights Out', ['The power is out across the red light district, darling. No power, no neon. No neon, no Drop.', 'There is a generator at the Blood Factory. Bring me the parts.'], 'Neon is back on. The dead have gone very quiet. I think they like it.', K(12, 'dist:factory'), C(4, 'dist:factory', 'the generator parts'), K(10, 'shop:drop'));
+  W('zombie', 'bigwad');
+  J('Forecourt', 'Dead on my forecourt. Touching the cars.', 'Wipe your hands before you go.', K(10, 'shop:motors'));
+  J('Tow Job', ['Beeb\'s van broke down by the cemetery. Beeb is in it.', 'Get him out.'], [['beeb', 'Ha! Sit down, lad. Well, stand. We are in a graveyard.']], N(), K(12, 'dist:cemetery'), S(40, 'dist:cemetery'));
+  J('Uninvited', [['harold', 'Potions? Tea? Same thing! The dead have crashed my tea party, and they do not take sugar.']], [['harold', 'You saved the good china! Sit, sit!']], K(12, 'shop:harold'), S(40, 'shop:harold'));
+  J('Plated', ['I need armour on my vans. The plates are at the docks. So are the dead.'], 'Vans are plated. Nothing gets through. Not even me.', K(10, 'dist:docks'), C(5, 'dist:docks', 'the armour plates'));
+  J('Little Cousin', ['Dribbles is stuck on the roof at Cream Customs. Dead all round him.', 'Go.'], [['dribbles', 'I knew you would come! Big Wad, did you see? Did you see?'], ['bigwad', 'I saw.']], K(14, 'shop:custom'), S(50, 'shop:custom'));
+  W('zombie', 'dribbles');
+  J('Underglow of the Dead', 'Cuz! The dead love underglow! They are licking the cars!', 'Gross. Mint, but gross.', K(10, 'shop:custom'));
+  J('Pie Shield', [['greebo', 'Fresh cream pies. The dead can smell them from the cemetery.'], ['dribbles', 'So we drive past really fast!']], [['greebo', 'Every house fed. Not one pie lost. Some cream on the goggles.']], D(4, 'dist:hills', 'Drop a pie at each house', 'van'), K(10, 'shop:greebo'));
+  J('Hollow Halls', [['jessiah', 'An empty stomach makes a hollow man. The dead are very hollow, and they are in my hall.']], [['jessiah', 'Eat. You have earned it.']], K(12, 'shop:jessiah'), S(40, 'shop:jessiah'));
+  J('Lighthouse Run', ['The lighthouse keeper is stuck up top with the dead all round. Fastest car wins! Take mine!'], 'We made it! And the keeper! Mostly the keeper!', G('supercar'), K(12, 'poi:lighthouse'), S(40, 'poi:lighthouse'));
+  J('Emporium of the Dead', [['bates', 'One must clear one\'s head before one proceeds. One\'s emporium is full of the dead.'], ['dribbles', 'I will clear it! We will clear it!']], [['bates', 'One is grateful. One is also locking the door.']], K(14, 'shop:bates'), S(50, 'shop:bates'));
+
+  /* ======================= Rise of the Machines ======================= */
+  W('robot', 'jizzelle');
+  J('Bouncer Bots', 'The robots are checking IDs at my door. Nobody has the right ID. Not even me.', 'Good. I check the IDs here, darling.', K(10, 'shop:drop'));
+  J('Unplugged', ['The machines have hacked Pulsar\'s decks. The Drop is playing their music now. It is just beeping.'], [['pulsar', 'Just vibes again. Proper vibes.']], K(12, 'shop:pulsar'), X(3, 'van', 'dist:red', 'the robot vans'));
+  J('Pink Slip', ['The robots are towing every pink car in the city. That includes mine, darling.'], 'My Spunkster, home safe. Kiss the bonnet. Go on.', CS('truck', 'dist:red', 'the tow lorry'), K(10, 'dist:red'));
+  J('Measured Up', [['bonjo', 'Allow me to be frank. The robots are measuring my customers for uniforms.']], [['bonjo', 'Uniforms. In my boutique. The cheek of it.']], K(14, 'shop:bonjo'), S(45, 'shop:bonjo'));
+  J('Dance Off', ['The big robot at the docks wants a dance off. I said yes. You are dancing, darling.'], 'Nobody beats The Drop on a dance floor. Nobody.', K(12, 'dist:docks'), K(1, 'poi:crane', { hp: 520, what: 'the dancing robot' }));
+  W('robot', 'bigwad');
+  J('Self Driving', 'The robots made my cars drive themselves. They are driving off. Stop them.', 'Cars back. They stay where I put them.', X(4, 'saloon', 'shop:motors', 'the runaway cars', 70));
+  J('Charging Station', [['saba', 'Hitless runs only. The robots want my Hemporium as a charging station.']], [['saba', 'Not a scratch on the stock. Respect, my friend.']], K(14, 'shop:saba'), S(45, 'shop:saba'));
+  J('Recall', ['The machines put chips in every car I sold. The chips are coming out of the cars on their own. Collect them.'], 'Chips gone. Cars stupid again. Good.', C(5, 'dist:club', 'the robot chips'));
+  J('The Big One', [['fate', 'The cards say a great machine comes for the motor shop tonight.'], ['bigwad', 'Let it.']], [['fate', 'As the cards said. They are rarely this loud.']], N(), K(12, 'shop:motors'), K(1, 'shop:motors', { hp: 560, what: 'the great machine' }));
+  J('No Bite', [['natty', 'A blade without a bite is merely a stick. These robots have no bite at all.'], ['bigwad', 'Natty is going to the robot yard. Go with him.']], [['natty', 'Merely sticks. As I said.']], K(14, 'dist:site'), X(3, 'truck', 'dist:site', 'the robot lorries'));
+  W('robot', 'dribbles');
+  J('Robo Tuning', 'Cuz, the robots are trying to tune my cars. Badly!', 'Ha! Amateurs.', K(10, 'shop:custom'));
+  J('Gimp Bots', [TBQ, TB('TB says the robots copied his gimps. Robot gimps. Dribbles is very excited about this.')], [['dribbles', 'Robot gimps! Can I keep one? No? Okay.']], K(14, 'shop:tb'));
+  J('Robo Sheriff', [['lab', 'Sheriff business. A robot has taken my badge and is giving out tickets.'], ['dribbles', 'Chase him! In my car! With me!']], [['lab', 'My badge. It is warm. I do not like that.']], CS('police', 'dist:club', 'the robot sheriff'), K(10, 'dist:club'));
+  J('Spare Parts', ['The robots want my spare parts to build more robots. Grab them before they do!'], [['bigwad', 'Parts are safe. You did well, Dribbles.'], ['dribbles', 'Big Wad said I did well!']], K(10, 'dist:site'), C(5, 'dist:site', 'the spare parts'));
+  J('Overclocked', ['Biggest robot I ever saw is on the airport runway. Let us take it apart. For science. And parts.'], 'So many parts! Best day ever!', K(12, 'poi:runway'), K(1, 'poi:runway', { hp: 560, what: 'the giant robot' }));
+
+  /* ======================= Blumhead's Plan ======================= */
+  W('blum', 'jizzelle');
+  J('Velvet Rope', 'Blumhead\'s goons are in my queue with guns. Not on the list, darling.', 'The list is safe. So is the rope.', K(10, 'shop:drop'));
+  J('Dynamite Kitchen', [['amy', 'Blumhead\'s goons have taken over my chilli kitchen. They are eating the dynamite.']], [['amy', 'They will regret it later. Much later.']], K(14, 'shop:amy'), S(45, 'shop:amy'));
+  J('The Other List', ['Blumhead\'s people have a list of everyone who stood up to him. I want it.', 'It is in a car leaving the red light district.'], 'Burnt. Every name on it. Including mine, which is a shame, it was spelled beautifully.', CS('saloon', 'dist:red', 'the car with the list'), K(10, 'dist:red'));
+  J('Searchlights', ['The goons are using searchlights round the castle to find people in hiding. Put them out.'], 'Dark again. Lovely, romantic darkness.', N(), K(14, 'dist:blumc'));
+  J('Closing Time', ['This is it, darling. Blumhead is sending everything at The Drop. We hold, or we close for good.'], 'Still open. Always open. Drinks on the house.', K(16, 'dist:red'), S(60, 'shop:drop'), K(16, 'shop:drop'));
+  W('blum', 'bigwad');
+  J('Repo Men', 'Blumhead\'s goons are taking my stock. Stop them.', 'Stock stays.', K(10, 'shop:motors'));
+  J('Last Barrel', [['beeb', 'They have taken the tavern, lad. And the last barrel. That is personal.']], [['beeb', 'First one is warm. They are all warm. We have no ice.']], K(14, 'shop:beebs'), S(45, 'shop:beebs'));
+  J('Armoured', ['Blumhead\'s lot are moving guns in an armoured van. Stop it.'], 'Van is mine now.', CS('van', 'dist:docks', 'the armoured van', 220), K(10, 'dist:docks'));
+  J('Hat Trick', [['harold', 'They have taken my hats! A man is nothing without his hats!']], [['harold', 'My hats! Sit, sit, have a hat!']], K(14, 'dist:cafe'), C(4, 'dist:cafe', 'Harold\'s hat boxes'));
+  J('Family', ['My sister is at the Sanctum. Blumhead is coming for it with everything he has.', 'Hold it.'], [['spermaid', 'My big brother. And you, sweetie. Thank you.'], ['bigwad', 'Family.']], K(16, 'shop:sanct'), S(60, 'shop:sanct'), K(16, 'shop:sanct'));
+  W('blum', 'dribbles');
+  J('Pimp My Goon', 'Blumhead\'s goons want their cars done for free! There is no such thing as free!', 'Bill sent. With extra underglow.', K(10, 'shop:custom'));
+  J('Siege of the Goonery', [['greebo', 'Blumhead\'s goons have the Goonery surrounded. Nobody gets pie.']], [['greebo', 'Pies for everyone. Don\'t ask what\'s in them.']], K(14, 'shop:greebo'), S(45, 'shop:greebo'));
+  J('Getaway Driver', ['Jessiah got people out of the castle, but they need a ride! I am the ride! You are the ride!'], [['jessiah', 'An empty stomach, and a full van. Thank you.']], G('van'), D(4, 'dist:blumc', 'Pick up each prisoner'), V('shop:jessiah', 'them'));
+  J('Wrecking Crew', [['bates', 'One knows where Blumhead keeps his armoured lorry. One would like it wrecked.']], [['bates', 'Wrecked. One feels clearer already.']], CS('truck', 'dist:blumc', 'the armoured lorry', 260), K(12, 'dist:blumc'));
+  J('Hold the Row', ['Cuz! Blumhead is coming for Clubhouse Row with everything. We hold it together!'], 'We held it! Goggles still on!', K(16, 'dist:club'), S(60, 'shop:club'), K(16, 'shop:club'));
+})();
