@@ -91,7 +91,7 @@
 
   var SRC = {};
   // the glass and the lamps are shared by every car of a model: keep their shape when they are first made, so a dented car's can follow its body
-  var up0 = R3.Mesh.prototype.upload; R3.Mesh.prototype.upload = function () { if (this.a && this.n >= 3 && this.n <= 12000 && !this.src254 && !this.no254) { var st = (new Error()).stack || ''; if (/baseBody|carDet|partMesh|decalMesh|DECAL253|spoilerMesh|livery/.test(st)) this.src254 = this.a.slice(); } return up0.apply(this, arguments); };
+  var up0 = R3.Mesh.prototype.upload; R3.Mesh.prototype.upload = function () { if (this.a && this.n >= 3 && this.n <= 12000 && !this.src254 && !this.no254 && !window.INCHUNK258) { var st = (new Error()).stack || ''; if (/baseBody|carDet|partMesh|decalMesh|DECAL253|spoilerMesh|livery/.test(st)) this.src254 = this.a.slice(); } return up0.apply(this, arguments); };
   function capture(v) { var vk = v.type + ':' + v.col; if (SRC[vk] !== undefined) return SRC[vk]; SRC[vk] = null;
     var up = R3.Mesh.prototype.upload, old = VMESH[vk];
     R3.Mesh.prototype.upload = function () { if (this.a && this.a.length) this.src254 = this.a.slice(); return up.apply(this, arguments); };

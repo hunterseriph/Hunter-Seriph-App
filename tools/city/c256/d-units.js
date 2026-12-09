@@ -84,6 +84,6 @@
 
   var bc = buildChunk; buildChunk = function () { var on = BN, og = BG; BN = new R3.Mesh(); BG = new R3.Mesh(); var C; try { C = bc.apply(this, arguments); } finally { var a = BN, g2 = BG; BN = on; BG = og; if (C) { var up = C.__up253 || (C.__up253 = []); if (a.n) { C.u256 = a.upload(); up.push(C.u256); } if (g2.n) { C.u256g = g2.upload(); up.push(C.u256g); } } } return C; };
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var night = worldLook().dl < 0.45, t = null;
-    for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C || (!C.u256 && !C.u256g)) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > 420 || (typeof inView === 'function' && !inView(C.x, C.z, C.r || 60))) continue; if (!t) t = tex();
-      if (C.u256 && C.u256.count) R3.draw(C.u256, t, { lit: false, offset: 2, tint: night ? [1.05, 1.05, 1.05] : [0.86, 0.86, 0.86] }); if (C.u256g && C.u256g.count && d < 200) R3.draw(C.u256g, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); } };
+    for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C || (!C.u256 && !C.u256g)) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > (window.PQ258 ? PQ258.units : 420) || (typeof inView === 'function' && !inView(C.x, C.z, C.r || 60))) continue; if (!t) t = tex();
+      if (C.u256 && C.u256.count) R3.draw(C.u256, t, { lit: false, offset: 2, tint: night ? [1.05, 1.05, 1.05] : [0.86, 0.86, 0.86] }); if (C.u256g && C.u256g.count && d < (window.PQ258 ? PQ258.glass : 200)) R3.draw(C.u256g, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); } };
 })();

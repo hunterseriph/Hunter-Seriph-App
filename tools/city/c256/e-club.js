@@ -94,7 +94,7 @@
   if (typeof roofDress === 'function') { var rd = roofDress; roofDress = function (m, glow, b) { if (b && b.shop === 'club') return; return rd.apply(this, arguments); }; }
   if (typeof neonDress === 'function') { var nd = neonDress; neonDress = function (m, glow, b) { if (b && b.shop === 'club') return; return nd.apply(this, arguments); }; }
 
-  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !window.SHOPS || !SHOPS.club) return; var b = SHOPS.club.b, d = Math.hypot((b.x0 + b.x1) / 2 - CAM.x, (b.z0 + b.z1) / 2 - CAM.z); if (d > 1600) return;
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !window.SHOPS || !SHOPS.club) return; var b = SHOPS.club.b, d = Math.hypot((b.x0 + b.x1) / 2 - CAM.x, (b.z0 + b.z1) / 2 - CAM.z); if (d > (window.PQ258 ? PQ258.club : 1600)) return;
     if (!built) { built = true; try { B = build(); } catch (e) { if (window.console) console.error('clubhouse', e); B = null; } } if (!B) return;
     var t = G.t || 0, dl = (function () { try { return dayLight(G.time); } catch (e) { return 1; } })(), night = dl < 0.45, breathe = 0.5 + 0.5 * Math.sin(t * 0.9), blink = (t % 4.3) < 0.14;
     R3.draw(B.M, ATT); R3.draw(B.HEAD, ATT, night ? { lit: false, tint: [0.78, 0.7, 0.66] } : {});

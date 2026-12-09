@@ -172,13 +172,13 @@
     for (var k in SPEC) { var Sh = SHOPS[k]; if (!Sh || !Sh.b) continue; var S = SPEC[k], b = Sh.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, d = Math.hypot(cx - CAM.x, cz - CAM.z), ok = okFront(b), B = LIVE[k];
       if (B && (d > 360 || !ok)) { free(B); delete LIVE[k]; continue; }
       if (!B && ok && d < 260 && !built) { try { B = LIVE[k] = build(k, S); } catch (e) { if (window.console) console.error('front ' + k, e); SPEC[k] = null; delete SPEC[k]; } built = 1; }
-      if (!B || d > 330) continue; var F = B.F; if ((CAM.x - F.cx) * F.nx + (CAM.z - F.cz) * F.nz < -3) continue; // round the back
+      if (!B || d > (window.PQ258 ? PQ258.front : 330)) continue; var F = B.F; if ((CAM.x - F.cx) * F.nx + (CAM.z - F.cz) * F.nz < -3) continue; // round the back
       var M = B.M, flick = S.buzz ? (Math.sin(t * 0.7 + cx) + Math.sin(t * 1.9) > 1.85 ? (Math.sin(t * 60) > 0 ? 0.4 : 1) : 1) : 1, gl = night ? 1.2 : 1.02, chase = Math.floor(t * 3) % 2;
       if (M.m) R3.draw(M.m, ATT); if (M.n) R3.draw(M.n, B.tex, { lit: false, offset: 2, tint: [gl * 0.86, gl * 0.86, gl * 0.86] }); if (M.nl) R3.draw(M.nl, B.tex, { lit: false, offset: 2, tint: night ? [0.74, 0.7, 0.66] : [0.95, 0.95, 0.95] }); // painted: lit by its lamps at night
       if (M.g) R3.draw(M.g, ATT, { lit: false, tint: [flick * 1.1, flick, flick] }); if (M.gB) R3.draw(M.gB, ATT, { lit: false, tint: chase ? [1.1, 1.05, 1] : [0.45, 0.42, 0.4] });
       if (M.gl) R3.draw(M.gl, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); if (M.na) R3.draw(M.na, B.tex, { lit: false, add: true, offset: 3, alpha: flick * (night ? 1 : 0.85) });
       if (M.h) R3.draw(M.h, ATT, { lit: false, add: true, alpha: (night ? 0.3 : 0.13) * flick });
-      if (night && G.dynLights && d < 140) { var gc = S.glow || [1, 0.75, 0.45]; G.dynLights.push({ x: F.cx + F.nx * 2.2, y: F.y + 2.6, z: F.cz + F.nz * 2.2, r: Math.min(12, 5 + F.W * 0.5), c: gc, k: 0.85 * flick }); } } };
+      if (night && G.dynLights && d < 140) { var gc = S.glow || [1, 0.75, 0.45]; G.dynLights.push({ x: F.cx + F.nx * 2.2, y: F.y + 2.6, z: F.cz + F.nz * 2.2, r: Math.min(12, 5 + F.W * 0.5), c: gc, k: 1.6 * flick }); } } };
   window.REBUILD256 = function (k) { if (LIVE[k]) { free(LIVE[k]); delete LIVE[k]; } };
   window.FRONTKIT256 = { RG: RG, T: T, dk: dk, awning: awning, canopy: canopy, globes: globes, lamps: lamps, bladeSign: bladeSign, columns: columns, shopfront: shopfront, door: door };
 })();

@@ -1451,7 +1451,7 @@ function drawRig(rig, x, y, z, yaw, P, o) {
   if (!P.bp && !o.still) { var lt = KIT.t, sd0 = x * 1.7 + z * 2.3, br = Math.sin(lt * 1.7 + sd0); // everyone breathes and shifts a little, so nobody stands like a statue
     P.lean += br * 0.012; P.y += br * 0.004; P.sh[0][1] = (P.sh[0][1] || 0) + br * 0.018; P.sh[1][1] = (P.sh[1][1] || 0) + br * 0.018; P.hy += Math.sin(lt * 0.63 + sd0) * 0.05; P.hp += Math.sin(lt * 0.9 + sd0 * 2) * 0.02; P.roll += Math.sin(lt * 0.5 + sd0) * 0.008; }
   var hipY = D.lu + D.ll + P.y, body = MD(x, y + (P.bodyY || 0), z, yaw, P.bp || 0, P.br || 0, sc);
-  var far231 = typeof CAM !== 'undefined' && !o.near && Math.hypot(x - CAM.x, z - CAM.z) > 25; /* update 231: far people use their light copy (perf231) */
+  var far231 = typeof CAM !== 'undefined' && !o.near && Math.hypot(x - CAM.x, z - CAM.z) > PQ258.lod; /* update 231: far people use their light copy (perf231) */
   function dr(mesh, m) { if (mesh) { if (far231 && mesh.lo) mesh = mesh.lo; R3.draw(mesh, ATT, { m: m, flash: fl, tint: tint, alpha: al, warp: 0, rim: window.RIMK === undefined ? 1 : RIMK }); } }
   var hips = MM(body, MD(0, hipY, 0, P.twist * 0.3, 0, P.roll * 0.5)); dr(S.hips, hips);
   var tor = MM(hips, MD(0, 0.02, 0, P.twist, P.lean, P.roll)); dr(S.torso, tor);
@@ -2234,7 +2234,7 @@ var BILLS = ['bb_twitch', 'bb_yt', 'bb_merch', 'bb_kart', 'bb_ll', 'bb_dark', 'b
 
 /* ---------- the world, built in 64 m chunks as you get near (terrain, roads, buildings, trees, props), and the landmarks ---------- */
 var CS = 64, CTN = CS / CT, CXN = Math.ceil(WX / CS), CZN = Math.ceil(WZ / CS);
-var CHUNKS = {}, SOLIDDONE = {}, VIEWR = 300, LMK = [];
+var CHUNKS = {}, SOLIDDONE = {}, VIEWR = 300, LMK = []; var PQ258 = { lv: 0, ped: 75, lod: 25, car: 230, det: 130, veg: 80, front: 330, units: 420, glass: 200, club: 1600 };
 var SUN = (function () { var v = [0.45, 0.8, 0.35], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
 function cLit(i, j) { var hx = cornerH(i + 1, j) - cornerH(i - 1, j), hz = cornerH(i, j + 1) - cornerH(i, j - 1), l = Math.hypot(hx, 2 * CT, hz); return lit([-hx / l, 2 * CT / l, -hz / l]); }
 function lit(n, k) { var d = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]); k = (k || 1) * (0.62 + 0.42 * d) * 0.5; return [k, k, k]; }
@@ -6145,7 +6145,7 @@ function drawWorld(look) {
   if (!G.interior) { if (!SEAM) { SEAM = new R3.Mesh(); var S = 1600; SEAM.quad([-S, 0, -S], [-S, 0, S], [S, 0, S], [S, 0, -S], uvR(S / 2, S / 2), TL('water'), [0.5, 0.5, 0.5], [0, 1, 0]); SEAM.upload(); }
     R3.draw(SEAM, ATT, { m: MD(Math.round(cam[0] / 8) * 8, -0.06, Math.round(cam[2] / 8) * 8, 0, 0, 0) }); }
   for (var k2 in CHUNKS) { var C2 = CHUNKS[k2]; if (!inView(C2.x, C2.z, C2.r || 50)) continue;
-    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd, back: 2 }); if (C2.veg) { var vfar = C2.veglo && Math.hypot(C2.x - cam[0], C2.z - cam[2]) > 80; R3.draw(vfar ? C2.veglo : C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd }); } /* update 231: far chunks draw their trees as simple shapes */
+    if (C2.m) R3.draw(C2.m, ATT); if (C2.furn) R3.draw(C2.furn, ATT); if (C2.nat) R3.draw(C2.nat, ATT, { tint: sl.nat, flash: sl.natAdd, back: 2 }); if (C2.veg) { var vfar = C2.veglo && Math.hypot(C2.x - cam[0], C2.z - cam[2]) > PQ258.veg; R3.draw(vfar ? C2.veglo : C2.veg, ATT, { tint: sl.veg, flash: sl.vegAdd }); } /* update 231: far chunks draw their trees as simple shapes */
     if (C2.fr && sheetTex()) R3.draw(C2.fr, sheetTex()); if (C2.wat) R3.draw(C2.wat, ATT, { tint: [1, 1, 1], water: 1 }); /* update 163: the water and the Jizz River flow */
     if (C2.glow) R3.draw(C2.glow, ATT, { offset: 3, /* update 200: signs win over anything that pokes through them */ lit: false, tint: night ? [1.1, 1.1, 1.1] : [0.85, 0.85, 0.85] });
     if (C2.night && dl < 0.6) R3.draw(C2.night, ATT, { lit: false, alpha: clamp((0.6 - dl) * 3, 0, 1) }); }
@@ -6973,9 +6973,9 @@ function draw() {
   var pk = G.interior ? 0.85 : 1 - 0.34 * clamp(look.dl, 0, 1); G.ptint = [pk, pk, pk]; window.RIMK = G.interior ? 0.15 : 0.12 + 0.6 * (1 - clamp(look.dl, 0, 1)); if (window.__camFix) __camFix(); R3.begin([look.fog[0], look.fog[1], look.fog[2]]); R3.setCam([CAM.x, CAM.y, CAM.z], CAM.at || [P.x, P.y + 1.4, P.z], P.aim ? 0.85 : 1.05 + (P.veh ? clamp(Math.abs(P.veh.sp) / 60, 0, 0.25) : 0));
   if (G.interior) drawInterior(look); else { drawSky(look); drawWorld(look); if (window.__extra) window.__extra(); }
   // vehicles and people
-  VEH.forEach(function (v) { if (!inView(v.x, v.z, 8) || dist2(v.x, v.z, CAM.x, CAM.z) > 230 * 230) return; if (G.interior && !v.inside) return; drawVeh(v); });
+  VEH.forEach(function (v) { if (!inView(v.x, v.z, 8) || dist2(v.x, v.z, CAM.x, CAM.z) > PQ258.car * PQ258.car) return; if (G.interior && !v.inside) return; drawVeh(v); });
   PEDS.forEach(function (p) { if (p.inVeh) { if (p.inVeh.t.cls === 'bike' || p.inVeh.t.cls === 'board') { var Q2 = pose0(); if (p.inVeh.t.cls === 'board') poseRideStand(Q2); else poseSit(Q2); drawPerson(p.rig, p.inVeh.x, p.inVeh.y + 0.35, p.inVeh.z, p.inVeh.a, Q2, { noShadow: 1 }); } return; }
-    if ((G.interior ? G.interior.id : null) !== (p.inside || null)) return; if (dist2(p.x, p.z, CAM.x, CAM.z) > 75 * 75 || !inView(p.x, p.z, 3)) return; drawPed(p); });
+    if ((G.interior ? G.interior.id : null) !== (p.inside || null)) return; if (dist2(p.x, p.z, CAM.x, CAM.z) > PQ258.ped * PQ258.ped || !inView(p.x, p.z, 3)) return; drawPed(p); });
   if (P.state !== 'dead' || true) drawPlayer();
   if (typeof drawWorldStuff === 'function') drawWorldStuff();
   if (!G.interior && typeof drawFun === 'function') drawFun();
@@ -13926,7 +13926,7 @@ var DRIVE198 = {
     var yb = b.y0; [[x1 + 0.12, z1 + 0.12], [x0 - 0.12, z0 - 0.12]].forEach(function (p) { tub(m, [p[0], yb, p[1]], [p[0], y1 - 0.2, p[1]], 0.06, 0.06, '#2a2a2e', 6); for (var y = yb + 2; y < y1 - 1; y += 3) tub(m, [p[0], y, p[1]], [p[0], y + 0.06, p[1]], 0.09, 0.09, '#2a2a2e', 6, { cap: 1 }); }); }
   var wn = windowsAtNight; windowsAtNight = function (night, b, skip, wall, tallHs, ins) { wn.apply(this, arguments); if (!DET || !b || SKIP[b.style] || b.tower198) return; try { var h = b.h, yt = b.y0 + h, gh = skip ? Math.min(4, h) : 0;
       if (tallHs) face(b, wall, b.y0 + gh, b.y0 + tallHs, b.x0, b.z0, b.x1, b.z1); else face(b, wall, b.y0 + gh, yt, b.x0, b.z0, b.x1, b.z1); } catch (e) {} };
-  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C.det202) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > 130 || !inView(C.x, C.z, C.r || 50)) continue; R3.draw(C.det202, ATT); } };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C.det202) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > PQ258.det || !inView(C.x, C.z, C.r || 50)) continue; R3.draw(C.det202, ATT); } };
 })();
 
 /* ---------- update 203 ---------- */
@@ -19791,7 +19791,7 @@ window.TALK253 = window.TALK253 || {};
 
   var SRC = {};
   // the glass and the lamps are shared by every car of a model: keep their shape when they are first made, so a dented car's can follow its body
-  var up0 = R3.Mesh.prototype.upload; R3.Mesh.prototype.upload = function () { if (this.a && this.n >= 3 && this.n <= 12000 && !this.src254 && !this.no254) { var st = (new Error()).stack || ''; if (/baseBody|carDet|partMesh|decalMesh|DECAL253|spoilerMesh|livery/.test(st)) this.src254 = this.a.slice(); } return up0.apply(this, arguments); };
+  var up0 = R3.Mesh.prototype.upload; R3.Mesh.prototype.upload = function () { if (this.a && this.n >= 3 && this.n <= 12000 && !this.src254 && !this.no254 && !window.INCHUNK258) { var st = (new Error()).stack || ''; if (/baseBody|carDet|partMesh|decalMesh|DECAL253|spoilerMesh|livery/.test(st)) this.src254 = this.a.slice(); } return up0.apply(this, arguments); };
   function capture(v) { var vk = v.type + ':' + v.col; if (SRC[vk] !== undefined) return SRC[vk]; SRC[vk] = null;
     var up = R3.Mesh.prototype.upload, old = VMESH[vk];
     R3.Mesh.prototype.upload = function () { if (this.a && this.a.length) this.src254 = this.a.slice(); return up.apply(this, arguments); };
@@ -20181,13 +20181,13 @@ window.TALK253 = window.TALK253 || {};
     for (var k in SPEC) { var Sh = SHOPS[k]; if (!Sh || !Sh.b) continue; var S = SPEC[k], b = Sh.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, d = Math.hypot(cx - CAM.x, cz - CAM.z), ok = okFront(b), B = LIVE[k];
       if (B && (d > 360 || !ok)) { free(B); delete LIVE[k]; continue; }
       if (!B && ok && d < 260 && !built) { try { B = LIVE[k] = build(k, S); } catch (e) { if (window.console) console.error('front ' + k, e); SPEC[k] = null; delete SPEC[k]; } built = 1; }
-      if (!B || d > 330) continue; var F = B.F; if ((CAM.x - F.cx) * F.nx + (CAM.z - F.cz) * F.nz < -3) continue; // round the back
+      if (!B || d > (window.PQ258 ? PQ258.front : 330)) continue; var F = B.F; if ((CAM.x - F.cx) * F.nx + (CAM.z - F.cz) * F.nz < -3) continue; // round the back
       var M = B.M, flick = S.buzz ? (Math.sin(t * 0.7 + cx) + Math.sin(t * 1.9) > 1.85 ? (Math.sin(t * 60) > 0 ? 0.4 : 1) : 1) : 1, gl = night ? 1.2 : 1.02, chase = Math.floor(t * 3) % 2;
       if (M.m) R3.draw(M.m, ATT); if (M.n) R3.draw(M.n, B.tex, { lit: false, offset: 2, tint: [gl * 0.86, gl * 0.86, gl * 0.86] }); if (M.nl) R3.draw(M.nl, B.tex, { lit: false, offset: 2, tint: night ? [0.74, 0.7, 0.66] : [0.95, 0.95, 0.95] }); // painted: lit by its lamps at night
       if (M.g) R3.draw(M.g, ATT, { lit: false, tint: [flick * 1.1, flick, flick] }); if (M.gB) R3.draw(M.gB, ATT, { lit: false, tint: chase ? [1.1, 1.05, 1] : [0.45, 0.42, 0.4] });
       if (M.gl) R3.draw(M.gl, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); if (M.na) R3.draw(M.na, B.tex, { lit: false, add: true, offset: 3, alpha: flick * (night ? 1 : 0.85) });
       if (M.h) R3.draw(M.h, ATT, { lit: false, add: true, alpha: (night ? 0.3 : 0.13) * flick });
-      if (night && G.dynLights && d < 140) { var gc = S.glow || [1, 0.75, 0.45]; G.dynLights.push({ x: F.cx + F.nx * 2.2, y: F.y + 2.6, z: F.cz + F.nz * 2.2, r: Math.min(12, 5 + F.W * 0.5), c: gc, k: 0.85 * flick }); } } };
+      if (night && G.dynLights && d < 140) { var gc = S.glow || [1, 0.75, 0.45]; G.dynLights.push({ x: F.cx + F.nx * 2.2, y: F.y + 2.6, z: F.cz + F.nz * 2.2, r: Math.min(12, 5 + F.W * 0.5), c: gc, k: 1.6 * flick }); } } };
   window.REBUILD256 = function (k) { if (LIVE[k]) { free(LIVE[k]); delete LIVE[k]; } };
   window.FRONTKIT256 = { RG: RG, T: T, dk: dk, awning: awning, canopy: canopy, globes: globes, lamps: lamps, bladeSign: bladeSign, columns: columns, shopfront: shopfront, door: door };
 })();
@@ -20481,8 +20481,8 @@ window.TALK253 = window.TALK253 || {};
 
   var bc = buildChunk; buildChunk = function () { var on = BN, og = BG; BN = new R3.Mesh(); BG = new R3.Mesh(); var C; try { C = bc.apply(this, arguments); } finally { var a = BN, g2 = BG; BN = on; BG = og; if (C) { var up = C.__up253 || (C.__up253 = []); if (a.n) { C.u256 = a.upload(); up.push(C.u256); } if (g2.n) { C.u256g = g2.upload(); up.push(C.u256g); } } } return C; };
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var night = worldLook().dl < 0.45, t = null;
-    for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C || (!C.u256 && !C.u256g)) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > 420 || (typeof inView === 'function' && !inView(C.x, C.z, C.r || 60))) continue; if (!t) t = tex();
-      if (C.u256 && C.u256.count) R3.draw(C.u256, t, { lit: false, offset: 2, tint: night ? [1.05, 1.05, 1.05] : [0.86, 0.86, 0.86] }); if (C.u256g && C.u256g.count && d < 200) R3.draw(C.u256g, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); } };
+    for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C || (!C.u256 && !C.u256g)) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > (window.PQ258 ? PQ258.units : 420) || (typeof inView === 'function' && !inView(C.x, C.z, C.r || 60))) continue; if (!t) t = tex();
+      if (C.u256 && C.u256.count) R3.draw(C.u256, t, { lit: false, offset: 2, tint: night ? [1.05, 1.05, 1.05] : [0.86, 0.86, 0.86] }); if (C.u256g && C.u256g.count && d < (window.PQ258 ? PQ258.glass : 200)) R3.draw(C.u256g, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); } };
 })();
 
 /* ---------- update 256b (his ask: "the clubhouse is meant to be a tower and its meant to be the best looking building
@@ -20581,7 +20581,7 @@ window.TALK253 = window.TALK253 || {};
   if (typeof roofDress === 'function') { var rd = roofDress; roofDress = function (m, glow, b) { if (b && b.shop === 'club') return; return rd.apply(this, arguments); }; }
   if (typeof neonDress === 'function') { var nd = neonDress; neonDress = function (m, glow, b) { if (b && b.shop === 'club') return; return nd.apply(this, arguments); }; }
 
-  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !window.SHOPS || !SHOPS.club) return; var b = SHOPS.club.b, d = Math.hypot((b.x0 + b.x1) / 2 - CAM.x, (b.z0 + b.z1) / 2 - CAM.z); if (d > 1600) return;
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !window.SHOPS || !SHOPS.club) return; var b = SHOPS.club.b, d = Math.hypot((b.x0 + b.x1) / 2 - CAM.x, (b.z0 + b.z1) / 2 - CAM.z); if (d > (window.PQ258 ? PQ258.club : 1600)) return;
     if (!built) { built = true; try { B = build(); } catch (e) { if (window.console) console.error('clubhouse', e); B = null; } } if (!B) return;
     var t = G.t || 0, dl = (function () { try { return dayLight(G.time); } catch (e) { return 1; } })(), night = dl < 0.45, breathe = 0.5 + 0.5 * Math.sin(t * 0.9), blink = (t % 4.3) < 0.14;
     R3.draw(B.M, ATT); R3.draw(B.HEAD, ATT, night ? { lit: false, tint: [0.78, 0.7, 0.66] } : {});
@@ -20595,5 +20595,41 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c256 end ==== */
+/* ==== c258 begin ==== */
+/* ---------- update 258 (his ask: "right now the game is starting to lag ... can you look in to why its getting lag and
+   optimise it as much as you can"). What was found and what was done:
+   - THE LAG THAT BUILT UP: lights that are meant to last one frame (the shop fronts' glow, TB's neon, the Clubhouse's
+     uplight, police sirens) were never taken away again, so the list of lights grew by dozens every second at night and
+     was sorted every frame. After a while that alone could cost more than the whole rest of the frame. Each frame's lights
+     are now cleared once they have been used.
+   - The game watches its own frame rate. When it cannot hold it, it draws people, cars, trees and the small details a
+     little less far away (and goes back up when it can), so a busy street at night stays smooth.
+   - Road look-up caches that grew without end as you drove round are cleared now and then.
+   - The car damage system no longer checks every mesh the city builds, only the cars'. ---------- */
+(function () {
+  /* ---- 1. one-frame lights are used once, then let go ---- */
+  var dw = drawWorld; drawWorld = function (look) { try { tick(); return dw.apply(this, arguments); } finally { var L = G.dynLights; if (L && L.length) { var keep = []; for (var i = 0; i < L.length; i++) if (L[i].life !== undefined) keep.push(L[i]); if (keep.length > 48) keep = keep.slice(keep.length - 48); G.dynLights = keep; } } };
+
+  /* ---- 2. the frame-rate governor ---- */
+  var LV = [{ ped: 75, lod: 25, car: 230, det: 130, veg: 80, front: 330, units: 420, glass: 200, club: 1600 },
+    { ped: 60, lod: 18, car: 180, det: 100, veg: 60, front: 260, units: 300, glass: 140, club: 1200 },
+    { ped: 48, lod: 12, car: 140, det: 75, veg: 45, front: 200, units: 220, glass: 100, club: 900 },
+    { ped: 36, lod: 8, car: 110, det: 55, veg: 35, front: 150, units: 160, glass: 70, club: 700 }];
+  function set(lv) { var o = LV[lv]; for (var k in o) PQ258[k] = o[k]; PQ258.lv = lv; }
+  var last = 0, avg = 16.7, slowT = 0, fastT = 0;
+  function tick() { var now = performance.now(); if (last) { var dt = Math.min(100, now - last); avg += (dt - avg) * 0.05;
+      if (G.mode === 'play' && !G.interior) { if (avg > 22) { slowT += dt; fastT = 0; } else if (avg < 18.5) { fastT += dt; slowT = 0; } else { slowT = Math.max(0, slowT - dt); fastT = Math.max(0, fastT - dt); }
+        if (slowT > 2000 && PQ258.lv < LV.length - 1) { set(PQ258.lv + 1); slowT = 0; } else if (fastT > 6000 && PQ258.lv > 0) { set(PQ258.lv - 1); fastT = 0; } } }
+    last = now; }
+  window.PERF258 = function () { return { lv: PQ258.lv, avgMs: +avg.toFixed(1), lights: (G.dynLights || []).length }; };
+
+  /* ---- 3. caches that grew without end ---- */
+  setInterval(function () { try { if (typeof RFU !== 'undefined') RFU = {}; if (typeof RTP !== 'undefined') RTP = {}; } catch (e) {} }, 120000);
+
+  /* ---- 4. the car damage hook only looks at meshes made outside the city's squares ---- */
+  var bc = buildChunk; buildChunk = function () { window.INCHUNK258 = (window.INCHUNK258 || 0) + 1; try { return bc.apply(this, arguments); } finally { window.INCHUNK258--; } };
+})();
+
+/* ==== c258 end ==== */
 </script>
 </body></html>
