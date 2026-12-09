@@ -17,7 +17,7 @@
     'BARBER': { bg: '#f4f0e8', fg: '#c41a10', st: 'flat', f: 'serif', emb: 'tophat', ec: '#1a1a1e', wall: '#1a1a1e', items: ['bottle', 'mug', 'bottle'], wb: '#3a3a40', pole: 1 },
     'OFF LICENCE': { bg: '#0e3018', fg: '#e8c060', st: 'gilt', f: 'serif', emb: 'glass', ec: '#c4121c', wall: '#0a2410', items: ['bottle', 'bottle', 'glass'], wb: '#2a1a12' },
     'PHONE FIX': { bg: '#0a5ac8', fg: '#ffffff', st: 'flat', f: 'sans', emb: 'bolt', ec: '#ffd23a', wall: '#0a3a8a', items: ['phone', 'phone', 'phone'], wb: '#e8ecf0', light: '#ffffff' },
-    'CASH 4 GOLD': { bg: '#12100a', fg: '#ffd23a', st: 'gilt', f: 'block', emb: 'coin', wall: '#12100a', items: ['ring', 'coins', 'ring'], wb: '#2a2418' },
+    'CASH 4 CUM': { bg: '#12100a', fg: '#ffd23a', st: 'gilt', f: 'block', emb: 'drop', ec: '#f1e7d0', wall: '#12100a', items: ['coins', 'bottle', 'coins'], cols: ['#f1e7d0', '#e8dcc0'], wb: '#2a2418' },
     'POUND SHOP': { bg: '#ffd23a', fg: '#c41a10', st: 'enamel', f: 'block', emb: 'coin', wall: '#c41a10', items: ['box', 'bag', 'box'], wb: '#f4ecd8', light: '#ffffff', aw: ['#c41a10', '#ffd23a'] },
     'TANNING': { bg: '#e8641a', fg: '#fff4d0', st: 'flat', f: 'script', emb: 'star', ec: '#ffd23a', wall: '#a8400a', items: ['bottle', 'flower'], wb: '#ffb060', light: '#ffe0a0' },
     'NOODLES': { bg: '#12040a', fg: '#ff2630', st: 'neonfill', f: 'block', emb: 'plate', wall: '#7a0c08', items: ['plate', 'plate', 'bottle'], wb: '#3a1a10', glow: 1, aw: ['#c41a10', '#12040a'] },

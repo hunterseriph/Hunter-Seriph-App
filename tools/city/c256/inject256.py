@@ -11,7 +11,10 @@ def rep(a, b, n=1):
     if b in s and a not in s: return
     assert s.count(a) == n, (a[:90], s.count(a)); s = s.replace(a, b)
 
-# (no base patches: the shop fronts hook in from their own modules)
+# ---- no rooftop billboard on the Clubhouse (its tower stands there now)
+rep("if (b.style === 'downtown' && !tall && r < 0.25) {", "if (b.style === 'downtown' && !tall && r < 0.25 && b.shop !== 'club') {")
+# ---- his ask: the Cash 4 Gold shops are Cash 4 Cum
+rep("'PHONE FIX', 'CASH 4 GOLD', 'POUND SHOP'", "'PHONE FIX', 'CASH 4 CUM', 'POUND SHOP'")
 
 mods = ''.join(open(p, encoding='utf-8').read() + '\n' for p in sorted(glob.glob(os.path.join(HERE, '*.js'))))
 i = s.rindex('</script>'); s = s[:i] + B + '\n' + mods + E + '\n' + s[i:]
