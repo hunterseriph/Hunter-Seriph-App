@@ -21290,22 +21290,25 @@ window.TALK253 = window.TALK253 || {};
   var E = window.CCNEDITS || (window.CCNEDITS = {}); if (!E.objs || Array.isArray(E.objs)) E.objs = {}; if (!E.surf) E.surf = [];
   var ED = !!window.CCNEDIT265, SD = 16, API = window.OBJ267 = { E: E }, REC = null, MP = R3.Mesh.prototype, ATT = API.ATT = {};
   function r10(v) { return Math.round(v * 10); }
-  function anyObj() { for (var k in E.objs) if (k.charAt(0) !== 'B') return true; return false; }
+  if (!E.kerb || Array.isArray(E.kerb)) E.kerb = {};
+  function anyObj() { for (var k in E.objs) if (k.charAt(0) !== 'B') return true; return Object.keys(E.kerb).length > 0; }
   API.rec = ED || anyObj() || E.surf.length > 0;
 
   /* ---- noting what each piece is while a street is built ---- */
   var MC = R3.Mesh; R3.Mesh = function () { MC.apply(this, arguments); if (REC && REC.ms.length < 16) REC.ms.push(this); }; R3.Mesh.prototype = MC.prototype;
   ['quad', 'quadN', 'tri'].forEach(function (k) { var f = MP[k]; MP[k] = function () { var R = REC, c = R && R.cur; if (c && c.mi.indexOf(this) < 0) { c.mi.push(this); c.s.push(this.n); } return f.apply(this, arguments); }; });
-  var NAMED = { tree: 1, treeLo: 1, palm: 1, sfDraw: 1, kpDraw: 1, building: 1, carpark: 1 };
-  function idOf(nm, a) { switch (nm) { case 'tree': case 'treeLo': case 'palm': return 'T@' + r10(a[1]) + ',' + r10(a[3]); case 'sfDraw': return 'S:' + a[1] + '@' + r10(a[2]) + ',' + r10(a[4]); case 'kpDraw': return 'K:' + a[0] + '@' + r10(a[1]) + ',' + r10(a[3]); case 'building': return 'B' + a[4].i; case 'carpark': return 'P' + a[1].i; } return null; }
-  function pivOf(nm, a) { switch (nm) { case 'tree': case 'treeLo': case 'palm': return [a[1], a[3]]; case 'sfDraw': return [a[2], a[4]]; case 'kpDraw': return [a[1], a[3]]; case 'building': var b = a[4]; return [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]; case 'carpark': var c = a[1]; return [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2]; } return null; }
+  var NAMED = { tree: 1, treeLo: 1, palm: 1, sfDraw: 1, kpDraw: 1, building: 1, carpark: 1, kerbSeg: 1 };
+  function idOf(nm, a) { switch (nm) { case 'kerbSeg': return 'R@' + r10((a[1] + a[3]) / 2) + ',' + r10((a[2] + a[4]) / 2); case 'tree': case 'treeLo': case 'palm': return 'T@' + r10(a[1]) + ',' + r10(a[3]); case 'sfDraw': return 'S:' + a[1] + '@' + r10(a[2]) + ',' + r10(a[4]); case 'kpDraw': return 'K:' + a[0] + '@' + r10(a[1]) + ',' + r10(a[3]); case 'building': return 'B' + a[4].i; case 'carpark': return 'P' + a[1].i; } return null; }
+  function pivOf(nm, a) { switch (nm) { case 'kerbSeg': return [(a[1] + a[3]) / 2, (a[2] + a[4]) / 2]; case 'tree': case 'treeLo': case 'palm': return [a[1], a[3]]; case 'sfDraw': return [a[2], a[4]]; case 'kpDraw': return [a[1], a[3]]; case 'building': var b = a[4]; return [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]; case 'carpark': var c = a[1]; return [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2]; } return null; }
   function dyAt(x, z, dx, dz) { try { return groundY(x + dx, z + dz) - groundY(x, z); } catch (e) { return 0; } }
   function wrap(nm) { var f = window[nm]; if (typeof f !== 'function') return; window[nm] = function () { var R = REC; if (!R || !R.on || R.cur) return f.apply(this, arguments);
       var a = arguments, id = NAMED[nm] ? idOf(nm, a) : null, pv = NAMED[nm] ? pivOf(nm, a) : null, mv = null;
       if (nm === 'kpDraw') { var q = E.objs[id]; if (q === 0) return false; if (q && q.length) { mv = q; a = Array.prototype.slice.call(arguments); var dy = dyAt(a[1], a[3], q[0], q[1]); a[1] += q[0]; a[3] += q[1]; a[2] += dy; a[4] = (a[4] || 0) + (q[2] || 0); } }
-      var g = { nm: nm, id: id, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; R.cur = g; var r;
+      /* update 267: a piece of kerb, made shorter or longer at either end (CCNEDITS.kerb { name: [start, end] in metres, below 0 is longer }) or taken away */
+      var kb = null; if (nm === 'kerbSeg') { if (E.objs[id] === 0) return; a = Array.prototype.slice.call(arguments); kb = [a[1], a[2], a[3], a[4]]; var t = E.kerb[id]; if (t && t.length) { var dx = a[3] - a[1], dz = a[4] - a[2], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; if (L - t[0] - t[1] < 0.05) return; a[1] += ux * t[0]; a[2] += uz * t[0]; a[3] -= ux * t[1]; a[4] -= uz * t[1]; } }
+      var g = { nm: nm, id: id, kerb: kb, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; R.cur = g; var r;
       try { r = f.apply(this, a); } finally { R.cur = null; g.e = g.mi.map(function (m) { return m.n; }); g.ret = r; R.prims.push(g); R.last = g; } return r; }; }
-  ['tree', 'treeLo', 'palm', 'sfDraw', 'kpDraw', 'building', 'carpark', 'boxR', 'tub', 'ell', 'boxC', 'boxT', 'bxp', 'standQ', 'disc'].forEach(wrap);
+  ['tree', 'treeLo', 'palm', 'sfDraw', 'kpDraw', 'building', 'carpark', 'kerbSeg', 'boxR', 'tub', 'ell', 'boxC', 'boxT', 'bxp', 'standQ', 'disc'].forEach(wrap);
   ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
   if (typeof addSeat === 'function') { var as = addSeat; addSeat = function () { var n0 = SEATS.length, r = as.apply(this, arguments), R = REC; if (R && R.on && SEATS.length > n0) { var g = R.cur || R.last; if (g) g.seats.push(SEATS[SEATS.length - 1]); } return r; }; }
 
@@ -21316,9 +21319,9 @@ window.TALK253 = window.TALK253 || {};
   function finalize(R) { R.fin = 1; var objs = [], cur = null;
     R.prims.forEach(function (g) { g.bb = bbOf(g); if (!g.bb) return; var kd = g.id ? g.id.charAt(0) : 'A';
       if (cur && g.id && cur.id === g.id) { add(cur, g); return; }
-      if (cur && !g.id && cur.kd !== 'B' && cur.kd !== 'P' && cur.kd !== 'K' && touch(cur.bb, g.bb, 0.6)) { var u = uni(cur.bb, g.bb); if (Math.max(u[3] - u[0], u[5] - u[2]) < 24) { add(cur, g); return; } }
+      if (cur && !g.id && cur.kd !== 'B' && cur.kd !== 'P' && cur.kd !== 'K' && cur.kd !== 'R' && touch(cur.bb, g.bb, 0.6)) { var u = uni(cur.bb, g.bb); if (Math.max(u[3] - u[0], u[5] - u[2]) < 24) { add(cur, g); return; } }
       var pv = g.pv || [(g.bb[0] + g.bb[3]) / 2, (g.bb[2] + g.bb[5]) / 2];
-      cur = { id: g.id || (g.nm + '@' + r10(pv[0]) + ',' + r10(pv[1])), kd: kd, nm: g.nm, px: pv[0], pz: pv[1], r: [], bb: g.bb, cols: [], seats: [], rets: [], argMv: g.argMv, bo: g.bo }; objs.push(cur); add(cur, g, true); });
+      cur = { id: g.id || (g.nm + '@' + r10(pv[0]) + ',' + r10(pv[1])), kd: kd, nm: g.nm, px: pv[0], pz: pv[1], r: [], bb: g.bb, cols: [], seats: [], rets: [], argMv: g.argMv, bo: g.bo, kerb: g.kerb }; objs.push(cur); add(cur, g, true); });
     function add(o, g, first) { if (!first) o.bb = uni(o.bb, g.bb); for (var k = 0; k < g.mi.length; k++) if (g.e[k] > g.s[k]) o.r.push({ m: g.mi[k], s: g.s[k], e: g.e[k] }); o.cols = o.cols.concat(g.cols); o.seats = o.seats.concat(g.seats); if (g.ret && typeof g.ret === 'object' && g.ret.x !== undefined && g.nm === 'sfDraw') o.rets.push(g.ret); }
     var seen = {}; objs.forEach(function (o) { if (seen[o.id]) { seen[o.id]++; o.id += '#' + seen[o.id]; } else seen[o.id] = 1; });
     objs.forEach(function (o) { var q = E.objs[o.id]; o.q = q;
