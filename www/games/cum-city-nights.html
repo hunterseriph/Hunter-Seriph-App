@@ -19821,5 +19821,671 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c254 end ==== */
+/* ==== c256 begin ==== */
+/* ---------- update 256 (his ask: "i think its time all shop fronts got the TB's suck n fuck treatment, all new HD and 3D
+   shop fronts, im trying to step away from things looking like just a picture on a wall"): the painter.
+   Every shop's lettering, its hanging sign and what is in its windows are painted sharp at 1024 pixels (gold leaf,
+   neon, enamel, carved stone, light boxes), never a little picture stretched over a wall. ---------- */
+(function () {
+  var SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif', NARROW = '"Archivo Narrow", "Roboto Condensed", Arial Narrow, sans-serif', GOTH = '"Pirata One", ' + SERIF, BLOCK = 'Impact, "Archivo Narrow", sans-serif', SCRIPT = '"Brush Script MT", "Dancing Script", "Segoe Script", cursive';
+  var FONTS = { serif: SERIF, narrow: NARROW, goth: GOTH, block: BLOCK, script: SCRIPT, sans: 'Arial, Roboto, sans-serif' };
+  function font(f, px, wt) { return (wt || 'bold') + ' ' + px + 'px ' + (FONTS[f] || f); }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function hex(c, k) { var n = parseInt(c.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255; k = k === undefined ? 1 : k; function q(v) { return Math.max(0, Math.min(255, Math.round(k >= 1 ? v + (255 - v) * (k - 1) : v * k))); } return 'rgb(' + q(r) + ',' + q(gg) + ',' + q(b) + ')'; }
+  function rgba(c, a) { var n = parseInt(c.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  var seed = 1; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function srand(s) { seed = 1; for (var i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) % 2147483647; if (seed <= 0) seed += 2147483646; }
+
+  /* ---- text: squeezed to fit, in one of several finishes ---- */
+  function fitText(g, t, x, y, maxW, draw) { var w = g.measureText(t).width; g.save(); g.translate(x, y); if (maxW && w > maxW) g.scale(maxW / w, 1); draw(0, 0); g.restore(); }
+  function txt(g, L, x, y, maxW) { // L: { t, f, px, wt, style, c, c2, al, ls }
+    g.font = font(L.f || 'serif', L.px || 80, L.wt); g.textAlign = 'center'; g.textBaseline = 'middle'; var t = L.t, st = L.style || 'flat', c = L.c || '#ffe08a', c2 = L.c2 || '#120408';
+    fitText(g, t, x, y, maxW, function (X, Y) {
+      if (st === 'gilt') { var h = L.px || 80, gr = g.createLinearGradient(0, Y - h * 0.5, 0, Y + h * 0.5); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(0.35, c); gr.addColorStop(0.55, hex(c, 0.55)); gr.addColorStop(0.75, c); gr.addColorStop(1, '#fff0b0');
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(t, X + h * 0.035, Y + h * 0.045); g.lineWidth = Math.max(2, h * 0.05); g.strokeStyle = c2; g.strokeText(t, X, Y); g.fillStyle = gr; g.fillText(t, X, Y); g.lineWidth = Math.max(1, h * 0.012); g.strokeStyle = 'rgba(255,255,230,.7)'; g.strokeText(t, X - h * 0.008, Y - h * 0.01); }
+      else if (st === 'neon') { var w = L.w || Math.max(3, (L.px || 80) * 0.075); g.lineJoin = 'round'; g.shadowColor = c; g.shadowBlur = w * 3.2; g.strokeStyle = c; g.lineWidth = w * 2.2; g.globalAlpha = 0.45; g.strokeText(t, X, Y); g.globalAlpha = 1; g.shadowBlur = w * 1.8; g.lineWidth = w; g.strokeText(t, X, Y); g.shadowBlur = w * 0.5; g.strokeStyle = L.core || '#fff0f4'; g.lineWidth = Math.max(1.6, w * 0.45); g.strokeText(t, X, Y); g.shadowBlur = 0; }
+      else if (st === 'neonfill') { g.shadowColor = c; g.shadowBlur = (L.px || 80) * 0.25; g.fillStyle = c; g.fillText(t, X, Y); g.shadowBlur = (L.px || 80) * 0.08; g.fillStyle = L.core || '#fff4f8'; g.globalAlpha = 0.85; g.fillText(t, X, Y); g.globalAlpha = 1; g.shadowBlur = 0; }
+      else if (st === 'enamel') { var h2 = L.px || 80; g.lineJoin = 'round'; g.lineWidth = h2 * 0.16; g.strokeStyle = c2; g.strokeText(t, X, Y + h2 * 0.03); g.lineWidth = h2 * 0.08; g.strokeStyle = L.c3 || '#ffffff'; g.strokeText(t, X, Y); var gr2 = g.createLinearGradient(0, Y - h2 * 0.5, 0, Y + h2 * 0.5); gr2.addColorStop(0, hex(c, 1.3)); gr2.addColorStop(0.6, c); gr2.addColorStop(1, hex(c, 0.75)); g.fillStyle = gr2; g.fillText(t, X, Y); }
+      else if (st === 'carved') { var h3 = L.px || 80; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(t, X + h3 * 0.02, Y + h3 * 0.025); g.fillStyle = c2 === '#120408' ? 'rgba(0,0,0,.6)' : c2; g.fillText(t, X - h3 * 0.012, Y - h3 * 0.012); g.fillStyle = c; g.fillText(t, X, Y); }
+      else if (st === 'lit') { var h4 = L.px || 80; g.shadowColor = rgba(c, 0.8); g.shadowBlur = h4 * 0.18; g.fillStyle = c; g.fillText(t, X, Y); g.shadowBlur = 0; g.lineWidth = Math.max(1.5, h4 * 0.03); g.strokeStyle = c2; g.strokeText(t, X, Y); }
+      else if (st === 'chrome') { var h5 = L.px || 80, gr3 = g.createLinearGradient(0, Y - h5 * 0.5, 0, Y + h5 * 0.5); gr3.addColorStop(0, '#ffffff'); gr3.addColorStop(0.45, '#b8c0cc'); gr3.addColorStop(0.5, '#4a505a'); gr3.addColorStop(0.62, '#d8dee8'); gr3.addColorStop(1, '#8a929e'); g.lineJoin = 'round'; g.lineWidth = h5 * 0.12; g.strokeStyle = c2; g.strokeText(t, X, Y + h5 * 0.04); g.fillStyle = gr3; g.fillText(t, X, Y); g.lineWidth = h5 * 0.025; g.strokeStyle = c; g.strokeText(t, X, Y); }
+      else { if (L.shadow !== false) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(t, X + (L.px || 80) * 0.03, Y + (L.px || 80) * 0.04); } g.fillStyle = c; g.fillText(t, X, Y); if (L.ol) { g.lineWidth = L.olw || 2; g.strokeStyle = L.ol; g.strokeText(t, X, Y); } } }); }
+
+  /* ---- backgrounds ---- */
+  function bg(g, x, y, w, h, B) { B = B || {}; var k = B.k || 'board', c = B.c || '#12040a', e = B.e || '#c8a040';
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    if (k === 'clear') g.clearRect(x, y, w, h);
+    else if (k === 'black') { var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#1a1418'); gr.addColorStop(0.5, c); gr.addColorStop(1, '#050304'); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y + h * 0.08, w, h * 0.05); }
+    else if (k === 'wood') { g.fillStyle = c; g.fillRect(x, y, w, h); for (var i = 0; i < 70; i++) { g.strokeStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.12) + ')'; g.lineWidth = 1 + rnd() * 3; var yy = y + rnd() * h; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * 0.3, yy + rnd() * 8 - 4, x + w * 0.7, yy + rnd() * 8 - 4, x + w, yy + rnd() * 6 - 3); g.stroke(); } for (var j = 1; j < 4; j++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y + h * j / 4 - 1, w, 2); } }
+    else if (k === 'stone') { g.fillStyle = c; g.fillRect(x, y, w, h); for (var s = 0; s < 900; s++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '0,0,0' : '255,255,255') + ',' + rnd() * 0.06 + ')'; g.fillRect(x + rnd() * w, y + rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); } g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; g.strokeRect(x + 10, y + 10, w - 20, h - 20); }
+    else if (k === 'light') { var gl = g.createLinearGradient(0, y, 0, y + h); gl.addColorStop(0, hex(c, 1.25)); gl.addColorStop(0.5, c); gl.addColorStop(1, hex(c, 0.85)); g.fillStyle = gl; g.fillRect(x, y, w, h); var rg = g.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, w * 0.6); rg.addColorStop(0, 'rgba(255,255,255,.25)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(x, y, w, h); }
+    else if (k === 'stripes') { var sw = B.sw || 40; for (var sx = 0; sx < w; sx += sw) { g.fillStyle = (sx / sw) % 2 ? (B.c2 || '#f1e7d0') : c; g.fillRect(x + sx, y, sw, h); } }
+    else { var gb = g.createLinearGradient(0, y, 0, y + h); gb.addColorStop(0, hex(c, 1.18)); gb.addColorStop(1, hex(c, 0.78)); g.fillStyle = gb; g.fillRect(x, y, w, h); for (var p = 0; p < 300; p++) { g.fillStyle = 'rgba(0,0,0,' + rnd() * 0.05 + ')'; g.fillRect(x + rnd() * w, y + rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } }
+    if (B.line !== false && k !== 'clear') { g.strokeStyle = e; g.lineWidth = B.lw || 5; var m = B.inset || 14; if (B.round) { rr(g, x + m, y + m, w - m * 2, h - m * 2, B.round); g.stroke(); } else g.strokeRect(x + m, y + m, w - m * 2, h - m * 2);
+      if (B.double) { g.lineWidth = 2; g.strokeRect(x + m + 9, y + m + 9, w - m * 2 - 18, h - m * 2 - 18); }
+      if (B.corners) { g.fillStyle = e; [[x + m, y + m], [x + w - m, y + m], [x + m, y + h - m], [x + w - m, y + h - m]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], 9, 0, 6.3); g.fill(); }); } }
+    if (B.neon) { g.save(); g.shadowColor = B.neon; g.shadowBlur = 22; g.strokeStyle = B.neon; g.lineWidth = 7; rr(g, x + 12, y + 12, w - 24, h - 24, B.nr || 20); g.stroke(); g.shadowBlur = 4; g.strokeStyle = '#fff0f4'; g.lineWidth = 2.4; g.stroke(); g.restore(); }
+    if (B.bulbs) { var n = Math.floor(w / 34); for (var b = 0; b < n; b++) { [y + 8, y + h - 8].forEach(function (by) { var bx = x + 17 + b * (w - 34) / Math.max(1, n - 1); var rg2 = g.createRadialGradient(bx, by, 1, bx, by, 9); rg2.addColorStop(0, '#fffbe8'); rg2.addColorStop(0.5, B.bulbs); rg2.addColorStop(1, rgba('#000000', 0)); g.fillStyle = rg2; g.beginPath(); g.arc(bx, by, 9, 0, 6.3); g.fill(); }); } }
+    g.restore(); }
+
+  /* ---- emblems (little drawings for signs and hanging boards) ---- */
+  function emb(g, k, x, y, s, c, c2) { c = c || '#ff2630'; c2 = c2 || '#fff0d0'; g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.lineJoin = 'round'; g.lineCap = 'round';
+    function fill(col) { g.fillStyle = col; g.fill(); } function stroke(col, w) { g.strokeStyle = col; g.lineWidth = w; g.stroke(); }
+    function drop(col) { g.beginPath(); g.moveTo(0, -48); g.bezierCurveTo(22, -14, 36, 8, 30, 26); g.bezierCurveTo(24, 46, -24, 46, -30, 26); g.bezierCurveTo(-36, 8, -22, -14, 0, -48); fill(col); }
+    switch (k) {
+      case 'drop': drop(c); g.beginPath(); g.ellipse(-10, 4, 5, 8, 0, 0, 6.3); g.ellipse(10, 4, 5, 8, 0, 0, 6.3); fill(c2); g.beginPath(); g.arc(0, 18, 12, 0.2, Math.PI - 0.2); stroke(c2, 4); break;
+      case 'cumhead': drop('#f1e7d0'); g.beginPath(); g.ellipse(-11, 6, 5, 8, 0, 0, 6.3); g.ellipse(11, 6, 5, 8, 0, 0, 6.3); fill('#12040a'); g.beginPath(); g.arc(0, 20, 10, 0.2, Math.PI - 0.2); stroke('#12040a', 4); break;
+      case 'chilli': g.beginPath(); g.moveTo(-30, -30); g.bezierCurveTo(-46, 10, -10, 50, 40, 40); g.bezierCurveTo(10, 30, -10, 0, -14, -30); g.closePath(); var gr = g.createLinearGradient(-40, -30, 40, 40); gr.addColorStop(0, hex(c, 1.3)); gr.addColorStop(1, hex(c, 0.6)); fill(gr); g.beginPath(); g.moveTo(-22, -30); g.quadraticCurveTo(-24, -46, -10, -50); stroke('#2a8a2a', 8); g.beginPath(); g.ellipse(-22, -30, 12, 6, 0.2, 0, 6.3); fill('#3aa03a'); g.beginPath(); g.moveTo(-26, -14); g.bezierCurveTo(-30, 6, -14, 24, 6, 30); stroke('rgba(255,255,255,.45)', 5); break;
+      case 'pizza': g.beginPath(); g.moveTo(0, 46); g.lineTo(-40, -34); g.quadraticCurveTo(0, -52, 40, -34); g.closePath(); fill('#f4c24a'); g.beginPath(); g.moveTo(-40, -34); g.quadraticCurveTo(0, -52, 40, -34); stroke('#b86a20', 12); [[-12, -16], [12, -10], [0, 14], [-4, -30]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 7, 0, 6.3); fill('#c42a1a'); }); [[14, -26], [-16, 4]].forEach(function (p) { g.beginPath(); g.rect(p[0] - 5, p[1] - 5, 10, 10); fill('#ffe060'); }); break;
+      case 'pineapple': g.beginPath(); g.ellipse(0, 14, 28, 36, 0, 0, 6.3); fill('#e8a820'); g.save(); g.clip(); for (var i = -60; i < 60; i += 13) { g.beginPath(); g.moveTo(i, -30); g.lineTo(i + 60, 60); stroke('#a86a10', 3); g.beginPath(); g.moveTo(i, 60); g.lineTo(i + 60, -30); stroke('#a86a10', 3); } g.restore(); [-0.6, -0.25, 0, 0.25, 0.6].forEach(function (a) { g.save(); g.translate(0, -20); g.rotate(a); g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(0, -44, 6, 0); fill('#3a9a2a'); g.restore(); }); break;
+      case 'octo': g.beginPath(); g.ellipse(0, -16, 30, 28, 0, 0, 6.3); fill(c); for (var t = 0; t < 6; t++) { var tx = -25 + t * 10; g.beginPath(); g.moveTo(tx, 0); g.bezierCurveTo(tx - 10 + t * 3, 24, tx + 14, 30, tx + (t < 3 ? -14 : 14), 44); stroke(c, 7); } g.beginPath(); g.arc(-10, -18, 6, 0, 6.3); g.arc(10, -18, 6, 0, 6.3); fill(c2); g.beginPath(); g.arc(-10, -17, 3, 0, 6.3); g.arc(10, -17, 3, 0, 6.3); fill('#12040a'); g.beginPath(); g.rect(-38, -26, 10, 22); g.rect(28, -26, 10, 22); fill('#2a2a30'); g.beginPath(); g.arc(0, -30, 38, Math.PI * 1.05, Math.PI * 1.95); stroke('#2a2a30', 6); break;
+      case 'joy': g.beginPath(); rr(g, -40, 10, 80, 32, 8); fill('#2a2a30'); g.beginPath(); g.moveTo(-4, 12); g.lineTo(-6, -28); g.lineTo(6, -28); g.lineTo(4, 12); fill('#9aa0aa'); g.beginPath(); g.arc(0, -34, 14, 0, 6.3); fill(c); g.beginPath(); g.arc(-4, -38, 4, 0, 6.3); fill('rgba(255,255,255,.6)'); g.beginPath(); g.arc(22, 24, 7, 0, 6.3); fill('#ffd23a'); g.beginPath(); g.arc(-22, 24, 7, 0, 6.3); fill('#3aa0ff'); break;
+      case 'heart': g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-60, 0, -40, -50, 0, -20); g.bezierCurveTo(40, -50, 60, 0, 0, 40); fill(c); g.beginPath(); g.ellipse(-18, -18, 9, 5, -0.6, 0, 6.3); fill('rgba(255,255,255,.4)'); break;
+      case 'horns': g.beginPath(); g.moveTo(-14, 10); g.bezierCurveTo(-60, 10, -60, -40, -44, -50); g.bezierCurveTo(-46, -20, -30, -6, -6, -6); fill('#e8dcc0'); g.beginPath(); g.moveTo(14, 10); g.bezierCurveTo(60, 10, 60, -40, 44, -50); g.bezierCurveTo(46, -20, 30, -6, 6, -6); fill('#e8dcc0'); g.beginPath(); g.ellipse(0, 18, 28, 24, 0, Math.PI, 0); fill(c); g.beginPath(); g.rect(-30, 16, 60, 8); fill('#8a8e96'); break;
+      case 'garlic': for (var q = -1; q <= 1; q++) { g.beginPath(); g.ellipse(q * 16, 10, 18, 30, q * 0.25, 0, 6.3); fill(q ? '#f4ecd8' : '#fffaf0'); g.beginPath(); g.ellipse(q * 16, 10, 18, 30, q * 0.25, 0, 6.3); stroke('rgba(150,120,90,.5)', 2); } g.beginPath(); g.moveTo(-6, -22); g.quadraticCurveTo(0, -48, 8, -46); stroke('#c8b890', 6); break;
+      case 'teapot': g.beginPath(); g.ellipse(0, 10, 36, 28, 0, 0, 6.3); fill(c); g.beginPath(); g.moveTo(34, 4); g.quadraticCurveTo(58, -4, 56, -22); stroke(c, 8); g.beginPath(); g.arc(-38, 8, 14, Math.PI * 0.5, Math.PI * 1.5); stroke(c, 7); g.beginPath(); g.ellipse(0, -18, 18, 6, 0, 0, 6.3); fill(hex(c, 0.7)); g.beginPath(); g.arc(0, -26, 6, 0, 6.3); fill(c2); g.beginPath(); g.ellipse(-12, 0, 8, 12, -0.4, 0, 6.3); fill('rgba(255,255,255,.35)'); break;
+      case 'tophat': g.beginPath(); g.ellipse(0, 30, 48, 10, 0, 0, 6.3); fill('#1a1418'); g.beginPath(); g.rect(-28, -40, 56, 70); fill('#221a20'); g.beginPath(); g.rect(-28, 10, 56, 12); fill(c); g.beginPath(); g.ellipse(0, -40, 28, 7, 0, 0, 6.3); fill('#2e252c'); g.beginPath(); g.rect(-10, 4, 20, 26); fill(c2); g.fillStyle = '#12040a'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText('10/6', 0, 22); break;
+      case 'moon': g.beginPath(); g.arc(-4, 0, 36, 0, 6.3); fill(c); g.beginPath(); g.arc(12, -10, 32, 0, 6.3); g.globalCompositeOperation = 'destination-out'; fill('#000'); g.globalCompositeOperation = 'source-over'; [[30, -30, 8], [36, 20, 6], [12, 36, 5]].forEach(function (p) { star(p[0], p[1], p[2]); }); break;
+      case 'scales': g.beginPath(); g.moveTo(0, -44); g.lineTo(0, 36); stroke(c, 6); g.beginPath(); g.moveTo(-40, -30); g.lineTo(40, -30); stroke(c, 6); [-40, 40].forEach(function (sx) { g.beginPath(); g.moveTo(sx, -30); g.lineTo(sx - 16, 6); g.moveTo(sx, -30); g.lineTo(sx + 16, 6); stroke(c, 2); g.beginPath(); g.ellipse(sx, 8, 20, 7, 0, 0, Math.PI); fill(c); }); g.beginPath(); g.rect(-20, 34, 40, 8); fill(c); break;
+      case 'cards': ['#f4f0e8', '#f4f0e8', '#f4f0e8'].forEach(function (cc, i) { g.save(); g.rotate((i - 1) * 0.35); g.beginPath(); rr(g, -22, -34, 44, 64, 6); fill(cc); stroke('#12040a', 2); g.fillStyle = i === 1 ? '#c4121c' : '#12040a'; g.font = 'bold 26px serif'; g.textAlign = 'center'; g.fillText(['♠', '♥', '♣'][i], 0, 8); g.restore(); }); break;
+      case 'car': g.beginPath(); g.moveTo(-50, 14); g.lineTo(-46, -4); g.lineTo(-24, -8); g.lineTo(-12, -24); g.lineTo(18, -24); g.lineTo(32, -8); g.lineTo(50, -2); g.lineTo(52, 14); g.closePath(); fill(c); g.beginPath(); g.moveTo(-8, -20); g.lineTo(14, -20); g.lineTo(24, -8); g.lineTo(-18, -8); fill('rgba(200,230,255,.8)'); [-30, 32].forEach(function (wx) { g.beginPath(); g.arc(wx, 14, 11, 0, 6.3); fill('#141418'); g.beginPath(); g.arc(wx, 14, 5, 0, 6.3); fill('#9aa0aa'); }); break;
+      case 'house': g.beginPath(); g.moveTo(-40, -6); g.lineTo(0, -42); g.lineTo(40, -6); g.closePath(); fill(c); g.beginPath(); g.rect(-30, -6, 60, 46); fill(c2); g.beginPath(); g.rect(-8, 12, 16, 28); fill(c); g.beginPath(); g.rect(-24, 2, 12, 12); g.rect(12, 2, 12, 12); fill('#5a8ac8'); break;
+      case 'badge': g.beginPath(); for (var p2 = 0; p2 < 16; p2++) { var a2 = p2 / 16 * Math.PI * 2 - Math.PI / 2, r2 = p2 % 2 ? 30 : 46; g.lineTo(Math.cos(a2) * r2, Math.sin(a2) * r2); } g.closePath(); fill(c); g.beginPath(); g.arc(0, 0, 22, 0, 6.3); fill(c2); g.fillStyle = c; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CCP', 0, 1); break;
+      case 'cross': g.beginPath(); g.rect(-14, -42, 28, 84); g.rect(-42, -14, 84, 28); fill(c); break;
+      case 'dumbbell': g.beginPath(); g.rect(-34, -4, 68, 8); fill('#9aa0aa'); [-38, -28, 28, 38].forEach(function (dx, i) { g.beginPath(); rr(g, dx - 5, i % 3 ? -18 : -26, 10, i % 3 ? 36 : 52, 3); fill(c); }); break;
+      case 'coin': g.beginPath(); g.arc(0, 0, 40, 0, 6.3); var gc = g.createRadialGradient(-12, -12, 4, 0, 0, 44); gc.addColorStop(0, '#fff3b0'); gc.addColorStop(1, '#b8861a'); fill(gc); g.beginPath(); g.arc(0, 0, 32, 0, 6.3); stroke('#8a6010', 3); g.fillStyle = '#8a6010'; g.font = 'bold 44px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('£', 0, 3); break;
+      case 'rose': g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(6, 30, -4, 48); stroke('#2a7a2a', 5); g.beginPath(); g.ellipse(10, 30, 10, 5, -0.6, 0, 6.3); fill('#2a8a2a'); for (var rr2 = 3; rr2 > 0; rr2--) { g.beginPath(); g.arc(0, -8, rr2 * 9, 0, 6.3); fill(hex(c, 0.6 + rr2 * 0.15)); } g.beginPath(); g.arc(-4, -12, 6, 0, 4.5); stroke(hex(c, 0.5), 3); break;
+      case 'needle': g.save(); g.rotate(-0.6); g.beginPath(); rr(g, -12, -40, 24, 50, 6); fill('#2a2a30'); g.beginPath(); g.rect(-6, 10, 12, 24); fill('#9aa0aa'); g.beginPath(); g.moveTo(-2, 34); g.lineTo(0, 50); g.lineTo(2, 34); fill('#c8ccd2'); g.beginPath(); g.arc(0, -20, 8, 0, 6.3); fill(c); g.restore(); break;
+      case 'record': g.beginPath(); g.arc(0, 0, 44, 0, 6.3); fill('#111'); for (var rg = 16; rg < 44; rg += 5) { g.beginPath(); g.arc(0, 0, rg, 0, 6.3); stroke('rgba(255,255,255,.08)', 1); } g.beginPath(); g.arc(0, 0, 15, 0, 6.3); fill(c); g.beginPath(); g.arc(0, 0, 3, 0, 6.3); fill('#111'); g.beginPath(); g.arc(0, 0, 40, -0.9, -0.4); stroke('rgba(255,255,255,.3)', 3); break;
+      case 'leaf': for (var lf = 0; lf < 7; lf++) { var la = (lf - 3) * 0.42; g.save(); g.rotate(la); var ln = lf === 3 ? 48 : lf === 2 || lf === 4 ? 40 : 30; g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(-9, -ln * 0.5, 0, -ln); g.quadraticCurveTo(9, -ln * 0.5, 0, 10); fill(c); g.restore(); } g.beginPath(); g.moveTo(0, 10); g.lineTo(0, 44); stroke(hex(c, 0.6), 4); break;
+      case 'shell': g.beginPath(); g.moveTo(0, 40); for (var sa = 0; sa <= 10; sa++) { var a3 = Math.PI + sa / 10 * Math.PI; g.lineTo(Math.cos(a3) * 46, Math.sin(a3) * 46 + 8); } g.closePath(); fill(c); for (var sl = 1; sl < 10; sl++) { var a4 = Math.PI + sl / 10 * Math.PI; g.beginPath(); g.moveTo(0, 40); g.lineTo(Math.cos(a4) * 44, Math.sin(a4) * 44 + 8); stroke(hex(c, 0.7), 2.5); } g.beginPath(); rr(g, -12, 34, 24, 10, 3); fill(hex(c, 0.75)); break;
+      case 'cup': g.beginPath(); g.moveTo(-30, -14); g.lineTo(30, -14); g.lineTo(22, 34); g.lineTo(-22, 34); g.closePath(); fill(c2); g.beginPath(); g.arc(34, 6, 12, -1.4, 1.4); stroke(c2, 6); g.beginPath(); g.ellipse(0, -14, 30, 7, 0, 0, 6.3); fill('#6a3a1a'); g.beginPath(); g.rect(-30, 0, 60, 10); fill(c); [[-10, -24], [6, -30]].forEach(function (p) { g.beginPath(); g.moveTo(p[0], p[1]); g.bezierCurveTo(p[0] - 8, p[1] - 10, p[0] + 8, p[1] - 16, p[0], p[1] - 26); stroke('rgba(255,255,255,.6)', 3); }); break;
+      case 'lips': g.beginPath(); g.moveTo(-46, 0); g.bezierCurveTo(-30, -26, -10, -20, 0, -10); g.bezierCurveTo(10, -20, 30, -26, 46, 0); g.bezierCurveTo(20, 30, -20, 30, -46, 0); fill(c); g.beginPath(); g.moveTo(-40, 0); g.quadraticCurveTo(0, 8, 40, 0); stroke(hex(c, 0.5), 3); g.beginPath(); g.ellipse(-12, 12, 10, 4, 0.1, 0, 6.3); fill('rgba(255,255,255,.35)'); break;
+      case 'crown': g.beginPath(); g.moveTo(-40, 24); g.lineTo(-44, -20); g.lineTo(-20, 0); g.lineTo(0, -34); g.lineTo(20, 0); g.lineTo(44, -20); g.lineTo(40, 24); g.closePath(); fill(c); g.beginPath(); g.rect(-40, 18, 80, 12); fill(hex(c, 0.7)); [[-44, -20], [0, -34], [44, -20]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 6, 0, 6.3); fill(c2); }); break;
+      case 'key': g.beginPath(); g.arc(-24, 0, 18, 0, 6.3); stroke(c, 8); g.beginPath(); g.moveTo(-6, 0); g.lineTo(44, 0); stroke(c, 8); g.beginPath(); g.moveTo(30, 0); g.lineTo(30, 14); g.moveTo(40, 0); g.lineTo(40, 12); stroke(c, 7); break;
+      case 'bolt': g.beginPath(); g.moveTo(8, -48); g.lineTo(-24, 6); g.lineTo(-2, 6); g.lineTo(-10, 48); g.lineTo(24, -10); g.lineTo(2, -10); g.closePath(); fill(c); break;
+      case 'wrench': g.save(); g.rotate(-0.7); g.beginPath(); g.rect(-6, -30, 12, 70); fill(c); g.beginPath(); g.arc(0, -36, 16, 0, 6.3); fill(c); g.beginPath(); g.rect(-6, -56, 12, 20); g.globalCompositeOperation = 'destination-out'; fill('#000'); g.globalCompositeOperation = 'source-over'; g.restore(); break;
+      case 'bubbles': [[-20, 10, 22], [16, -12, 16], [22, 24, 12], [-8, -30, 10]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 6.3); stroke(c, 4); g.beginPath(); g.arc(b[0] - b[2] * 0.35, b[1] - b[2] * 0.35, b[2] * 0.22, 0, 6.3); fill('rgba(255,255,255,.8)'); }); break;
+      case 'orb': g.beginPath(); g.arc(0, -6, 34, 0, 6.3); var go = g.createRadialGradient(-10, -16, 4, 0, -6, 36); go.addColorStop(0, '#ffffff'); go.addColorStop(0.3, c); go.addColorStop(1, hex(c, 0.35)); fill(go); g.beginPath(); g.moveTo(-26, 30); g.lineTo(26, 30); g.lineTo(18, 44); g.lineTo(-18, 44); g.closePath(); fill('#8a6a30'); break;
+      case 'potion': g.beginPath(); g.moveTo(-8, -40); g.lineTo(8, -40); g.lineTo(8, -16); g.bezierCurveTo(34, -6, 34, 40, 0, 42); g.bezierCurveTo(-34, 40, -34, -6, -8, -16); g.closePath(); fill('rgba(220,235,255,.35)'); stroke('#e8f0ff', 3); g.beginPath(); g.moveTo(-26, 10); g.bezierCurveTo(-24, 40, 24, 40, 26, 10); g.closePath(); fill(c); g.beginPath(); g.rect(-10, -48, 20, 10); fill('#8a5a2a'); break;
+      case 'glass': g.beginPath(); g.moveTo(-28, -36); g.lineTo(28, -36); g.lineTo(0, 0); g.closePath(); fill('rgba(220,235,255,.35)'); g.beginPath(); g.moveTo(-20, -28); g.lineTo(20, -28); g.lineTo(0, -6); fill(c); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 34); stroke('#e8f0ff', 4); g.beginPath(); g.ellipse(0, 36, 18, 5, 0, 0, 6.3); fill('#e8f0ff'); break;
+      case 'mug': g.beginPath(); rr(g, -26, -30, 46, 66, 6); fill('#e8b840'); g.beginPath(); g.ellipse(-3, -30, 25, 9, 0, 0, 6.3); fill('#fffaf0'); g.beginPath(); g.arc(22, 4, 14, -1.3, 1.3); stroke('#c89830', 7); break;
+      case 'plane': g.beginPath(); g.moveTo(-50, 4); g.lineTo(44, -4); g.quadraticCurveTo(54, 0, 44, 4); g.lineTo(-50, 8); fill(c); g.beginPath(); g.moveTo(-4, 2); g.lineTo(-24, 36); g.lineTo(-12, 36); g.lineTo(14, 4); g.moveTo(-4, 0); g.lineTo(-20, -30); g.lineTo(-10, -30); g.lineTo(14, 0); fill(c); break;
+      case 'skull': g.beginPath(); g.arc(0, -8, 32, Math.PI, 0); g.lineTo(30, 14); g.lineTo(16, 20); g.lineTo(16, 34); g.lineTo(-16, 34); g.lineTo(-16, 20); g.lineTo(-30, 14); g.closePath(); fill(c2); g.beginPath(); g.ellipse(-12, 0, 9, 11, 0, 0, 6.3); g.ellipse(12, 0, 9, 11, 0, 0, 6.3); fill('#12040a'); g.beginPath(); g.moveTo(0, 12); g.lineTo(-5, 20); g.lineTo(5, 20); fill('#12040a'); break;
+      case 'star': star(0, 0, 44); break;
+      case 'diamond': g.beginPath(); g.moveTo(0, 44); g.lineTo(-40, -10); g.lineTo(-22, -34); g.lineTo(22, -34); g.lineTo(40, -10); g.closePath(); fill(c); g.beginPath(); g.moveTo(-40, -10); g.lineTo(40, -10); g.moveTo(-22, -34); g.lineTo(-10, -10); g.lineTo(0, 44); g.lineTo(10, -10); g.lineTo(22, -34); stroke('rgba(255,255,255,.55)', 2); break;
+      case 'cake': g.beginPath(); g.rect(-36, -6, 72, 40); fill(c2); g.beginPath(); g.rect(-36, -6, 72, 10); fill(c); for (var ck = -30; ck <= 30; ck += 12) { g.beginPath(); g.arc(ck, -8, 6, 0, Math.PI); fill(c); } g.beginPath(); g.rect(-2, -30, 4, 22); fill('#f4f0e8'); g.beginPath(); g.ellipse(0, -34, 4, 7, 0, 0, 6.3); fill('#ffb030'); break;
+      default: g.beginPath(); g.arc(0, 0, 40, 0, 6.3); fill(c); }
+    function star(x, y, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 - Math.PI / 2, rr3 = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr3, y + Math.sin(a) * rr3); } g.closePath(); g.fillStyle = c2 || '#ffe36a'; g.fill(); }
+    g.restore(); }
+
+  /* ---- the main sign ---- */
+  function sign(g, R, S) { var x = R[0], y = R[1], w = R[2] - R[0], h = R[3] - R[1]; srand(S.seed || 'sign'); bg(g, x, y, w, h, S.bg);
+    var L = S.lines || [], ex = S.emb ? (S.embW || h * 0.62) : 0, sides = S.embAt === 'left' ? 1 : S.embAt === 'right' ? 1 : S.emb ? 2 : 0, pad = (S.pad || 40) + ex * (sides ? 1 : 0);
+    if (S.emb) { var es = S.embS || h * 0.58; if (S.embAt !== 'right') emb(g, S.emb, x + 30 + ex / 2, y + h / 2, es, S.embC, S.embC2); if (S.embAt !== 'left') emb(g, S.emb2 || S.emb, x + w - 30 - ex / 2, y + h / 2, es, S.embC, S.embC2); }
+    var tot = 0; L.forEach(function (l) { tot += (l.px || 80) * (l.lh || 1.1); }); var yy = y + h / 2 - tot / 2;
+    var x0 = x + (S.embAt === 'left' ? pad : S.embAt === 'right' ? 40 : pad), x1 = x + w - (S.embAt === 'right' ? pad : S.embAt === 'left' ? 40 : pad);
+    L.forEach(function (l) { var lh = (l.px || 80) * (l.lh || 1.1); txt(g, l, (x0 + x1) / 2 + (l.dx || 0), yy + lh / 2 + (l.dy || 0), (x1 - x0) * (l.mw || 1)); yy += lh; });
+    if (S.under) { g.save(); g.strokeStyle = S.under; g.lineWidth = 4; g.beginPath(); g.moveTo(x0 + 30, y + h * 0.5 + 2); g.lineTo(x1 - 30, y + h * 0.5 + 2); if (S.underNeon) { g.shadowColor = S.under; g.shadowBlur = 14; } g.stroke(); g.restore(); } }
+  /* ---- the hanging sign (square, painted the same each side) ---- */
+  function blade(g, R, B) { var x = R[0], y = R[1], w = R[2] - R[0], h = R[3] - R[1]; srand(B.seed || 'blade'); bg(g, x, y, w, h, B.bg || { k: 'board', c: '#12040a', e: '#c8a040', double: 1 });
+    if (B.emb) emb(g, B.emb, x + w / 2, y + h * (B.lines && B.lines.length ? 0.4 : 0.5), B.embS || w * 0.5, B.embC, B.embC2);
+    var yy = y + h * (B.emb ? 0.78 : 0.5) - ((B.lines || []).length - 1) * (B.lines && B.lines[0] ? (B.lines[0].px || 70) * 0.55 : 0); (B.lines || []).forEach(function (l) { txt(g, l, x + w / 2, yy, w - 70); yy += (l.px || 70) * 1.1; }); }
+
+  /* ---- what is in the window: the room behind the glass, shelves and the goods on them ---- */
+  function item(g, k, x, y, s, W) { g.save(); g.translate(x, y); g.scale(s / 100, s / 100); var c = W.ic || '#c4121c', c2 = W.ic2 || '#f1e7d0'; g.lineJoin = 'round';
+    function f(col) { g.fillStyle = col; g.fill(); } function st(col, w) { g.strokeStyle = col; g.lineWidth = w; g.stroke(); }
+    var pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+    switch (k) {
+      case 'jar': g.beginPath(); rr(g, -26, -50, 52, 60, 10); f('rgba(230,240,255,.35)'); st('rgba(255,255,255,.6)', 2); g.beginPath(); rr(g, -22, -30, 44, 38, 8); f(pick(W.cols || ['#3a8a2a', '#8a5a2a', '#c8a040'])); g.beginPath(); g.rect(-24, -58, 48, 10); f('#8a6a3a'); break;
+      case 'bottle': var bc = pick(W.cols || ['#2a6a2a', '#6a2a1a', '#c8a040', '#2a2a6a']); g.beginPath(); g.moveTo(-6, -90); g.lineTo(6, -90); g.lineTo(6, -60); g.quadraticCurveTo(18, -52, 18, -36); g.lineTo(18, 10); g.lineTo(-18, 10); g.lineTo(-18, -36); g.quadraticCurveTo(-18, -52, -6, -60); g.closePath(); f(bc); g.beginPath(); g.rect(-14, -30, 28, 22); f('#f1e7d0'); g.beginPath(); g.rect(-10, -80, 4, 70); f('rgba(255,255,255,.3)'); break;
+      case 'cup': emb(g, 'cup', 0, -20, 60, c, '#ffffff'); break;
+      case 'cake': emb(g, 'cake', 0, -20, 70, pick(W.cols || ['#ff7ab0', '#c4121c', '#6a3a1a']), '#fff0e0'); g.beginPath(); g.ellipse(0, 10, 40, 6, 0, 0, 6.3); f('#e8e0d8'); break;
+      case 'pizza': g.beginPath(); g.ellipse(0, -2, 50, 14, 0, 0, 6.3); f('#b86a20'); g.beginPath(); g.ellipse(0, -4, 44, 11, 0, 0, 6.3); f('#e8b030'); for (var p = 0; p < 8; p++) { g.beginPath(); g.ellipse(-34 + rnd() * 68, -4 + rnd() * 6 - 3, 5, 2, 0, 0, 6.3); f(p % 3 ? '#c42a1a' : '#ffe060'); } break;
+      case 'chilli': emb(g, 'chilli', 0, -20, 60, pick(['#c4121c', '#e8641a', '#3a9a2a']), '#fff'); break;
+      case 'pot': g.beginPath(); g.moveTo(-40, -40); g.lineTo(40, -40); g.lineTo(34, 10); g.lineTo(-34, 10); g.closePath(); f('#2a2a30'); g.beginPath(); g.ellipse(0, -40, 40, 8, 0, 0, 6.3); f('#8a1a0a'); g.beginPath(); g.rect(-50, -36, 12, 6); g.rect(38, -36, 12, 6); f('#2a2a30'); for (var s2 = 0; s2 < 3; s2++) { g.beginPath(); g.moveTo(-14 + s2 * 14, -50); g.bezierCurveTo(-22 + s2 * 14, -64, -6 + s2 * 14, -72, -14 + s2 * 14, -88); st('rgba(255,255,255,.35)', 3); } break;
+      case 'garlic': emb(g, 'garlic', 0, -26, 60, c, c2); break;
+      case 'book': for (var b = 0; b < 5; b++) { g.beginPath(); g.rect(-40 + b * 16, -60 - (b % 2) * 8, 14, 70 + (b % 2) * 8); f(pick(W.cols || ['#6a1a1a', '#1a3a6a', '#2a5a2a', '#5a3a1a', '#3a1a4a'])); g.beginPath(); g.rect(-38 + b * 16, -40, 10, 3); f('#c8a040'); } break;
+      case 'potion': emb(g, 'potion', 0, -30, 60, pick(W.cols || ['#c040ff', '#3affc0', '#ff3a8a', '#3a8aff']), '#fff'); break;
+      case 'crystal': g.beginPath(); g.moveTo(0, -80); g.lineTo(16, -30); g.lineTo(0, 10); g.lineTo(-16, -30); g.closePath(); var cc = pick(W.cols || ['#c48aff', '#8affff', '#ff8ac8']); f(cc); g.beginPath(); g.moveTo(0, -80); g.lineTo(0, 10); st('rgba(255,255,255,.6)', 2); g.beginPath(); g.moveTo(-26, 10); g.lineTo(-34, -40); g.lineTo(-20, -20); f(hex(cc, 0.7)); break;
+      case 'candle': g.beginPath(); g.rect(-10, -50, 20, 60); f('#f1e7d0'); g.beginPath(); g.ellipse(0, -60, 6, 12, 0, 0, 6.3); var gf = g.createRadialGradient(0, -60, 1, 0, -60, 30); gf.addColorStop(0, 'rgba(255,230,150,1)'); gf.addColorStop(1, 'rgba(255,150,50,0)'); g.fillStyle = gf; g.fillRect(-30, -90, 60, 60); f('#ffd060'); break;
+      case 'card': emb(g, 'cards', 0, -30, 70, c, c2); break;
+      case 'chips': for (var ch = 0; ch < 4; ch++) { g.beginPath(); g.ellipse(0, -ch * 10, 26, 8, 0, 0, 6.3); f(['#c4121c', '#1a1a1e', '#1a6a2a', '#f1e7d0'][ch]); g.beginPath(); g.ellipse(0, -ch * 10, 26, 8, 0, 0, 6.3); st('#fff', 1.5); } break;
+      case 'record': emb(g, 'record', 0, -40, 80, pick(W.cols || ['#c040ff', '#ffb030', '#c4121c']), '#fff'); break;
+      case 'speaker': g.beginPath(); rr(g, -36, -100, 72, 110, 6); f('#1a1a1e'); [[-60, 26], [-18, 18]].forEach(function (q) { g.beginPath(); g.arc(0, q[0] + (q[0] < -40 ? 0 : 20), q[1], 0, 6.3); f('#2e2e34'); g.beginPath(); g.arc(0, q[0] + (q[0] < -40 ? 0 : 20), q[1] * 0.4, 0, 6.3); f('#4a4a52'); }); break;
+      case 'dress': var dc = pick(W.cols || ['#c4121c', '#12040a', '#c040ff', '#ff7ab0']); g.beginPath(); g.arc(0, -110, 12, 0, 6.3); f('#e8dcd0'); g.beginPath(); g.moveTo(-14, -96); g.lineTo(14, -96); g.lineTo(18, -60); g.lineTo(40, 10); g.lineTo(-40, 10); g.lineTo(-18, -60); g.closePath(); f(dc); g.beginPath(); g.rect(-3, 10, 6, 14); f('#8a8e96'); g.beginPath(); g.ellipse(0, 26, 22, 5, 0, 0, 6.3); f('#8a8e96'); break;
+      case 'lingerie': var lc = pick(W.cols || ['#c4121c', '#12040a', '#ff7ab0']); g.beginPath(); g.moveTo(-44, -60); g.quadraticCurveTo(-22, -40, 0, -60); g.quadraticCurveTo(22, -40, 44, -60); g.lineTo(40, -48); g.quadraticCurveTo(22, -26, 0, -44); g.quadraticCurveTo(-22, -26, -40, -48); g.closePath(); f(lc); g.beginPath(); g.moveTo(-30, -16); g.lineTo(30, -16); g.lineTo(0, 10); g.closePath(); f(lc); g.beginPath(); g.moveTo(-44, -60); g.lineTo(-40, -90); g.moveTo(44, -60); g.lineTo(40, -90); st(lc, 3); break;
+      case 'shoe': g.beginPath(); g.moveTo(-40, 0); g.lineTo(-40, -14); g.quadraticCurveTo(-10, -20, 14, -40); g.lineTo(30, -40); g.lineTo(34, -10); g.lineTo(40, 0); g.closePath(); f(pick(['#c4121c', '#12040a', '#c8a040'])); g.beginPath(); g.moveTo(26, -10); g.lineTo(30, 10); st('#12040a', 5); break;
+      case 'teapot': emb(g, 'teapot', 0, -30, 60, pick(W.cols || ['#5a1a8a', '#c4121c', '#2a6a8a', '#f1e7d0']), '#ffd23a'); break;
+      case 'hat': emb(g, 'tophat', 0, -40, 70, pick(['#c4121c', '#2a6a2a', '#c8a040']), '#f1e7d0'); break;
+      case 'listing': g.beginPath(); g.rect(-34, -100, 68, 96); f('#fffaf0'); g.beginPath(); g.rect(-28, -94, 56, 40); f(pick(['#8ab8e8', '#a8d0a0', '#e8c8a0'])); emb(g, 'house', 0, -74, 34, '#8a3a2a', '#f1e7d0'); g.beginPath(); g.rect(-28, -48, 40, 6); g.rect(-28, -36, 50, 4); g.rect(-28, -28, 30, 4); f('#4a4448'); g.fillStyle = '#c4121c'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText(pick(['SOLD', 'TO LET', '£69K', '£420K', 'OFFERS']), 0, -12); break;
+      case 'dumbbell': emb(g, 'dumbbell', 0, -14, 70, pick(['#1a1a1e', '#c4121c', '#ffd23a']), '#fff'); break;
+      case 'flash': g.beginPath(); g.rect(-40, -110, 80, 104); f('#f4ecdc'); for (var fl = 0; fl < 4; fl++) emb(g, ['rose', 'heart', 'skull', 'star'][fl], -20 + (fl % 2) * 40, -86 + Math.floor(fl / 2) * 48, 30, '#c4121c', '#f4ecdc'); break;
+      case 'car': emb(g, 'car', 0, -22, 90, pick(W.cols || ['#c4121c', '#12040a', '#f1e7d0', '#ffd23a']), '#fff'); break;
+      case 'bag': g.beginPath(); g.moveTo(-30, -50); g.lineTo(30, -50); g.lineTo(36, 10); g.lineTo(-36, 10); g.closePath(); f(pick(W.cols || ['#c4121c', '#12040a', '#c8a040'])); g.beginPath(); g.arc(0, -50, 16, Math.PI, 0); st('#12040a', 4); break;
+      case 'leaf': emb(g, 'leaf', 0, -40, 70, '#3a9a2a', '#fff'); g.beginPath(); g.moveTo(-26, -4); g.lineTo(26, -4); g.lineTo(20, 12); g.lineTo(-20, 12); g.closePath(); f('#a85a2a'); break;
+      case 'shell': emb(g, 'shell', 0, -30, 60, pick(['#ff9ac8', '#f1e7d0', '#8affff']), '#fff'); break;
+      case 'heart': emb(g, 'heart', 0, -30, 60, pick(W.cols || ['#c4121c', '#ff3aa0']), '#fff'); break;
+      case 'coins': for (var cn = 0; cn < 6; cn++) { g.beginPath(); g.ellipse((cn % 3 - 1) * 22, -cn * 7, 16, 6, 0, 0, 6.3); f('#d8a830'); g.beginPath(); g.ellipse((cn % 3 - 1) * 22, -cn * 7, 16, 6, 0, 0, 6.3); st('#8a6010', 1.5); } emb(g, 'coin', 26, -60, 50, '#ffd23a', '#fff'); break;
+      case 'skull': emb(g, 'skull', 0, -30, 60, '#12040a', '#f1e7d0'); break;
+      case 'plate': g.beginPath(); g.ellipse(0, -4, 46, 12, 0, 0, 6.3); f('#f4f0e8'); g.beginPath(); g.ellipse(0, -8, 28, 8, 0, 0, 6.3); f(pick(W.cols || ['#c86a2a', '#8a3a1a', '#e8b040'])); break;
+      case 'mug': emb(g, 'mug', 0, -30, 60, c, c2); break;
+      case 'glass': emb(g, 'glass', 0, -40, 70, pick(W.cols || ['#c4121c', '#ffb030', '#3aff8a']), '#fff'); break;
+      case 'meat': g.beginPath(); g.ellipse(0, -50, 30, 46, 0, 0, 6.3); f('#b8303a'); g.beginPath(); g.ellipse(4, -48, 16, 26, 0, 0, 6.3); f('#e8a0a0'); g.beginPath(); g.moveTo(0, -100); g.lineTo(0, -140); st('#8a8e96', 3); break;
+      case 'phone': g.beginPath(); rr(g, -22, -90, 44, 86, 8); f('#1a1a1e'); g.beginPath(); rr(g, -18, -84, 36, 72, 4); var gp = g.createLinearGradient(0, -84, 0, -12); gp.addColorStop(0, pick(['#3a8aff', '#c040ff', '#ff3a8a'])); gp.addColorStop(1, '#12040a'); g.fillStyle = gp; g.fill(); break;
+      case 'ring': g.beginPath(); g.ellipse(0, -30, 22, 22, 0, 0, 6.3); st('#d8a830', 7); emb(g, 'diamond', 0, -58, 24, '#e8f8ff', '#fff'); break;
+      case 'flower': for (var fw = 0; fw < 3; fw++) { g.beginPath(); g.moveTo(-20 + fw * 20, 0); g.lineTo(-24 + fw * 24, -70); st('#2a7a2a', 4); emb(g, 'rose', -24 + fw * 24, -80, 30, pick(['#c4121c', '#ff7ab0', '#ffd23a']), '#fff'); } g.beginPath(); g.moveTo(-30, -10); g.lineTo(30, -10); g.lineTo(22, 14); g.lineTo(-22, 14); g.closePath(); f('#8a5a3a'); break;
+      case 'trophy': g.beginPath(); g.moveTo(-26, -80); g.lineTo(26, -80); g.quadraticCurveTo(26, -36, 0, -30); g.quadraticCurveTo(-26, -36, -26, -80); f('#d8a830'); g.beginPath(); g.rect(-4, -30, 8, 22); g.rect(-18, -8, 36, 10); f('#c89820'); break;
+      case 'screen': g.beginPath(); rr(g, -44, -96, 88, 70, 6); f('#1a1a1e'); g.beginPath(); g.rect(-38, -90, 76, 58); var gs = g.createLinearGradient(-38, -90, 38, -32); gs.addColorStop(0, pick(['#3a8aff', '#ff3aa0', '#3aff8a'])); gs.addColorStop(1, '#12040a'); g.fillStyle = gs; g.fill(); g.fillStyle = '#ffe36a'; g.font = 'bold 14px monospace'; g.textAlign = 'center'; g.fillText(pick(['INSERT COIN', 'PLAYER 1', 'HI SCORE', 'GAME OVER']), 0, -56); g.beginPath(); g.rect(-30, -26, 60, 26); f('#2a2a30'); break;
+      case 'bread': g.beginPath(); g.ellipse(0, -16, 44, 22, 0, 0, 6.3); f('#c88a40'); for (var br = -2; br <= 2; br++) { g.beginPath(); g.moveTo(br * 14 - 6, -30); g.lineTo(br * 14 + 6, -10); st('#e8b870', 3); } break;
+      default: g.beginPath(); rr(g, -30, -60, 60, 60, 6); f(pick(W.cols || ['#c4121c', '#3a8aff', '#ffd23a', '#3a9a2a'])); g.beginPath(); g.rect(-30, -40, 60, 8); f('rgba(255,255,255,.4)'); }
+    g.restore(); }
+  function win(g, R, W) { var x = R[0], y = R[1], w = R[2] - R[0], h = R[3] - R[1]; srand(W.seed || 'win'); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    // the room: a back wall lit from above, a floor, shelves
+    var wall = W.bg || '#3a2a22', gw = g.createLinearGradient(0, y, 0, y + h); gw.addColorStop(0, hex(wall, 1.25)); gw.addColorStop(0.65, wall); gw.addColorStop(1, hex(wall, 0.5)); g.fillStyle = gw; g.fillRect(x, y, w, h);
+    if (W.paper) { g.fillStyle = W.paper; for (var px = 0; px < w; px += 26) g.fillRect(x + px, y, 9, h * 0.7); }
+    if (W.tiles) { g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; for (var ty = 0; ty < h; ty += 22) { g.beginPath(); g.moveTo(x, y + ty); g.lineTo(x + w, y + ty); g.stroke(); } for (var tx = 0; tx < w; tx += 22) { g.beginPath(); g.moveTo(x + tx, y); g.lineTo(x + tx, y + h * 0.75); g.stroke(); } }
+    var lt = W.light || '#fff0c8'; for (var li = 0; li < 3; li++) { var lx = x + w * (0.2 + li * 0.3), rg = g.createRadialGradient(lx, y + 4, 4, lx, y + h * 0.3, h * 0.8); rg.addColorStop(0, rgba(lt.length === 7 ? lt : '#fff0c8', 0.45)); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x, y, w, h); }
+    var fy = y + h * 0.86; g.fillStyle = W.floor || '#1a1214'; g.fillRect(x, fy, w, h - (fy - y));
+    var shelves = W.shelves === undefined ? 2 : W.shelves, items = W.items || ['box'], sy = []; if (W.posters || W.items === false) shelves = -1;
+    for (var s = 0; s < shelves; s++) { var yy = y + h * (0.42 + s * 0.3) - (shelves === 1 ? 0 : h * 0.1); sy.push(yy); g.fillStyle = W.shelf || '#6a4a2a'; g.fillRect(x + 8, yy, w - 16, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 8, yy + 7, w - 16, 6); }
+    if (shelves >= 0) sy.push(fy); sy.forEach(function (yy, si) { var n = W.per || 5, sc = (W.scale || 1) * (si === sy.length - 1 ? 0.95 : 0.62) * h / 256; for (var i = 0; i < n; i++) { var ix = x + w * (i + 0.5) / n + (rnd() - 0.5) * 12; item(g, items[(i + si * 2) % items.length], ix, yy, 100 * sc, W); } });
+    if (W.counter) { g.fillStyle = W.counter; g.fillRect(x + w * 0.55, y + h * 0.62, w * 0.45, h * 0.3); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + w * 0.55, y + h * 0.62, w * 0.45, 5); }
+    if (W.posters) { g.fillStyle = W.bg || '#0a0608'; g.fillRect(x, y, w, h); W.posters.forEach(function (Q, i) { var n = W.posters.length, pw = w / n - 24, px2 = x + 12 + i * (w / n), py = y + 18, ph = h - 36; g.save(); g.translate(px2 + pw / 2, py + ph / 2); g.rotate((rnd() - 0.5) * 0.05); g.fillStyle = Q.bg || '#c4121c'; g.fillRect(-pw / 2, -ph / 2, pw, ph); if (Q.emb) emb(g, Q.emb, 0, -ph * 0.18, ph * 0.42, Q.embC || '#ffffff', Q.embC2); var yy2 = Q.emb ? ph * 0.18 : -ph * 0.2; (Q.lines || []).forEach(function (l) { txt(g, l, 0, yy2, pw - 16); yy2 += (l.px || 30) * 1.15; }); g.restore(); }); }
+    if (W.blinds) { for (var bl = 0; bl < h; bl += 14) { g.fillStyle = W.blinds; g.fillRect(x, y + bl, w, 9); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y + bl + 9, w, 2); } }
+    if (W.frost) { g.fillStyle = W.frost; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(40,10,40,.35)'; [0.3, 0.7].forEach(function (fx) { g.beginPath(); g.ellipse(x + w * fx, y + h * 0.55, w * 0.06, h * 0.22, 0, 0, 6.3); g.fill(); g.beginPath(); g.arc(x + w * fx, y + h * 0.26, w * 0.04, 0, 6.3); g.fill(); }); if (W.frostT) txt(g, { t: W.frostT, f: 'serif', px: 40, style: 'gilt', c: '#e8c060' }, x + w / 2, y + h * 0.82, w * 0.8); }
+    // a sign stuck on the glass
+    if (W.card) { var C = W.card, cw = C.w || 170, ch = C.h || 70, cx = x + (C.x === undefined ? w - cw / 2 - 20 : C.x), cy = y + (C.y === undefined ? h * 0.18 : C.y); g.save(); g.translate(cx, cy); g.rotate(C.rot || -0.04); g.fillStyle = C.bg || '#fffaf0'; g.fillRect(-cw / 2, -ch / 2, cw, ch); g.strokeStyle = C.e || '#c4121c'; g.lineWidth = 3; g.strokeRect(-cw / 2 + 5, -ch / 2 + 5, cw - 10, ch - 10); txt(g, { t: C.t, f: C.f || 'narrow', px: C.px || 30, c: C.c || '#c4121c', shadow: false }, 0, 1, cw - 20); g.restore(); }
+    if (W.neon) txt(g, { t: W.neon, f: W.neonF || 'script', px: W.neonPx || 64, style: 'neon', c: W.neonC || '#ff3a8a' }, x + (W.neonX || w / 2), y + (W.neonY || h * 0.25), w * 0.8);
+    var vg = g.createRadialGradient(x + w / 2, y + h / 2, h * 0.3, x + w / 2, y + h / 2, w * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(x, y, w, h);
+    g.restore(); }
+  /* ---- other panels: menu boards, posters, door signs ---- */
+  function panel(g, R, Pn) { var x = R[0], y = R[1], w = R[2] - R[0], h = R[3] - R[1]; srand(Pn.seed || 'panel'); bg(g, x, y, w, h, Pn.bg || { k: 'board', c: '#1a1418', e: '#c8a040' });
+    if (Pn.emb) emb(g, Pn.emb, x + (Pn.embX || w / 2), y + (Pn.embY || h * 0.35), Pn.embS || h * 0.4, Pn.embC, Pn.embC2);
+    var yy = y + (Pn.y0 || h * 0.3); (Pn.lines || []).forEach(function (l) { txt(g, l, x + w / 2 + (l.dx || 0), yy, w - 50); yy += (l.px || 40) * (l.lh || 1.25); }); }
+
+  window.PAINT256 = { sign: sign, blade: blade, win: win, panel: panel, emb: emb, txt: txt, bg: bg, item: item, srand: srand, rnd: rnd, hex: hex, rgba: rgba, font: font, rr: rr };
+})();
+
+/* ---------- update 256: the shop front kit. Each named shop's front is built for real, standing out from its wall:
+   pilasters with plinths and carved consoles, a deep fascia under a cornice with the painted (or lit, or neon) name,
+   tall display windows with glazing bars, glass you can see the shop through, and a lit room of stock behind it,
+   a stallriser under the glass, a recessed door with its step, and then whatever makes the shop itself: awnings with
+   scalloped edges, steel canopies with downlights, neon, marquee bulbs, gooseneck lamps, columns, hanging signs on
+   iron brackets. A shop is built when you come near it and let go again when you are far away. ---------- */
+(function () {
+  var PT = window.PAINT256, SZ = 1024, SPEC = window.SPEC256 = window.SPEC256 || {};
+  var RG = { sign: [0, 0, 1024, 256], blade: [0, 256, 512, 768], winA: [512, 256, 1024, 512], winB: [512, 512, 1024, 768], panA: [0, 768, 512, 1024], panB: [512, 768, 1024, 1024] };
+  var UVQ = [0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001];
+  function T(r) { var R = RG[r] || r; return [R[0] / SZ, R[1] / SZ, (R[2] - R[0]) / SZ, (R[3] - R[1]) / SZ]; }
+  function okFront(b) { return !(window.CH196 && (CH196.ruined(b) || CH196.boarded(b))); }
+  window.FRONTOK256 = okFront;
+  function frameOf(b, S) { var d = doorOf(b), a = d.a, nx = Math.sin(a), nz = Math.cos(a), alongX = Math.abs(nz) > Math.abs(nx);
+    var wall = alongX ? (nz < 0 ? b.z0 : b.z1) : (nx < 0 ? b.x0 : b.x1), cx = alongX ? d.x : wall, cz = alongX ? wall : d.z, wid = alongX ? b.x1 - b.x0 : b.z1 - b.z0;
+    return { b: b, a: a, nx: nx, nz: nz, ux: Math.cos(a), uz: -Math.sin(a), cx: cx, cz: cz, wid: wid, W: Math.min(wid - 0.5, S.W || 12), y: b.y0, h: b.h }; }
+
+  /* ---- the painting for one shop ---- */
+  function paint(k, S) { var cv = document.createElement('canvas'); cv.width = SZ; cv.height = SZ; var g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ);
+    if (S.signK === 'letters') g.clearRect(0, 0, 1024, 256); PT.sign(g, RG.sign, Object.assign({ seed: k }, S.sign));
+    if (S.blade) PT.blade(g, RG.blade, Object.assign({ seed: k + 'b' }, S.blade));
+    PT.win(g, RG.winA, Object.assign({ seed: k + 'a' }, S.win || {})); PT.win(g, RG.winB, Object.assign({ seed: k + 'z' }, S.winB || S.win || {}));
+    if (S.panA) { if (S.panA.clear) g.clearRect(0, 768, 512, 256); PT.panel(g, RG.panA, Object.assign({ seed: k + 'p' }, S.panA)); } if (S.panB) { if (S.panB.clear) g.clearRect(512, 768, 512, 256); PT.panel(g, RG.panB, Object.assign({ seed: k + 'q' }, S.panB)); }
+    if (S.paint) S.paint(g, RG); return cv; }
+
+  /* ---- the kit: everything placed along the front (u across, v out from the wall, y up from the pavement) ---- */
+  function Kit(F) { var K = { F: F, m: new R3.Mesh(), g: new R3.Mesh(), gB: new R3.Mesh(), h: new R3.Mesh(), n: new R3.Mesh(), nl: new R3.Mesh(), na: new R3.Mesh(), gl: new R3.Mesh(), posts: [] };
+    var y0 = F.y; K.P = function (u, v, y) { return [F.cx + F.ux * u + F.nx * v, y0 + y, F.cz + F.uz * u + F.nz * v]; };
+    K.N = function (u, v, y) { var l = Math.hypot(u, v, y) || 1; u /= l; v /= l; y /= l; return [F.ux * u + F.nx * v, y, F.uz * u + F.nz * v]; };
+    function q(mm, a, b, c, d, n, hex, gw) { mm.quad(a, b, c, d, UV1, TL('white'), litc(hex, n), n, gw || 0); }
+    // a box with all six faces (the back one only when asked: it is against the wall)
+    K.box = function (mm, u0, u1, v0, v1, ya, yb, hex, o) { o = o || {}; var P = K.P, gw = o.g || 0;
+      q(mm, P(u0, v1, ya), P(u1, v1, ya), P(u1, v1, yb), P(u0, v1, yb), K.N(0, 1, 0), hex, gw);
+      q(mm, P(u1, v0, ya), P(u1, v1, ya), P(u1, v1, yb), P(u1, v0, yb), K.N(1, 0, 0), hex, gw); q(mm, P(u0, v1, ya), P(u0, v0, ya), P(u0, v0, yb), P(u0, v1, yb), K.N(-1, 0, 0), hex, gw);
+      q(mm, P(u0, v0, yb), P(u0, v1, yb), P(u1, v1, yb), P(u1, v0, yb), [0, 1, 0], o.top || hex, gw); if (!o.noBot) q(mm, P(u0, v1, ya), P(u0, v0, ya), P(u1, v0, ya), P(u1, v1, ya), [0, -1, 0], o.bot || hex, gw);
+      if (o.back) q(mm, P(u1, v0, ya), P(u0, v0, ya), P(u0, v0, yb), P(u1, v0, yb), K.N(0, -1, 0), hex, gw); };
+    // a flat face with the shop's painting on it, facing out
+    K.face = function (mm, u0, u1, ya, yb, v, r, col) { var P = K.P; mm.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), UVQ, T(r), col || [0.5, 0.5, 0.5], K.N(0, 1, 0)); };
+    K.faceSide = function (mm, u, v0, v1, ya, yb, s, r) { var P = K.P, nn = K.N(s, 0, 0); if (s > 0) mm.quad(P(u, v1, ya), P(u, v0, ya), P(u, v0, yb), P(u, v1, yb), UVQ, T(r), [0.5, 0.5, 0.5], nn); else mm.quad(P(u, v0, ya), P(u, v1, ya), P(u, v1, yb), P(u, v0, yb), UVQ, T(r), [0.5, 0.5, 0.5], nn); };
+    K.tube = function (mm, pts, r, hex, seg) { for (var i = 0; i < pts.length - 1; i++) tub(mm, K.P(pts[i][0], pts[i][1], pts[i][2]), K.P(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]), r, r, hex, seg || 6); };
+    K.neon = function (pts, c, r) { r = r || 0.028; K.tube(K.g, pts, r, PT.hex(c, 1.55), 6); K.tube(K.h, pts, r * 3.4, c, 6); };
+    K.rect = function (u0, u1, ya, yb, v, c, r) { K.neon([[u0, v, ya], [u1, v, ya], [u1, v, yb], [u0, v, yb], [u0, v, ya]], c, r); };
+    K.bulb = function (u, v, y, c, r, alt) { var p = K.P(u, v, y); ell(alt ? K.gB : K.g, p[0], p[1], p[2], r || 0.05, r || 0.05, r || 0.05, c || '#fff2c0', 6, 3); };
+    K.glass = function (u0, u1, ya, yb, v, c) { var P = K.P, n = K.N(0, 1, 0); K.gl.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), UV1, TL('white'), c || [0.16, 0.22, 0.26], n); };
+    K.post = function (u, v, r) { K.posts.push([u, v, r]); };
+    return K; }
+
+  /* ---- the standard shopfront ---- */
+  function shopfront(K, S) { var F = K.F, W = F.W, P = K.P, fy0 = S.fy0 || 2.95, fy1 = S.fy1 || 3.95, fd = S.fd === undefined ? 0.5 : S.fd, wall = S.wall || '#12040a', trim = S.trim || '#c8a040', frame = S.frame || wall, riser = S.riser || wall;
+    var dw = S.doorW || (S.doorK === 'double' ? 1.8 : 1.15), dh = S.doorH || 2.45, slim = S.slim, pw = slim ? 0.08 : 0.17, rv = 0.42, rt = S.riserH === undefined ? 0.52 : S.riserH, wt = fy0 - 0.14;
+    var dl = -dw / 2 - 0.22, dr = dw / 2 + 0.22; if (S.doorAt) { dl += S.doorAt; dr += S.doorAt; }
+    // the bays either side of the door
+    function bays(a, b) { var w = b - a, n = Math.max(1, Math.round(w / (S.bay || 3.2))), out = []; for (var i = 0; i < n; i++) out.push([a + w * i / n, a + w * (i + 1) / n]); return out; }
+    // what is solid along the front: the door, and any cash machine set into the wall (update 200's ATMs)
+    var lo = -W / 2 + pw, hi = W / 2 - pw, blocks = [[dl, dr]], atms = []; (S.atmU || []).forEach(function (a) { if (a - 0.45 > lo && a + 0.45 < hi && (a + 0.45 < dl || a - 0.45 > dr)) { blocks.push([a - 0.45, a + 0.45]); atms.push(a); } });
+    blocks.sort(function (p, q) { return p[0] - q[0]; }); var gaps = [], cur = lo; blocks.forEach(function (b) { if (b[0] - cur > 0.6) gaps.push([cur, b[0]]); cur = Math.max(cur, b[1]); }); if (hi - cur > 0.6) gaps.push([cur, hi]);
+    var BAYS = []; gaps.forEach(function (g2) { bays(g2[0], g2[1]).forEach(function (q) { BAYS.push(q); }); });
+    var piers = [-W / 2, W / 2]; blocks.forEach(function (b) { piers.push(b[0], b[1]); }); BAYS.forEach(function (q) { piers.push(q[0], q[1]); });
+    piers = piers.filter(function (u, i) { if (u < -W / 2 - 0.01 || u > W / 2 + 0.01) return false; for (var j = 0; j < i; j++) if (Math.abs(piers[j] - u) < 0.02) return false; return true; }).map(function (u) { return Math.abs(u - lo) < 0.02 ? -W / 2 : Math.abs(u - hi) < 0.02 ? W / 2 : u; });
+    piers = piers.filter(function (u, i) { return piers.indexOf(u) === i; });
+    atms.forEach(function (a) { K.box(K.m, a - 0.45, a + 0.45, 0, rv - 0.06, 0, fy0, wall); K.box(K.m, a - 0.42, a + 0.42, rv - 0.06, rv - 0.03, 0.9, 1.9, trim); K.box(K.m, a - 0.36, a + 0.36, rv - 0.06, rv - 0.02, 0.96, 1.84, '#0a0a0c'); K.post(a, 0.2, 0.4); });
+    // pilasters (or slim steel mullions on modern fronts)
+    piers.forEach(function (u) { var a = Math.max(-W / 2, u - pw), b = Math.min(W / 2, u + pw); K.box(K.m, a, b, 0, rv - 0.06, 0, fy0, wall);
+      if (!slim) { K.box(K.m, a - 0.03, b + 0.03, 0, rv - 0.02, 0, 0.42, S.plinth || riser); var end = Math.abs(Math.abs(u) - W / 2) < 0.01; if (end && S.signK !== 'none') { var ca = u < 0 ? -W / 2 : W / 2 - 0.3, cb = u < 0 ? -W / 2 + 0.3 : W / 2; K.box(K.m, ca, cb, 0, fd + 0.05, fy0 - 0.34, fy1 + 0.04, S.console || wall, { top: trim }); K.box(K.m, ca - 0.02, cb + 0.02, 0, fd + 0.07, fy0 - 0.38, fy0 - 0.32, trim); } else K.box(K.m, a - 0.03, b + 0.03, 0, rv + 0.02, fy0 - 0.3, fy0 - 0.2, trim); } });
+    // windows
+    var wins = [], du0 = (dl + dr) / 2; BAYS.forEach(function (q) { wins.push([q[0] + (Math.abs(q[0] - lo) < 0.02 ? 0 : pw), q[1] - (Math.abs(q[1] - hi) < 0.02 ? 0 : pw), (q[0] + q[1]) / 2 < du0 ? 'winA' : 'winB']); });
+    wins.forEach(function (w) { var u0 = w[0], u1 = w[1]; if (u1 - u0 < 0.4) return;
+      K.box(K.m, u0, u1, 0, rv - 0.04, 0, rt, riser); if (S.riserPanel !== false && !slim) K.box(K.m, u0 + 0.12, u1 - 0.12, rv - 0.04, rv - 0.02, 0.1, rt - 0.1, dk(riser, 0.75));
+      K.box(K.m, u0 - 0.02, u1 + 0.02, 0, rv + 0.06, rt - 0.02, rt + 0.06, S.sill || trim); // the sill
+      K.box(K.m, u0, u1, 0, rv - 0.02, wt, fy0, frame); // the head
+      K.face(K.n, u0, u1, rt + 0.06, wt, 0.05, w[2]); // the room behind
+      K.box(K.m, u0, u1, 0.05, rv - 0.04, rt + 0.02, rt + 0.08, S.shelf || '#2a1e1a'); // the display floor
+      K.box(K.m, u0, u0 + 0.04, 0.05, rv - 0.04, rt, wt, frame); K.box(K.m, u1 - 0.04, u1, 0.05, rv - 0.04, rt, wt, frame);
+      var bars = S.bars || [Math.max(1, Math.round((u1 - u0) / 1.4)), slim ? 1 : 2], bc = S.barC || frame;
+      for (var i = 1; i < bars[0]; i++) { var bu = u0 + (u1 - u0) * i / bars[0]; K.box(K.m, bu - 0.03, bu + 0.03, rv - 0.06, rv - 0.01, rt + 0.06, wt, bc, { noBot: 1 }); }
+      if (bars[1] > 1) { var ty = wt - (wt - rt) * 0.22; K.box(K.m, u0, u1, rv - 0.06, rv - 0.01, ty - 0.03, ty + 0.03, bc); }
+      K.glass(u0, u1, rt + 0.06, wt, rv - 0.035, S.glassC);
+      if (S.winNeon) K.rect(u0 + 0.06, u1 - 0.06, rt + 0.12, wt - 0.06, rv + 0.03, S.winNeon, 0.022);
+      K.post((u0 + u1) / 2, 0.22, Math.min(0.36, (u1 - u0) / 2)); if (u1 - u0 > 1.0) { K.post(u0 + 0.3, 0.22, 0.32); K.post(u1 - 0.3, 0.22, 0.32); for (var pu = u0 + 0.9; pu < u1 - 0.5; pu += 0.6) K.post(pu, 0.22, 0.32); } });
+    piers.forEach(function (u) { if (Math.abs(u - dl) > 0.01 && Math.abs(u - dr) > 0.01) K.post(u, 0.2, 0.25); });
+    // the door
+    door(K, S, (dl + dr) / 2, dw, dh, fy0, rv, wall, frame, trim);
+    // the fascia and the cornice
+    var su0 = -W / 2 + (slim ? 0.1 : 0.34), su1 = W / 2 - (slim ? 0.1 : 0.34);
+    if (S.signK !== 'none') { K.box(K.m, -W / 2, W / 2, 0, fd, fy0, fy1, S.fascia || wall, { bot: dk(S.fascia || wall, 0.6) }); K.box(K.m, -W / 2 - 0.06, W / 2 + 0.06, 0, fd + 0.1, fy1, fy1 + 0.1, trim); K.box(K.m, -W / 2 - 0.1, W / 2 + 0.1, 0, fd + 0.16, fy1 + 0.1, fy1 + 0.16, S.cornice || wall); K.box(K.m, -W / 2, W / 2, 0, fd + 0.03, fy0 - 0.05, fy0, trim);
+      var sw = Math.min(su1 - su0, S.signW || 99), sh0 = fy0 + 0.07, sh1 = fy1 - 0.07; if (S.signK === 'letters') K.face(K.na, -sw / 2, sw / 2, sh0 - 0.03, sh1 + 0.03, fd + 0.02, 'sign'); else K.face(S.sign && S.sign.glow ? K.n : K.nl, -sw / 2, sw / 2, sh0, sh1, fd + 0.008, 'sign');
+      if (S.neon && S.neon.fascia) K.rect(-W / 2 + 0.08, W / 2 - 0.08, fy0 + 0.04, fy1 - 0.04, fd + 0.05, S.neon.fascia); }
+    if (S.bulbs) { var bn = Math.round(W / 0.34); for (var bi = 0; bi <= bn; bi++) { var bu2 = -W / 2 + 0.12 + (W - 0.24) * bi / bn; K.bulb(bu2, fd + 0.05, fy0 + 0.02, S.bulbs, 0.045, bi % 2); K.bulb(bu2, fd + 0.05, fy1 - 0.02, S.bulbs, 0.045, (bi + 1) % 2); } }
+    if (S.neon && S.neon.pilasters) piers.forEach(function (u) { K.neon([[u, rv + 0.02, 0.15], [u, rv + 0.02, fy0 - 0.45]], S.neon.pilasters, 0.022); });
+    if (S.neon && S.neon.roof && F.h > 5) K.neon([[-W / 2, 0.1, F.h - 0.3], [W / 2, 0.1, F.h - 0.3]], S.neon.roof, 0.03);
+    return { fy0: fy0, fy1: fy1, fd: fd, dl: dl, dr: dr, dw: dw, dh: dh, rv: rv, wins: wins }; }
+
+  function door(K, S, du, dw, dh, fy0, rv, wall, frame, trim) { var k = S.doorK || 'single', dc = S.door || '#2a0a10', h = Math.min(dh, fy0 - 0.25), half = dw / 2;
+    // the recess: reveals each side, the soffit, a step
+    K.box(K.m, du - half - 0.22, du - half, 0, rv - 0.06, 0, fy0, wall); K.box(K.m, du + half, du + half + 0.22, 0, rv - 0.06, 0, fy0, wall);
+    if (k === 'portal' || k === 'bay') { K.box(K.m, du - half - 0.3, du + half + 0.3, 0, rv + 0.04, h, h + 0.24, frame); if (k === 'bay') K.face(K.n, du - half, du + half, 0, h, 0.09, 'panB'); if (S.portalNeon) K.rect(du - half - 0.12, du + half + 0.12, 0.05, h + 0.12, rv + 0.06, S.portalNeon, 0.03); return; }
+    K.box(K.m, du - half - 0.24, du + half + 0.24, 0, 0.55, -0.06, 0.06, S.step || '#5a5456'); K.box(K.m, du - half, du + half, 0.02, rv - 0.06, h, fy0 - 0.14, wall, { noBot: 0 });
+    var leaves = k === 'double' || k === 'glass2' ? [[du - half, du], [du, du + half]] : [[du - half, du + half]];
+    leaves.forEach(function (L, i) { var a = L[0] + 0.02, b = L[1] - 0.02;
+      if (k === 'glass' || k === 'glass2') { K.box(K.m, a, b, 0.05, 0.11, 0, 0.12, frame); K.box(K.m, a, b, 0.05, 0.11, h - 0.08, h, frame); K.box(K.m, a, a + 0.06, 0.05, 0.11, 0, h, frame); K.box(K.m, b - 0.06, b, 0.05, 0.11, 0, h, frame); K.face(K.n, a + 0.06, b - 0.06, 0.12, h - 0.08, 0.06, 'winA'); K.glass(a + 0.06, b - 0.06, 0.12, h - 0.08, 0.1, S.glassC);
+        var hx = leaves.length > 1 ? (i ? a + 0.12 : b - 0.12) : b - 0.14; K.tube(K.m, [[hx, 0.16, 0.85], [hx, 0.16, 1.45]], 0.018, '#d8dce4'); return; }
+      K.box(K.m, a, b, 0.04, 0.1, 0, h, dc); // the leaf
+      K.box(K.m, a + 0.1, b - 0.1, 0.1, 0.115, 0.15, 0.85, dk(dc, 0.8)); K.box(K.m, a + 0.1, b - 0.1, 0.1, 0.12, 0.12, 0.16, trim); K.box(K.m, a + 0.1, b - 0.1, 0.1, 0.12, 0.84, 0.88, trim);
+      K.face(K.n, a + 0.12, b - 0.12, 1.05, h - 0.18, 0.105, 'winB'); K.glass(a + 0.12, b - 0.12, 1.05, h - 0.18, 0.115, S.glassC); K.box(K.m, a + 0.1, b - 0.1, 0.1, 0.125, 1.0, 1.05, trim); K.box(K.m, a + 0.1, b - 0.1, 0.1, 0.125, h - 0.18, h - 0.13, trim);
+      var hx2 = leaves.length > 1 ? (i ? a + 0.1 : b - 0.1) : b - 0.12; K.tube(K.m, [[hx2, 0.14, 1.0], [hx2, 0.14, 1.12]], 0.022, S.handle || '#d8b850'); K.box(K.m, (a + b) / 2 - 0.12, (a + b) / 2 + 0.12, 0.1, 0.13, 0.98, 1.02, S.handle || '#d8b850'); });
+    if (fy0 - 0.14 - h > 0.3) { K.face(K.n, du - half, du + half, h + 0.06, fy0 - 0.2, 0.06, 'winA'); K.glass(du - half, du + half, h + 0.06, fy0 - 0.2, 0.08, S.glassC); K.box(K.m, du - half, du + half, 0.02, 0.1, h, h + 0.06, frame); for (var f2 = 1; f2 < 4; f2++) { var fu = du - half + dw * f2 / 4; K.box(K.m, fu - 0.015, fu + 0.015, 0.08, 0.1, h + 0.06, fy0 - 0.2, frame); } }
+    if (S.neon && S.neon.door) K.neon([[du - half - 0.12, rv - 0.02, 0.05], [du - half - 0.12, rv - 0.02, h + 0.14], [du + half + 0.12, rv - 0.02, h + 0.14], [du + half + 0.12, rv - 0.02, 0.05]], S.neon.door, 0.026); }
+
+  /* ---- awnings, canopies, lamps, hanging signs, columns ---- */
+  function awning(K, S, A, fy0, W) { var u0 = A.u0 === undefined ? -W / 2 + 0.05 : A.u0, u1 = A.u1 === undefined ? W / 2 - 0.05 : A.u1, ya = (A.y || fy0) - 0.04, d = A.d || 1.5, yb = Math.max(2.25, ya - (A.drop || 0.85)), vd = A.vd || 0.28, n = Math.max(2, Math.round((u1 - u0) / (A.sw || 0.42)));
+    var P = K.P, sl = K.N(0, (ya - yb), d), slb = [-sl[0], -sl[1], -sl[2]], out = K.N(0, 1, 0);
+    for (var i = 0; i < n; i++) { var a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n, c = i % 2 ? (A.c2 || A.c) : A.c;
+      K.m.quad(P(a, 0.12, ya), P(a, d, yb), P(b, d, yb), P(b, 0.12, ya), UV1, TL('white'), litc(c, sl), sl); K.m.quad(P(b, 0.12, ya - 0.005), P(b, d, yb - 0.005), P(a, d, yb - 0.005), P(a, 0.12, ya - 0.005), UV1, TL('white'), litc(dk(c, 0.6), [0, -1, 0]), slb);
+      // the valance: straight, or scalloped
+      var vc = litc(c, out), vb = litc(c, K.N(0, -1, 0)); K.m.quad(P(a, d, yb - vd * (A.scallop ? 0.55 : 1)), P(b, d, yb - vd * (A.scallop ? 0.55 : 1)), P(b, d, yb), P(a, d, yb), UV1, TL('white'), vc, out); K.m.quad(P(b, d - 0.005, yb - vd * (A.scallop ? 0.55 : 1)), P(a, d - 0.005, yb - vd * (A.scallop ? 0.55 : 1)), P(a, d - 0.005, yb), P(b, d - 0.005, yb), UV1, TL('white'), vb, K.N(0, -1, 0));
+      if (A.scallop) { var ys = yb - vd * 0.55, segs = 4; for (var s = 0; s < segs; s++) { var t0 = s / segs, t1 = (s + 1) / segs, ua = a + (b - a) * t0, ub = a + (b - a) * t1, da = Math.sin(t0 * Math.PI) * vd * 0.45, db = Math.sin(t1 * Math.PI) * vd * 0.45; K.m.quad(P(ua, d, ys - da), P(ub, d, ys - db), P(ub, d, ys), P(ua, d, ys), UV1, TL('white'), vc, out); K.m.quad(P(ub, d - 0.005, ys - db), P(ua, d - 0.005, ys - da), P(ua, d - 0.005, ys), P(ub, d - 0.005, ys), UV1, TL('white'), vb, K.N(0, -1, 0)); } } }
+    if (A.text) { /* lettering on the valance is part of the sign painting (panB) */ K.face(K.nl, u0 + 0.2, u1 - 0.2, yb - vd * (A.scallop ? 0.55 : 1) + 0.02, yb - 0.02, d + 0.01, 'panB'); }
+    K.tube(K.m, [[u0, d, yb], [u1, d, yb]], 0.025, A.bar || '#3a3a3e'); [u0 + 0.05, u1 - 0.05].forEach(function (u) { K.tube(K.m, [[u, 0.08, ya - 0.9], [u, d, yb]], 0.02, A.bar || '#3a3a3e'); }); }
+  function rgbHex(m0, r, g2, b2) { return '#' + [r, g2, b2].map(function (x) { return ('0' + (+x).toString(16)).slice(-2); }).join(''); }
+  function dk(c, k) { return PT.hex(c, k).replace(/rgb\((\d+),(\d+),(\d+)\)/, rgbHex); }
+  window.DK256 = dk;
+  function canopy(K, S, C, fy0, W) { var u0 = C.u0 === undefined ? -W / 2 : C.u0, u1 = C.u1 === undefined ? W / 2 : C.u1, y = C.y || fy0 - 0.02, d = C.d || 1.8, th = C.th || 0.2;
+    K.box(K.m, u0, u1, 0.02, d, y - th, y, C.c || '#1a1a1e', { bot: dk(C.c || '#1a1a1e', 0.55) }); if (C.edge) K.box(K.m, u0 - 0.02, u1 + 0.02, d - 0.04, d + 0.03, y - th - 0.03, y + 0.03, C.edge);
+    if (C.neon) { K.neon([[u0, d + 0.05, y - th * 0.5], [u1, d + 0.05, y - th * 0.5]], C.neon, 0.024); }
+    var nl = C.lights === undefined ? Math.max(2, Math.round((u1 - u0) / 1.6)) : C.lights; for (var i = 0; i < nl; i++) { var u = u0 + (u1 - u0) * (i + 0.5) / nl, p = K.P(u, d * 0.55, y - th - 0.005); ell(K.g, p[0], p[1], p[2], 0.11, 0.02, 0.11, C.lc || '#fff4e0', 8, 2); }
+    if (C.rods !== false) [u0 + 0.3, u1 - 0.3].forEach(function (u) { K.tube(K.m, [[u, 0.05, y + 1.1], [u, d - 0.1, y]], 0.018, C.rodC || '#3a3a3e'); });
+    if (C.text) K.face(K.nl, u0 + 0.3, u1 - 0.3, y - th + 0.02, y - 0.02, d + 0.035, 'panB'); }
+  function lamps(K, S, fy1, fd, W) { var kind = S.lamps, n = S.lampN || Math.max(2, Math.round(W / 3.2)), c = S.lampC || '#1a1a1e';
+    for (var i = 0; i < n; i++) { var u = -W / 2 + W * (i + 0.5) / n;
+      if (kind === 'goose') { var pts = [[u, 0.03, fy1 + 0.5], [u, 0.25, fy1 + 0.62], [u, 0.55, fy1 + 0.58], [u, 0.78, fy1 + 0.42]]; K.tube(K.m, pts, 0.022, c); var p = K.P(u, 0.84, fy1 + 0.36); ell(K.m, p[0], p[1], p[2], 0.17, 0.12, 0.17, c, 10, 3, { b0: 0, b1: Math.PI * 0.55 }); ell(K.g, p[0], p[1] - 0.05, p[2], 0.08, 0.04, 0.08, '#fff2c8', 8, 2); }
+      else if (kind === 'globe') { /* placed by the door instead */ }
+      else if (kind === 'bulbs') { var p2 = K.P(u, fd + 0.15, fy1 + 0.2); tub(K.m, K.P(u, fd, fy1 + 0.2), p2, 0.015, 0.015, c, 5); ell(K.g, p2[0], p2[1], p2[2], 0.07, 0.07, 0.07, S.lampG || '#fff0c0', 8, 4); } } }
+  function globes(K, S, du, half, fy0) { [-1, 1].forEach(function (s) { var u = du + s * (half + 0.5), y = Math.min(2.65, fy0 - 0.35); K.tube(K.m, [[u, 0.04, y], [u, 0.3, y], [u, 0.3, y + 0.1]], 0.02, S.lampC || '#1a1a1e'); var p = K.P(u, 0.3, y + 0.28);
+      if (S.lamps === 'lantern') { K.box(K.m, u - 0.13, u + 0.13, 0.17, 0.43, y + 0.1, y + 0.14, S.lampC || '#1a1a1e'); K.box(K.m, u - 0.14, u + 0.14, 0.16, 0.44, y + 0.48, y + 0.54, S.lampC || '#1a1a1e'); ell(K.g, p[0], p[1], p[2], 0.1, 0.17, 0.1, S.lampG || '#ffd890', 8, 4); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { K.tube(K.m, [[u + q[0] * 0.12, 0.3 + q[1] * 0.12, y + 0.12], [u + q[0] * 0.12, 0.3 + q[1] * 0.12, y + 0.5]], 0.012, S.lampC || '#1a1a1e', 4); }); }
+      else ell(K.g, p[0], p[1], p[2], 0.17, 0.17, 0.17, S.lampG || '#fff4e0', 10, 5); }); }
+  function bladeSign(K, S, W, fy0, fy1) { var B = S.blade, s = S.bladeSide || 1, u = s * (W / 2 - (B.inset || 0.3)), ya = B.y || fy1 + 0.25, sz = B.size || 0.95, yb = ya + sz, v0 = 0.35, v1 = v0 + sz, P = K.P;
+    if (B.y === undefined && yb > Math.min(F_h(K) - 0.4, 4.55 + sz)) { ya = Math.max(2.6, fy0 - sz - 0.05); yb = ya + sz; }
+    K.box(K.m, u - 0.035, u + 0.035, v0, v1, ya, yb, B.frame || '#1a1a1e'); K.faceSide(B.glow ? K.n : K.nl, u + 0.038, v0 + 0.02, v1 - 0.02, ya + 0.02, yb - 0.02, 1, 'blade'); K.faceSide(B.glow ? K.n : K.nl, u - 0.038, v0 + 0.02, v1 - 0.02, ya + 0.02, yb - 0.02, -1, 'blade');
+    var ic = B.iron || '#1a1a1e'; K.tube(K.m, [[u, 0.02, yb + 0.1], [u, v1 + 0.12, yb + 0.1]], 0.025, ic); K.tube(K.m, [[u, 0.02, yb - 0.45], [u, 0.3, yb + 0.06]], 0.02, ic); K.tube(K.m, [[u, v0 + 0.08, yb + 0.1], [u, v0 + 0.08, yb]], 0.012, ic, 4); K.tube(K.m, [[u, v1 - 0.08, yb + 0.1], [u, v1 - 0.08, yb]], 0.012, ic, 4);
+    var c = K.P(u, v1 + 0.12, yb + 0.1); ell(K.m, c[0], c[1], c[2], 0.05, 0.05, 0.05, B.knob || '#c8a040', 6, 3); if (B.neon) { K.neon([[u, v0, ya - 0.03], [u, v1, ya - 0.03], [u, v1, yb + 0.03], [u, v0, yb + 0.03]], B.neon, 0.02); } }
+  function F_h(K) { return K.F.h; }
+  function columns(K, S, C, fy0, fy1, W) { var n = C.n || 4, v = C.v || 1.0, r = C.r || 0.26, top = fy1 + 0.2, c = C.c || '#e8e0d0';
+    // the entablature reaches out over the columns, the pediment sits on top
+    K.box(K.m, -W / 2, W / 2, 0, v + r + 0.25, fy0, fy1, c, { bot: dk(c, 0.7) }); K.box(K.m, -W / 2 - 0.1, W / 2 + 0.1, 0, v + r + 0.35, fy1, top, dk(c, 0.92)); var sw = Math.min(W - 0.8, S.signW || 99); K.face(S.sign && S.sign.glow ? K.n : K.nl, -sw / 2, sw / 2, fy0 + 0.08, fy1 - 0.08, v + r + 0.26, 'sign');
+    for (var i = 0; i < n; i++) { var u = -W / 2 + 0.5 + (W - 1) * i / (n - 1), p0 = K.P(u, v, 0.32), p1 = K.P(u, v, fy0 - 0.3); tub(K.m, p0, p1, r, r * 0.88, c, 12); K.box(K.m, u - r - 0.08, u + r + 0.08, v - r - 0.08, v + r + 0.08, 0, 0.32, dk(c, 0.9)); K.box(K.m, u - r - 0.1, u + r + 0.1, v - r - 0.1, v + r + 0.1, fy0 - 0.3, fy0, dk(c, 0.95)); K.post(u, v, r + 0.05); }
+    if (C.pediment) { var h = C.pediment, P = K.P, vv = v + r + 0.35, a = P(-W / 2, vv, top), b = P(W / 2, vv, top), cc = P(0, vv, top + h), nn = K.N(0, 1, 0); K.m.tri(a, b, cc, [0, 0, 1, 0, 0.5, 1], TL('white'), litc(c, nn), nn); var bk = [P(-W / 2, 0.02, top), P(0, 0.02, top + h), P(W / 2, 0.02, top)];
+      [[a, cc, bk[1], bk[0]], [cc, b, bk[2], bk[1]]].forEach(function (Q, j) { var nr = K.N(j ? 1 : -1, 0, 1.4 * W / 2 / h * 0 + 1); K.m.quad(Q[0], Q[1], Q[2], Q[3], UV1, TL('white'), litc(dk(c, 0.85), [0, 1, 0]), [0, 1, 0]); }); }
+    if (C.steps) for (var s = 0; s < C.steps; s++) K.box(K.m, -W / 2 + 0.2, W / 2 - 0.2, 0, v + r + 0.5 - s * 0.25, -0.05, 0.05 + s * 0.0, dk(c, 0.8 - s * 0.05)); }
+
+  /* ---- build one shop ---- */
+  function build(k, S) { var b = SHOPS[k].b, F = frameOf(b, S), K = Kit(F); K.S = S; S.atmU = []; (G.uses || []).forEach(function (u) { if (u.label !== 'ATM') return; var dx = u.x - F.cx, dz = u.z - F.cz, du = dx * F.ux + dz * F.uz, dv = dx * F.nx + dz * F.nz; if (Math.abs(du) < F.W / 2 && dv > 0 && dv < 1.6) S.atmU.push(du); }); var W = F.W, info = S.custom ? S.custom(K, F) : shopfront(K, S);
+    if (!S.custom) { if (S.awning) awning(K, S, S.awning, info.fy0, W); if (S.canopy) canopy(K, S, S.canopy, info.fy0, W); if (S.lamps === 'goose' || S.lamps === 'bulbs') lamps(K, S, info.fy1, info.fd, W); if (S.lamps === 'globe' || S.lamps === 'lantern') globes(K, S, (info.dl + info.dr) / 2, info.dw / 2, info.fy0); if (S.blade) bladeSign(K, S, W, info.fy0, info.fy1); if (S.columns) columns(K, S, S.columns, info.fy0, info.fy1, W); }
+    if (S.extra) S.extra(K, F, info);
+    // posts so you cannot walk or drive through the front
+    var first = !S.__posts; if (first) { S.__posts = 1; K.posts.forEach(function (q) { var p = K.P(q[0], q[1], 0); addPost(p[0], p[2], q[2], F.y - 0.5, F.y + 3.2); }); }
+    var cv = paint(k, S), out = { F: F, info: info, tex: R3.texture(cv, true), M: {} }; ['m', 'g', 'gB', 'h', 'n', 'nl', 'na', 'gl'].forEach(function (key) { if (K[key].n) out.M[key] = K[key].upload(); });
+    var c = K.P(0, 2, 0); out.x = c[0]; out.z = c[2]; out.y = F.y; return out; }
+  function free(B) { if (!B) return; for (var key in B.M) { var m = B.M[key]; if (m.free) m.free(); m.n = 0; m.count = 0; } try { if (B.tex && R3.gl) R3.gl.deleteTexture(B.tex); } catch (e) {} }
+
+  /* ---- the old flat picture (or painted board) is not drawn where the new front stands ---- */
+  var bd = building; building = function (m, night, fr, glow, b, lamps2) { if (b && b.shop && SPEC[b.shop] && typeof FACOF !== 'undefined' && okFront(b)) { var S = SPEC[b.shop], kf = FACOF[b.shop], ks = SIGNOF[b.shop]; FACOF[b.shop] = null; SIGNOF[b.shop] = null; b.frontTop = b.y0 + (S.fy1 || 3.95) + 0.35; try { return bd.apply(this, arguments); } finally { FACOF[b.shop] = kf; SIGNOF[b.shop] = ks; } } return bd.apply(this, arguments); };
+
+  /* ---- street furniture (vending machines, news stands, kiosks) is not stood against a new front ---- */
+  var FR = null; function fronts() { if (FR) return FR; FR = []; for (var k in SPEC) { var Sh = window.SHOPS && SHOPS[k]; if (Sh && Sh.b) FR.push({ b: Sh.b, F: frameOf(Sh.b, SPEC[k]) }); } return FR; }
+  window.INFRONT256 = function (x, z, pad) { var L = fronts(); for (var i = 0; i < L.length; i++) { var F = L[i].F, dx = x - F.cx, dz = z - F.cz, du = dx * F.ux + dz * F.uz, dv = dx * F.nx + dz * F.nz; if (Math.abs(du) < F.W / 2 + 0.6 && dv > -0.6 && dv < (pad || 1.6) && okFront(L[i].b)) return true; } return false; };
+  if (window.sfSpot200) { var sf0 = window.sfSpot200; window.sfSpot200 = function () { var r = sf0.apply(this, arguments); if (r && INFRONT256(r[0], r[1])) return null; return r; }; }
+
+  /* ---- build near, draw, let go far away ---- */
+  var LIVE = {}; window.LIVE256 = LIVE;
+  function day() { try { return dayLight(G.time); } catch (e) { return G.time > 6.5 && G.time < 19.5 ? 1 : 0; } }
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !P || !window.SHOPS) return; var built = 0, dl = day(), night = dl < 0.45, t = G.t || 0;
+    for (var k in SPEC) { var Sh = SHOPS[k]; if (!Sh || !Sh.b) continue; var S = SPEC[k], b = Sh.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, d = Math.hypot(cx - CAM.x, cz - CAM.z), ok = okFront(b), B = LIVE[k];
+      if (B && (d > 360 || !ok)) { free(B); delete LIVE[k]; continue; }
+      if (!B && ok && d < 260 && !built) { try { B = LIVE[k] = build(k, S); } catch (e) { if (window.console) console.error('front ' + k, e); SPEC[k] = null; delete SPEC[k]; } built = 1; }
+      if (!B || d > 330) continue; var F = B.F; if ((CAM.x - F.cx) * F.nx + (CAM.z - F.cz) * F.nz < -3) continue; // round the back
+      var M = B.M, flick = S.buzz ? (Math.sin(t * 0.7 + cx) + Math.sin(t * 1.9) > 1.85 ? (Math.sin(t * 60) > 0 ? 0.4 : 1) : 1) : 1, gl = night ? 1.2 : 1.02, chase = Math.floor(t * 3) % 2;
+      if (M.m) R3.draw(M.m, ATT); if (M.n) R3.draw(M.n, B.tex, { lit: false, offset: 2, tint: [gl * 0.86, gl * 0.86, gl * 0.86] }); if (M.nl) R3.draw(M.nl, B.tex, { lit: false, offset: 2, tint: night ? [0.74, 0.7, 0.66] : [0.95, 0.95, 0.95] }); // painted: lit by its lamps at night
+      if (M.g) R3.draw(M.g, ATT, { lit: false, tint: [flick * 1.1, flick, flick] }); if (M.gB) R3.draw(M.gB, ATT, { lit: false, tint: chase ? [1.1, 1.05, 1] : [0.45, 0.42, 0.4] });
+      if (M.gl) R3.draw(M.gl, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); if (M.na) R3.draw(M.na, B.tex, { lit: false, add: true, offset: 3, alpha: flick * (night ? 1 : 0.85) });
+      if (M.h) R3.draw(M.h, ATT, { lit: false, add: true, alpha: (night ? 0.3 : 0.13) * flick });
+      if (night && G.dynLights && d < 140) { var gc = S.glow || [1, 0.75, 0.45]; G.dynLights.push({ x: F.cx + F.nx * 2.2, y: F.y + 2.6, z: F.cz + F.nz * 2.2, r: Math.min(12, 5 + F.W * 0.5), c: gc, k: 0.85 * flick }); } } };
+  window.REBUILD256 = function (k) { if (LIVE[k]) { free(LIVE[k]); delete LIVE[k]; } };
+  window.FRONTKIT256 = { RG: RG, T: T, dk: dk, awning: awning, canopy: canopy, globes: globes, lamps: lamps, bladeSign: bladeSign, columns: columns, shopfront: shopfront, door: door };
+})();
+
+/* ---------- update 256: every named shop's own front. Each keeps the look its old picture or board had (its colours,
+   its lettering) and is built out in 3D in its own style. TB's Suck n' Fuck already has its own (update 212d). ---------- */
+(function () {
+  var S = window.SPEC256, KIT = window.FRONTKIT256, dk = KIT.dk;
+  function L(t, f, px, style, c, o) { var l = { t: t, f: f, px: px, style: style, c: c }; for (var k in o || {}) l[k] = o[k]; return l; }
+
+  /* ===== the food and drink ===== */
+  S.ali = { W: 12, wall: '#1e3a1c', trim: '#d8b860', riser: '#14281a', frame: '#1e3a1c', door: '#1e3a1c', glow: [1, 0.85, 0.55],
+    sign: { bg: { k: 'board', c: '#1e4020', e: '#d8b860', double: 1, corners: 1 }, emb: 'garlic', embC: '#f4ecd8', lines: [L("ALI'S", 'serif', 118, 'gilt', '#e8c060'), L('GARLIC GRUB', 'serif', 62, 'gilt', '#e8c060', { lh: 1.25 })] },
+    win: { bg: '#5a3a22', tiles: 1, items: ['garlic', 'jar', 'bread', 'plate'], cols: ['#e8e0c8', '#c8a040', '#8a5a2a'], shelf: '#3a2614', counter: '#2a1a10', card: { t: 'GARLIC BREAD £2', px: 26, c: '#1e4020', e: '#1e4020' } },
+    winB: { bg: '#5a3a22', tiles: 1, items: ['plate', 'pot', 'garlic'], cols: ['#c86a2a', '#e8b040'], shelf: '#3a2614', neon: 'Open', neonC: '#3aff6a', neonF: 'script' },
+    awning: { c: '#1e5a22', c2: '#f1e7d0', d: 1.5, drop: 0.8, scallop: 1 }, lamps: 'goose', lampC: '#1e3a1c', blade: { emb: 'garlic', embC: '#f4ecd8', bg: { k: 'board', c: '#1e4020', e: '#d8b860', double: 1 }, lines: [L("ALI'S", 'serif', 80, 'gilt', '#e8c060')] } };
+
+  S.cafe = { W: 16, wall: '#7a0c12', trim: '#e8c878', riser: '#5a080c', frame: '#7a0c12', door: '#5a080c', doorK: 'double', glow: [1, 0.8, 0.55],
+    sign: { bg: { k: 'board', c: '#8a1018', e: '#e8c878', double: 1 }, emb: 'cup', embC: '#c4121c', embC2: '#fff6e8', lines: [L("Kaya & Elden's", 'script', 66, 'gilt', '#f0d080'), L('CUM CAFÉ', 'serif', 112, 'gilt', '#f0d080', { lh: 1.0 })] },
+    win: { bg: '#6a3a22', paper: 'rgba(255,220,180,.05)', items: ['cake', 'cup', 'cake', 'bread'], cols: ['#ff7ab0', '#6a3a1a', '#c4121c', '#f1e7d0'], shelf: '#e8e0d0', counter: '#3a1a10', card: { t: 'CUMPUCCINO', px: 30, c: '#8a1018', e: '#8a1018' } },
+    winB: { bg: '#6a3a22', items: ['cup', 'cake', 'mug'], ic: '#c4121c', shelf: '#e8e0d0', neon: 'Coffee', neonC: '#ffb030' },
+    awning: { c: '#a8101a', c2: '#f6ecd8', d: 1.8, drop: 0.95, scallop: 1, sw: 0.5 }, lamps: 'goose', lampC: '#3a0a0e',
+    blade: { emb: 'cup', embC: '#c4121c', embC2: '#fff6e8', bg: { k: 'board', c: '#8a1018', e: '#e8c878', double: 1 }, lines: [L('CAFÉ', 'serif', 86, 'gilt', '#f0d080')] },
+    panA: { bg: { k: 'board', c: '#1a1a18', e: '#8a6a3a', lw: 12, inset: 6 }, lines: [L("TODAY'S SPECIALS", 'narrow', 40, 'flat', '#ffffff', { shadow: false }), L('Cumpuccino ..... £3', 'script', 34, 'flat', '#f1e7d0', { shadow: false }), L('Cream Horn ..... £2', 'script', 34, 'flat', '#f1e7d0', { shadow: false }), L('Load of Toast ..... £1', 'script', 34, 'flat', '#f1e7d0', { shadow: false })], y0: 50 },
+    extra: function (K, F, I) { var u = I.dr + 0.55, w = 1.0; K.box(K.m, u - 0.06, u + w + 0.06, 0.42, 0.47, 0.95, 2.2, '#3a1a10'); K.face(K.nl, u, u + w, 1.0, 2.15, 0.475, 'panA'); } };
+
+  S.greebo = { W: 14, wall: '#3a0a14', trim: '#d8a840', riser: '#24060c', frame: '#2a0810', door: '#2a0810', doorK: 'double', glow: [1, 0.78, 0.5],
+    sign: { bg: { k: 'board', c: '#4a0c18', e: '#d8a840', double: 1, corners: 1 }, lines: [L("Greebo's", 'script', 104, 'gilt', '#f0c060'), L('GOURMET GOONERY', 'serif', 58, 'gilt', '#f0c060', { lh: 1.2 })] },
+    win: { bg: '#3a1a14', paper: 'rgba(255,200,150,.05)', items: ['plate', 'glass', 'candle', 'glass'], cols: ['#c4121c', '#8a3a1a', '#e8b040'], shelves: 1, counter: '#1a0a08', card: { t: 'TASTING MENU', px: 26, c: '#4a0c18', e: '#d8a840' } },
+    canopy: { d: 1.6, c: '#14060a', edge: '#d8a840', lights: 4 }, lamps: 'globe', lampC: '#d8a840', lampG: '#fff0d0',
+    panA: { bg: { k: 'board', c: '#f4ecd8', e: '#4a0c18', double: 1 }, lines: [L('MENU', 'serif', 46, 'flat', '#4a0c18', { shadow: false }), L('Goon Bourguignon', 'script', 30, 'flat', '#2a0a10', { shadow: false }), L('Crème Brûlée de Load', 'script', 30, 'flat', '#2a0a10', { shadow: false }), L('Chef\'s Special .... £69', 'script', 30, 'flat', '#2a0a10', { shadow: false })], y0: 48 },
+    extra: function (K, F, I) { var u = I.dl - 1.25; K.box(K.m, u - 0.05, u + 0.75, 0.42, 0.52, 1.1, 2.1, '#d8a840'); K.face(K.n, u, u + 0.7, 1.15, 2.05, 0.525, 'panA'); K.glass(u, u + 0.7, 1.15, 2.05, 0.53); } };
+
+  S.amy = { W: 15, wall: '#c41a10', trim: '#ffd23a', riser: '#2a7a2a', frame: '#7a0c08', door: '#2a7a2a', glow: [1, 0.6, 0.3],
+    sign: { bg: { k: 'board', c: '#ffd23a', e: '#c41a10', lw: 8, double: 1 }, emb: 'chilli', embC: '#d81a10', lines: [L("Amy's", 'script', 72, 'flat', '#c41a10', { shadow: false }), L('WILLY CHILLI', 'block', 108, 'enamel', '#d81a10', { c2: '#5a0a04', lh: 1.0 })] },
+    win: { bg: '#8a3a1a', paper: 'rgba(255,220,0,.07)', items: ['pot', 'chilli', 'plate', 'chilli'], cols: ['#c86a2a', '#8a3a1a'], shelf: '#2a7a2a', counter: '#3a1a0a', card: { t: 'HOT AS F*CK', px: 28, c: '#c41a10', e: '#2a7a2a' } },
+    winB: { bg: '#8a3a1a', items: ['chilli', 'bottle', 'chilli'], cols: ['#c41a10', '#e8641a'], neon: 'Caliente', neonC: '#ff4a1a' },
+    awning: { c: '#c41a10', c2: '#ffd23a', d: 1.6, drop: 0.8, scallop: 1, sw: 0.36 }, lamps: 'bulbs', lampG: '#fff0a0', blade: { emb: 'chilli', embC: '#d81a10', bg: { k: 'board', c: '#ffd23a', e: '#c41a10', lw: 8 }, lines: [L('CHILLI', 'block', 76, 'enamel', '#d81a10', { c2: '#5a0a04' })] },
+    extra: function (K, F, I) { // festoon lights strung along the awning
+      var W = F.W, n = Math.round(W / 0.55), y = 2.3; for (var i = 0; i <= n; i++) { var u = -W / 2 + 0.1 + (W - 0.2) * i / n, sag = Math.sin((i % 6) / 6 * Math.PI) * 0.18; K.bulb(u, 1.62, y - sag - 0.12, ['#ff4a2a', '#ffd23a', '#3aff6a', '#ff7ab0'][i % 4], 0.055, i % 2); } } };
+
+  S.joff = { W: 15, wall: '#1e6a2a', trim: '#f4ecd8', riser: '#c41a10', frame: '#1e5a22', door: '#c41a10', glow: [1, 0.72, 0.4],
+    sign: { bg: { k: 'board', c: '#f4ecd8', e: '#1e6a2a', lw: 9, double: 1 }, emb: 'pizza', emb2: 'pineapple', lines: [L("JOFF'S", 'serif', 92, 'enamel', '#c41a10', { c2: '#5a0a04' }), L('PINEAPPLE PIZZARIA', 'narrow', 64, 'flat', '#1e6a2a', { shadow: false, lh: 1.25 })] },
+    win: { bg: '#6a2a14', tiles: 1, items: ['pizza', 'bottle', 'pizza'], cols: ['#2a6a2a', '#6a2a1a'], shelves: 1, counter: '#3a1a0a', card: { t: 'PINEAPPLE BELONGS', px: 24, c: '#c41a10', e: '#1e6a2a', w: 230 } },
+    winB: { bg: '#3a1a0e', items: ['pizza', 'plate', 'pizza'], shelves: 1, neon: 'Hot Slices', neonC: '#ffb030', paint: 1 },
+    awning: { c: '#ffb020', c2: '#f4ecd8', d: 1.5, drop: 0.8, scallop: 0, sw: 0.38 }, lamps: 'goose', lampC: '#1e6a2a', blade: { emb: 'pineapple', bg: { k: 'board', c: '#f4ecd8', e: '#1e6a2a', lw: 9 }, lines: [L('PIZZA', 'serif', 76, 'enamel', '#c41a10', { c2: '#5a0a04' })] },
+    extra: function (K, F, I) { // an oven glowing through the right-hand window
+      var w = I.wins[I.wins.length - 1]; if (!w) return; var u = (w[0] + w[1]) / 2, p = K.P(u, 0.12, 1.1); ell(K.g, p[0], p[1], p[2], 0.45, 0.32, 0.06, '#ff7a20', 10, 3, { b0: 0, b1: Math.PI * 0.5 }); } };
+
+  S.beebs = { W: 14, wall: '#3a2614', trim: '#c8a040', riser: '#2a1a0c', frame: '#2a1a0c', door: '#4a2a14', doorK: 'double', glow: [1, 0.7, 0.35], bars: [3, 3],
+    sign: { bg: { k: 'wood', c: '#5a3818', e: '#c8a040', lw: 6 }, emb: 'horns', embC: '#c41a10', lines: [L("UNCLE BEEB'S", 'goth', 92, 'gilt', '#f0c050'), L('TAVERN', 'goth', 76, 'gilt', '#f0c050', { lh: 1.1 })] },
+    win: { bg: '#4a2a14', items: ['mug', 'bottle', 'mug', 'candle'], cols: ['#6a2a1a', '#2a4a1a', '#c8a040'], shelf: '#2a1a0c', counter: '#1a0e06', light: '#ffc870' },
+    lamps: 'lantern', lampC: '#1a120a', lampG: '#ffb050', blade: { emb: 'mug', bg: { k: 'wood', c: '#5a3818', e: '#c8a040', lw: 6 }, lines: [L('ALE', 'goth', 80, 'gilt', '#f0c050')] },
+    extra: function (K, F, I) { // great horns over the sign and timber framing
+      var y = I.fy1 + 0.25, v = 0.3; [-1, 1].forEach(function (s) { var pts = [[s * 0.4, v, y], [s * 1.1, v + 0.1, y + 0.15], [s * 1.6, v + 0.18, y + 0.55], [s * 1.75, v + 0.2, y + 1.05], [s * 1.6, v + 0.2, y + 1.4]]; for (var i = 0; i < pts.length - 1; i++) { var r0 = 0.2 * (1 - i / 4.2), r1 = 0.2 * (1 - (i + 1) / 4.2); tub(K.m, K.P(pts[i][0], pts[i][1], pts[i][2]), K.P(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]), r0, Math.max(0.02, r1), '#e8dcc0', 8, { cap: 1 }); } });
+      var c = K.P(0, v, y + 0.1); ell(K.m, c[0], c[1], c[2], 0.6, 0.4, 0.35, '#5a3818', 10, 5); K.box(K.m, -0.7, 0.7, 0.1, 0.55, y - 0.1, y + 0.05, '#8a8e96');
+      for (var u = -F.W / 2 + 0.6; u < F.W / 2 - 0.3; u += 1.6) K.box(K.m, u - 0.06, u + 0.06, 0.38, 0.44, I.fy1 + 0.2, I.fy1 + 1.4, '#2a1a0c'); } };
+
+  S.harold = { W: 16, wall: '#4a0c14', trim: '#e8c040', riser: '#2a0a10', frame: '#4a0c14', door: '#2a5a3a', glow: [1, 0.8, 0.6],
+    sign: { bg: { k: 'board', c: '#5a0c18', e: '#e8c040', double: 1, corners: 1 }, emb: 'teapot', emb2: 'tophat', embC: '#5a1a8a', embC2: '#e8c040', lines: [L("HAROLD'S MAD", 'serif', 68, 'gilt', '#f0c850'), L('TEA PARTY', 'serif', 100, 'gilt', '#f0c850', { lh: 1.05 })] },
+    win: { bg: '#2a3a4a', paper: 'rgba(255,255,255,.06)', items: ['teapot', 'cake', 'hat', 'teapot'], cols: ['#5a1a8a', '#c4121c', '#2a6a8a', '#f1e7d0'], shelf: '#e8c040', card: { t: "IT'S ALWAYS SIX O'CLOCK", px: 22, c: '#5a0c18', e: '#e8c040', w: 260 } },
+    awning: { c: '#5a1a8a', c2: '#e8c040', d: 1.4, drop: 0.7, scallop: 1, sw: 0.5 }, lamps: 'globe', lampC: '#e8c040', blade: { emb: 'tophat', embC: '#5a1a8a', embC2: '#f1e7d0', bg: { k: 'board', c: '#5a0c18', e: '#e8c040', double: 1 }, lines: [L('TEA', 'serif', 80, 'gilt', '#f0c850')] },
+    extra: function (K, F, I) { // a giant teapot sat on the cornice
+      var y = I.fy1 + 0.2, c = K.P(0, 0.35, y + 0.55); ell(K.m, c[0], c[1], c[2], 0.75, 0.55, 0.45, '#5a1a8a', 12, 6); var t = K.P(0, 0.35, y + 1.15); ell(K.m, t[0], t[1], t[2], 0.35, 0.12, 0.25, '#4a1270', 10, 3); ell(K.m, t[0], t[1] + 0.15, t[2], 0.1, 0.1, 0.1, '#e8c040', 8, 3);
+      tub(K.m, K.P(0.65, 0.35, y + 0.5), K.P(1.15, 0.35, y + 0.95), 0.1, 0.06, '#5a1a8a', 8); tub(K.m, K.P(-0.7, 0.35, y + 0.8), K.P(-0.95, 0.35, y + 0.55), 0.06, 0.06, '#5a1a8a', 6); tub(K.m, K.P(-0.95, 0.35, y + 0.55), K.P(-0.7, 0.35, y + 0.3), 0.06, 0.06, '#5a1a8a', 6);
+      K.box(K.m, -0.5, 0.5, 0.1, 0.6, y, y + 0.1, '#e8c040'); } };
+
+  /* ===== the nights out ===== */
+  S.t = { W: 13, wall: '#1a0408', trim: '#c4121c', riser: '#12030a', frame: '#2a060c', door: '#8a0a1a', doorK: 'double', glow: [1, 0.2, 0.35], buzz: 1, slim: 0,
+    sign: { bg: { k: 'black', c: '#0e0306', e: '#c4121c' }, emb: 'heart', embC: '#ff2a5a', lines: [L("T's", 'script', 112, 'neonfill', '#ff3a6a', { core: '#ffe0e8' }), L('HUSSY HOUSE', 'serif', 72, 'neon', '#ff2a4a', { lh: 1.15 })] },
+    win: { bg: '#3a0812', paper: 'rgba(255,0,60,.08)', items: ['lingerie', 'heart', 'shoe'], cols: ['#c4121c', '#12040a', '#ff7ab0'], shelves: 1, scale: 1.2, per: 3, light: '#ff8090' },
+    winB: { bg: '#3a0812', items: false, neon: 'Open Late', neonC: '#ff2a5a', neonY: 120, neonPx: 80 },
+    canopy: { d: 1.8, c: '#0e0306', neon: '#ff2a5a', lights: 3, lc: '#ff90a8' }, neon: { door: '#ff2a5a', pilasters: '#ff2a5a' }, winNeon: '#ff2a5a' };
+
+  S.drop = { W: 11, wall: '#0b080b', trim: '#ff3aa0', riser: '#08060a', frame: '#14080e', door: '#0b080b', doorK: 'double', glow: [1, 0.25, 0.65], buzz: 1, slim: 1,
+    sign: { bg: { k: 'black', c: '#08050a', e: '#ff3aa0', line: false }, emb: 'drop', embC: '#ff5ab4', embC2: '#2a0418', lines: [L('THE', 'goth', 56, 'neonfill', '#ffd0ea', { core: '#ffffff' }), L('DROP', 'goth', 128, 'neon', '#ff3aa0', { lh: 0.95 }), L('N I G H T C L U B', 'narrow', 40, 'neonfill', '#ff2630', { lh: 1.2 })] },
+    win: { posters: [{ bg: '#14040e', emb: 'drop', embC: '#ff5ab4', embC2: '#2a0418', lines: [L('JIZZELLE', 'goth', 44, 'neonfill', '#ff5ab4'), L('PRESENTS', 'narrow', 28, 'flat', '#ffffff')] }, { bg: '#ff3aa0', lines: [L('LIVE', 'block', 70, 'flat', '#14040e', { shadow: false }), L('DJ', 'block', 70, 'flat', '#14040e', { shadow: false }), L('PULSAR', 'narrow', 36, 'flat', '#ffffff')] }], bg: '#08050a' },
+    canopy: { d: 2.4, c: '#08050a', neon: '#ff3aa0', lights: 4, lc: '#ffb0e0' }, neon: { door: '#ff3aa0', fascia: '#ff3aa0' }, winNeon: '#c02a80' };
+
+  S.club = { W: 10, wall: '#0a0608', trim: '#c4121c', riser: '#060405', frame: '#14080c', door: '#0a0608', doorK: 'glass2', glow: [1, 0.15, 0.2], slim: 1, buzz: 1,
+    sign: { bg: { k: 'black', c: '#060405', e: '#c4121c', line: false }, emb: 'cumhead', lines: [L("CUMHEAD'S", 'goth', 84, 'neon', '#ff2630'), L('CLUBHOUSE', 'goth', 104, 'neon', '#ff2630', { lh: 1.0 })] },
+    win: { bg: '#2a0a10', items: ['bottle', 'glass', 'record', 'glass'], cols: ['#c4121c', '#ffd23a', '#12040a'], shelves: 1, light: '#ff6070', counter: '#0a0406' },
+    canopy: { d: 2.2, c: '#060405', neon: '#ff2630', lights: 4, lc: '#ffb0b0' }, neon: { fascia: '#ff2630', door: '#ff2630' },
+    paint: function (g, R) { var x = 0, y = 768, w = 512, h = 256; window.PAINT256.bg(g, x, y, w, h, { k: 'black', c: '#060405', e: '#c4121c', line: false }); g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(-Math.PI / 2); window.PAINT256.txt(g, { t: 'CLUBHOUSE', f: 'goth', px: 170, style: 'neon', c: '#ff2630' }, 0, 0, 240); g.restore(); },
+    extra: function (K, F, I) { // a tall blade up the tower
+      var u = F.W / 2 - 0.4, ya = I.fy1 + 0.6, yb = Math.min(F.h - 1, ya + 7.5); if (yb - ya < 3) return; K.box(K.m, u - 0.05, u + 0.05, 0.3, 1.5, ya, yb, '#060405'); [1, -1].forEach(function (s) { var P = K.P, nn = K.N(s, 0, 0), q0 = 0.36, q1 = 1.44, a = ya + 0.1, b = yb - 0.1, Tq = window.FRONTKIT256.T('panA'); /* painted sideways: the long way up */
+        var A = P(u + s * 0.055, s > 0 ? q1 : q0, a), B = P(u + s * 0.055, s > 0 ? q0 : q1, a), C = P(u + s * 0.055, s > 0 ? q0 : q1, b), D = P(u + s * 0.055, s > 0 ? q1 : q0, b); K.n.quad(A, B, C, D, s > 0 ? [0.999, 0.999, 0.999, 0.001, 0.001, 0.001, 0.001, 0.999] : [0.999, 0.001, 0.999, 0.999, 0.001, 0.999, 0.001, 0.001], Tq, [0.5, 0.5, 0.5], nn); });
+      K.neon([[u, 1.52, ya], [u, 1.52, yb]], '#ff2630', 0.03); K.tube(K.m, [[u, 0.02, ya + 0.4], [u, 0.3, ya + 0.4]], 0.04, '#2a2a2e'); K.tube(K.m, [[u, 0.02, yb - 0.4], [u, 0.3, yb - 0.4]], 0.04, '#2a2a2e'); } };
+
+  S.fate = { W: 12, wall: '#0a2010', trim: '#c8a040', riser: '#06140a', frame: '#0a2010', door: '#0a2010', doorK: 'double', glow: [0.5, 1, 0.55], buzz: 1,
+    sign: { bg: { k: 'black', c: '#04100a', e: '#3aff6a' }, emb: 'cards', lines: [L('STACKED', 'serif', 100, 'neon', '#3aff6a'), L("FATE'S TABLE", 'serif', 66, 'neonfill', '#8aff9a', { lh: 1.2 })] },
+    win: { bg: '#0e3a1a', items: ['card', 'chips', 'card', 'chips'], shelves: 1, counter: '#0a2010', neon: 'Poker', neonC: '#3aff6a', light: '#c0ffb0' },
+    canopy: { d: 1.6, c: '#0a2010', edge: '#c8a040', lights: 3, lc: '#e8ffd0' }, lamps: 'bulbs', lampG: '#fff0b0', neon: { door: '#3aff6a' } };
+
+  S.bates = { W: 16, wall: '#2a1034', trim: '#e8c040', riser: '#1a0a22', frame: '#2a1034', door: '#3a1448', doorK: 'double', glow: [0.9, 0.4, 1],
+    sign: { bg: { k: 'board', c: '#3a1448', e: '#e8c040', double: 1, corners: 1 }, emb: 'lips', embC: '#ff2a8a', lines: [L('MASTER BATES', 'serif', 86, 'gilt', '#f0c850'), L('EMPORIUM', 'serif', 98, 'gilt', '#f0c850', { lh: 1.05 })] },
+    win: { bg: '#3a1448', frost: 'rgba(235,225,245,.78)', frostT: 'ADULTS ONLY', items: false },
+    winB: { bg: '#3a1448', frost: 'rgba(235,225,245,.78)', frostT: 'OVER 18s', items: false, neon: 'XXX', neonC: '#ff2a8a', neonF: 'block', neonY: 70 },
+    canopy: { d: 1.5, c: '#2a1034', edge: '#e8c040', neon: '#ff2a8a', lights: 4 }, neon: { door: '#ff2a8a' }, blade: { emb: 'lips', embC: '#ff2a8a', glow: 1, bg: { k: 'black', c: '#1a0a22', e: '#e8c040', neon: '#ff2a8a' }, lines: [L('OPEN', 'narrow', 70, 'neonfill', '#ff2a8a')] } };
+
+  S.tattoo = { W: 10, wall: '#0c0809', trim: '#c4121c', riser: '#080506', frame: '#0c0809', door: '#14080a', glow: [1, 0.2, 0.2], buzz: 1,
+    sign: { bg: { k: 'black', c: '#0a0607', e: '#c4121c' }, emb: 'rose', emb2: 'needle', embC: '#e81a2a', lines: [L('INKED LOADS', 'goth', 104, 'neon', '#ff2630'), L('TATTOOS & PIERCINGS', 'narrow', 44, 'neonfill', '#f1e7d0', { lh: 1.3 })] },
+    win: { bg: '#1a1012', items: ['flash', 'flash', 'flash'], shelves: 0, per: 3, scale: 1.1, neon: 'Tattoo', neonC: '#ff2630', neonY: 60 },
+    neon: { pilasters: '#ff2630', door: '#ff2630' }, blade: { emb: 'needle', embC: '#ff2630', glow: 1, bg: { k: 'black', c: '#0a0607', e: '#c4121c', neon: '#ff2630' }, lines: [L('INK', 'goth', 80, 'neonfill', '#ff2630')] } };
+
+  function arcade(sub) { return { W: 12, wall: '#1a0406', trim: '#ffb030', riser: '#120306', frame: '#2a060a', door: '#2a060a', doorK: 'glass2', glow: [1, 0.45, 0.2], slim: 1, buzz: 1, fy0: 3.0, fy1: 4.15,
+    sign: { bg: { k: 'black', c: '#120306', e: '#ffb030', bulbs: '#ffd070', line: false }, emb: 'joy', embC: '#ff2630', lines: [L("Potbelly's", 'script', 64, 'neonfill', '#ffb030', { core: '#fff4d0' }), L('ARCADE', 'block', 100, 'neon', '#ff2630', { lh: 1.0 })].concat(sub ? [L(sub, 'narrow', 34, 'neonfill', '#ffffff', { lh: 1.2 })] : []) },
+    win: { bg: '#0a0610', items: ['screen', 'screen', 'screen'], shelves: 0, per: 3, scale: 1.25, light: '#8a6aff', counter: false },
+    canopy: { d: 2.0, c: '#c4121c', edge: '#ffb030', lights: 5, lc: '#fff0c0' }, bulbs: '#ffe0a0', neon: { door: '#ffb030' } }; }
+  S.arcade = arcade(''); S.arcade2 = arcade('RED LIGHT'); S.arcade3 = arcade('EJACULAND'); S.arcade4 = arcade('THE DOCKS');
+  // Ejaculand's arcade is a hall in the park: its old picture front goes too
+  if (window.LMBUILD && LMBUILD.arcadehall) { var ah = LMBUILD.arcadehall; LMBUILD.arcadehall = function (o, p) { ah.apply(this, arguments); if (o.fr && S.arcade3) { if (o.fr.free) o.fr.free(); o.fr = null; } }; }
+
+  S.pulsar = { W: 10, wall: '#120a1e', trim: '#b060ff', riser: '#0a0614', frame: '#120a1e', door: '#1a0e2a', glow: [0.7, 0.4, 1], buzz: 1, slim: 1,
+    sign: { bg: { k: 'black', c: '#0a0614', e: '#b060ff', line: false }, emb: 'octo', embC: '#c070ff', embC2: '#fff', lines: [L('PULSAROCTOPUS', 'block', 78, 'neon', '#c070ff'), L('B E A T S', 'narrow', 52, 'neonfill', '#4ae0ff', { lh: 1.3 })] },
+    win: { bg: '#1a0e2a', items: ['record', 'speaker', 'record', 'record'], cols: ['#c040ff', '#4ae0ff', '#ffb030'], shelves: 1, light: '#b080ff', neon: 'Vinyl', neonC: '#4ae0ff' },
+    winB: { bg: '#1a0e2a', items: ['speaker', 'record', 'speaker'], cols: ['#c040ff', '#ff3a8a'], shelves: 1, light: '#b080ff' },
+    neon: { fascia: '#b060ff', pilasters: '#4ae0ff' },
+    extra: function (K, F, I) { // a big record on the wall above the shop, spinning label lit up
+      var y = I.fy1 + 1.4; if (F.h < I.fy1 + 2.6) return; var c0 = K.P(F.W / 2 - 1.4, 0.04, y), c1 = K.P(F.W / 2 - 1.4, 0.1, y); tub(K.m, c0, c1, 1.0, 1.0, '#111114', 20, { cap: 1 }); var l = K.P(F.W / 2 - 1.4, 0.11, y); ell(K.g, l[0], l[1], l[2], 0.32 * Math.abs(F.ux) + 0.02, 0.32, 0.32 * Math.abs(F.uz) + 0.02, '#c040ff', 12, 3); } };
+
+  S.sanct = { W: 12, wall: '#1a2a5a', trim: '#5ae8e0', riser: '#101a3a', frame: '#1a2a5a', door: '#2a1a5a', glow: [0.5, 0.95, 1],
+    sign: { bg: { k: 'black', c: '#0e1430', e: '#5ae8e0' }, emb: 'shell', embC: '#ff8ac8', lines: [L('SPERMAID', 'serif', 92, 'neon', '#5ae8e0'), L('SANCTUM', 'serif', 92, 'neon', '#ff7ab8', { lh: 1.05 })] },
+    win: { bg: '#1a3a6a', items: ['shell', 'potion', 'shell', 'crystal'], cols: ['#5ae8e0', '#ff8ac8', '#c48aff'], light: '#a0f0ff', shelf: '#e8e0d0' },
+    awning: { c: '#ff6ab0', c2: '#f4f0f8', d: 1.5, drop: 0.75, scallop: 1, sw: 0.4 }, neon: { door: '#5ae8e0' }, blade: { emb: 'shell', embC: '#ff8ac8', glow: 1, bg: { k: 'black', c: '#0e1430', e: '#5ae8e0', neon: '#5ae8e0' }, lines: [L('STALL', 'serif', 70, 'neonfill', '#5ae8e0')] } };
+
+  S.bonjo = { W: 10, wall: '#2a1a34', trim: '#e8c8f0', riser: '#1e1226', frame: '#2a1a34', door: '#3a1a4a', glow: [0.95, 0.6, 1],
+    sign: { bg: { k: 'black', c: '#120a18', e: '#c890ff' }, lines: [L("Bonjo's", 'script', 128, 'neonfill', '#d070ff', { core: '#ffe8ff' }), L('B J   B O U T I Q U E', 'narrow', 44, 'neonfill', '#ffffff', { core: '#ffffff' })] },
+    win: { bg: '#3a1a3a', paper: 'rgba(255,200,240,.06)', items: ['dress', 'shoe', 'bag', 'lingerie'], cols: ['#c040ff', '#12040a', '#ff7ab0', '#c4121c'], shelves: 1, scale: 1.25, per: 3, card: { t: 'NEW IN', px: 30, c: '#7a1a8a', e: '#c040ff' } },
+    awning: { c: '#8a3ac8', c2: '#f4ecf8', d: 1.4, drop: 0.7, scallop: 1 }, lamps: 'bulbs', lampG: '#ffe0ff', neon: { door: '#d070ff' } };
+
+  S.bank = { W: 16, wall: '#bcb4a4', trim: '#a89878', riser: '#8a8478', frame: '#1a3a24', door: '#1a3a24', doorK: 'double', fy0: 3.3, fy1: 4.3, fd: 0.4, glow: [1, 0.9, 0.7], bay: 2.6,
+    sign: { bg: { k: 'stone', c: '#c8c0ae', e: 'rgba(0,0,0,.25)', lw: 3 }, lines: [L('BANK OF CUM CITY', 'serif', 120, 'gilt', '#d8a830')] },
+    win: { bg: '#2a3a2e', blinds: '#d8d0b8', items: false, card: { t: 'LOANS 69% APR', px: 24, c: '#1a3a24', e: '#c8a040' } },
+    columns: { n: 4, v: 1.1, r: 0.3, c: '#c8c0ae', pediment: 1.3 }, lamps: 'lantern', lampC: '#1a1a1e' };
+
+  /* ===== the magic and the odd ===== */
+  S.natty = { W: 12, wall: '#24123a', trim: '#c890ff', riser: '#160a26', frame: '#24123a', door: '#2a1448', glow: [0.75, 0.5, 1], bars: [2, 3],
+    sign: { bg: { k: 'board', c: '#1a0c2c', e: '#c890ff', double: 1, corners: 1 }, emb: 'moon', embC: '#e8d8ff', embC2: '#ffe36a', lines: [L('NATTYBORO', 'serif', 92, 'lit', '#d0a0ff', { c2: '#2a0a4a' }), L('ENCHANTING', 'serif', 78, 'lit', '#d0a0ff', { c2: '#2a0a4a', lh: 1.1 })] },
+    win: { bg: '#2a1440', items: ['potion', 'crystal', 'candle', 'book'], cols: ['#c040ff', '#3affc0', '#ff3a8a', '#3a8aff'], light: '#c8a0ff', shelf: '#3a2414' },
+    lamps: 'lantern', lampC: '#1a0c2c', lampG: '#c8a0ff', blade: { emb: 'moon', embC: '#e8d8ff', embC2: '#ffe36a', glow: 1, bg: { k: 'board', c: '#1a0c2c', e: '#c890ff', double: 1 }, lines: [L('MAGIC', 'serif', 66, 'lit', '#d0a0ff', { c2: '#2a0a4a' })] } };
+
+  S.judge = { W: 10, wall: '#2a2622', trim: '#c8a040', riser: '#1a1614', frame: '#2a2622', door: '#3a1a10', glow: [1, 0.85, 0.6], bars: [2, 3],
+    sign: { bg: { k: 'board', c: '#efe4cc', e: '#2a2622', double: 1 }, emb: 'scales', embC: '#3a2a1a', lines: [L('JUDGEMENT', 'serif', 92, 'flat', '#1e1a16', { shadow: false }), L('SPELLS', 'serif', 104, 'flat', '#1e1a16', { shadow: false, lh: 1.05 })] },
+    win: { bg: '#3a2a1e', items: ['potion', 'book', 'candle', 'jar'], cols: ['#8a1a1a', '#2a5a2a', '#c8a040', '#3a1a5a'], shelf: '#2a1a10', light: '#ffd890', card: { t: 'CURSES LIFTED', px: 24, c: '#2a2622', e: '#8a1a1a' } },
+    lamps: 'lantern', lampC: '#1a1614', blade: { emb: 'scales', embC: '#3a2a1a', bg: { k: 'board', c: '#efe4cc', e: '#2a2622', double: 1 }, lines: [L('SPELLS', 'serif', 64, 'flat', '#1e1a16', { shadow: false })] } };
+
+  S.jessiah = { W: 14, wall: '#1e140e', trim: '#d8b060', riser: '#140c08', frame: '#b89040', door: '#1e140e', doorK: 'glass2', glow: [1, 0.85, 0.6], slim: 1, fy0: 3.4, fy1: 4.4,
+    sign: { bg: { k: 'stone', c: '#2a1e16', e: '#d8b060', lw: 3 }, lines: [L("JESSIAH'S", 'serif', 150, 'gilt', '#e8c070')] },
+    win: { bg: '#3a2a1e', items: ['flower', 'trophy', 'flower'], shelves: 0, per: 3, light: '#ffe0b0', counter: '#1a100a' },
+    canopy: { d: 2.6, c: '#140c08', edge: '#d8b060', lights: 5, lc: '#fff0d0', y: 3.35 } };
+
+  /* ===== the shops ===== */
+  S.saba = { W: 12, wall: '#3a2414', trim: '#7ac040', riser: '#2a1a0c', frame: '#3a2414', door: '#2a5a1a', glow: [0.7, 1, 0.5], bars: [2, 2],
+    sign: { bg: { k: 'wood', c: '#4a2e16', e: '#7ac040', lw: 6 }, emb: 'leaf', embC: '#5ac03a', lines: [L("SABA'S", 'serif', 92, 'enamel', '#8ae04a', { c2: '#1a3a0a', c3: '#f1e7d0' }), L('HITLESS HEMPORIUM', 'narrow', 58, 'flat', '#f1e7d0', { lh: 1.25 })] },
+    win: { bg: '#2a3a1a', items: ['leaf', 'jar', 'bottle', 'leaf'], cols: ['#3a8a2a', '#8a5a2a', '#c8a040'], shelf: '#4a2e16', light: '#e0ffc0', card: { t: 'HITLESS RUNS ONLY', px: 22, c: '#2a5a1a', e: '#7ac040', w: 220 } },
+    awning: { c: '#3a9a2a', c2: '#f1e7d0', d: 1.5, drop: 0.8, scallop: 0 }, lamps: 'globe', lampC: '#2a1a0c', blade: { emb: 'leaf', embC: '#5ac03a', bg: { k: 'wood', c: '#4a2e16', e: '#7ac040', lw: 6 }, lines: [L('HEMP', 'serif', 72, 'enamel', '#8ae04a', { c2: '#1a3a0a' })] } };
+
+  S.estate = { W: 12, wall: '#3a3a3e', trim: '#efe4cc', riser: '#2a2a2e', frame: '#2a2a2e', door: '#1e1e22', doorK: 'glass', glow: [1, 0.95, 0.85], slim: 1,
+    sign: { bg: { k: 'light', c: '#efe4cc', e: '#1e1e22', lw: 3 }, emb: 'house', embC: '#1e1e22', embC2: '#efe4cc', embAt: 'left', lines: [L('LOAD ESTATES', 'serif', 108, 'flat', '#1e1e22', { shadow: false })], glow: 1 },
+    win: { bg: '#e8e4dc', items: ['listing', 'listing', 'listing', 'listing'], shelves: 1, per: 4, scale: 1.3, light: '#ffffff', floor: '#d8d4cc' },
+    lamps: 'goose', lampC: '#1e1e22', blade: { emb: 'house', embC: '#1e1e22', embC2: '#efe4cc', glow: 1, bg: { k: 'light', c: '#efe4cc', e: '#1e1e22', lw: 3 }, lines: [L('TO LET', 'narrow', 64, 'flat', '#c4121c', { shadow: false })] } };
+
+  S.gym = { W: 10, wall: '#1a1a1e', trim: '#ffd23a', riser: '#ffd23a', frame: '#2a2a30', door: '#2a2a30', doorK: 'glass', glow: [1, 0.9, 0.4], slim: 1,
+    sign: { bg: { k: 'black', c: '#121216', e: '#ffd23a', lw: 6 }, emb: 'dumbbell', embC: '#ffd23a', lines: [L('IRON LOADS', 'block', 104, 'enamel', '#ffd23a', { c2: '#000000', c3: '#2a2a30' }), L('G Y M', 'block', 56, 'flat', '#ffffff', { lh: 1.2 })] },
+    win: { bg: '#2a2a30', items: ['dumbbell', 'trophy', 'dumbbell'], shelves: 1, light: '#f0f8ff', floor: '#1a1a1e', card: { t: 'NO PAIN NO LOAD', px: 24, c: '#121216', e: '#ffd23a', bg: '#ffd23a' } },
+    neon: { fascia: '#ffd23a' },
+    extra: function (K, F, I) { var y = I.fy1 + 0.75, v = 0.45; K.tube(K.m, [[-1.0, v, y], [1.0, v, y]], 0.07, '#9aa0aa'); [-1, 1].forEach(function (s) { [0.75, 0.95].forEach(function (u, i) { tub(K.m, K.P(s * u - s * 0.06, v, y), K.P(s * u + s * 0.06, v, y), 0.36 - i * 0.08, 0.36 - i * 0.08, '#1a1a1e', 14, { cap: 1, cap0: 1 }); }); }); K.tube(K.m, [[0, 0.02, y], [0, v, y]], 0.05, '#2a2a30'); } };
+
+  S.motors = { W: 26, wall: '#e8e4e0', trim: '#c4121c', riser: '#2a2a2e', frame: '#2a2a2e', door: '#2a2a2e', doorK: 'glass2', doorW: 2.4, glow: [1, 0.9, 0.85], slim: 1, bay: 4.2, riserH: 0.25, fy0: 3.3, fy1: 4.5,
+    sign: { bg: { k: 'light', c: '#f4f2f0', e: '#c4121c', lw: 10 }, emb: 'car', embC: '#c4121c', lines: [L('CUM MOTORS', 'block', 150, 'flat', '#c4121c', { shadow: false })], glow: 1 },
+    win: { bg: '#d8d8dc', items: ['car', 'car'], cols: ['#c4121c', '#12040a', '#f1e7d0', '#ffd23a', '#2a4a8a'], shelves: 0, per: 2, scale: 1.6, light: '#ffffff', floor: '#bcbcc4', card: { t: '0% FINANCE*', px: 28, c: '#c4121c', e: '#c4121c' } },
+    winB: { bg: '#d8d8dc', items: ['car', 'car'], cols: ['#3a9a3a', '#c040ff', '#e8641a'], shelves: 0, per: 2, scale: 1.6, light: '#ffffff', floor: '#bcbcc4', card: { t: 'NO CREDIT? NO PROBLEM', px: 22, c: '#c4121c', e: '#c4121c', w: 240 } },
+    canopy: { d: 2.4, c: '#c4121c', u0: -3.2, u1: 3.2, lights: 4, edge: '#f4f2f0' } };
+
+  /* ===== the working ones ===== */
+  S.custom = { W: 13, wall: '#12040a', trim: '#c4121c', riser: '#c4121c', frame: '#12040a', doorK: 'portal', doorW: 3.6, doorH: 2.8, glow: [1, 0.8, 0.3], slim: 1, fy0: 3.15, fy1: 4.25,
+    sign: { bg: { k: 'black', c: '#12040a', e: '#c4121c', lw: 10 }, emb: 'wrench', embC: '#ffe36a', lines: [L('CREAM CUSTOMS', 'goth', 112, 'gilt', '#ffe36a'), L('PIMP YOUR LOAD', 'narrow', 46, 'flat', '#f1e7d0', { lh: 1.25 })] },
+    win: { bg: '#2a2a30', items: ['car', 'bottle', 'car'], cols: ['#c4121c', '#ffd23a', '#12040a'], shelves: 0, per: 2, scale: 1.3, light: '#ffffff', floor: '#3a3a40' },
+    neon: { roof: '#ff2630' },
+    extra: function (K, F, I) { // hazard stripes round the bay
+      var h = 2.8, half = 1.8, n = 0; for (var y = 0; y < h; y += 0.3) { [-1, 1].forEach(function (s) { K.box(K.m, s > 0 ? half : -half - 0.22, s > 0 ? half + 0.22 : -half, 0.36, 0.44, y, Math.min(h, y + 0.3), n % 2 ? '#12040a' : '#ffd23a'); }); n++; }
+      for (var u = -half - 0.22; u < half + 0.22; u += 0.3) { K.box(K.m, u, Math.min(half + 0.22, u + 0.3), 0.36, 0.46, h, h + 0.22, n % 2 ? '#12040a' : '#ffd23a'); n++; } } };
+
+  function wash(w) { return { W: w, wall: '#f1e7d0', trim: '#c4121c', riser: '#2a4a8a', frame: '#2a4a8a', doorK: 'bay', doorW: 3.6, doorH: 3.0, glow: [0.7, 0.85, 1], slim: 1, fy0: 3.25, fy1: 4.3,
+    sign: { bg: { k: 'light', c: '#ffffff', e: '#2a4a8a', lw: 8 }, emb: 'bubbles', embC: '#3a8aff', lines: [L('THE CREAM WASH', 'serif', 96, 'flat', '#c4121c', { shadow: false }), L('LOSE THE HEAT', 'narrow', 52, 'flat', '#2a4a8a', { shadow: false, lh: 1.25 })], glow: 1 },
+    win: { bg: '#8ab8e8', items: ['bubbles', 'bottle'], shelves: 0, light: '#ffffff' },
+    paint: function (g, R) { var P2 = window.PAINT256, x = 512, y = 768, w = 512, h = 256; var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#1a2a3a'); gr.addColorStop(1, '#0a1218'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+      [0.22, 0.78].forEach(function (fx) { for (var i = 0; i < 40; i++) { g.strokeStyle = ['#3a8aff', '#ff3a8a', '#ffd23a'][i % 3]; g.globalAlpha = 0.6; g.lineWidth = 3; g.beginPath(); g.moveTo(x + w * fx - 40 + i * 2, y + 20); g.lineTo(x + w * fx - 40 + i * 2 + (Math.sin(i) * 10), y + h - 30); g.stroke(); } }); g.globalAlpha = 1;
+      for (var b = 0; b < 30; b++) { g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x + Math.random() * w, y + h * 0.5 + Math.random() * h * 0.5, 4 + Math.random() * 12, 0, 6.3); g.fill(); }
+      P2.txt(g, { t: 'DRIVE IN', f: 'block', px: 40, style: 'lit', c: '#3aff6a' }, x + w / 2, y + 40, 300); },
+    extra: function (K, F, I) { var h = 3.0, half = 1.8, n = 0; for (var u = -half - 0.25; u < half + 0.25; u += 0.3) { K.box(K.m, u, Math.min(half + 0.25, u + 0.3), 0.36, 0.46, h, h + 0.2, n % 2 ? '#c4121c' : '#f1e7d0'); n++; } } }; }
+  S.wash = wash(14); S.wash2 = wash(10);
+
+  S.cops = { W: 14, wall: '#2a2a36', trim: '#e8e8ee', riser: '#1e1e28', frame: '#1a2a5a', door: '#1a2a5a', doorK: 'glass2', glow: [0.5, 0.65, 1], slim: 1, fy0: 3.2, fy1: 4.3,
+    sign: { bg: { k: 'light', c: '#1a2a6a', e: '#e8e8ee', lw: 6 }, emb: 'badge', embC: '#e8e8ee', embC2: '#1a2a6a', lines: [L('CUM CITY POLICE', 'sans', 110, 'flat', '#ffffff', { shadow: false })], glow: 1 },
+    win: { bg: '#d8dce4', blinds: '#e8ecf0', items: false, card: { t: 'WANTED: CUMHEAD', px: 24, c: '#1a2a6a', e: '#1a2a6a', w: 230 } },
+    extra: function (K, F, I) { // the blue lamp, and the chequered band
+      var y = I.fy0 - 0.45; K.tube(K.m, [[0, 0.02, y + 1.6], [0, 0.6, y + 1.6]], 0.035, '#1a1a1e'); var p = K.P(0, 0.62, y + 1.2); K.box(K.m, -0.22, 0.22, 0.4, 0.84, y + 0.82, y + 0.88, '#1a1a1e'); K.box(K.m, -0.24, 0.24, 0.38, 0.86, y + 1.48, y + 1.56, '#1a1a1e'); ell(K.g, p[0], p[1] + 0.02, p[2], 0.2, 0.3, 0.2, '#4a7aff', 10, 5);
+      var W = F.W, n = Math.round(W / 0.3); for (var i = 0; i < n; i++) { var u0 = -W / 2 + W * i / n, u1 = -W / 2 + W * (i + 1) / n; K.box(K.m, u0, u1, 0.52, 0.53, I.fy0 - 0.02, I.fy0 + 0.1, i % 2 ? '#1a2a6a' : '#f4f4f8'); K.box(K.m, u0, u1, 0.52, 0.53, I.fy0 + 0.1, I.fy0 + 0.2, i % 2 ? '#f4f4f8' : '#1a2a6a'); } } };
+
+  S.hosp = { W: 14, wall: '#e8ecf0', trim: '#c4121c', riser: '#b8bcc4', frame: '#8a929e', door: '#8a929e', doorK: 'glass2', doorW: 2.4, glow: [1, 1, 1], slim: 1, fy0: 3.3, fy1: 4.4,
+    sign: { bg: { k: 'light', c: '#ffffff', e: '#c4121c', lw: 8 }, emb: 'cross', embC: '#d8101a', lines: [L('CUM CITY HOSPITAL', 'sans', 84, 'flat', '#c4121c', { shadow: false }), L('A&E   EMERGENCY', 'sans', 54, 'flat', '#1e2a4a', { shadow: false, lh: 1.25 })], glow: 1 },
+    win: { bg: '#dce8ec', blinds: '#f0f4f6', items: false },
+    canopy: { d: 3.2, c: '#f4f6f8', edge: '#c4121c', lights: 5, lc: '#ffffff', u0: -4, u1: 4, rods: false },
+    extra: function (K, F, I) { [-3.7, 3.7].forEach(function (u) { K.tube(K.m, [[u, 0.03, I.fy0 + 1.2], [u, 3.05, I.fy0 + 0.02]], 0.03, '#8a929e'); }); } };
+})();
+
+/* ---------- update 256: the little shops along every street (the kebab shops, bookies, launderettes, chippies...) get
+   the same treatment as the named ones: real pilasters, a deep fascia with the name painted sharp on it (each trade in its
+   own colours and lettering), a display window you can see into with the stock inside and glass in front, a recessed
+   door, 3D striped awnings, and roller shutters with their housing on the shut ones. ---------- */
+(function () {
+  var PT = window.PAINT256, AW = 2048, AH = 1024;
+  /* each trade: colours, lettering, an emblem, what is in the window */
+  var TR = {
+    'KEBAB KING': { bg: '#c41a10', fg: '#ffd23a', st: 'enamel', f: 'block', emb: 'crown', ec: '#ffd23a', wall: '#8a0c08', items: ['meat', 'plate', 'bottle'], wb: '#6a2a14', aw: ['#c41a10', '#ffd23a'] },
+    'PAWN SHOP': { bg: '#12201a', fg: '#e8c060', st: 'gilt', f: 'serif', emb: 'coin', wall: '#1a2a20', items: ['ring', 'phone', 'coins', 'trophy'], wb: '#3a2e22' },
+    'LAUNDRETTE': { bg: '#2a6ac8', fg: '#ffffff', st: 'flat', f: 'sans', emb: 'bubbles', ec: '#ffffff', wall: '#1a4a8a', items: ['washer', 'washer', 'washer'], wb: '#c8d8e8', light: '#ffffff' },
+    'VAPE CLOUD': { bg: '#1a0e2a', fg: '#c890ff', st: 'neonfill', f: 'narrow', emb: 'bubbles', ec: '#c890ff', wall: '#24123a', items: ['bottle', 'phone', 'bottle'], wb: '#2a1a3a', glow: 1 },
+    'BOOKIES': { bg: '#1a6a2a', fg: '#ffffff', st: 'flat', f: 'block', emb: 'star', ec: '#ffd23a', wall: '#14501e', items: ['screen', 'screen'], wb: '#1a2a1a', blinds: 1 },
+    'TATTOOS': { bg: '#0c0809', fg: '#ff2630', st: 'neonfill', f: 'goth', emb: 'rose', ec: '#e81a2a', wall: '#14080a', items: ['flash', 'flash'], wb: '#1a1012', glow: 1 },
+    'CHIPPY': { bg: '#1a4a9a', fg: '#ffffff', st: 'enamel', f: 'serif', emb: 'plate', wall: '#163a7a', items: ['plate', 'bottle', 'plate'], wb: '#d8e0e8', tiles: 1, aw: ['#1a4a9a', '#ffffff'] },
+    'NAILS': { bg: '#ff9ac8', fg: '#ffffff', st: 'flat', f: 'script', emb: 'diamond', ec: '#ffffff', wall: '#c86a9a', items: ['bottle', 'flower', 'bottle'], wb: '#f8e0ec', light: '#ffffff' },
+    'BARBER': { bg: '#f4f0e8', fg: '#c41a10', st: 'flat', f: 'serif', emb: 'tophat', ec: '#1a1a1e', wall: '#1a1a1e', items: ['bottle', 'mug', 'bottle'], wb: '#3a3a40', pole: 1 },
+    'OFF LICENCE': { bg: '#0e3018', fg: '#e8c060', st: 'gilt', f: 'serif', emb: 'glass', ec: '#c4121c', wall: '#0a2410', items: ['bottle', 'bottle', 'glass'], wb: '#2a1a12' },
+    'PHONE FIX': { bg: '#0a5ac8', fg: '#ffffff', st: 'flat', f: 'sans', emb: 'bolt', ec: '#ffd23a', wall: '#0a3a8a', items: ['phone', 'phone', 'phone'], wb: '#e8ecf0', light: '#ffffff' },
+    'CASH 4 GOLD': { bg: '#12100a', fg: '#ffd23a', st: 'gilt', f: 'block', emb: 'coin', wall: '#12100a', items: ['ring', 'coins', 'ring'], wb: '#2a2418' },
+    'POUND SHOP': { bg: '#ffd23a', fg: '#c41a10', st: 'enamel', f: 'block', emb: 'coin', wall: '#c41a10', items: ['box', 'bag', 'box'], wb: '#f4ecd8', light: '#ffffff', aw: ['#c41a10', '#ffd23a'] },
+    'TANNING': { bg: '#e8641a', fg: '#fff4d0', st: 'flat', f: 'script', emb: 'star', ec: '#ffd23a', wall: '#a8400a', items: ['bottle', 'flower'], wb: '#ffb060', light: '#ffe0a0' },
+    'NOODLES': { bg: '#12040a', fg: '#ff2630', st: 'neonfill', f: 'block', emb: 'plate', wall: '#7a0c08', items: ['plate', 'plate', 'bottle'], wb: '#3a1a10', glow: 1, aw: ['#c41a10', '#12040a'] },
+    'ADULT VIDEO': { bg: '#0a0608', fg: '#ff3aa0', st: 'neonfill', f: 'block', emb: 'lips', ec: '#ff3aa0', wall: '#0e060a', frost: 1, items: false, wb: '#2a0a1a', glow: 1 },
+    'BINGO': { bg: '#c040ff', fg: '#ffd23a', st: 'enamel', f: 'block', emb: 'star', ec: '#ffd23a', wall: '#7a1aaa', items: ['chips', 'card', 'chips'], wb: '#3a1a4a', glow: 1 },
+    'LOANS': { bg: '#f4f0e8', fg: '#c41a10', st: 'flat', f: 'sans', emb: 'coin', wall: '#5a5a60', items: ['coins', 'coins'], wb: '#e8e8ec', blinds: 1 },
+    'CHICKEN SHOP': { bg: '#c41a10', fg: '#ffffff', st: 'enamel', f: 'block', emb: 'star', ec: '#ffd23a', wall: '#8a0c08', items: ['plate', 'bottle', 'plate'], wb: '#f4e8d8', light: '#ffffff', aw: ['#c41a10', '#ffffff'] },
+    'BUTCHER': { bg: '#f4f0e8', fg: '#8a0c14', st: 'flat', f: 'serif', emb: 'meat', wall: '#8a0c14', items: ['meat', 'meat', 'plate'], wb: '#f0f0f0', tiles: 1, light: '#ffffff', aw: ['#8a0c14', '#f4f0e8'] },
+    'NEWSAGENT': { bg: '#14204a', fg: '#ffffff', st: 'flat', f: 'sans', emb: 'star', ec: '#c41a10', wall: '#14204a', items: ['book', 'bottle', 'book'], wb: '#e8e4dc', light: '#ffffff' },
+    'DRY CLEANER': { bg: '#e8f0f8', fg: '#1a4a8a', st: 'flat', f: 'serif', emb: 'bubbles', ec: '#3a8aff', wall: '#1a4a8a', items: ['dress', 'dress', 'dress'], wb: '#dce4ec', light: '#ffffff' },
+    'PIERCINGS': { bg: '#0c0c10', fg: '#d8dce4', st: 'chrome', f: 'goth', emb: 'ring', wall: '#14141a', items: ['ring', 'skull', 'ring'], wb: '#1a1a20' },
+    'RECORDS': { bg: '#12100c', fg: '#ffb030', st: 'neonfill', f: 'block', emb: 'record', ec: '#ffb030', wall: '#1e1810', items: ['record', 'record', 'speaker'], wb: '#2a2018', glow: 1 } };
+  var NAMES = window.GSHOPS || Object.keys(TR);
+  // window glyphs the painter does not have yet
+  var it0 = PT.item; PT.item = function (g, k, x, y, s, W) { if (k === 'washer') { g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.fillStyle = '#f4f4f8'; g.fillRect(-40, -96, 80, 96); g.fillStyle = '#c8ccd4'; g.fillRect(-40, -96, 80, 14); g.beginPath(); g.arc(0, -40, 26, 0, 6.3); g.fillStyle = '#2a3a4a'; g.fill(); g.beginPath(); g.arc(0, -40, 20, 0, 6.3); g.fillStyle = 'rgba(120,180,255,.8)'; g.fill(); g.restore(); return; } return it0.apply(this, arguments); };
+  var TEX = null, CV = null; function atlas() { if (CV) return CV; var cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; var g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, AW, AH);
+    NAMES.forEach(function (n, i) { var T = TR[n] || TR.NEWSAGENT, sx = (i % 4) * 512, sy = Math.floor(i / 4) * 96, d = n.length > 9;
+      PT.sign(g, [sx, sy, sx + 512, sy + 96], { seed: n, bg: { k: T.glow ? 'black' : 'board', c: T.bg, e: T.fg, lw: 3, inset: 6 }, emb: T.emb, embC: T.ec || T.fg, embC2: T.bg, embS: 62, embW: 60, pad: 16, lines: [{ t: n, f: T.f, px: d ? 56 : 64, style: T.st, c: T.fg, c2: T.st === 'enamel' ? '#12040a' : '#12040a', shadow: !T.glow }] });
+      var wx = (i % 8) * 256, wy = 576 + Math.floor(i / 8) * 112; PT.win(g, [wx, wy, wx + 256, wy + 112], { seed: n + 'w', bg: T.wb, items: T.items, posters: null, tiles: T.tiles, blinds: T.blinds ? '#e8ecf0' : null, frost: T.frost ? 'rgba(235,225,245,.8)' : null, frostT: T.frost ? 'OVER 18s' : null, shelves: 1, per: 3, light: T.light, cols: [T.bg, T.fg, '#2a2a30'] }); });
+    // spare slots: a TO LET board, and the inside of a door's glass
+    PT.sign(g, [0, 912, 512, 1008], { seed: 'tolet', bg: { k: 'light', c: '#f4f0e8', e: '#c41a10', lw: 3, inset: 6 }, lines: [{ t: 'TO LET', f: 'sans', px: 60, c: '#c41a10', shadow: false }] });
+    PT.win(g, [512, 912, 768, 1024], { seed: 'door', bg: '#4a3a2e', items: ['box', 'bottle'], shelves: 0, per: 2 });
+    CV = cv; return cv; }
+  function tex() { if (!TEX) TEX = R3.texture(atlas(), true); return TEX; }
+  function T(px, py, pw, ph) { return [px / AW, py / AH, pw / AW, ph / AH]; }
+  var UVQ = [0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001];
+
+  /* the shop units, built into each street's square of the city as it is made */
+  var BN = null, BG = null; // the painted faces and the glass for the square being built
+  var gf0 = genericFronts; genericFronts = function (m, glow, night, b, F, fw, gh) { if (!BN || !gh || fw < 6 || (window.CH196 && (CH196.ruined(b) || CH196.boarded(b)))) return gf0.apply(this, arguments);
+    var dx = (F.R[0] - F.L[0]) / fw, dz = (F.R[1] - F.L[1]) / fw, units = Math.max(1, Math.floor(fw / 6.5)), uw = fw / units, n = F.n, y0 = b.y0;
+    for (var u = 0; u < units; u++) { var c = (u + 0.5) * uw, cx = F.L[0] + dx * c, cz = F.L[1] + dz * c, h = hash2(b.i, u, 31), ni = Math.floor(hash2(b.i, u, 32) * NAMES.length), name = NAMES[ni], Tr = TR[name] || TR.NEWSAGENT;
+      unit(m, glow, cx, cz, dx, dz, n, y0, uw, h, ni, Tr, b, u); } };
+  function unit(m, glow, cx, cz, dx, dz, n, y0, uw, h, ni, Tr, b, ui) { var W = uw - 0.3, wall = Tr.wall, trim = '#d8d0c0', shut = h < 0.15, fy0 = 2.72, fy1 = 3.62, fd = 0.3, rv = 0.26;
+    function P(u, v, y) { return [cx + dx * u + n[0] * v, y0 + y, cz + dz * u + n[2] * v]; } function N(u, v) { return [dx * u + n[0] * v, 0, dz * u + n[2] * v]; }
+    function q(mm, a, bq, c, d, nn, hex) { mm.quad(a, bq, c, d, UV1, TL('white'), litc(hex, nn), nn); }
+    function box(mm, u0, u1, v0, v1, ya, yb, hex, nb) { q(mm, P(u0, v1, ya), P(u1, v1, ya), P(u1, v1, yb), P(u0, v1, yb), N(0, 1), hex); q(mm, P(u1, v0, ya), P(u1, v1, ya), P(u1, v1, yb), P(u1, v0, yb), N(1, 0), hex); q(mm, P(u0, v1, ya), P(u0, v0, ya), P(u0, v0, yb), P(u0, v1, yb), N(-1, 0), hex); q(mm, P(u0, v0, yb), P(u0, v1, yb), P(u1, v1, yb), P(u1, v0, yb), [0, 1, 0], hex); if (!nb) q(mm, P(u0, v1, ya), P(u0, v0, ya), P(u1, v0, ya), P(u1, v1, ya), [0, -1, 0], hex); }
+    function face(u0, u1, ya, yb, v, Tq) { BN.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), UVQ, Tq, [0.5, 0.5, 0.5], N(0, 1)); }
+    function glass(u0, u1, ya, yb, v) { BG.quad(P(u0, v, ya), P(u1, v, ya), P(u1, v, yb), P(u0, v, yb), UV1, TL('white'), [0.16, 0.22, 0.26], N(0, 1)); }
+    var L = -W / 2, R = W / 2;
+    // pilasters each end, the fascia, its cornice
+    [L, R - 0.22].forEach(function (a) { box(m, a, a + 0.22, 0, rv - 0.02, 0, fy0, wall); box(m, a - 0.02, a + 0.24, 0, rv, 0, 0.35, '#2a2a2e', 1); });
+    box(m, L, R, 0, fd, fy0, fy1, wall); box(m, L - 0.05, R + 0.05, 0, fd + 0.08, fy1, fy1 + 0.1, trim); box(m, L, R, 0, fd + 0.02, fy0 - 0.04, fy0, trim);
+    var sw = Math.min(W - 0.6, 4.6); if (shut) face(-sw / 2, sw / 2, fy0 + 0.1, fy1 - 0.1, fd + 0.006, T(0, 912, 512, 96)); else face(-sw / 2, sw / 2, fy0 + 0.08, fy1 - 0.08, fd + 0.006, T((ni % 4) * 512, Math.floor(ni / 4) * 96, 512, 96));
+    var innerL = L + 0.22, innerR = R - 0.22;
+    if (shut) { // a roller shutter, and its box above it
+      box(m, innerL, innerR, 0.02, 0.12, 0, fy0 - 0.35, '#6a6a70', 1); for (var y = 0.15; y < fy0 - 0.4; y += 0.16) box(m, innerL, innerR, 0.12, 0.15, y, y + 0.05, '#5a5a60', 1); box(m, innerL, innerR, 0.02, 0.32, fy0 - 0.38, fy0, '#4a4a50');
+      if (hash2(b.i, ui, 40) < 0.6) { var gx = innerL + 0.4 + hash2(b.i, ui, 41) * (innerR - innerL - 2.2); box(glow, gx, gx + 1.6, 0.155, 0.16, 0.8, 1.5, ['#c4121c', '#3a9a3a', '#c040ff', '#ffd23a'][Math.floor(hash2(b.i, ui, 42) * 4)], 1); } // a tag sprayed on it
+      return; }
+    // the door on one side, the window filling the rest
+    var dw = 1.0, dl = innerR - dw - 0.18, dr = innerR, wl = innerL, wr = dl - 0.1;
+    box(m, wr, dl, 0, rv - 0.02, 0, fy0, wall); // a pier between the window and the door
+    box(m, dl, dr, 0.02, 0.06, 2.3, fy0, wall); box(m, dl + 0.06, dr - 0.06, 0.03, 0.09, 0, 2.3, Tr.door || '#3a2a20'); face(dl + 0.18, dr - 0.18, 1.1, 2.12, 0.095, T(512, 912, 256, 112)); glass(dl + 0.18, dr - 0.18, 1.1, 2.12, 0.1); tub(m, P(dr - 0.18, 0.13, 1.0), P(dr - 0.18, 0.13, 1.1), 0.02, 0.02, '#c8ccd2', 5);
+    box(m, dl - 0.05, dr + 0.05, 0, 0.4, -0.05, 0.06, '#5a5456'); // the step
+    if (wr - wl > 0.6) { box(m, wl, wr, 0, rv - 0.02, 0, 0.55, Tr.riser || '#2a2a2e'); box(m, wl - 0.02, wr + 0.02, 0, rv + 0.06, 0.55, 0.61, trim); box(m, wl, wr, 0, rv - 0.02, fy0 - 0.16, fy0, wall);
+      face(wl, wr, 0.61, fy0 - 0.16, 0.04, T((ni % 8) * 256, 576 + Math.floor(ni / 8) * 112, 256, 112)); glass(wl, wr, 0.61, fy0 - 0.16, rv - 0.03);
+      var nb = Math.max(1, Math.round((wr - wl) / 1.3)); for (var i = 1; i < nb; i++) { var bu = wl + (wr - wl) * i / nb; box(m, bu - 0.025, bu + 0.025, rv - 0.05, rv - 0.01, 0.61, fy0 - 0.16, wall, 1); } }
+    // a striped awning on some
+    if (h > 0.7 || (Tr.aw && h > 0.45)) { var A = Tr.aw || (h > 0.85 ? ['#c4121c', '#f1e7d0'] : ['#1a1a1e', '#3a3a40']), ns = Math.max(4, Math.round(W / 0.42)), ya = fy0 - 0.05, yb = 2.3, d = 1.25, sl = N(0, 1); sl = [sl[0] * 0.45, 0.89, sl[2] * 0.45];
+      for (var s = 0; s < ns; s++) { var a0 = L + 0.05 + (W - 0.1) * s / ns, a1 = L + 0.05 + (W - 0.1) * (s + 1) / ns, col = A[s % 2]; m.quad(P(a0, 0.1, ya), P(a0, d, yb), P(a1, d, yb), P(a1, 0.1, ya), UV1, TL('white'), litc(col, sl), sl); m.quad(P(a1, 0.1, ya - 0.004), P(a1, d, yb - 0.004), P(a0, d, yb - 0.004), P(a0, 0.1, ya - 0.004), UV1, TL('white'), litc(col, [0, -1, 0]), [0, -1, 0]);
+        var va = N(0, 1); m.quad(P(a0, d, yb - 0.22), P(a1, d, yb - 0.22), P(a1, d, yb), P(a0, d, yb), UV1, TL('white'), litc(col, va), va); m.quad(P(a1, d - 0.004, yb - 0.22), P(a0, d - 0.004, yb - 0.22), P(a0, d - 0.004, yb), P(a1, d - 0.004, yb), UV1, TL('white'), litc(col, [0, -1, 0]), [0, -1, 0]); } }
+    // a barber's pole
+    if (Tr.pole) { var pp0 = P(L + 0.11, 0.42, 1.6), pp1 = P(L + 0.11, 0.42, 2.5); tub(glow, pp0, pp1, 0.08, 0.08, '#f4f0e8', 8); for (var k = 0; k < 4; k++) { tub(glow, P(L + 0.11, 0.43, 1.65 + k * 0.22), P(L + 0.11, 0.43, 1.75 + k * 0.22), 0.085, 0.085, k % 2 ? '#1a4a9a' : '#c4121c', 8); } tub(m, P(L + 0.11, 0.0, 2.05), P(L + 0.11, 0.42, 2.05), 0.02, 0.02, '#c8ccd2', 4); } }
+
+  var bc = buildChunk; buildChunk = function () { var on = BN, og = BG; BN = new R3.Mesh(); BG = new R3.Mesh(); var C; try { C = bc.apply(this, arguments); } finally { var a = BN, g2 = BG; BN = on; BG = og; if (C) { var up = C.__up253 || (C.__up253 = []); if (a.n) { C.u256 = a.upload(); up.push(C.u256); } if (g2.n) { C.u256g = g2.upload(); up.push(C.u256g); } } } return C; };
+  var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior) return; var night = worldLook().dl < 0.45, t = null;
+    for (var k in CHUNKS) { var C = CHUNKS[k]; if (!C || (!C.u256 && !C.u256g)) continue; var d = Math.hypot(C.x - CAM.x, C.z - CAM.z); if (d > 420 || (typeof inView === 'function' && !inView(C.x, C.z, C.r || 60))) continue; if (!t) t = tex();
+      if (C.u256 && C.u256.count) R3.draw(C.u256, t, { lit: false, offset: 2, tint: night ? [1.05, 1.05, 1.05] : [0.86, 0.86, 0.86] }); if (C.u256g && C.u256g.count && d < 200) R3.draw(C.u256g, ATT, { lit: false, alpha: night ? 0.22 : 0.42, offset: 1 }); } };
+})();
+
+/* ==== c256 end ==== */
 </script>
 </body></html>
