@@ -132,7 +132,7 @@
   var sfP = stepFoot; stepFoot = function (dt) { if (G.act264 || PL) { P.vx = P.vz = 0; P.sp = 0; return; } return sfP.apply(this, arguments); };
 
   /* ---- Shithead Laboozie: where he is and what he is doing ---- */
-  var LAB = { tv: null, game: null, gameT: 0, puffT: 0 };
+  var LAB = { tv: null, game: null, gameT: 0, puffT: 0 }; window.LAB264 = LAB;
   function sofaSeat(RM) { return { x: 3.98, z: 7.15, a: -Math.PI / 2, y: 0.55 }; } // the Clubhouse sofa (update 191): cushions x 3.7 to 4.25, top 0.62
   function labOptions() { var I = G.interior, RM = I.RM, L = [{ id: 'bar', n: 'Behind the bar', ic: '🍺', d: 'Where he always is. Serving.' }, { id: 'sofa', n: 'On the sofa, smoking a joint', ic: '🌿', d: 'Feet up, eyes half shut.' }];
     if (RM.crt) L.push({ id: 'spray', n: 'Playing the SprayStation', ic: '🎮', d: 'On the sofa with the pad. A random cartridge, played by him, on the telly.' });

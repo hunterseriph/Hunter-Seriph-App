@@ -12,6 +12,8 @@ def rep(a, b, n=1):
     assert s.count(a) == n, (a[:90], s.count(a)); s = s.replace(a, b)
 # the storm's lightning flashed the whole screen white even inside buildings: only outside now
 rep("if (G.weather === 'storm' && Math.random() < 0.003) { G.flashT = 0.15; sfx.play('boom'); }", "if (G.weather === 'storm' && !G.interior && Math.random() < 0.003) { G.flashT = 0.15; sfx.play('boom'); }")
+# the Clubhouse telly: while Shithead Laboozie plays the SprayStation on it, the video channel is off (both on one screen left the voice playing with no picture)
+rep("!SV.tvOff239; /* update 239: the TV can be turned off */", "!SV.tvOff239 && !(window.LAB264 && LAB264.tv === 'crt'); /* update 239: the TV can be turned off */")
 mods = ''.join(open(p, encoding='utf-8').read() + '\n' for p in sorted(glob.glob(os.path.join(HERE, '*.js'))))
 i = s.rindex('</script>'); s = s[:i] + B + '\n' + mods + E + '\n' + s[i:]
 open(F, 'w', encoding='utf-8').write(s); print('c264 in,', len(s), 'chars')

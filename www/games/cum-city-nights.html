@@ -17571,7 +17571,7 @@ var DRIVE198 = {
     b.style.transform = 'matrix3d(' + [t[0], t[3], 0, t[6], t[1], t[4], 0, t[7], 0, 0, 1, 0, t[2], t[5], 0, t[8]].join(',') + ')';
     b.style.visibility = Y.ok ? 'visible' : 'hidden'; Y.hole = Y.ok && Y.playing !== -1 ? sc : null; }
   var di2 = drawInterior; drawInterior = function (look) { var r = di2.apply(this, arguments); try { tvStep(); } catch (e) { } return r; };
-  function tvStep() { var I = G.interior, c = I && I.RM && I.RM.crt, on = c && navigator.onLine !== false && !Y.fail && G.mode === 'play' && !SV.tvOff239; /* update 239: the TV can be turned off */
+  function tvStep() { var I = G.interior, c = I && I.RM && I.RM.crt, on = c && navigator.onLine !== false && !Y.fail && G.mode === 'play' && !SV.tvOff239 && !(window.LAB264 && LAB264.tv === 'crt'); /* update 239: the TV can be turned off */
     if (!on) { if (Y.box) kill(); return; } var key = (I.key || I.id) + ':' + (I.home || ''); if (Y.key !== key) make(key, CRTSCREEN223(c)); if (!Y.box) return; var sc = Y.sc = CRTSCREEN223(c);
     var busy = (window.SB198 && SB198.on) || (window.MINI236 && MINI236.on()) || G.cut;
     if (busy) { Y.box.style.visibility = 'hidden'; Y.hole = null; if (Y.pl && Y.pl.pauseVideo && Y.playing) try { Y.pl.pauseVideo(); Y.paused = 1; } catch (e) {} return; }
@@ -21028,7 +21028,7 @@ window.TALK253 = window.TALK253 || {};
   var sfP = stepFoot; stepFoot = function (dt) { if (G.act264 || PL) { P.vx = P.vz = 0; P.sp = 0; return; } return sfP.apply(this, arguments); };
 
   /* ---- Shithead Laboozie: where he is and what he is doing ---- */
-  var LAB = { tv: null, game: null, gameT: 0, puffT: 0 };
+  var LAB = { tv: null, game: null, gameT: 0, puffT: 0 }; window.LAB264 = LAB;
   function sofaSeat(RM) { return { x: 3.98, z: 7.15, a: -Math.PI / 2, y: 0.55 }; } // the Clubhouse sofa (update 191): cushions x 3.7 to 4.25, top 0.62
   function labOptions() { var I = G.interior, RM = I.RM, L = [{ id: 'bar', n: 'Behind the bar', ic: '🍺', d: 'Where he always is. Serving.' }, { id: 'sofa', n: 'On the sofa, smoking a joint', ic: '🌿', d: 'Feet up, eyes half shut.' }];
     if (RM.crt) L.push({ id: 'spray', n: 'Playing the SprayStation', ic: '🎮', d: 'On the sofa with the pad. A random cartridge, played by him, on the telly.' });
