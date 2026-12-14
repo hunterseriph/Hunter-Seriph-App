@@ -43,12 +43,13 @@
 
   /* ---- props: the things placed in the editor (the old update 223 ones too) ---- */
   var PR = E.props, SF = { bench: 1, bin: 1, bollard: 1, bus: 1, hyd: 1, meter: 1, news: 1, phone: 1, planter: 1, pole: 1, post: 1, vend: 1, kiosk: 1, wbins: 1, grit: 1, fence: 1, picnic: 1, bike: 1, aboard: 1, flowerbox: 1, cabinet: 1, mapboard: 1 };
-  var RAD = { bench: 0.6, bin: 0.35, bollard: 0.2, bus: 1.2, hyd: 0.3, meter: 0.2, news: 0.5, phone: 0.6, planter: 0.6, pole: 0.15, post: 0.15, vend: 0.6, kiosk: 1.2, wbins: 0.8, grit: 0.5, fence: 0.9, picnic: 0.9, bike: 0.5, aboard: 0.3, flowerbox: 0.4, cabinet: 0.5, mapboard: 0.5, tree: 0.4, pine: 0.4, palm: 0.4, rock: 0.9, bush: 0.6, cones: 0.3, flowers: 0, lamp: 0.2, car: 0 };
+  var RAD = { bench: 0.6, bin: 0.35, bollard: 0.2, bus: 1.2, hyd: 0.3, meter: 0.2, news: 0.5, phone: 0.6, planter: 0.6, pole: 0.15, post: 0.15, vend: 0.6, kiosk: 1.2, wbins: 0.8, grit: 0.5, fence: 0.9, picnic: 0.9, bike: 0.5, aboard: 0.3, flowerbox: 0.4, cabinet: 0.5, mapboard: 0.5, tree: 0.4, pine: 0.4, palm: 0.4, rock: 0.9, bush: 0.6, cones: 0.3, flowers: 0, lamp: 0.2, car: 0, tlight: 0.12 };
   API.RAD = RAD; API.SF = SF;
   var CH = {}, CS2 = 64, cars = [];
   function drawProp(m, g, q) { var y = groundY(q.x, q.z), a = q.a || 0, s = q.s || 1;
     if (q.k === 'car') return; if (q.k === 'lamp') { if (!q.city) { try { sfDraw(m, 'lamp', q.x, y, q.z, a, g); } catch (e) {} } return; }
     if (SF[q.k]) { try { sfDraw(m, q.k, q.x, y, q.z, a, g); } catch (e) {} }
+    else if (q.k === 'tlight') { /* update 273: a traffic light (its lit lamp is drawn live, for the road it faces) */ var tc = Math.cos(a), ts = Math.sin(a); tub(m, [q.x, y, q.z], [q.x, y + 3.2, q.z], 0.07, 0.06, '#1a1a1e', 6); boxR(m, q.x, q.z, a, 0.16, 0.13, y + 2.2, y + 3.1, '#141418'); ['#3a0a0c', '#3a2a0c', '#0c3a1a'].forEach(function (col, k) { ell(m, q.x + ts * 0.14, y + 2.95 - k * 0.3, q.z + tc * 0.14, 0.085, 0.085, 0.03, col, 7, 3); boxR(m, q.x + ts * 0.17, q.z + tc * 0.17, a, 0.11, 0.05, y + 3.02 - k * 0.3, y + 3.04 - k * 0.3, '#141418'); }); }
     else if (q.k === 'tree' || q.k === 'pine' || q.k === 'palm') tree(m, q.x, y, q.z, q.k === 'pine', s, false, q.k === 'palm');
     else if (q.k === 'rock') { ell(m, q.x, y + 0.3 * s, q.z, 1.1 * s, 0.8 * s, 0.9 * s, '#6a6460', 7, 5); ell(m, q.x + 0.6 * s, y + 0.2 * s, q.z + 0.3 * s, 0.6 * s, 0.5 * s, 0.6 * s, '#7a746e', 6, 4); }
     else if (q.k === 'bush') { for (var b = 0; b < 5; b++) { var ab = b * 1.26; ell(m, q.x + Math.cos(ab) * 0.35 * s, y + (0.45 + (b % 2) * 0.15) * s, q.z + Math.sin(ab) * 0.35 * s, 0.5 * s, 0.45 * s, 0.5 * s, b % 2 ? '#2e6a26' : '#3a7a2a', 7, 4); } }

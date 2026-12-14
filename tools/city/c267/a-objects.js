@@ -31,7 +31,7 @@
       if (nm === 'kpDraw') { var q = E.objs[id]; if (q === 0) return false; if (q && q.length) { mv = q; a = Array.prototype.slice.call(arguments); var dy = dyAt(a[1], a[3], q[0], q[1]); a[1] += q[0]; a[3] += q[1]; a[2] += dy; a[4] = (a[4] || 0) + (q[2] || 0); } }
       /* update 267: a piece of kerb, made shorter or longer at either end (CCNEDITS.kerb { name: [start, end] in metres, below 0 is longer }) or taken away */
       var kb = null; if (nm === 'kerbSeg') { if (E.objs[id] === 0) return; a = Array.prototype.slice.call(arguments); kb = [a[1], a[2], a[3], a[4]]; var t = E.kerb[id]; if (t && t.length) { var dx = a[3] - a[1], dz = a[4] - a[2], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; if (L - t[0] - t[1] < 0.05) return; a[1] += ux * t[0]; a[2] += uz * t[0]; a[3] -= ux * t[1]; a[4] -= uz * t[1]; } }
-      var g = { nm: nm, id: id, kerb: kb, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; R.cur = g; var r;
+      var g = { nm: nm, id: id, kerb: kb, tl: window.TLNEXT267 || null, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; window.TLNEXT267 = null; R.cur = g; var r;
       try { r = f.apply(this, a); } finally { R.cur = null; g.e = g.mi.map(function (m) { return m.n; }); g.ret = r; R.prims.push(g); R.last = g; } return r; }; }
   ['tree', 'treeLo', 'palm', 'sfDraw', 'kpDraw', 'building', 'carpark', 'kerbSeg', 'boxR', 'tub', 'ell', 'boxC', 'boxT', 'bxp', 'standQ', 'disc'].forEach(wrap);
   ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
@@ -46,14 +46,15 @@
       if (cur && g.id && cur.id === g.id) { add(cur, g); return; }
       if (cur && !g.id && cur.kd !== 'B' && cur.kd !== 'P' && cur.kd !== 'K' && cur.kd !== 'R' && touch(cur.bb, g.bb, 0.6)) { var u = uni(cur.bb, g.bb); if (Math.max(u[3] - u[0], u[5] - u[2]) < 24) { add(cur, g); return; } }
       var pv = g.pv || [(g.bb[0] + g.bb[3]) / 2, (g.bb[2] + g.bb[5]) / 2];
-      cur = { id: g.id || (g.nm + '@' + r10(pv[0]) + ',' + r10(pv[1])), kd: kd, nm: g.nm, px: pv[0], pz: pv[1], r: [], bb: g.bb, cols: [], seats: [], rets: [], argMv: g.argMv, bo: g.bo, kerb: g.kerb }; objs.push(cur); add(cur, g, true); });
-    function add(o, g, first) { if (!first) o.bb = uni(o.bb, g.bb); for (var k = 0; k < g.mi.length; k++) if (g.e[k] > g.s[k]) o.r.push({ m: g.mi[k], s: g.s[k], e: g.e[k] }); o.cols = o.cols.concat(g.cols); o.seats = o.seats.concat(g.seats); if (g.ret && typeof g.ret === 'object' && g.ret.x !== undefined && g.nm === 'sfDraw') o.rets.push(g.ret); }
+      cur = { id: g.id || (g.nm + '@' + r10(pv[0]) + ',' + r10(pv[1])), kd: kd, nm: g.nm, px: pv[0], pz: pv[1], r: [], bb: g.bb, cols: [], seats: [], rets: [], argMv: g.argMv, bo: g.bo, kerb: g.kerb, tl: g.tl }; objs.push(cur); add(cur, g, true); });
+    function add(o, g, first) { if (!first) o.bb = uni(o.bb, g.bb); if (g.tl && !o.tl) o.tl = g.tl; for (var k = 0; k < g.mi.length; k++) if (g.e[k] > g.s[k]) o.r.push({ m: g.mi[k], s: g.s[k], e: g.e[k] }); o.cols = o.cols.concat(g.cols); o.seats = o.seats.concat(g.seats); if (g.ret && typeof g.ret === 'object' && g.ret.x !== undefined && g.nm === 'sfDraw') o.rets.push(g.ret); }
     var seen = {}; objs.forEach(function (o) { if (seen[o.id]) { seen[o.id]++; o.id += '#' + seen[o.id]; } else seen[o.id] = 1; });
     objs.forEach(function (o) { var q = E.objs[o.id]; o.q = q;
       if (o.kd !== 'B' && !o.argMv) { if (q === 0) { if (ED) { o.pos = posOf(o); o.cb = curBB(o); } hideV(o); } else if (q && q.length) moveV(o, q); }
       if (q === 0) o.rets.forEach(function (L) { L.gone267 = 1; }); else if (q && q.length && o.kd !== 'K') o.rets.forEach(function (L) { var p = rot(L.x, L.z, o.px, o.pz, q); L.y += dyAt(o.px, o.pz, q[0], q[1]); L.x = p[0]; L.z = p[1]; });
       attach(o, R.first);
       if (ED && !o.pos) { o.pos = posOf(o); o.cb = curBB(o); } });
+    R.tls = []; objs.forEach(function (o) { var L = o.tl, q = o.q; if (!L || q === 0) return; var T = q && q.length ? q : [0, 0, 0], p = rot(L.x, L.z, o.px, o.pz, T); R.tls.push({ ni: L.ni, ei: L.ei, x: p[0], y: L.y + (q && q.length ? dyAt(o.px, o.pz, T[0], T[1]) : 0), z: p[1], a: L.a + (T[2] || 0) }); });
     R.objs = objs; }
   function rot(x, z, px, pz, q) { var c = Math.cos(q[2] || 0), s = Math.sin(q[2] || 0), X = x - px, Z = z - pz; return [px + q[0] + X * c + Z * s, pz + q[1] - X * s + Z * c]; }
   function hideV(o) { o.r.forEach(function (r) { var a = r.m.a; if (!a) return; for (var v = r.s; v < r.e; v++) { var b = v * SD; a[b] = 0; a[b + 1] = -2000; a[b + 2] = 0; } }); o.hid = 1; }
@@ -129,7 +130,7 @@
   var bc = buildChunk; buildChunk = function (ci, cj) { var outer = REC, R = REC = { ms: [], prims: [], cur: null, last: null, on: API.rec, first: !SOLIDDONE[ci + ',' + cj], ci: ci, cj: cj }, C;
     try { C = bc.apply(this, arguments); } finally { REC = outer; }
     if (R.on && !R.fin) { try { finalize(R); } catch (e) {} }
-    if (C && R.objs) { C.o267 = R.objs; if (C.lamps) C.lamps = C.lamps.filter(function (L) { return !L || !L.gone267; }); }
+    if (C && R.objs) { C.o267 = R.objs; C.tl273 = R.tls || []; if (C.lamps) C.lamps = C.lamps.filter(function (L) { return !L || !L.gone267; }); }
     return C; };
   /* a part of the city built again at once (the editor), not left empty for a moment */
   API.rebuild = function (x0, z0, x1, z1) { var ci0 = Math.floor((Math.min(x0, x1) - 1) / CS), ci1 = Math.floor((Math.max(x0, x1) + 1) / CS), cj0 = Math.floor((Math.min(z0, z1) - 1) / CS), cj1 = Math.floor((Math.max(z0, z1) + 1) / CS);
