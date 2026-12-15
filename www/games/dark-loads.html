@@ -2466,7 +2466,7 @@ stepFoes = function (dt) { FOE.forEach(function (f) { if (f.parried > 0) f.parri
 function lerpA(a, b, k) { return a.map(function (v, i) { return v + (b[i] - v) * k; }); }
 var MPOSE = { // update 151 (his ask: he swung like he was punching): [shoulder R [forward, out, sweep], elbow, body twist, lean] at the wind-up and the strike, hw/hs = the blade's angle in his fist then.
   // The arm sweeps round the shoulder (the third number turns it across the body), and on the strike the blade swings out to carry on the line of the arm, so it cuts an arc instead of being pushed forward
-  // update 153: keys solved by /home/claude/tools/swing (make.js: hand position and blade direction per key, the arm angles found to match, left hand on the grip for two-handed); update 152: keyed swings, [forward, out, sweep, elbow, twist, lean, blade] each; the first key is the wind-up, the rest are passed through on the strike.
+  // update 153: keys solved by tools/swing (make.js: hand position and blade direction per key, the arm angles found to match, left hand on the grip for two-handed); update 152: keyed swings, [forward, out, sweep, elbow, twist, lean, blade] each; the first key is the wind-up, the rest are passed through on the strike.
   // Picked from shots taken from behind (the game's camera): the sword is cocked over his shoulder, comes out to his right with the blade up, and cuts down across to his left, so the blade is on screen the whole way.
   slashR: { k: [[0.606,  2.293,  -0.299,  1.746,  -0.45,  0,  1.735,  3.025,  -1.266,  0.643,  0.412],  [-0.263,  2.755,  -0.185,  1.398,  -0.3,  0.05,  0.655,  3.433,  -1.304,  0.702,  0.315],  [-0.324,  2.601,  0.089,  1.476,  -0.175,  0.07500000000000001,  0.733,  3.553,  -1.381,  0.701,  0.221],  [-0.325,  2.097,  0.643,  1.262,  -0.05,  0.1,  0.748,  3.496,  -1.39,  1.009,  0.543],  [-0.352,  2.005,  0.894,  1.287,  0.07500000000000001,  0.125,  0.784,  3.411,  -1.367,  1.384,  1.11],  [-0.493,  1.904,  1.248,  1.015,  0.2,  0.15,  0.649,  3.41,  -1.396,  1.622,  1.317],  [-0.722,  1.938,  1.471,  0.935,  0.30000000000000004,  0.175,  0.58,  3.447,  -1.435,  1.826,  1.583],  [-1.216,  1.983,  1.776,  0.563,  0.4,  0.2,  0.362,  3.515,  -1.48,  2.013,  1.711],  [0.017,  1.246,  2.105,  0.511,  0.45,  0.2,  -0.003,  3.595,  -1.527,  2.079,  1.813],  [0.008,  1.122,  2.37,  0.344,  0.5,  0.2,  -0.305,  3.79,  -1.633,  2.058,  1.84]] },
   slashL: { k: [[2.776,  -1.719,  -1.191,  1.201,  0.45,  0.05,  -0.271,  0.292,  0.818,  -0.847,  2.008],  [2.186,  -2.147,  -1.761,  0.89,  0.35,  0.1,  0.228,  0.609,  0.813,  -1.154,  1.506],  [3.308,  -1.21,  -1.859,  1.13,  0.22499999999999998,  0.125,  0.654,  0.65,  0.784,  -1.228,  1.504],  [3.375,  -1.201,  -2.029,  1.063,  0.1,  0.15,  0.695,  0.789,  0.786,  -1.356,  1.184],  [3.188,  -1.264,  -2.341,  1.389,  -0.05,  0.15,  0.943,  0.846,  0.751,  -1.474,  1.119],  [3.069,  -1.355,  -2.568,  1.426,  -0.2,  0.15,  1.022,  1.065,  0.628,  -1.474,  0.867],  [3.037,  -1.413,  -2.98,  1.719,  -0.30000000000000004,  0.125,  1.338,  0.893,  1.072,  -1.966,  0.74],  [3.043,  -1.48,  -3.322,  1.76,  -0.4,  0.1,  1.503,  0.724,  1.15,  -2.043,  0.763]] },
@@ -2531,10 +2531,26 @@ function poseHold(Q, p) { // walking with a weapon: the arm carries it, not a li
    ===================================================================================================== */
 var ER = { tap: 0.33, regen: 45, sprintDrain: 11, roll: 12, back: 8, jump: 10, acc: 30, dec: 36, walk: 0.55, arc: 1.396, gc: 0.66, jumpV: 7.6, lowH: 0.35, lockBreak: 22, atkK: 1.25,
   walkS: 1.8, runS: 5.0, sprintS: 7.0, lockS: 3.6, turn: { run: 18.8, sprint: 8.4, lock: 12.6, act: 6.3 } };
-var LOADS = { // equip load tiers by weapon kind
-  light: { n: 'LIGHT', len: 0.62, i0: 0.04, i1: 0.56, sp: 14, cost: 0.9 },
-  mid: { n: 'MEDIUM', len: 0.68, i0: 0.05, i1: 0.47, sp: 11, cost: 1 },
-  heavy: { n: 'HEAVY', len: 0.9, i0: 0.06, i1: 0.3, sp: 6.8, cost: 1.3 } };
+/* update 278 (his ask: "really perfect the movement"): the movement now runs on Elden Ring's own numbers, the ones the
+   Combat Rewrite reads out of the game's files and checks in its tests: walk 1.5 m/s, run 4.012, sprint 6.035, crouch
+   1.37 / 2.98; light / medium / heavy rolls 4.33 / 3.65 / 3.31 m with 13 / 13 / 12 frames of i-frames from the first frame,
+   a sideways roll locked on 4.41 m, the crouching roll 3.57 m, the backstep 2.5 m with 7 i-frames; the jump squats for
+   6 frames with the feet down and peaks at 1.13 m; you run where you face and steer toward the stick (1080 degrees a
+   second, 480 sprinting, 720 locked on); 26 m/s/s to get up to speed and 32 to slow down. Its estimates are used where
+   the game's files say nothing: gravity 18 after a jump, 40 m/s at most falling, a heavy landing from 8 m, fall damage
+   from 16 m (30% to 90% of your health) and death from 20 m. Locked on, backing off and sidestepping are slower
+   than going forward. Let go of the stick out of a sprint and Cumhead skids to a stop; a roll lets you run, roll again
+   or attack out of its end; landing a jump with the stick held runs straight on. */
+ER.walkS = 1.5; ER.runS = 4.012; ER.sprintS = 6.035; ER.lockS = 4.012; ER.lockBack = 3.1; ER.lockSide = 3.4; ER.crouchW = 1.37; ER.crouchR = 2.98;
+ER.acc = 26; ER.dec = 32; ER.jumpV = 6.5; ER.grav = 18; ER.term = 40; ER.squat = 0.2; ER.heavyLand = 8; ER.fallDmg = 16; ER.fallDie = 20;
+ER.roll = 12; ER.turn = { run: 18.85, sprint: 8.38, lock: 12.57, act: 6.28 };
+var LOADS = { // equip load tiers by weapon kind. Update 278: Elden Ring's rolls. len = the whole roll, can = when you can run,
+  // roll again or attack out of it, inv = i-frames from the start, d = how far it goes (side = locked on, to the side), mv = the part that moves
+  light: { n: 'LIGHT', len: 0.7, can: 0.5, inv: 0.433, d: 4.33, side: 4.9, mv: 0.46, cost: 1, out: 4.012 },
+  mid: { n: 'MEDIUM', len: 0.8, can: 0.6, inv: 0.433, d: 3.65, side: 4.41, mv: 0.52, cost: 1, out: 4.012 },
+  heavy: { n: 'HEAVY', len: 1.07, can: 0.83, inv: 0.4, d: 3.31, side: 3.6, mv: 0.66, cost: 1, out: 1.6 },
+  back: { len: 0.6, can: 0.45, inv: 0.233, d: 2.5, mv: 0.38 },
+  crouch: { len: 0.8, can: 0.6, inv: 0.433, d: 3.57, side: 3.57, mv: 0.52, cost: 1, out: 2.98 } };
 function loadOf(w) { var c = WEAPONS[w || SV.wpn].c; return c === 'dagger' || c === 'fist' ? 'light' : c === 'heavy' || c === 'axe' ? 'heavy' : 'mid'; }
 MOVES.rollatk = { wind: 0.1, act: 0.12, rec: 0.3, lunge: 4.4, arc: 0.7, reach: 1.05, pose: 'stab' };
 MOVES.backatk = { wind: 0.08, act: 0.12, rec: 0.3, lunge: 3.2, arc: 1.2, pose: 'slashR' };
@@ -2570,8 +2586,14 @@ var KEYN = { pad: { use: 'Y', light: 'RB', heavy: 'RT', dodge: 'B' }, kb: { use:
 function keyName(k) { return (KEYN[ERI.dev] || KEYN.kb)[k] || k; }
 function inCombat() { if (G.inArena && BOSS && BOSS.hp > 0) return true;
   for (var i = 0; i < FOE.length; i++) { var f = FOE[i]; if (f.hp > 0 && f.st !== 'idle' && f.st !== 'walk' && f.st !== 'dead' && Math.hypot(f.x - P.x, f.z - P.z) < 20) return true; } return false; }
-function jump() { var p = P; p.sta -= ER.jump; p.staWait = 0.45; p.jsq = 0.1; p.crouch = 0; } // update 148: a short squat first, then liftOff()
-function liftOff() { var p = P; p.jsq = 0; p.fall = 1; p.jump = 1; p.vy = ER.jumpV; p.fy0 = p.y; sfx.noise(0.08, 0.06, 900); sfx.tone('triangle', 140, 220, 0.08, 0.04); }
+function jump() { var p = P; p.sta -= ER.jump; p.staWait = 0.45; p.jsq = ER.squat; p.crouch = 0; // update 148: a short squat first, then liftOff()
+  // update 278: Elden Ring's jumps. Standing it goes straight up; walking, running or sprinting it goes that way at that speed; locked on it goes
+  // forward, back or to either side while you keep facing the foe. Once off the ground it is committed.
+  var mv = KIT.stick(0), f = camFwd(), r = [-f[1], f[0]], wx = (-mv.y) * f[0] + mv.x * r[0], wz = (-mv.y) * f[1] + mv.x * r[1], wl = Math.min(1, Math.hypot(wx, wz)), wa = Math.atan2(wx, wz), sp = 0, ja = p.a;
+  if (wl > 0.15) { var walking = wl < ER.walk; sp = p.sprint ? ER.sprintS : walking ? ER.walkS : ER.runS; ja = wa;
+    if (LOCK && LOCK.hp > 0 && !p.sprint) { var la = Math.atan2(LOCK.x - p.x, LOCK.z - p.z), q = Math.round(Math.atan2(Math.sin(wa - la), Math.cos(wa - la)) / (Math.PI / 2)); ja = la + q * Math.PI / 2; p.a = la; if (!walking && Math.abs(q) === 2) sp = ER.lockBack; else if (!walking && q !== 0) sp = ER.lockSide; } else p.a = wa; }
+  p.jvx = Math.sin(ja) * sp; p.jvz = Math.cos(ja) * sp; p.jsp = sp; }
+function liftOff() { var p = P; p.jsq = 0; p.fall = 1; p.jump = 1; p.vy = ER.jumpV; p.fy0 = p.y; p.vx = p.jvx || 0; p.vz = p.jvz || 0; sfx.noise(0.08, 0.06, 900); sfx.tone('triangle', 140, 220, 0.08, 0.04); }
 function useSkill(wl, wa) { var p = P, S0 = skillOf(); if ((p.fp || 0) < S0.fp) { POP.push({ x: p.x, y: p.y + 2.3, z: p.z, s: 'NOT ENOUGH FP', t: 0.8, col: '#6a9aff' }); sfx.tone('square', 200, 150, 0.08, 0.03); return; }
   p.fp -= S0.fp; p.crouch = 0; sfx.tone('sine', 300, 900, 0.18, 0.05); FX.push({ k: 'spark', x: p.x, y: p.y + 1.4, z: p.z, t: 0.3, col: '#6a9aff' });
   if (S0.qs) { var ra = wl > 0.2 ? wa : p.a + Math.PI; p.st = 'roll'; p.qs = 1; p.roll = p.rollLen = 0.32; p.rollSp = 11; p.ri0 = 0; p.ri1 = 1; p.rollA = ra; if (!(LOCK && LOCK.hp > 0)) p.a = ra; return; }
@@ -2594,18 +2616,28 @@ function stepPlayer(dt) {
   p.holdA = ih('dodge') ? (p.holdA || 0) + dt : 0; if (ip('dodge')) p.tapA = 1;
   var released = p.tapA && !ih('dodge'), quickTap = released && p.lastHold < ER.tap; if (released) p.tapA = 0; if (ih('dodge')) p.lastHold = p.holdA;
   if (p.jsq > 0) { p.jsq -= dt; if (p.jsq <= 0) liftOff(); }
-  var busy = p.jsq > 0 || p.atk || p.st === 'roll' || p.st === 'back' || p.st === 'down' || p.hurtT > 0.25 || p.st === 'drink' || p.fall || p.landT > 0.15;
+  var busy = p.jsq > 0 || p.atk || p.st === 'roll' || p.st === 'back' || p.st === 'skid' || p.st === 'down' || p.hurtT > 0.25 || p.st === 'drink' || p.fall || (p.landT > 0.15 && !p.runOut);
   var wasGuard = p.guard; p.guard = !busy && ih('guard') && p.sta > 0; if (p.guard && !wasGuard) p.guardT = 0; if (p.guard) p.guardT = (p.guardT || 0) + dt;
-  var sprint = !busy && !p.guard && ih('dodge') && p.holdA > ER.tap && wl > 0.3 && p.sta > 0, fight = inCombat(); if (sprint) p.crouch = 0;
+  if (!ih('dodge')) p.sprintOut = 0; p.wasSprint = p.sprint && p.st !== 'skid';
+  var sprint = !busy && p.st !== 'skid' && !p.guard && ih('dodge') && p.holdA > ER.tap && wl > 0.15 && p.sta > 0 && !p.sprintOut, fight = inCombat(); if (sprint) p.crouch = 0;
   if (p.staWait <= 0 && (!busy || p.st === 'drink') && !(sprint && fight)) p.sta = Math.min(maxSta(), p.sta + dt * ER.regen * (p.guard ? 0.5 : 1) * (SV.ring === 'pie' ? 1.35 : 1));
-  if (sprint && fight) { p.sta -= dt * ER.sprintDrain; p.staWait = 0.35; if (p.sta <= 0) p.sta = 0; }
+  if (sprint && fight) { p.sta -= dt * ER.sprintDrain; p.staWait = 0.35; if (p.sta <= 0) { p.sta = 0; p.sprintOut = 1; } }
   p.sprint = sprint;
   var tvx = 0, tvz = 0, acc = ER.acc, spdNow = Math.hypot(p.vx, p.vz);
-  if (p.st === 'roll' || p.st === 'back') { p.roll -= dt; var len = p.rollLen || 0.62, k = 1 - p.roll / len, sp;
-    if (p.st === 'roll') { sp = p.qs ? p.rollSp * (1 - k * 0.6) : k < 0.65 ? p.rollSp : p.rollSp * (1 - (k - 0.65) / 0.35); if (k > p.ri0 && k < p.ri1) p.inv = Math.max(p.inv, 0.02); } else { sp = k < 0.12 ? -2 : -6.2 * Math.max(0, 1 - (k - 0.12) / 0.55); if (k < 0.36) p.inv = Math.max(p.inv, 0.02); }
-    var ra = p.st === 'roll' ? p.rollA : p.a; tvx = Math.sin(ra) * sp; tvz = Math.cos(ra) * sp; acc = 70;
-    if (k > 0.78 && quickTap && p.sta > 0) { p.st = 'idle'; p.qs = 0; doRoll(wl, wa); } // chain another roll in the recovery
-    else if (p.roll <= 0) { p.afterRoll = { k: p.st, t: 0.2 }; p.st = 'idle'; p.qs = 0; if (locked) p.a = lockA; } }
+  if ((p.st === 'roll' || p.st === 'back') && p.qs) { p.roll -= dt; var len = p.rollLen || 0.62, k = 1 - p.roll / len, sp = p.rollSp * (1 - k * 0.6); p.inv = Math.max(p.inv, 0.02);
+    tvx = Math.sin(p.rollA) * sp; tvz = Math.cos(p.rollA) * sp; acc = 70; if (p.roll <= 0) { p.afterRoll = { k: 'roll', t: 0.2 }; p.st = 'idle'; p.qs = 0; if (locked) p.a = lockA; } }
+  else if (p.st === 'roll' || p.st === 'back') { var R8 = p.rl, t0 = p.rt || 0; p.rt = t0 + dt; p.roll = Math.max(0, R8.len - p.rt); // update 278: Elden Ring's roll
+    var u0 = Math.min(1, t0 / R8.mv), u1 = Math.min(1, p.rt / R8.mv), ease = function (u) { return 1 - Math.pow(1 - u, 2.2); }, step = (ease(u1) - ease(u0)) * p.rd;
+    if (p.rt <= R8.inv) p.inv = Math.max(p.inv, 0.02);
+    var ra = p.st === 'roll' ? p.rollA : p.a + Math.PI; tvx = Math.sin(ra) * step / dt; tvz = Math.cos(ra) * step / dt; acc = 1e5; p.vx = tvx; p.vz = tvz;
+    if (p.rt >= R8.can) { var outR = p.st === 'roll' && !p.crouch ? 'roll' : p.st;
+      if (quickTap && p.sta > 0) { p.st = 'idle'; doRoll(wl, wa); } // roll again
+      else if (p.buf && (p.buf.k === 'x' || p.buf.k === 'y' || p.buf.k === 'j' || p.buf.k === 's' || p.buf.k === 'b')) { p.afterRoll = { k: outR, t: 0.2 }; p.st = 'idle'; p.spdS = 0; if (locked) p.a = lockA; }
+      else if (wl > 0.15) { p.afterRoll = { k: outR, t: 0.2 }; p.spdS = p.st === 'back' ? 0 : (R8.out || 0); p.st = 'idle'; p.vx = Math.sin(p.a) * p.spdS; p.vz = Math.cos(p.a) * p.spdS; }
+      else if (p.rt >= R8.len) { p.afterRoll = { k: outR, t: 0.2 }; p.st = 'idle'; p.spdS = 0; p.vx = p.vz = 0; if (locked) p.a = lockA; } } }
+  else if (p.st === 'skid') { p.skidT -= dt; var sk = Math.max(0, p.skidV - 14 * (0.55 - p.skidT)); tvx = Math.sin(p.a) * sk; tvz = Math.cos(p.a) * sk; acc = 1e5; p.vx = tvx; p.vz = tvz; p.spdS = sk; // update 278: the sprint stop
+    if (p.skidT < 0.25 && (wl > 0.15 || quickTap || p.buf)) { p.st = 'idle'; if (quickTap && p.sta > 0) doRoll(wl, wa); }
+    else if (p.skidT <= 0) { p.st = 'idle'; p.spdS = 0; } }
   else if (p.st === 'down') { p.downT -= dt; p.inv = Math.max(p.inv, 0.05); var dk = 1 - p.downT / p.downLen; if (dk < 0.3) { tvx = p.kx || 0; tvz = p.kz || 0; acc = 30; }
     if (dk > 0.4 && quickTap && p.sta > 0) { p.st = 'idle'; p.inv = 0; doRoll(1, wl > 0.2 ? wa : p.a); }
     else if (p.downT <= 0) { p.st = 'idle'; p.inv = 0.25; } }
@@ -2631,26 +2663,30 @@ function stepPlayer(dt) {
     else if (A.t >= wnd + act + rec * 0.55 && !p.fall && quickTap && p.sta > 0) { p.atk = null; doRoll(wl, wa); }
     else if (A.t >= wnd + act + rec * 0.6 && !p.fall && p.buf && p.buf.k === 'j' && p.sta > 0) { p.buf = null; p.atk = null; jump(); }
     else if (A.t >= wnd + act + rec && !(A.air && p.fall)) p.atk = null; }
-  else if (p.jsq > 0) { tvx = p.vx; tvz = p.vz; acc = 3; }
-  else if (p.fall) { // in the air: a little steering, jump attacks
-    var ac = wl > 0.15 ? Math.max(spdNow, 2.6) : spdNow; tvx = wl > 0.15 ? wx / Math.max(1e-4, Math.hypot(wx, wz)) * ac : p.vx; tvz = wl > 0.15 ? wz / Math.max(1e-4, Math.hypot(wx, wz)) * ac : p.vz; acc = 4;
+  else if (p.jsq > 0) { tvx = (p.jvx || 0) * 0.6; tvz = (p.jvz || 0) * 0.6; acc = 40; } // update 278: the wind-up carries you a little way first
+  else if (p.fall) { // in the air: committed to the jump (update 278), jump attacks
+    tvx = p.vx; tvz = p.vz; acc = 0;
     if (p.buf && p.buf.k === 'x' && p.sta > 0) { p.buf = null; startAtk(false, 0, { m: 'jl', air: 1 }); }
     else if (p.buf && p.buf.k === 'y' && p.sta > 0) { p.buf = null; startAtk(true, 0, { m: 'jh', heavy: 1, air: 1 }); } }
   else {
-    var crouch = p.crouch && !sprint, spd2 = p.guard ? 1.9 : sprint ? ER.sprintS : crouch ? (wl > ER.walk ? 2.4 : 1.2) : locked ? (wl > ER.walk ? ER.lockS : 1.6) : wl > ER.walk ? ER.runS : ER.walkS;
-    if (p.landT > 0) spd2 *= 0.35;
-    if (wl > 0.15) { tvx = wx / Math.max(0.0001, Math.hypot(wx, wz)) * spd2; tvz = wz / Math.max(0.0001, Math.hypot(wx, wz)) * spd2; }
-    if (locked && !sprint) p.a = turnTo(p.a, lockA, dt * ER.turn.lock); else if (wl > 0.15) p.a = turnTo(p.a, wa, dt * (sprint ? ER.turn.sprint : ER.turn.run));
-    acc = wl > 0.15 ? (sprint ? 16 : ER.acc) : spdNow > 3 ? 14 : ER.dec; // out of a run or a sprint you skid to a stop
+    var crouch = p.crouch && !sprint, walking = wl < ER.walk, strafe = locked && !sprint, rel = strafe && wl > 0.15 ? Math.cos(Math.atan2(Math.sin(wa - lockA), Math.cos(wa - lockA))) : 1;
+    var spd2 = wl <= 0.15 ? 0 : p.guard ? 1.9 : sprint ? ER.sprintS : crouch ? (walking ? ER.crouchW : ER.crouchR) : walking ? ER.walkS : strafe ? (rel > 0.707 ? ER.runS : rel < -0.707 ? ER.lockBack : ER.lockSide) : ER.runS;
+    if (p.spdS === undefined) p.spdS = spdNow; if (p.landT > 0 && !p.runOut) spd2 *= 0.35;
+    p.spdS += Math.max(-ER.dec * dt, Math.min(ER.acc * dt, spd2 - p.spdS)); // update 278: the speed rises at 26 and falls at 32 m/s every second
+    if (strafe) { p.a = turnTo(p.a, lockA, dt * ER.turn.lock); if (wl > 0.15) p.mvA = wa; } // locked on: move where the stick says, facing the foe
+    else if (wl > 0.15) { p.a = turnTo(p.a, wa, dt * (sprint ? ER.turn.sprint : ER.turn.run)); p.mvA = p.a; } // otherwise run where you face and steer toward the stick
+    if (p.mvA === undefined) p.mvA = p.a; tvx = Math.sin(p.mvA) * p.spdS; tvz = Math.cos(p.mvA) * p.spdS; acc = 1e5;
+    if (p.wasSprint && wl <= 0.15 && p.spdS > ER.runS + 0.5 && !p.buf && !quickTap) { p.st = 'skid'; p.skidT = 0.55; p.skidV = p.spdS; sfx.noise(0.2, 0.05, 500); }
     if (quickTap && p.sta > 0) doRoll(wl, wa);
     if (p.buf && p.sta > 0) { var bk = p.buf.k, ar = p.afterRoll;
-      if (bk === 'x') { p.buf = null; if (ar) { p.afterRoll = null; startAtk(false, 0, { m: ar.k === 'back' ? 'backatk' : 'rollatk', light: 1 }); } else if (sprint || spdNow > 5.6) startRun(); else if (crouch) startAtk(false, 0, { m: 'crouchatk', light: 1 }); else startAtk(false, 0); }
+      if (bk === 'x') { p.buf = null; if (ar) { p.afterRoll = null; startAtk(false, 0, { m: ar.k === 'back' ? 'backatk' : 'rollatk', light: 1 }); } else if (sprint || spdNow > 5.2) startRun(); else if (crouch) startAtk(false, 0, { m: 'crouchatk', light: 1 }); else startAtk(false, 0); }
       else if (bk === 'y') { p.buf = null; if (p.gcT > 0) { p.gcT = 0; startAtk(true, 0, { gc: 1, spdK: 0.8 }); if (p.atk && !p.atk.crit) POP.push({ x: p.x, y: p.y + 2.3, z: p.z, s: 'GUARD COUNTER', t: 1, col: '#ffe36a' }); } else startAtk(true, 0, { charge: 1 }); }
       else if (bk === 's') { p.buf = null; useSkill(wl, wa); }
       else if (bk === 'j') { p.buf = null; jump(); }
       else if (bk === 'b' && p.flask > 0 && p.hp < maxHp()) { p.buf = null; p.flask--; p.st = 'drink'; p.drinkT = 1.25; p.drank = 0; p.crouch = 0; } }
   }
   if (p.hurtT > 0.25) { tvx = p.kx || 0; tvz = p.kz || 0; acc = 30; }
+  if (busy || p.st !== 'idle') p.spdS = undefined; // update 278: picked up again from the real speed when you are free
   // momentum: the body gets up to speed and slows down, it does not snap
   var ax = tvx - p.vx, az = tvz - p.vz, al = Math.hypot(ax, az), mx = acc * dt; if (al > mx) { ax = ax / al * mx; az = az / al * mx; } p.vx += ax; p.vz += az;
   var ox = p.x, oz = p.z; p.x += p.vx * dt; p.z += p.vz * dt; collide(p, 0.35, 'p'); propPush(p, 0.35); p.spd = Math.hypot(p.x - ox, p.z - oz) / dt; if (p.spd < Math.hypot(p.vx, p.vz) * 0.5) { p.vx *= 0.5; p.vz *= 0.5; } p.ph += p.spd * dt * (p.spd > 6 ? 1.5 : 1.85);
@@ -2659,9 +2695,14 @@ function stepPlayer(dt) {
   p.lean = (p.lean || 0) + ((Math.hypot(tvx, tvz) - Math.hypot(p.vx, p.vz)) * 0.04 - (p.lean || 0)) * Math.min(1, dt * 8);
   var fh = floorAt(p.x, p.z);
   if (!p.fall && fh < p.y - 0.6) { p.fall = 1; p.vy = 0; }
-  if (p.fall) { p.vy -= 22 * dt; p.y += p.vy * dt;
-    if (p.y <= fh && p.vy <= 0) { var drop = p.fy0 - fh; p.y = fh; var wj = p.jump; p.fall = 0; p.jump = 0; p.vy = 0;
-      if (drop > 4) { p.landT = 0.6; p.hp -= (drop - 4) * 14; sfx.play('land'); KIT.shake(4); } else if (drop > 2) { p.landT = 0.3; sfx.play('land'); } else { p.landT = wj ? 0.22 : 0.12; sfx.noise(0.07, 0.07, 450); sfx.tone('sine', 80, 45, 0.07, 0.05); }
+  p.runOut = p.landT > 0 ? p.runOut : 0;
+  if (p.fall) { p.vy = Math.max(-ER.term, p.vy - ER.grav * dt); p.y += p.vy * dt; // update 278: Elden Ring's gravity and landings
+    if (p.y <= fh && p.vy <= 0) { var drop = p.fy0 - fh; p.y = fh; var wj = p.jump; p.fall = 0; p.jump = 0; p.vy = 0; p.runOut = 0;
+      if (drop >= ER.fallDie) { p.hp = 0; sfx.play('land'); KIT.shake(8); }
+      else if (drop >= ER.fallDmg) { p.landT = 1.0; p.hp -= maxHp() * (0.3 + 0.6 * (drop - ER.fallDmg) / (ER.fallDie - ER.fallDmg)); sfx.play('land'); KIT.shake(6); p.vx = p.vz = 0; }
+      else if (drop >= ER.heavyLand) { p.landT = 0.9; sfx.play('land'); KIT.shake(4); p.vx = p.vz = 0; }
+      else if (wj && wl > 0.15 && !(p.atk && p.atk.air)) { p.landT = 0.12; p.runOut = 1; p.spdS = Math.hypot(p.vx, p.vz); sfx.noise(0.07, 0.07, 450); sfx.tone('sine', 80, 45, 0.07, 0.05); } // the stick held: run straight on
+      else { p.landT = wj ? 0.25 : 0.3; p.vx *= 0.3; p.vz *= 0.3; sfx.noise(0.07, 0.07, 450); sfx.tone('sine', 80, 45, 0.07, 0.05); }
       if (p.atk && p.atk.air && p.atk.m === 'jl') p.atk = null; } else if (p.y > p.fy0) p.fy0 = p.y;
     if (p.y < -12) p.hp = 0; } else { p.fy0 = p.y; p.y += (fh - p.y) * Math.min(1, dt * 18); }
   // lock on (R3); with nothing to lock on to it puts the camera back behind you
@@ -2679,10 +2720,11 @@ function stepPlayer(dt) {
   if (!p.atk) { var rip = FOE.filter(function (e) { return e.hp > 0 && e.parried > 0 && Math.hypot(e.x - p.x, e.z - p.z) < 1.9; })[0]; if (rip && !G.prompt) G.prompt = '%  CRITICAL HIT'; }
   var stn = SV.stain; if (stn && stn.area === SV.area && Math.hypot(stn.x - p.x, stn.z - p.z) < 1.2) { SV.loads += stn.loads; POP.push({ x: p.x, y: p.y + 2.2, z: p.z, s: '+' + stn.loads + ' LOADS', t: 1.6, col: '#ffe36a' }); SV.stain = null; persist(); sfx.play('power'); }
 }
-function doRoll(wl, wa) { var p = P, L0 = LOADS[loadOf()]; p.crouch = 0; p.staWait = 0.5; p.qs = 0;
-  if (wl > 0.2) { var ra = wa; if (LOCK && LOCK.hp > 0) { var la = Math.atan2(LOCK.x - p.x, LOCK.z - p.z), rel = Math.atan2(Math.sin(wa - la), Math.cos(wa - la)); ra = la + Math.round(rel / (Math.PI / 2)) * (Math.PI / 2); }
-    p.sta -= ER.roll * L0.cost; p.st = 'roll'; p.roll = p.rollLen = L0.len; p.rollSp = L0.sp; p.ri0 = L0.i0; p.ri1 = L0.i1; p.rollA = ra; p.a = ra; }
-  else { p.sta -= ER.back; p.st = 'back'; p.roll = p.rollLen = 0.55; }
+function doRoll(wl, wa) { var p = P, L0 = p.crouch && wl > 0.2 ? LOADS.crouch : LOADS[loadOf()]; p.staWait = 0.5; p.qs = 0; p.rt = 0; p.spdS = 0; p.buf = null; // update 278
+  if (wl > 0.2) { var ra = wa, side = 0; if (LOCK && LOCK.hp > 0) { var la = Math.atan2(LOCK.x - p.x, LOCK.z - p.z), rel = Math.atan2(Math.sin(wa - la), Math.cos(wa - la)), q = Math.round(rel / (Math.PI / 2)); ra = la + q * (Math.PI / 2); side = Math.abs(q) === 1; }
+    p.sta -= ER.roll * L0.cost; p.st = 'roll'; p.rl = L0; p.rd = side ? L0.side : L0.d; p.roll = p.rollLen = L0.len; p.rollA = ra; p.a = ra; }
+  else { p.crouch = 0; p.sta -= ER.back; p.st = 'back'; p.rl = LOADS.back; p.rd = LOADS.back.d; p.roll = p.rollLen = LOADS.back.len; }
+  if (p.st === 'roll' && L0 !== LOADS.crouch) p.crouch = 0;
   sfx.noise(0.14, 0.07, L0 === LOADS.heavy ? 300 : 600); sfx.tone('sine', 110, 60, 0.1, 0.04); }
 var erStartAtk = startAtk;
 startAtk = function (heavy, combo, o) { o = o || {}; var p = P; erStartAtk(heavy, combo); var A = p.atk; if (!A || A.crit) return;
@@ -2718,7 +2760,7 @@ stepFoes = function (dt) { var was = P && P.crouch && P.hp > 0 ? FOE.map(functio
     if (d > (ang < 1.2 ? 6 : 2.5)) { f.st = was[i]; f.x = at[i][0]; f.z = at[i][1]; f.a = at[i][2]; f.y = at[i][3]; f.mv = null; } }); };
 /* poses for the new states */
 var erPoseOf = poseOf;
-poseOf = function (e, isP) { if (!isP) return erPoseOf(e, isP); var r0 = e.roll; if (e.st === 'roll' && e.rollLen) e.roll = r0 / e.rollLen * 0.62; var Q = erPoseOf(e, isP); e.roll = r0;
+poseOf = function (e, isP) { if (!isP) return erPoseOf(e, isP); var r0 = e.roll; if ((e.st === 'roll' || e.st === 'back') && e.rl && !e.qs) e.roll = Math.max(0, 1 - Math.min(1, (e.rt || 0) / e.rl.can)) * (e.st === 'roll' ? 0.62 : 0.55); else if (e.st === 'roll' && e.rollLen) e.roll = r0 / e.rollLen * 0.62; var st0 = e.st; if (st0 === 'skid') e.st = 'idle'; var Q = erPoseOf(e, isP); e.roll = r0; e.st = st0;
   if (e.hp <= 0) return Q;
   if (e.st === 'roll' && e.qs) { Q = pose0(); Q.lean = 0.35; Q.y = -0.2; Q.hip = [0.9, -0.5]; Q.kn = [1.0, 0.3]; Q.sh[0] = [0.4, 0.6, 0]; Q.sh[1] = [0.8, 0.3, 0.2]; Q.el = [0.6, 0.8]; return Q; }
   if (e.st === 'down') { var k = 1 - e.downT / e.downLen; poseDown(Q, k < 0.7 ? Math.min(1, k * 5) : Math.max(0, 1 - (k - 0.7) / 0.3), e.hitDir !== 'b'); }
@@ -2965,7 +3007,7 @@ poseOf = function (e, isP) { var Q = p148(e, isP); if (!isP || e.hp <= 0) return
   if (e.st === 'roll' && !e.qs && !e.atk) { Q = pose0(); poseRollER(Q, e); return Q; }
   if (e.st === 'back' && !e.atk) { Q = pose0(); poseBackER(Q, e); return Q; }
   if (e.st === 'drink') poseDrinkER(Q, e);
-  if (e.jsq > 0 && !e.atk) { var q = 1 - e.jsq / 0.1; Q.y = -0.16 * q; Q.kn = [0.9 * q + 0.1, 0.8 * q + 0.1]; Q.hip = [0.6 * q, 0.5 * q]; Q.lean = 0.3 * q; Q.sh[0] = [-0.5 * q, 0.2]; Q.sh[1] = [-0.3 * q, 0.2, 0.1]; Q.ank = [Q.hip[0] - Q.kn[0], Q.hip[1] - Q.kn[1]]; }
+  if (e.jsq > 0 && !e.atk) { var q = Math.min(1, (ER.squat - e.jsq) / 0.1); /* update 278: the squat is 6 frames now */ Q.y = -0.16 * q; Q.kn = [0.9 * q + 0.1, 0.8 * q + 0.1]; Q.hip = [0.6 * q, 0.5 * q]; Q.lean = 0.3 * q; Q.sh[0] = [-0.5 * q, 0.2]; Q.sh[1] = [-0.3 * q, 0.2, 0.1]; Q.ank = [Q.hip[0] - Q.kn[0], Q.hip[1] - Q.kn[1]]; }
   else if (e.fall && e.jump && !e.atk && e.st !== 'roll' && e.st !== 'back') { var up = e.vy > 0 ? 1 : Math.max(0, 1 + e.vy / 6);
     Q.hip = [lerp(0.5, 1.35, up), lerp(-0.1, 0.1, up)]; Q.kn = [lerp(0.8, 1.7, up), lerp(0.5, 1.2, up)]; Q.sh[0] = [0.4, 0.9]; Q.sh[1] = [0.3, 0.8, 0.2]; Q.el = [0.6, 0.6]; Q.lean = 0.12; Q.ank = [Q.hip[0] - Q.kn[0] + 0.3, Q.hip[1] - Q.kn[1] + 0.3]; }
   else if (e.landT > 0 && !e.atk && e.st !== 'down') { var lk = Math.min(1, e.landT / 0.22); Q.y = -0.3 * lk; Q.kn = [1.3 * lk, 1.15 * lk]; Q.hip = [0.95 * lk, 0.8 * lk]; Q.lean = 0.35 * lk; Q.sh[0] = [0.3, 0.6 * lk]; Q.ank = [Q.hip[0] - Q.kn[0], Q.hip[1] - Q.kn[1]]; }
