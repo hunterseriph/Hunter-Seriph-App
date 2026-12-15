@@ -3788,7 +3788,7 @@ function stepFoot(dt) {
   stepWeapon(dt, mi);
   if (KIT.pressed('rb') || KIT.pressed('swap')) nextWeapon(1);
   // use: a vehicle, a door, a person to talk to
-  if (KIT.pressed('y') && !G.cut && !G.talk) { var cn = carNear(), un = nearestUse(); if (cn && (!un || dist2(cn.x, cn.z, P.x, P.z) < dist2(un.x, un.z, P.x, P.z))) enterNearest(); else if (!useNear()) enterNearest(); }
+  if (!G.cut && !G.talk) { var tch280 = TOUCHUI() && !KIT.gamepad; /* update 280: Triangle the car, Square the rest */ if (tch280 || !KIT.pressedRaw ? KIT.pressed('y') : KIT.pressedRaw('y')) { var cn = carNear(), un = tch280 ? nearestUse() : null; if (cn && (!un || dist2(cn.x, cn.z, P.x, P.z) < dist2(un.x, un.z, P.x, P.z))) enterNearest(); else if (!un || !useNear()) enterNearest(); } else if (!tch280 && KIT.pressedRaw && KIT.pressedRaw('use')) useNear(); }
 }
 function useNear() { // doors and people with something to say come before vehicles
   var u = nearestUse(); if (!u) return false; u.fn(); return true;
@@ -4047,7 +4047,7 @@ function boom(x, y, z, r, by) {
 /* the touch buttons say what they do in a car, a helicopter or a plane */
 var PADMODE = '';
 function padMode() { var m = !P || G.mode !== 'play' ? 'foot' : P.state === 'car' && P.veh ? (P.veh.t.cls === 'heli' ? 'heli' : P.veh.t.cls === 'plane' ? 'plane' : 'car') : 'foot'; if (m === PADMODE) return; PADMODE = m;
-  var L = { foot: ['RUN', 'JUMP', 'HIT', 'CAR', 'AIM', 'SWAP'], car: ['BRAKE', 'GAS', 'H.BRAKE', 'EXIT', 'LOOK', 'RADIO'], heli: ['DOWN', 'UP', '', 'EXIT', 'LOOK', 'RADIO'], plane: ['BRAKE', 'THRUST', '', 'EXIT', 'LOOK', 'RADIO'] }[m];
+  var L = { foot: ['ROLL / RUN', 'JUMP', 'HIT / FIRE', 'CAR / USE', 'AIM / BLOCK', 'SWAP'], car: ['BRAKE', 'GAS', 'H.BRAKE', 'EXIT', 'LOOK', 'RADIO'], heli: ['DOWN', 'UP', '', 'EXIT', 'LOOK', 'RADIO'], plane: ['BRAKE', 'THRUST', '', 'EXIT', 'LOOK', 'RADIO'] }[m];
   try { var b = document.querySelectorAll('#acts .pbtn small'); for (var i = 0; i < b.length && i < L.length; i++) b[i].textContent = L[i]; } catch (e) {} }
 
 /* update 156: cars hit each other by their real boxes (the old round test made cars bump from 3 m away) */
@@ -4158,13 +4158,13 @@ function stepPeds(dt) {
       var chase = d2p < (p.cop ? 120 : 45); if (p.kind === 'zombie' || p.kind === 'robot' || p.kind === 'goon' || p.gang || p.angry || p.cop) {
         if (chase) { p.state = 'fight'; var tg = P.state === 'car' && P.veh ? P.veh : P; tx = tg.x - p.x; tz = tg.z - p.z; spd = p.kind === 'zombie' ? 1.6 + (dayLight(G.time) < 0.3 ? 1.8 : 0) : p.kind === 'robot' ? 2.6 : 4.2;
           var rng = p.wpn ? 16 : 1.3; if (d2p < rng && p.cool <= 0 && (P.state === 'foot' || p.wpn)) { p.cool = p.wpn ? WPN[p.wpn].rate * 3 + rnd(0, 0.6) : 1.1; p.atkT = 0.35; p.tgt = P;
-            if (p.wpn) shoot(p, WPN[p.wpn]); else if (P.state === 'foot') { hurtPlayer(p.kind === 'zombie' ? 9 : p.kind === 'robot' ? 12 : 6, p); if (p.cop && SV.wanted <= 1 && P.sp < 1.5) bustTry(p); } }
-          if (d2p < rng * 0.7) spd = 0; } else p.state = 'walk'; } }
+            if (p.wpn) shoot(p, WPN[p.wpn]); else if (P.state === 'foot') { p.hitAt280 = 0.22; p.hitD280 = p.kind === 'zombie' ? 9 : p.kind === 'robot' ? 12 : 6; p.atkT = p.atkL = 0.5; if (p.cop && SV.wanted <= 1 && P.sp < 1.5) bustTry(p); } }
+          if (d2p < rng * 0.7) { spd = 0; if (!p.wpn && p.cool > 0.25 && P.state === 'foot') { var cs280 = p.id < 0.5 ? 1 : -1; tx = (P.z - p.z) * cs280; tz = -(P.x - p.x) * cs280; spd = 0.8; } } } else p.state = 'walk'; } }
     else if (p.fear > 0) { p.fear -= dt; p.state = 'flee'; var ffx = p.fxT > G.t - 0.6 ? p.fx : P.x, ffz = p.fxT > G.t - 0.6 ? p.fz : P.z; tx = p.x - ffx; tz = p.z - ffz; spd = 5.5; /* update 196: they run from whatever is after them */ if (Math.random() < dt * 0.3 && p.sayT <= 0) say(p, pick(SCREAMS)); }
     else if (p.state === 'idle' || p.state === 'event') { tx = 0; tz = 0; }
     else if (p.E) { var E = p.E, off = p.side * (E.w / 2 + 2.0); p.s += 1.25 * dt; if (p.s > E.len) { var nd = RN[p.back ? E.a : E.b], opts = nd.e.filter(function (e) { return e !== E.i; }); var ne = RE[opts.length ? pick(opts) : E.i]; p.back = ne.b === nd.i; p.E = ne; p.s = 0; }
       var pt = edgeAt(p.E, p.s, p.back, off); tx = pt.x - p.x; tz = pt.z - p.z; if (Math.hypot(tx, tz) > 6) { p.x = pt.x; p.z = pt.z; } spd = 1.25 + (p.id * 0.4); }
-    var l = Math.hypot(tx, tz); if (l > 0.05 && spd > 0) { var mvx = tx / l * spd, mvz = tz / l * spd; p.vx += (mvx - p.vx) * Math.min(1, dt * 6); p.vz += (mvz - p.vz) * Math.min(1, dt * 6); p.a += angDiff(p.a, Math.atan2(p.vx, p.vz)) * Math.min(1, dt * 8); } else { p.vx *= 0.8; p.vz *= 0.8; if (p.state === 'fight') p.a += angDiff(p.a, Math.atan2(P.x - p.x, P.z - p.z)) * Math.min(1, dt * 8); }
+    var l = Math.hypot(tx, tz); if (l > 0.05 && spd > 0) { var mvx = tx / l * spd, mvz = tz / l * spd; p.vx += (mvx - p.vx) * Math.min(1, dt * 6); p.vz += (mvz - p.vz) * Math.min(1, dt * 6); if (!(p.state === 'fight' && d2p < 3) && Math.hypot(p.vx, p.vz) > 0.3) p.a += clamp(angDiff(p.a, Math.atan2(p.vx, p.vz)) * Math.min(1, dt * 7), -6 * dt, 6 * dt); } else { p.vx *= 0.8; p.vz *= 0.8; if (p.state === 'fight') p.a += angDiff(p.a, Math.atan2(P.x - p.x, P.z - p.z)) * Math.min(1, dt * 8); }
     var nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, c = collide(nx, nz, 0.3, p.y, 1.7); nx += c.x; nz += c.z; if (!isWaterK(kAt(nx, nz))) { p.x = nx; p.z = nz; } vehPush(p, 0.3);
     p.y = standY(p.x, p.z, p.y + 0.5); p.sp = Math.hypot(p.vx, p.vz); p.ph += dt * p.sp * 2.4; p.atkT = Math.max(0, (p.atkT || 0) - dt);
     if (p.sayT <= 0 && d2p < 6 && Math.random() < dt * 0.08 && P.state === 'foot' && !p.hostile) say(p, lineFor(p));
@@ -6282,11 +6282,11 @@ function drawHud() {
   // the prompt for whatever is near
   var u = P.state === 'foot' ? nearestUse() : null, pr = u ? (u.label || 'USE') : null; if (!pr && P.state === 'foot' && !G.cut) { var nv = null; VEH.forEach(function (v) { if (!v.dead && Math.abs(P.y - v.y) < 2.5 && dist2(P.x, P.z, v.x, v.z) < Math.pow(v.t.len * 0.6 + 2, 2)) nv = v; }); if (nv) pr = (nv.driver ? 'STEAL ' : 'GET IN ') + nv.t.n.toUpperCase(); }
   if (P.state === 'car') pr = G.carUse ? G.carUse.label : null;
-  if (G.seat) pr = (G.seat.lit || (typeof holding === 'function' && holding(G.seat)) ? (holding(G.seat) ? 'PUFF PUFF   ' : 'PASSED ROUND   ') : (typeof sameSeat === 'function' && sameSeat(G.seat) && sameSeat(G.seat).lit) ? 'WAIT FOR IT   ' : (TOUCHUI() ? 'X' : KIT.gamepad ? 'B' : 'C') + '  LIGHT A JOINT (' + (SV.joints || 0) + ')   ') + (TOUCHUI() ? 'Y' : KEYY()) + '  STAND UP';
-  if (G.seat && G.seat.s && G.seat.s.spray && pr) pr = (TOUCHUI() || KIT.gamepad ? 'A' : 'SPACE') + '  SPRAYSTATION   ' + pr; /* update 237: the sofa in front of the SprayStation */
-  if (G.fish) pr = G.fish.st === 'bite' ? '!!  PRESS A NOW  !!' : 'WAITING FOR A BITE...   ' + (TOUCHUI() ? 'Y' : KEYY()) + '  STOP';
+  if (G.seat) pr = (G.seat.lit || (typeof holding === 'function' && holding(G.seat)) ? (holding(G.seat) ? 'PUFF PUFF   ' : 'PASSED ROUND   ') : (typeof sameSeat === 'function' && sameSeat(G.seat) && sameSeat(G.seat).lit) ? 'WAIT FOR IT   ' : BTN280('fire') + '  LIGHT A JOINT (' + (SV.joints || 0) + ')   ') + BTN280('use') + '  STAND UP';
+  if (G.seat && G.seat.s && G.seat.s.spray && pr) pr = BTN280('jump') + '  SPRAYSTATION   ' + pr; /* update 237: the sofa in front of the SprayStation */
+  if (G.fish) pr = G.fish.st === 'bite' ? '!!  PRESS ' + BTN280('jump') + ' NOW  !!' : 'WAITING FOR A BITE...   ' + BTN280('use') + '  STOP';
   if (pr && (G.seat || G.fish)) { var lw0 = tw2(pr, 7) + 14, py1 = Hd * (up ? 0.52 : 0.7); ctx.fillStyle = 'rgba(7,4,5,0.8)'; ctx.fillRect(Wd / 2 - lw0 / 2, py1, lw0, 14); ctx.strokeStyle = G.fish && G.fish.st === 'bite' ? '#ffe36a' : '#c4121c'; ctx.strokeRect(Wd / 2 - lw0 / 2 + 0.5, py1 + 0.5, lw0 - 1, 13); tx(pr, Wd / 2 - lw0 / 2 + 7, py1 + 4, { col: '#ffe36a', size: 7 }); pr = null; }
-  if (pr) { var lab = (TOUCHUI() ? 'Y' : KEYY()) + '  ' + pr, lw = tw2(lab, 7) + 14; ctx.fillStyle = 'rgba(7,4,5,0.8)'; ctx.fillRect(Wd / 2 - lw / 2, Hd * (up ? 0.52 : 0.7), lw, 14); ctx.strokeStyle = '#c4121c'; ctx.strokeRect(Wd / 2 - lw / 2 + 0.5, Hd * (up ? 0.52 : 0.7) + 0.5, lw - 1, 13); tx(lab, Wd / 2 - lw / 2 + 7, Hd * (up ? 0.52 : 0.7) + 4, { col: '#ffe36a', size: 7 }); }
+  if (pr) { var lab = (u ? BTN280('use') : BTN280('car')) + '  ' + pr, lw = tw2(lab, 7) + 14; ctx.fillStyle = 'rgba(7,4,5,0.8)'; ctx.fillRect(Wd / 2 - lw / 2, Hd * (up ? 0.52 : 0.7), lw, 14); ctx.strokeStyle = '#c4121c'; ctx.strokeRect(Wd / 2 - lw / 2 + 0.5, Hd * (up ? 0.52 : 0.7) + 0.5, lw - 1, 13); tx(lab, Wd / 2 - lw / 2 + 7, Hd * (up ? 0.52 : 0.7) + 4, { col: '#ffe36a', size: 7 }); }
   // speech over heads
   PEDS.forEach(function (p) { if (!p.said || p.sayT <= 0 || p.dead) return; var s = R3.project(p.x, p.y + 2.3, p.z); if (!s || dist2(p.x, p.z, P.x, P.z) > 30 * 30) return; drawBubble(p.said, s.x, s.y); });
   // aiming: the target ring
@@ -6333,7 +6333,7 @@ function mapWay(x, z) { var M0 = G.mapOpen; SV.way = SV.way && Math.hypot(SV.way
 function stepMap(dt) {
   var M0 = G.mapOpen, s = KIT.stick(0), r = KIT.stick(1); M0.x = clamp(M0.x + s.x * 420 * dt / M0.zoom, 0, WX); M0.z = clamp(M0.z + s.y * 420 * dt / M0.zoom, 0, WZ);
   M0.zoom = clamp(M0.zoom * (1 - r.y * dt * 1.8) * (KIT.held('rb') ? 1 + dt * 1.8 : 1) / (KIT.held('lb') ? 1 + dt * 1.8 : 1), 0.5, 6);
-  if (KIT.pressed('a')) mapWay(M0.x, M0.z); if (KIT.pressed('x')) { SV.way = null; sfx.play('select'); } if (KIT.pressed('y')) { M0.x = P.x; M0.z = P.z; }
+  if (KIT.pressed('a')) mapWay(M0.x, M0.z); if (KIT.pressed('x') || KIT.pressed('use')) { SV.way = null; sfx.play('select'); } if (KIT.pressed('y')) { M0.x = P.x; M0.z = P.z; }
   if (KIT.pressed('b') || KIT.pressed('start') || KIT.pressed('pause')) mapClose();
 }
 function drawMap() {
@@ -6348,7 +6348,7 @@ function drawMap() {
   ctx.strokeStyle = '#ff2630'; ctx.beginPath(); ctx.moveTo(Wd / 2 - 6, Hd / 2); ctx.lineTo(Wd / 2 + 6, Hd / 2); ctx.moveTo(Wd / 2, Hd / 2 - 6); ctx.lineTo(Wd / 2, Hd / 2 + 6); ctx.stroke();
   tx('CUM CITY', 104, 12, { col: '#c4121c', size: 16, font: 'title' }); tx(districtName(M0.x, M0.z), 104, 32, { col: '#f1e7d0', size: 8 });
   if (SV.way) { var wp = W2S(SV.way[0], SV.way[1]); ctx.fillStyle = '#12040a'; ctx.beginPath(); ctx.arc(wp[0], wp[1], 5, 0, 6.3); ctx.fill(); ctx.fillStyle = '#ff2630'; ctx.beginPath(); ctx.arc(wp[0], wp[1], 3.5, 0, 6.3); ctx.fill(); }
-  tx(TOUCHUI() ? 'DRAG TO MOVE · PINCH TO ZOOM · TAP TO MARK A PLACE' : KIT.gamepad ? 'A MARK · X CLEAR · Y YOU · LB/RB ZOOM · B BACK' : 'DRAG TO MOVE · WHEEL TO ZOOM · CLICK TO MARK · ESC BACK', 10, Hd - 14, { col: '#a6968f', size: 6 });
+  tx(TOUCHUI() ? 'DRAG TO MOVE · PINCH TO ZOOM · TAP TO MARK A PLACE' : KIT.gamepad ? PADN280('A') + ' MARK · ' + PADN280('X') + ' CLEAR · ' + PADN280('Y') + ' YOU · ' + PADN280('LB/RB') + ' ZOOM · ' + PADN280('B') + ' BACK' : 'DRAG TO MOVE · WHEEL TO ZOOM · CLICK TO MARK · ESC BACK', 10, Hd - 14, { col: '#a6968f', size: 6 });
   mapBtns().forEach(function (b) { KIT.panel(b.x, b.y, b.w, b.h); tx(b.t, b.x + b.w / 2 - tw2(b.t, b.t.length > 1 ? 7 : 12) / 2, b.y + b.h / 2 - (b.t.length > 1 ? 4 : 7), { col: b.id === 'close' ? '#ff2630' : '#ffe36a', size: b.t.length > 1 ? 7 : 12 }); });
 }
 (function () { DIST.forEach(function (d) { var sx = 0, sz = 0, n = 0; for (var j = 0; j < MH; j += 6) for (var i = 0; i < MW; i += 6) if (DM[j * MW + i] === d.i) { sx += i; sz += j; n++; } if (n > 20 && d.id !== 'sea' && d.id !== 'country') { d.cx = sx / n * CT; d.cz = sz / n * CT; } }); })();
@@ -6935,7 +6935,7 @@ function update(dt) {
   else if (P.state === 'foot') stepFoot(dt);
   else if (P.state === 'enter') stepEnter(dt);
   else if (P.state === 'car' && P.veh) { var inp = vehInput(); stepVehicle(P.veh, inp, dt); carHits(dt); P.x = P.veh.x; P.z = P.veh.z; P.y = P.veh.y; G.lookBack = (KIT.held('lb') || gpHeld(11)) && P.veh.t.cls === 'car';
-    if (KIT.pressed('y') && !G.cut) { if (G.carUse && !G.mission) G.carUse.fn(); else exitVehicle(); } if (KIT.pressed('rb') || gpPressed(15)) radioNext(); if (gpPressed(14)) radioPrev(); if (gpPressed(13)) mapMenu(null); SV.stats.miles += Math.abs(P.veh.sp) * dt / 1609;
+    if ((KIT.pressedRaw ? KIT.pressedRaw('y') : KIT.pressed('y')) && !G.cut) { if (G.carUse && !G.mission) G.carUse.fn(); else exitVehicle(); } if (KIT.pressed('rb') || gpPressed(15)) radioNext(); if (gpPressed(14)) radioPrev(); if (gpPressed(13)) mapMenu(null); if (P.veh) SV.stats.miles += Math.abs(P.veh.sp) * dt / 1609; /* update 280: getting out cleared P.veh before this line (an error every time) */
     if (P.veh && P.veh.t.cls === 'car' && dayLight(G.time) < 0.5) { var v = P.veh; G.headlight = { p: [v.x + Math.sin(v.a) * v.t.len * 0.5, v.y + 0.9, v.z + Math.cos(v.a) * v.t.len * 0.5], d: [Math.sin(v.a) * 0.96, -0.25, Math.cos(v.a) * 0.96], c: [1.6, 1.4, 1.1] }; } else G.headlight = null; }
   if (P.state !== 'car') G.headlight = null;
   stepCamera(dt);
@@ -7032,14 +7032,14 @@ function drawPed(p) {
   else if (p.pose) p.pose(Q, p);
   else if (p.kind === 'zombie') poseZombie(Q, p.ph, Math.min(1, p.sp / 1.5));
   else { if (p.sp > 0.3) poseWalk(Q, p.ph, Math.min(1, p.sp / 1.5), p.sp > 3); if (p.state === 'flee') { Q.sh[0] = [2.4, 0.5, 0]; Q.sh[1] = [2.4, 0.5, 0]; } if (p.handsUp) poseHandsUp(Q); if (p.cower) poseCower(Q); }
-  if (p.atkT > 0) { if (p.wpn) poseAim(Q, 'handgun', p.atkT); else posePunch(Q, 1 - p.atkT / 0.35); } else if (p.wpn && p.state === 'fight') poseAim(Q, 'handgun', 0);
+  if (p.atkT > 0) { if (p.wpn) poseAim(Q, 'handgun', p.atkT); else posePunch(Q, 1 - p.atkT / (p.atkL || 0.35)); } else if (p.wpn && p.state === 'fight') poseAim(Q, 'handgun', 0);
   if (p.who === 'tb' && typeof tbTwitch === 'function') tbTwitch(Q, p);
   drawPerson(p.rig, p.x, p.y, p.z, p.a, Q, { held: p.wpn ? RIGS[WPN[p.wpn].mesh] : p.holding ? RIGS[p.holding] : null, heldP: -Math.PI / 2, flash: p.flash > 0 ? [0.6, 0, 0] : null, sc: p.sc, noShadow: dist2(p.x, p.z, CAM.x, CAM.z) > 625 });
   p.flash = Math.max(0, (p.flash || 0) - 1 / 60);
 }
 function drawCutBars() { var ctx = KIT.ctx, h = KIT.H * 0.1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, KIT.W, h); ctx.fillRect(0, KIT.H - h, KIT.W, h);
   if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); }
-  tx(TOUCHUI() ? 'TAP TO SKIP' : 'A: NEXT', KIT.W - 60, 6, { col: '#a6968f', size: 6 }); }
+  tx(TOUCHUI() ? 'TAP TO SKIP' : (KIT.gamepad ? PADN280('A') : 'SPACE') + ': NEXT', KIT.W - 60, 6, { col: '#a6968f', size: 6 }); }
 /* ---------- menus ---------- */
 function pauseMenu() { if (G.mode === 'map') { mapClose(); return; } if (G.phone) { phoneClose(); return; } if (G.mode !== 'play' || !P) return; persist(); KIT.menu({ cls: 'clear', title: 'Paused', sub: districtName(P.x, P.z) + ' · ' + SEASONS[season()] + ' · $' + Math.floor(SV.money).toLocaleString('en-GB'), items: [
   { label: 'CARRY ON', back: true, def: true, fn: KIT.closeMenu }, { label: 'MAP', fn: function () { mapMenu(); } }, { label: 'MISSIONS', fn: missionsMenu }, { label: 'THE MYSTERY', fn: mysteryMenu }, { label: 'STATS', fn: statsMenu },
@@ -7047,7 +7047,7 @@ function pauseMenu() { if (G.mode === 'map') { mapClose(); return; } if (G.phone
 function statsMenu() { var s = SV.stats; KIT.menu({ title: 'Stats', html: '<p>Money earned: $' + Math.floor(s.earned).toLocaleString('en-GB') + '<br>Miles driven: ' + s.miles.toFixed(1) + '<br>People flattened or worse: ' + s.kills + '<br>Wasted: ' + s.deaths + ' · Busted: ' + s.busted + '<br>Shops robbed: ' + s.robbed + '<br>Stunt jumps: ' + Object.keys(SV.stuntsDone).length + ' of ' + STUNTS.length + '<br>Street races won: ' + Object.keys(SV.races).length + ' of ' + RACES.length + '<br>Lost Loads found: ' + Object.keys(SV.packages).length + ' of ' + PACKAGES.length + '<br>Mystery clues: ' + Object.keys(SV.clues).length + ' of ' + CLUES.length + '<br>Houses owned: ' + SV.houses.length + ' · Cars in your garages: ' + SV.cars.length + '<br>Missions done: ' + Object.keys(SV.done).length + ' of ' + MISSIONS.length + '</p>', items: [{ label: 'BACK', back: true, fn: pauseMenu }] }); }
 function optsMenu() { KIT.menu({ title: 'Options', items: [R3.resItem(optsMenu), { label: 'VIEW DISTANCE: ' + (VIEWR >= 380 ? 'FAR' : VIEWR >= 300 ? 'NORMAL' : 'NEAR'), fn: function () { VIEWR = VIEWR >= 380 ? 200 : VIEWR >= 300 ? 400 : 300; try { localStorage.setItem('ccn-view', VIEWR); } catch (e) {} optsMenu(); } },
   { label: 'RADIO: ' + (SV.radioOff ? 'OFF' : 'ON'), fn: function () { SV.radioOff = !SV.radioOff; if (SV.radioOff) radioOff(); optsMenu(); } }, { label: 'PLANE STICK: ' + (SV.planePilot ? 'PULL BACK TO CLIMB' : 'PUSH UP TO CLIMB'), fn: function () { SV.planePilot = !SV.planePilot; persist(); optsMenu(); } }, { label: 'RADIO AND MUSIC: ' + Math.round(SND.radio * 100) + '%', hso: sndRow('radio', 'RADIO AND MUSIC') }, { label: 'SOUND EFFECTS: ' + Math.round(SND.sfx * 100) + '%', hso: sndRow('sfx', 'SOUND EFFECTS') }, { label: 'VOICES: ' + Math.round(SND.voice * 100) + '%', hso: sndRow('voice', 'VOICES') }, { label: 'FULL SCREEN: ' + (fullOn() ? 'ON' : 'OFF'), fn: function () { fullSet(!fullOn()); optsMenu(); } }, { label: 'BACK', back: true, fn: function () { if (G.mode === 'play') pauseMenu(); else titleMenu(); } }] }); }
-function helpMenu() { KIT.menu({ title: 'How to Play', html: '<p><b>Controller (like GTA):</b> left stick moves, right stick looks. On foot: <b>A</b> hold to sprint, tap to roll (backstep with the stick still), <b>X</b> jump, <b>B</b> punch / hit, <b>LT</b> aim, <b>RT</b> shoot, <b>LB</b> next weapon, <b>Y</b> gets in a car, goes through a door or talks. Driving: <b>RT</b> accelerate, <b>LT</b> brake and reverse, <b>RB</b> handbrake, <b>Y</b> get out, <b>d-pad left / right</b> radio station, <b>d-pad down</b> map, click the right stick to look behind. <b>Planes:</b> GAS is the throttle, the stick steers and climbs (push up to climb; Options can flip it). Once it is fast enough it lifts off by itself.</p><p><b>Touch:</b> the buttons say what they do and change when you get in a car (GAS, BRAKE, H.BRAKE, EXIT, LOOK, RADIO).</p><p><b>Keyboard:</b> WASD move, Shift hold to sprint, tap to roll, Space jump / gas, X brake, C hit / handbrake, Q aim, E or F car / door / talk, R radio / next weapon, M map.</p><p>Yellow markers are missions. Do crime and the police come: lose them out of sight or wash your car at The Cream Wash. Buy houses at Load Estates to save and keep cars. Cars at Cum Motors. Guns at Saba\'s.</p>', items: [{ label: 'BACK', back: true, fn: function () { if (G.mode === 'play') pauseMenu(); else titleMenu(); } }] }); }
+function helpMenu() { KIT.menu({ title: 'How to Play', html: '<p><b>Controller</b> (PlayStation, with Xbox in brackets): left stick moves, right stick looks. On foot: <b>\u25cb (B)</b> tap to roll (backstep with the stick still), hold to run, <b>\u2715 (A)</b> jump, <b>R2 (RT)</b> shoot, punch or swing (press again for the next hit of the combo), <b>L2 (LT)</b> aim a gun, or block with fists or a melee weapon, <b>L1 (LB)</b> next weapon, <b>\u25b3 (Y)</b> get in a car, <b>\u25a1 (X)</b> talk, open doors and use things. Driving: <b>R2 (RT)</b> accelerate, <b>L2 (LT)</b> brake and reverse, <b>R1 (RB)</b> handbrake, <b>\u25b3 (Y)</b> get out, <b>d-pad left / right</b> radio station, <b>d-pad down</b> map, click the right stick to look behind. <b>Planes:</b> GAS is the throttle, the stick steers and climbs (push up to climb; Options can flip it). Once it is fast enough it lifts off by itself.</p><p><b>Touch:</b> the buttons say what they do and change when you get in a car (GAS, BRAKE, H.BRAKE, EXIT, LOOK, RADIO).</p><p><b>Keyboard:</b> WASD move, Shift tap to roll, hold to run, Space jump / gas, X brake, C hit / shoot / handbrake, Q aim / block, F car, E talk / door / use, R radio / next weapon, M map.</p><p>Yellow markers are missions. Do crime and the police come: lose them out of sight or wash your car at The Cream Wash. Buy houses at Load Estates to save and keep cars. Cars at Cum Motors. Guns at Saba\'s.</p>', items: [{ label: 'BACK', back: true, fn: function () { if (G.mode === 'play') pauseMenu(); else titleMenu(); } }] }); }
 function titleMenu() {
   G.mode = 'title'; P = null; KIT.closeMenu(); if (typeof radioOff === 'function') radioOff(); music.play('ccntitle');
   var started = SV.intro;
@@ -7061,9 +7061,9 @@ function drawTitleBack() { // a slow flight over the city behind the menu
 }
 function flyStep(dt) { var s = KIT.stick(0), r = KIT.stick(1), c = G.fly; c.yaw -= r.x * dt * 1.6; c.pit = clamp(c.pit - r.y * dt * 1.2, -1.4, 1.2); var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sp = 60; c.x += (fx * -s.y - fz * s.x) * sp * dt; c.z += (fz * -s.y + fx * s.x) * sp * dt; CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.at = [c.x + fx * Math.cos(c.pit), c.y + Math.sin(c.pit), c.z + fz * Math.cos(c.pit)]; }
 try { var vr = +localStorage.getItem('ccn-view'); if (vr) VIEWR = vr; else if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) VIEWR = 240; } catch (e) {} // update 156: phones see a little less by default (less to build and keep)
-KIT.setKeymap({ Shift: 'run', KeyG: 'swap', KeyH: 'hb', KeyT: 'phone', KeyI: 'sup', KeyK: 'sdown', KeyJ: 'sleft', KeyL: 'sright', KeyQ: 'lb', KeyR: 'rb', KeyE: 'y', KeyF: 'y', KeyX: 'b', ShiftLeft: 'run', ShiftRight: 'run', Space: 'a', KeyZ: 'a', KeyC: 'x', ControlLeft: 'x', KeyM: 'map', Tab: 'rb' });
-KIT.start({ padIdle: function () { return !!G.spray || !!SNK || !!window.PGON200; /* update 200: in a phone game the controller plays the game, it does not walk round the screen's buttons */ }, onSelect: function () { /* update 162: Select is HELD to leave a SprayStation game (sprayHoldLoop) */ }, w: W, h: H, flex: 720, padKeys: { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown', a: 'Shift', b: 'c', x: 'z', y: 'f', lb: 'g', rb: 'h' }, update: update, draw: draw, onPause: pauseMenu, startPauses: true, idleUpdate: function (dt) { if (G.mode === 'play' && typeof netStep === 'function') netStep(dt); if (G.mode === 'play' && typeof stepRadio === 'function') stepRadio(dt); },
-  pad: { sticks: true, btns: [{ k: 'b', label: 'B', sub: 'RUN' }, { k: 'a', label: 'A', sub: 'JUMP' }, { k: 'x', label: 'X', sub: 'HIT' }, { k: 'y', label: 'Y', sub: 'CAR' }, { k: 'lb', label: 'LB', sub: 'AIM' }, { k: 'rb', label: 'RB', sub: 'SWAP' }] } });
+KIT.setKeymap({ Shift: 'run', KeyG: 'swap', KeyH: 'hb', KeyT: 'phone', KeyI: 'sup', KeyK: 'sdown', KeyJ: 'sleft', KeyL: 'sright', KeyQ: 'lb', KeyR: 'rb', KeyE: 'use', KeyF: 'y', KeyX: 'b', ShiftLeft: 'run', ShiftRight: 'run', Space: 'a', KeyZ: 'a', KeyC: 'x', ControlLeft: 'x', KeyM: 'map', Tab: 'rb' });
+KIT.start({ padIdle: function () { return !!G.spray || !!SNK || !!window.PGON200; /* update 200: in a phone game the controller plays the game, it does not walk round the screen's buttons */ }, onSelect: function () { /* update 162: Select is HELD to leave a SprayStation game (sprayHoldLoop) */ }, w: W, h: H, flex: 720, padKeys: { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown', a: 'z', b: 'Shift', x: 'e', y: 'f', lb: 'g', rb: 'h' }, update: update, draw: draw, onPause: pauseMenu, startPauses: true, idleUpdate: function (dt) { if (G.mode === 'play' && typeof netStep === 'function') netStep(dt); if (G.mode === 'play' && typeof stepRadio === 'function') stepRadio(dt); },
+  pad: { sticks: true, btns: [{ k: 'b', label: '\u25cb', sub: 'ROLL / RUN' }, { k: 'a', label: '\u2715', sub: 'JUMP' }, { k: 'x', label: 'R2', sub: 'HIT / FIRE' }, { k: 'y', label: '\u25b3', sub: 'CAR / USE' }, { k: 'lb', label: 'L2', sub: 'AIM / BLOCK' }, { k: 'rb', label: 'L1', sub: 'SWAP' }] } });
 titleMenu();
 window.__cc = { G: G, get P() { return P; }, get SV() { return SV; }, get PEDS() { return PEDS; }, get VEH() { return VEH; }, get CHUNKS() { return CHUNKS; }, startGame: startGame, persist: persist,
   flyTo: function (s) { if (!P) { startGame(false); } G.mode = 'fly'; G.fly = { x: s.x, y: s.y, z: s.z, yaw: s.yaw || 0, pit: s.pit || 0 }; flyStep(0); }, step: function (n) { for (var i = 0; i < n; i++) { KIT.tick && KIT.tick(); update(1 / 60); } } };
@@ -9065,7 +9065,7 @@ function drawSeated(rig, v, yaw, aim, held) { if (typeof rig === 'string') rig =
   drawPerson(rig, S.x, S.y, S.z, aim ? yaw : v.a, Q, { noShadow: 1, sc: sc, noDrip: 1, still: 1, held: aim && held ? held : null, heldP: -Math.PI / 2 }); }
 function canBoard() { var R = coopOther(); if (!R || !R.pv || P.state !== 'foot' || G.interior || G.cut) return null; var v = R.pv; if (v.dead || v.t.cls === 'board' || v.t.cls === 'bike' && !v.t.carry) return null;
   var reach = v.t.len * 0.6 + 2.2; return dist2(P.x, P.z, v.x, v.z) < reach * reach && Math.abs(P.y - v.y) < 2.5 ? v : null; }
-function boardPass() { var v = canBoard(); if (!v) return; P.state = 'pass'; P.passV = v; P.aim = 0; P.target = null; P.vx = P.vz = 0; sfx.play('door'); CAM.yaw = v.a; toast('Riding with ' + (isGuest() ? 'Cumhead' : 'Shithead Laboozie') + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window.'); }
+function boardPass() { var v = canBoard(); if (!v) return; P.state = 'pass'; P.passV = v; P.aim = 0; P.target = null; P.vx = P.vz = 0; sfx.play('door'); CAM.yaw = v.a; toast('Riding with ' + (isGuest() ? 'Cumhead' : 'Shithead Laboozie') + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? PADN280('LT') : 'Q') + ' to aim out of the window.'); }
 function leavePass() { var v = P.passV || (coopOther() && coopOther().pv); P.state = 'foot'; P.aim = 0; P.passV = null; if (!v) return; var L = passLocal(v), D = seatAt(v, [L[0] + v.t.wid * 0.5 + 0.9, 0, L[2]]); P.x = D.x; P.z = D.z; P.y = standY(P.x, P.z, v.y + 1.5); P.a = v.a; sfx.play('door'); }
 function stepPass(dt) { var R = coopOther(), v = R && R.pv; if (!v) { leavePass(); return; } P.passV = v;
   var S = seatAt(v, passLocal(v)); P.x = S.x; P.z = S.z; P.y = v.y; P.a = v.a; P.vx = P.vz = 0; P.sp = 0;
@@ -12613,7 +12613,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     if (KIT.pressed('y') && !G.cut && !(G.mission && MS && MS.m.steps[MS.i] && MS.m.steps[MS.i].t === 'shotgun')) { npcLeave(); return; }
     var W0 = armed(), fire = W0 && (W0.auto ? KIT.held('x') || gpHeld(7) : KIT.pressed('x') || gpPressed(7)); if (fire && P.aim && P.cool <= 0) fireFrom(v, W0); };
   function npcLeave() { var v = P.passV; P.passNPC = 0; P.state = 'foot'; P.aim = 0; P.passV = null; if (!v) return; var L = passLocal(v), D = seatAt(v, [L[0] + v.t.wid * 0.5 + 0.9, 0, L[2]]); P.x = D.x; P.z = D.z; P.y = standY(P.x, P.z, v.y + 1.5); P.a = v.a; sfx.play('door'); }
-  window.npcBoard198 = function (v) { P.state = 'pass'; P.passV = v; P.passNPC = 1; P.aim = 0; P.target = null; P.vx = P.vz = 0; sfx.play('door'); CAM.yaw = v.a; toast('Riding shotgun. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window, ' + (TOUCHUI() ? 'HIT' : KIT.gamepad ? 'RT' : 'C') + ' to shoot.', 5); };
+  window.npcBoard198 = function (v) { P.state = 'pass'; P.passV = v; P.passNPC = 1; P.aim = 0; P.target = null; P.vx = P.vz = 0; sfx.play('door'); CAM.yaw = v.a; toast('Riding shotgun. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? PADN280('LT') : 'Q') + ' to aim out of the window, ' + (TOUCHUI() ? 'HIT' : KIT.gamepad ? PADN280('RT') : 'C') + ' to shoot.', 5); };
   window.npcLeave198 = npcLeave;
   /* the shotgun step: { t: 'shotgun', who, car, at, target: { type, n, hp, crew }, msg } */
   var si = stepInit; stepInit = function (s) { if (!s || s.t !== 'shotgun') return si.apply(this, arguments); var st = MS.st; G.objective = s.msg || 'Get in the passenger seat.';
@@ -12862,7 +12862,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
       SB.cells = SB.cells || []; SB.cells[i] = [x - cell / 2, yb - cvh - 10, cell, cvh + 12]; if (i === SB.sel) { selDraw = [g, x, yb]; continue; } drawCart(c, g, x, yb, cvw, cvh, alpha, 0, t); }
     if (selDraw) drawCart(c, selDraw[0], selDraw[1], selDraw[2], cvw, cvh, alpha, 1, t);
     var g0 = SB.items[SB.sel], has = SV.carts && SV.carts[g0]; c.globalAlpha = alpha; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 20px "Archivo Narrow", sans-serif'; c.fillStyle = has ? '#f1e7d0' : '#8a7a70'; c.fillText(SPRAYGAMES[g0][0].toUpperCase() + (has ? '' : '  (NOT GOT IT)'), W / 2, H - 44);
-    c.font = '600 12px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('◀ ▶ ▲ ▼ CHOOSE     A / ENTER  ' + (has ? 'PLAY' : 'WHERE TO BUY IT') + '     B / ESC  GET UP', W / 2, H - 20); c.globalAlpha = 1; }
+    c.font = '600 12px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText(PSTXT280('◀ ▶ ▲ ▼ CHOOSE     A / ENTER  ' + (has ? 'PLAY' : 'WHERE TO BUY IT') + '     B / ESC  GET UP'), W / 2, H - 20); c.globalAlpha = 1; }
   function drawCart(c, g, x, yb, w, h, alpha, on, t) { var has = SV.carts && SV.carts[g], s = on ? 1.32 + 0.03 * Math.sin(t * 4) : 1, cw = w * s, ch = h * s, y = yb - ch - (on ? 10 : 0);
     c.save(); c.globalAlpha = alpha;
     if (on) { c.shadowColor = has ? '#ff2630' : '#8a7a70'; c.shadowBlur = 22; } c.fillStyle = '#0a0406'; c.fillRect(x - cw / 2 - 3, y - 3, cw + 6, ch + 6); c.shadowBlur = 0;
@@ -12920,7 +12920,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     L.forEach(function (q, j) { var on = SB.sel === j, y = H * 0.58 + j * 46; if (on) { c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(W / 2 - 150, y - 19, 300, 38); c.strokeStyle = A[2]; c.lineWidth = 2; c.strokeRect(W / 2 - 150, y - 19, 300, 38); }
       c.font = 'bold ' + (on ? 24 : 20) + 'px "Archivo Narrow", sans-serif'; c.fillStyle = on ? (j === 0 && Math.floor(t * 2.5) % 2 ? '#ffe36a' : '#f1e7d0') : '#8a7a70'; c.fillText(q[0], W / 2, y); });
     c.font = '600 14px "Archivo Narrow", sans-serif'; c.fillStyle = '#c8b8a8'; c.fillText('CREDIT: $' + Math.floor(SV.money).toLocaleString('en-GB'), W / 2, H * 0.58 + 104);
-    c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillText('▲ ▼ CHOOSE     A / ENTER  OK     B / ESC  WALK AWAY', W / 2, H - 24); c.globalAlpha = 1; }
+    c.font = '600 13px "Archivo Narrow", sans-serif'; c.fillText(PSTXT280('▲ ▼ CHOOSE     A / ENTER  OK     B / ESC  WALK AWAY'), W / 2, H - 24); c.globalAlpha = 1; }
   /* the cabinets in Potbelly's arcades start the cabinet scene (the $5 goes in at INSERT COIN) */
   var au217 = arcadeUses; arcadeUses = function (id, I) { var n0 = G.indoorUses.length, r = au217.apply(this, arguments), spots = cabSpots(id, I.RM), k = 0;
     for (var i = n0; i < G.indoorUses.length && k < spots.length; i++) { var u = G.indoorUses[i]; if (/^PLAY .*\(\$5\)$/.test(u.label)) { (function (c) { u.fn = function () { startCab(c); }; })(spots[k++]); } } return r; };
@@ -15839,7 +15839,7 @@ var DRIVE198 = {
       + '<div class="body"><div class="grid">' + (L.length ? L.map(function (q, i) { var T = IT[q.id]; return '<div class="card' + (i === U.sel ? ' on' : '') + '" data-k="card" data-v="' + i + '"><em>×' + q.n + '</em><b>' + T.ic + '</b><span>' + T.n + '</span></div>'; }).join('') : '<div class="empty">' + (U.mode === 'fridge' ? (U.tab === 0 ? 'The fridge is empty. Put food and ingredients in from your bag.' : 'Nothing in your bag that goes in a fridge.') : 'Nothing here yet. Vending machines, Sperm World and the shops sell things that go in your bag.') + '</div>') + '</div>'
       + '<div class="side">' + (t ? '<div class="big">' + t.ic + '</div><h3>' + t.n + '</h3><p>' + (t.d || (t.c === 'ing' ? 'An ingredient. Cook with it at the cooker in one of your homes.' : '')) + '</p>' + (t.fx ? '<div class="fx">' + fxText(t.fx) + '</div>' : '') + (t.rec ? '<p style="font-size:12px">Made from ' + t.rec.map(function (r) { return IT[r].ic + ' ' + IT[r].n; }).join(', ') + '</p>' : '') + '<p>You have ' + it.n + '</p>'
         + '<div class="btns">' + B.map(function (b, i) { return '<b class="bt' + (U.focus === 'btn' && i === U.btn ? ' on' : '') + (b.off ? ' off' : '') + '" data-k="btn" data-v="' + i + '">' + b.t + '</b>'; }).join('') + '</div>' : '<p style="margin:auto">Pick something.</p>') + '</div></div>'
-      + '<div class="hint">◀ ▶ ▲ ▼ CHOOSE   ·   A / ENTER ' + (U.focus === 'grid' ? 'SELECT' : 'DO IT') + '   ·   LB / RB  Q / E  TABS   ·   B / ESC ' + (U.focus === 'btn' ? 'BACK' : 'CLOSE') + '</div></div>';
+      + '<div class="hint">' + PSTXT280('◀ ▶ ▲ ▼ CHOOSE   ·   A / ENTER ') + (U.focus === 'grid' ? 'SELECT' : 'DO IT') + PSTXT280('   ·   LB / RB  Q / E  TABS   ·   B / ESC ') + (U.focus === 'btn' ? 'BACK' : 'CLOSE') + '</div></div>';
     d.innerHTML = h; var on = d.querySelector('.card.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
   function act() { var b = U.B && U.B[U.btn]; if (!b || b.off) { if (b && b.off) b.f(); return; } b.f(); if (U.on) { U.focus = list().length ? U.focus : 'grid'; draw(); } }
   function cols() { var g = U.el && U.el.querySelector('.grid'), c = g && g.querySelector('.card'); if (!g || !c) return 4; return Math.max(1, Math.round(g.clientWidth / (c.offsetWidth + 9))); }
@@ -16238,13 +16238,13 @@ var DRIVE198 = {
   var co = coopOther; coopOther = function () { if (!(O.on && !NET.role)) return co(); var id = P && P.state === 'pass' ? G.onlRid : cand, p = id && carOf(id); return p ? { x: p.fv.x, z: p.fv.z, y: p.fv.y, pv: p.fv, tg: 1 } : null; };
   var nu = nearestUse; nearestUse = function () { if (!live() || NET.role) return nu();
     cand = null; if (P.state === 'foot' && !G.interior && !G.seat) { var bd = 1e9; for (var k in O.players) { var p = carOf(k); if (!p) continue; var d = dist2(p.fv.x, p.fv.z, P.x, P.z); if (d < bd) { bd = d; cand = k; } } }
-    var u = nu(); if (u && u.pass) { var id = cand, nm = O.players[id] ? O.players[id].name : 'them'; u.label = 'RIDE WITH ' + String(nm).toUpperCase(); u.fn = function () { var t0 = toast; toast = function () {}; try { boardPass(); } finally { toast = t0; } G.onlBoardT = performance.now(); if (P.state === 'pass') { G.onlRid = id; toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window. Y gets out.'); } }; }
+    var u = nu(); if (u && u.pass) { var id = cand, nm = O.players[id] ? O.players[id].name : 'them'; u.label = 'RIDE WITH ' + String(nm).toUpperCase(); u.fn = function () { var t0 = toast; toast = function () {}; try { boardPass(); } finally { toast = t0; } G.onlBoardT = performance.now(); if (P.state === 'pass') { G.onlRid = id; toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? PADN280('LT') : 'Q') + ' to aim out of the window. Y gets out.'); } }; }
     return u; };
   /* update 224b (his test: pressing Y put you by the door): the Y that gets you in was read again the same moment as
      'get out'. For a moment after getting in, Y does nothing. */
   // however you get in (the Y button goes straight to boardPass), it is that player's car you are in
   var bp0 = boardPass; boardPass = function () { if (!(O.on && !NET.role)) return bp0.apply(this, arguments); var id = cand, nm = O.players[id] ? O.players[id].name : 'them', t0 = toast; toast = function () {}; try { bp0.apply(this, arguments); } finally { toast = t0; }
-    if (P.state === 'pass') { G.onlRid = id; G.onlBoardT = performance.now(); toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? 'LT' : 'Q') + ' to aim out of the window. Y gets out.'); } };
+    if (P.state === 'pass') { G.onlRid = id; G.onlBoardT = performance.now(); toast('Riding with ' + nm + '. Hold ' + (TOUCHUI() ? 'AIM' : KIT.gamepad ? PADN280('LT') : 'Q') + ' to aim out of the window. Y gets out.'); } };
   var sp0 = stepPass; stepPass = function (dt) { if (O.on && performance.now() - (G.onlBoardT || 0) < 600) { var kp = KIT.pressed; KIT.pressed = function (k) { return k === 'y' ? false : kp.apply(this, arguments); }; try { return sp0(dt); } finally { KIT.pressed = kp; } } return sp0(dt); };
   // the driver's own NPC passenger makes room when a player gets in
   function riderOf() { for (var k in O.players) { var s = O.players[k].s; if (s && s.st === 'pass' && s.rd === O.me.id) return true; } return false; }
@@ -21167,7 +21167,7 @@ window.TALK253 = window.TALK253 || {};
       + '<div class="tabs">' + T.map(function (q, i) { return '<b class="tab' + (i === U.tab ? ' on' : '') + '" data-k="tab" data-v="' + i + '">' + q.n + '</b>'; }).join('') + '</div>'
       + '<div class="grid">' + (L.length ? L.map(function (q, i) { var st = q.bg ? 'background-image:url(' + q.bg + ')' : q.css ? 'background:' + q.css : ''; return '<div class="card' + (i === U.sel ? ' on' : '') + (swc ? '' : '') + '" data-k="card" data-v="' + i + '" style="' + st + '">' + (q.top ? '<em>' + q.top + '</em>' : '') + (q.tl ? '<u>' + q.tl + '</u>' : '') + (q.ic ? '<b>' + q.ic + '</b>' : '') + '<span>' + q.n + '</span></div>'; }).join('') : '<div class="empty">' + (T[U.tab].id === 'things' ? 'Nothing here yet. Buy things in the other tabs.' : 'Nothing here.') + '</div>') + '</div>'
       + '<div class="side">' + sd.html + '<div class="row">' + sd.B.map(function (b, i) { return '<b class="bt' + (U.focus === 'btn' && i === U.btn ? ' on' : '') + (b.off ? ' off' : '') + (b.go ? ' go' : '') + '" data-k="btn" data-v="' + i + '">' + b.t + '</b>'; }).join('') + '</div></div>'
-      + '<div class="hint">◀ ▶ ▲ ▼ CHOOSE · A / ENTER ' + (U.focus === 'grid' ? 'SELECT' : 'DO IT') + ' · LB RB / Q E TABS · B / ESC ' + (U.focus === 'btn' ? 'BACK' : 'CLOSE') + '</div>';
+      + '<div class="hint">' + PSTXT280('◀ ▶ ▲ ▼ CHOOSE · A / ENTER ') + (U.focus === 'grid' ? 'SELECT' : 'DO IT') + PSTXT280(' · LB RB / Q E TABS · B / ESC ') + (U.focus === 'btn' ? 'BACK' : 'CLOSE') + '</div>';
     var on = d.querySelector('.card.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
   function act() { var b = U.B && U.B[U.btn]; if (!b || b.off) return; b.f(); if (U.on) { if (!U.conf && !U.after) U.focus = U.focus; draw(); } }
   function cols() { var g = U.el && U.el.querySelector('.grid'), c = g && g.querySelector('.card'); if (!g || !c) return 4; return Math.max(1, Math.round(g.clientWidth / (c.offsetWidth + 7))); }
@@ -21646,5 +21646,204 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c279 end ==== */
+/* ==== c280 begin ==== */
+/* ---------- update 280 (his ask): the controller laid out his way, melee weapons with their own movesets, L2 blocks,
+   the bag and the shops restyled, people who do not walk through each other and move more naturally.
+   - Controller (PlayStation names, Xbox in brackets): O (B) tap to roll, hold to run; X (A) jump; Triangle (Y) gets in a car
+     and out; Square (X) talks, opens doors and uses things; R2 (RT) fires or swings; L2 (LT) aims a gun or blocks with a
+     melee weapon; L1 (LB) next weapon. Every button name on screen follows the controller you have (PlayStation symbols
+     for a PlayStation pad, letters for an Xbox one, keys on a keyboard). ---------- */
+(function () {
+  /* ---- which controller, and what each button is called on it ---- */
+  function psPad() { var g = KIT.gamepad; return !!(g && /054c|playstation|dualsense|dualshock|wireless controller|ps[345]/i.test(g.id || '')); }
+  var PSN = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', 'LB/RB': 'L1/R1', LS: 'L3', RS: 'R3' };
+  window.PADN280 = function (n) { return psPad() ? (PSN[n] || n) : n; };
+  var ACT = { // [Xbox name, key, touch button]
+    car: ['Y', 'F', '△'], use: ['X', 'E', '△'], jump: ['A', 'SPACE', '✕'], run: ['B', 'SHIFT', '○'], fire: ['RT', 'C', 'R2'], aim: ['LT', 'Q', 'L2'], swap: ['LB', 'G', 'L1'] };
+  window.BTN280 = function (k) { var a = ACT[k] || [k, k, k]; if (KIT.gamepad) return PADN280(a[0]); if (typeof TOUCHUI === 'function' && TOUCHUI()) return a[2]; return a[1]; };
+  KEYY = function () { return BTN280('use'); };
+  /* the city's own words name the Xbox buttons ("press A", "(A)", "B / ESC"): with a PlayStation pad they say the shapes */
+  var TXR = [[/\(A\)/g, '(✕)'], [/\b(PRESS|HOLD|HIT|TAP|Press|Hold|Hit|Tap|press|hold|hit|tap) A\b/g, '$1 ✕'], [/\bA \/ ENTER\b/g, '✕ / ENTER'], [/\bB \/ ESC\b/g, '○ / ESC'], [/\bA: NEXT\b/g, '✕: NEXT'],
+    [/\bLB \/ RB\b/g, 'L1 / R1'], [/\bLB RB\b/g, 'L1 R1'], [/\(LB \/ LT \/ Q\)/g, '(L1 / L2 / Q)']];
+  window.PSTXT280 = function (s) { if (typeof s !== 'string' || !psPad()) return s; for (var i = 0; i < TXR.length; i++) s = s.replace(TXR[i][0], TXR[i][1]); return s; };
+  var kt = KIT.text; KIT.text = function (s) { if (typeof s === 'string' && KIT.gamepad) { var a = Array.prototype.slice.call(arguments); a[0] = PSTXT280(s); return kt.apply(this, a); } return kt.apply(this, arguments); };
+  var to = toast; toast = function (s) { if (typeof s === 'string' && KIT.gamepad) { var a = Array.prototype.slice.call(arguments); a[0] = PSTXT280(s); return to.apply(this, a); } return to.apply(this, arguments); };
+  /* ---- the buttons' jobs: Square (use) also does what Triangle used to do for doors, people and things; O is also "back" ---- */
+  var KP = KIT.pressed, KH = KIT.held; KIT.pressedRaw = KP; KIT.heldRaw = KH;
+  KIT.pressed = function (k) { if (k === 'y') return KP.call(KIT, 'y') || KP.call(KIT, 'use'); if (k === 'b') return KP.call(KIT, 'b') || KP.call(KIT, 'run');
+    if (k === 'x') return KP.call(KIT, 'x') || (!!P && P.state !== 'car' && gpPressed(7)); return KP.apply(KIT, arguments); };
+  KIT.held = function (k) { if (k === 'y') return KH.call(KIT, 'y') || KH.call(KIT, 'use'); if (k === 'b') return KH.call(KIT, 'b') || KH.call(KIT, 'run');
+    if (k === 'x') return KH.call(KIT, 'x') || (!!P && P.state !== 'car' && gpHeld(7)); return KH.apply(KIT, arguments); };
+  /* the touch buttons: PlayStation shapes to match; the CAR button still does doors and people on a phone (there is no Square there) */
+  function touchLabels() { try { var L = ['○', '✕', 'R2', '△', 'L2', 'L1'], b = document.querySelectorAll('#acts .pbtn span'); for (var i = 0; i < b.length && i < L.length; i++) b[i].textContent = L[i]; } catch (e) {} }
+  touchLabels();
+
+  /* ---------- melee: every melee weapon has its own moveset. R2 strings the combo (press again as a hit lands); out of a
+     sprint or a roll it does a running attack. Big finishers knock people down. ---------- */
+  // wind = wind-up, act = the hit, rec = recovery (seconds); dmg x the weapon's damage; reach in m; lunge m/s while it hits; pose; kd = knocks down
+  var MV = {
+    fists: [{ n: 'jab', wind: 0.08, act: 0.08, rec: 0.18, dmg: 0.8, reach: 1.45, lunge: 1.5, pose: 'jabL' }, { wind: 0.1, act: 0.08, rec: 0.22, dmg: 1.0, reach: 1.55, lunge: 2, pose: 'crossR' },
+      { wind: 0.14, act: 0.1, rec: 0.28, dmg: 1.3, reach: 1.45, lunge: 1.5, pose: 'hookL' }, { wind: 0.2, act: 0.1, rec: 0.45, dmg: 2.0, reach: 1.45, lunge: 1, pose: 'upper', kd: 1 }],
+    knife: [{ wind: 0.08, act: 0.08, rec: 0.16, dmg: 0.8, reach: 1.6, lunge: 1.5, pose: 'slashR' }, { wind: 0.08, act: 0.08, rec: 0.18, dmg: 0.9, reach: 1.6, lunge: 1.5, pose: 'slashL' },
+      { wind: 0.14, act: 0.08, rec: 0.3, dmg: 1.5, reach: 1.85, lunge: 3, pose: 'stab' }],
+    bat: [{ wind: 0.22, act: 0.12, rec: 0.3, dmg: 1.0, reach: 2.1, lunge: 1.5, pose: 'swingR' }, { wind: 0.2, act: 0.12, rec: 0.32, dmg: 1.0, reach: 2.1, lunge: 1.5, pose: 'swingL' },
+      { wind: 0.34, act: 0.1, rec: 0.55, dmg: 1.7, reach: 2.2, lunge: 1, pose: 'over', kd: 1 }],
+    sausage: [{ wind: 0.26, act: 0.16, rec: 0.34, dmg: 1.0, reach: 2.3, lunge: 1.5, pose: 'swingR' }, { wind: 0.24, act: 0.16, rec: 0.36, dmg: 1.0, reach: 2.3, lunge: 1.5, pose: 'swingL' },
+      { wind: 0.4, act: 0.1, rec: 0.6, dmg: 1.8, reach: 2.4, lunge: 0.8, pose: 'over', kd: 1, ring: 2.8 }] };
+  var RUNMV = { fists: { wind: 0.12, act: 0.14, rec: 0.4, dmg: 1.8, reach: 1.6, lunge: 7, pose: 'crossR', kd: 1 }, knife: { wind: 0.1, act: 0.14, rec: 0.38, dmg: 1.6, reach: 1.9, lunge: 7.5, pose: 'stab' },
+    bat: { wind: 0.18, act: 0.14, rec: 0.5, dmg: 1.5, reach: 2.2, lunge: 6, pose: 'swingR', kd: 1 }, sausage: { wind: 0.2, act: 0.16, rec: 0.5, dmg: 1.4, reach: 2.4, lunge: 6, pose: 'over', kd: 1 } };
+  window.MOVES280 = MV;
+  function setOf(w) { return MV[w] || (WPN[w] && WPN[w].swing ? MV.bat : MV.fists); }
+  function startMove(w, i, run) { var S = setOf(w), m = run ? (RUNMV[w] || RUNMV.fists) : S[i % S.length]; P.mv280 = { w: w, i: run ? 0 : i % S.length, m: m, t: 0, hit: 0, buf: 0, run: run }; P.atkT = m.wind + m.act + m.rec; P.cool = 0; sfx.play('swing'); }
+  function strike(M) { var W0 = WPN[M.w] || WPN.fists, m = M.m, mult = m.dmg * (M.run ? 1 : 1), dmg = W0.dmg * mult, f = [Math.sin(P.a), Math.cos(P.a)], hitAny = false;
+    meleeHit({ n: W0.n, melee: 1, dmg: dmg, range: m.reach, swing: W0.swing }); // the city's own hit: people, cars, bikes, buffs
+    if (m.kd || m.ring) PEDS.forEach(function (p) { if (p.dead || p.inVeh || p.god) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz), inR = m.ring && d < m.ring;
+      if (!inR && (d > m.reach + 0.3 || ((dx * f[0] + dz * f[1]) / (d || 1) < 0.3 && d > 0.8))) return; if (inR && d > m.reach + 0.3) hurtPed(p, dmg * 0.5, P, [dx / (d || 1), 0.3, dz / (d || 1)]);
+      if (!p.dead && !p.ctl) { p.downT = 1.3; p.vy = 2.6; p.vx = dx / (d || 1) * 5; p.vz = dz / (d || 1) * 5; } hitAny = true; });
+    if (m.ring) { CAM.shake = Math.max(CAM.shake, 0.6); addFx({ k: 'smoke', x: P.x + f[0] * 1.2, y: P.y + 0.1, z: P.z + f[1] * 1.2, vy: 0.6, life: 0.6 }); sfx.play('boom'); }
+    else if (m.kd) CAM.shake = Math.max(CAM.shake, 0.3); }
+  /* R2 with a melee weapon goes here instead of the old single swing */
+  var sw = stepWeapon; stepWeapon = function (dt, mi) { var W0 = WPN[P.wpn], E = P.er279;
+    if (!W0 || !W0.melee || P.swim) { P.mv280 = null; P.block280 = 0; return sw.apply(this, arguments); }
+    P.cool -= dt; P.kick = Math.max(0, P.kick - dt * 6); P.aim = 0; P.target = null;
+    var free = !G.cut && !G.talk && P.state === 'foot', press = (KIT.pressed('x') || gpPressed(7)) && free, rolling = E && (E.st === 'roll' || E.st === 'back');
+    P.block280 = free && !P.mv280 && !rolling && P.ground && (KIT.held('lb') || gpHeld(6)) ? 1 : 0;
+    var M = P.mv280;
+    if (M) { M.t += dt; var m = M.m, T = m.wind + m.act + m.rec; P.atkT = Math.max(0.001, T - M.t);
+      if (press && M.t > m.wind * 0.5) M.buf = 1;
+      if (!M.hit && M.t >= m.wind) { M.hit = 1; strike(M); }
+      if (M.buf && M.t >= m.wind + m.act + m.rec * 0.35 && !M.run) startMove(M.w, M.i + 1, false); // the next hit of the combo
+      else if (M.buf && M.t >= m.wind + m.act + m.rec * 0.35 && M.run) startMove(M.w, 1, false);
+      else if (M.t >= T) { P.mv280 = null; P.atkT = 0; }
+      if (rolling) { P.mv280 = null; P.atkT = 0; } }
+    else if (press && !P.block280) { var fast = (E && E.wasSprint) || (E && E.st === '' && E.lastRoll !== undefined && E.lastRoll > G.t - 0.35) || P.sp > 5; startMove(P.wpn, 0, fast); }
+    else P.atkT = 0;
+    if (E && rolling) E.lastRoll = G.t; };
+  /* moving while you swing: a step into each hit, turning a little in the wind-up; blocking walks */
+  var ef = ERFOOT279; ERFOOT279 = function (dt, mi, held, mul) { var r = ef.apply(this, arguments), E = P.er279, M = P.mv280;
+    if (M && E && E.st === '' && P.ground) { var m = M.m, w = M.t < m.wind, a = M.t < m.wind + m.act; if (w && mi.m > 0.3) P.a += clamp(angDiff(P.a, Math.atan2(mi.x, mi.z)), -6.3 * dt, 6.3 * dt);
+      var lg = w ? m.lunge * 0.35 : a ? m.lunge : 0; P.vx = Math.sin(P.a) * lg; P.vz = Math.cos(P.a) * lg; E.spd = lg; E.mvA = P.a; P.sp = lg; }
+    else if (P.block280 && E && E.st === '') { var s = Math.hypot(P.vx, P.vz), cap = 1.5; if (s > cap) { P.vx *= cap / s; P.vz *= cap / s; E.spd = cap; } P.sp = Math.min(s, cap); }
+    return r; };
+  /* L2 blocks: hits from in front (fists, bats, claws, bites) do a tenth of the damage and only rock you; bullets still hurt */
+  var sh0 = shoot; shoot = function () { G.shot280 = 1; try { return sh0.apply(this, arguments); } finally { G.shot280 = 0; } };
+  var hp1 = hurtPlayer; hurtPlayer = function (dmg, by) { if (P && P.block280 && by && typeof by === 'object' && !G.shot280 && by.x !== undefined) { var a = Math.atan2(by.x - P.x, by.z - P.z);
+      if (Math.abs(angDiff(P.a, a)) < 1.4) { var r = hp1.call(this, dmg * 0.1, by); P.hurtT = Math.min(P.hurtT, 0.1); P.x -= Math.sin(a) * 0.25; P.z -= Math.cos(a) * 0.25; sfx.play('hit'); addFx({ k: 'spark', x: P.x + Math.sin(a) * 0.5, y: P.y + 1.3, z: P.z + Math.cos(a) * 0.5, life: 0.25 }); return r; } }
+    return hp1.apply(this, arguments); };
+  /* the poses: each move goes from where the arms were, to its wind-up, through the hit, and back */
+  var PZ = {
+    jabL: [{ sh0: [0.7, 0.15, 0], el0: 1.7, tw: -0.15 }, { sh0: [1.55, 0, 0], el0: 0.1, tw: 0.3, ln: 0.1 }, 1],
+    crossR: [{ sh1: [0.7, 0.15, 0], el1: 1.7, tw: 0.2 }, { sh1: [1.55, -0.05, 0], el1: 0.1, tw: -0.45, ln: 0.18 }, 1],
+    hookL: [{ sh0: [0.9, 0.9, 0], el0: 1.5, tw: -0.3 }, { sh0: [1.35, -0.3, 0.3], el0: 1.4, tw: 0.55 }, 1],
+    upper: [{ sh1: [0.2, 0.2, 0], el1: 1.5, ln: 0.25, tw: 0.2 }, { sh1: [2.5, 0, 0], el1: 1.3, ln: -0.2, tw: -0.3 }, 1],
+    slashR: [{ sh1: [1.2, 0.9, -0.3], el1: 1.0, tw: 0.35 }, { sh1: [1.3, -0.7, 0.3], el1: 0.3, tw: -0.5, ln: 0.12 }],
+    slashL: [{ sh1: [1.3, -0.7, 0.3], el1: 1.3, tw: -0.4 }, { sh1: [1.2, 0.9, -0.3], el1: 0.3, tw: 0.45, ln: 0.1 }],
+    stab: [{ sh1: [0.5, 0.2, 0], el1: 1.9, tw: 0.25 }, { sh1: [1.5, 0, 0], el1: 0.05, tw: -0.25, ln: 0.25 }],
+    swingR: [{ sh1: [2.6, -0.5, -0.4], el1: 1.3, tw: -0.45, sh0: [1.2, -0.2, 0], el0: 1.0 }, { sh1: [0.7, 0.4, 0.5], el1: 0.2, tw: 0.45, ln: 0.15, sh0: [0.6, 0.3, 0], el0: 0.6 }],
+    swingL: [{ sh1: [1.0, 0.9, 0.4], el1: 1.2, tw: 0.5, sh0: [0.8, 0.4, 0], el0: 0.8 }, { sh1: [1.2, -0.8, -0.4], el1: 0.2, tw: -0.5, ln: 0.12, sh0: [1.1, -0.3, 0], el0: 0.5 }],
+    over: [{ sh1: [3.0, 0.1, 0], el1: 1.2, sh0: [2.9, -0.1, 0], el0: 1.2, ln: -0.15 }, { sh1: [0.8, 0, 0], el1: 0.2, sh0: [0.8, 0, 0], el0: 0.2, ln: 0.35 }] };
+  function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function L(a, b, t) { return a + (b - a) * t; }
+  function poseMove(Q, M) { var m = M.m, z = PZ[m.pose] || PZ.crossR, A = z[0], B = z[1], kw = sm(M.t / m.wind), ks = sm((M.t - m.wind) / m.act), kr = sm((M.t - m.wind - m.act) / m.rec);
+    var rest = { sh0: Q.sh[0].slice(), sh1: Q.sh[1].slice(), el0: Q.el[0], el1: Q.el[1], tw: Q.twist || 0, ln: Q.lean || 0 };
+    if (z[2]) { rest.sh0 = [0.8, 0.2, 0]; rest.el0 = 1.7; rest.sh1 = [0.8, 0.2, 0]; rest.el1 = 1.7; } // fists up
+    function val(k) { var r = rest[k], a = A[k] !== undefined ? A[k] : r, b = B[k] !== undefined ? B[k] : a;
+      if (Array.isArray(r)) return r.map(function (x, i) { var av = a[i] !== undefined ? a[i] : x, bv = b[i] !== undefined ? b[i] : av; return L(L(L(x, av, kw), bv, ks), x, kr); });
+      return L(L(L(r, a, kw), b, ks), r, kr); }
+    Q.sh[0] = val('sh0'); Q.sh[1] = val('sh1'); Q.el[0] = val('el0'); Q.el[1] = val('el1'); Q.twist = val('tw'); Q.lean = val('ln'); }
+  function poseBlock(Q, W0) { if (W0.mesh) { Q.sh[1] = [1.5, -0.2, 0.9]; Q.el[1] = 1.2; Q.sh[0] = [1.3, -0.3, 0]; Q.el[0] = 1.4; } else { Q.sh[0] = [1.45, 0.35, 0.3]; Q.sh[1] = [1.45, 0.35, -0.3]; Q.el[0] = Q.el[1] = 2.0; } Q.lean = 0.12; Q.hp = 0.15; }
+  var po = poseOfPlayer; poseOfPlayer = function () { var Q = po.apply(this, arguments), E = P.er279; if (P.state !== 'foot' || P.swim || (E && (E.st === 'roll' || E.st === 'back'))) return Q;
+    if (P.mv280) poseMove(Q, P.mv280); else if (P.block280) poseBlock(Q, WPN[P.wpn] || WPN.fists); return Q; };
+
+  /* ---------- people: they do not walk through each other (or you), step round each other, turn smoothly,
+     and the ones fighting you circle and wind up before they hit (so a roll or a block can beat it) ---------- */
+  var CELL = 2, GRID = {};
+  function movable(p) { return !p.dead && !p.inVeh && !p.ctl && !p.fixY && !p.pole253 && !p.seat && !(p.downT > 0) && !p.sit && p.state !== 'idle' && p.state !== 'event'; }
+  function solid(p) { return !p.dead && !p.inVeh && !(p.downT > 0) && !p.pole253; }
+  var sp0 = stepPeds; stepPeds = function (dt) { var r = sp0.apply(this, arguments); try { people(dt); } catch (e) {} return r; };
+  function people(dt) { GRID = {}; var near = [], i, j, p, q, ins = G.interior;
+    for (i = 0; i < PEDS.length; i++) { p = PEDS[i]; if (!solid(p)) continue; if (ins ? !p.inside : p.inside) continue; if (dist2(p.x, p.z, P.x, P.z) > 90 * 90) continue; near.push(p); var k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); (GRID[k] = GRID[k] || []).push(p); }
+    for (i = 0; i < near.length; i++) { p = near[i];
+      // a hit that was wound up lands now, if you are still there and in front
+      if (p.hitAt280 > 0) { p.hitAt280 -= dt; if (p.hitAt280 <= 0 && P.state === 'foot' && !p.dead && !(p.downT > 0)) { var dd = Math.hypot(P.x - p.x, P.z - p.z), fa = Math.abs(angDiff(p.a, Math.atan2(P.x - p.x, P.z - p.z))); if (dd < 1.8 && fa < 1.2) hurtPlayer(p.hitD280, p); } }
+      if (p.state === 'fight' && !p.wpn && Math.hypot(P.x - p.x, P.z - p.z) < 3) p.a += clamp(angDiff(p.a, Math.atan2(P.x - p.x, P.z - p.z)), -7 * dt, 7 * dt); // squared up to you
+      if (!movable(p)) continue;
+      var cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), f = [Math.sin(p.a), Math.cos(p.a)], spd = Math.hypot(p.vx, p.vz), ax = 0, az = 0;
+      for (var gx = cx - 1; gx <= cx + 1; gx++) for (var gz = cz - 1; gz <= cz + 1; gz++) { var C = GRID[gx + ',' + gz]; if (!C) continue;
+        for (j = 0; j < C.length; j++) { q = C[j]; if (q === p) continue; var dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 0.001, min = 0.66;
+          if (d < min) { var push = (min - d) * (movable(q) ? 0.5 : 1); ax += dx / d * push; az += dz / d * push; } // apart
+          if (spd > 0.5 && d < 2.2) { var fw = -(dx * f[0] + dz * f[1]), lat = -(dx * f[1] - dz * f[0]); if (fw > 0 && Math.abs(lat) < 0.75) { var side = lat > 0 ? -1 : 1; if (Math.abs(lat) < 0.05) side = p.id < 0.5 ? 1 : -1; p.vx += f[1] * side * 2.2 * dt * (2.2 - d); p.vz += -f[0] * side * 2.2 * dt * (2.2 - d); if (fw < 1) { p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2; } } } } } // step round someone in the way
+      if (P.state === 'foot' && !P.swim) { var px = p.x - P.x, pz = p.z - P.z, pd = Math.hypot(px, pz) || 0.001; if (pd < 0.7) { ax += px / pd * (0.7 - pd); az += pz / pd * (0.7 - pd); } } // not through Cumhead either
+      if (ax || az) { var nx = p.x + ax, nz = p.z + az, c = collide(nx, nz, 0.3, p.y, 1.7); nx += c.x; nz += c.z; if (!isWaterK(kAt(nx, nz))) { p.x = nx; p.z = nz; } } } }
+})();
+
+/* ---------- update 280: the shops and the bag restyled (his ask: "more modern while keeping my black and red style").
+   Shops: a header with your money, the goods as cards in a grid, the price on a red tag, LEAVE along the bottom.
+   Buying still asks first, on its own card. The bag and the other inventories: rounded panels, pill tabs, softer slots. ---------- */
+(function () {
+  var css = [
+    /* the shop */
+    '#menu.shop280 .mbox{width:min(780px,100%);border-radius:16px;clip-path:none;padding:20px 20px 16px;background:linear-gradient(165deg,rgba(32,10,14,.97),rgba(12,5,7,.98) 55%,rgba(8,4,5,.98));box-shadow:0 0 0 1px rgba(255,38,48,.5),0 0 0 4px rgba(18,4,10,.9),0 24px 60px rgba(0,0,0,.75),0 0 60px rgba(196,18,28,.2)}',
+    '#menu.shop280 .mbox::before{display:none}',
+    '#menu.shop280 .mbox h1{text-align:left;font-size:clamp(28px,5.2vw,40px);padding:0 150px 10px 2px;margin:0;border-bottom:1px solid rgba(255,38,48,.28)}',
+    '#menu.shop280 .mbox h1::after{display:none}',
+    '#menu.shop280 .msub{text-align:left;font-style:italic;color:#c9b5ab;font-size:15px;padding-left:2px}',
+    '#menu.shop280 .mhtml{position:absolute;top:22px;right:20px}',
+    '.wal280{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:8px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(196,18,28,.22),rgba(196,18,28,.08));box-shadow:inset 0 0 0 1px rgba(255,38,48,.45)}',
+    '.wal280 span{font-family:var(--pixel);font-size:7px;letter-spacing:.12em;color:#c9a9a0}.wal280 b{font-family:var(--pixel);font-size:13px;color:#ffe36a !important;font-weight:400;text-shadow:0 0 10px rgba(255,227,106,.35)}',
+    '#menu.shop280 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px;margin-top:4px}',
+    '#menu.shop280 .mbtn{border-radius:12px;min-height:88px;padding:14px 14px 12px;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(180deg,#1f0c10,#130709);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.06),0 3px 0 rgba(0,0,0,.45);transform:none;transition:transform .12s ease-out,box-shadow .12s,background .12s}',
+    '#menu.shop280 .mbtn::before{display:none}',
+    '#menu.shop280 .mbtn span{font-family:var(--body);font-size:16px;font-weight:700;letter-spacing:.01em;line-height:1.2;color:#f1e7d0;text-transform:none}',
+    '#menu.shop280 .mbtn small{font-family:var(--pixel);font-size:9px;line-height:1}',
+    '#menu.shop280 .mbtn .pr280{display:inline-block;padding:5px 9px 4px;border-radius:999px;background:linear-gradient(180deg,#e0161f,#9a0c14);color:#fff6dc;box-shadow:0 0 12px rgba(255,38,48,.35)}',
+    '#menu.shop280 .mbtn .pr280.free{background:linear-gradient(180deg,#ffe36a,#c8a020);color:#12040a;box-shadow:0 0 12px rgba(255,227,106,.3)}',
+    '#menu.shop280 .mbtn:hover,#menu.shop280 .mbtn:focus-visible,#menu.shop280 .mbtn.hs-focus{transform:translateY(-3px);background:linear-gradient(180deg,#3a0e14,#1e080b);box-shadow:inset 0 0 0 2px #ff2630,0 10px 24px rgba(0,0,0,.55),0 0 22px rgba(255,38,48,.35)}',
+    '#menu.shop280 .mbtn:disabled{opacity:.42;transform:none}#menu.shop280 .mbtn:disabled .pr280{background:#3a2a2c;box-shadow:none;color:#a6968f}',
+    '#menu.shop280 .mbtn[data-back]{grid-column:1/-1;min-height:0;padding:11px;align-items:center;justify-content:center;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,38,48,.35)}',
+    '#menu.shop280 .mbtn[data-back] span{font-family:var(--pixel);font-size:10px;letter-spacing:.12em;color:#c9b5ab}',
+    '#menu.shop280 .mbtn[data-back]:hover,#menu.shop280 .mbtn[data-back]:focus-visible,#menu.shop280 .mbtn[data-back].hs-focus{background:rgba(196,18,28,.18);transform:none}',
+    '#menu.shop280 .mclose{border-radius:10px;clip-path:none}',
+    '@media (max-width:520px){#menu.shop280 .mbox h1{padding-right:2px}#menu.shop280 .mhtml{position:static}.wal280{align-items:flex-start}#menu.shop280 .mlist{grid-template-columns:1fr 1fr}}',
+    /* buying: its own card */
+    '#menu.buy280 .mbox{width:min(440px,100%);text-align:center}#menu.buy280 .mbox h1{text-align:center;padding:0 0 10px}#menu.buy280 .mhtml{position:static}',
+    '#menu.buy280 .mcost{font-size:16px;margin:6px 0 2px}#menu.buy280 .mlist{grid-template-columns:1fr 1fr}#menu.buy280 .mbtn{min-height:0;align-items:center;justify-content:center}',
+    '#menu.buy280 .mbtn:not([data-back]){background:linear-gradient(180deg,#e0161f,#8a0c14);box-shadow:inset 0 0 0 1px #ff2630,0 0 18px rgba(255,38,48,.35)}#menu.buy280 .mbtn[data-back]{grid-column:auto}',
+    /* the bag and every other inventory */
+    '.ibox{border-radius:16px;background:linear-gradient(165deg,rgba(32,10,14,.97),rgba(12,5,7,.98) 55%,rgba(8,4,5,.98));box-shadow:0 0 0 1px rgba(255,38,48,.5),0 0 0 4px rgba(18,4,10,.9),0 24px 60px rgba(0,0,0,.75),0 0 60px rgba(196,18,28,.2)}',
+    '.ihead{padding-bottom:10px;border-bottom:1px solid rgba(255,38,48,.28)}.ihead h2{font-size:32px}',
+    '.itab{border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,38,48,.3)}',
+    '.itab.on{background:linear-gradient(180deg,#e0161f,#9a0c14);color:#fff6dc;box-shadow:0 0 14px rgba(255,38,48,.4)}',
+    '.igrid{border-radius:12px;gap:8px;padding:10px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,38,48,.18)}',
+    '.islot{border-radius:10px;background:linear-gradient(180deg,#22100f,#150809);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 2px 0 rgba(0,0,0,.45)}',
+    '.islot.empty{background:rgba(255,255,255,.015);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}',
+    '.islot.gold{box-shadow:inset 0 0 0 2px #ffe36a,0 0 14px rgba(255,227,106,.25)}',
+    '.islot:not(.empty):hover,.islot:focus-visible,.islot.hs-focus{transform:translateY(-2px) scale(1.04);box-shadow:inset 0 0 0 2px #ff2630,0 8px 18px rgba(0,0,0,.5),0 0 16px rgba(255,38,48,.4)}',
+    '.islot i{right:5px;bottom:4px;padding:2px 4px;border-radius:6px;background:rgba(0,0,0,.6);text-shadow:none}.islot em{border-radius:6px;left:4px;top:4px}',
+    '.idet{border-radius:12px;background:linear-gradient(180deg,rgba(196,18,28,.12),rgba(0,0,0,.3));box-shadow:inset 0 0 0 1px rgba(255,38,48,.25)}',
+    '.iart{border-radius:50%}.idet h3{font-size:26px}.istats{padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.3)}',
+    /* the bag (and the home studio) sit on a panel now */
+    '#ui222 .wrap{box-sizing:border-box;padding:18px 20px 12px;border-radius:18px;background:linear-gradient(165deg,rgba(32,10,14,.92),rgba(12,5,7,.95) 55%,rgba(8,4,5,.96));box-shadow:0 0 0 1px rgba(255,38,48,.5),0 0 0 4px rgba(18,4,10,.9),0 24px 60px rgba(0,0,0,.75),0 0 60px rgba(196,18,28,.2)}',
+    '#ui222 h2{padding-bottom:10px;border-bottom:1px solid rgba(255,38,48,.28)}#ui222 .grid{border-radius:14px;padding:10px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1px rgba(255,38,48,.16)}',
+    '#ui222 .card{border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 3px 0 rgba(0,0,0,.45);background:linear-gradient(180deg,#22100f,#140709)}#ui222 .card em{padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.55)}',
+    '#ui222 .card.on{transform:translateY(-3px) scale(1.04);box-shadow:inset 0 0 0 2px #ff2630,0 10px 22px rgba(0,0,0,.55),0 0 22px rgba(255,38,48,.4)}',
+    '#ui222 .side{border:0;box-shadow:inset 0 0 0 1px rgba(255,38,48,.3);background:linear-gradient(180deg,rgba(196,18,28,.14),rgba(0,0,0,.35))}#ui222 .bt{border:0;box-shadow:inset 0 0 0 1px rgba(255,38,48,.4)}#ui222 .bt.on{background:linear-gradient(180deg,#e0161f,#9a0c14);box-shadow:0 0 16px rgba(255,38,48,.4)}',
+    '.iact{border-radius:10px}.ifoot{border-top-color:rgba(255,38,48,.28)}.ibox .mclose{border-radius:10px;clip-path:none}'
+  ].join('\n');
+  var st = document.createElement('style'); st.id = 'ui280'; st.textContent = css; document.head.appendChild(st);
+  /* a menu whose goods are "name  ·  $price" (the shops, the vending machines, the taxi ranks) becomes a shop card grid */
+  var PR = /^([^<]*?)\s+·\s+(\$[\d,]+|FREE)\s*$/;
+  var km = KIT.menu; KIT.menu = function (o) {
+    if (o && o.items && !o.shop280 && !/phone|cust200|pause227/.test(o.cls || '') && !o.logo && !o.cv) {
+      var goods = o.items.filter(function (it) { return it && !it.back; }), priced = goods.filter(function (it) { return typeof it.label === 'string' && PR.test(it.label); });
+      if (priced.length >= 2 && priced.length >= goods.length * 0.6) { o.shop280 = 1; o.cls = ((o.cls || '') + ' shop280').trim(); o.wide = true;
+        o.items = o.items.map(function (it) { if (!it || typeof it.label !== 'string') return it; var m = PR.exec(it.label); if (!m) return it; var c = {}; for (var k in it) c[k] = it[k];
+          c.label = m[1]; c.sub = '<b class="pr280' + (m[2] === 'FREE' ? ' free' : '') + '">' + m[2] + '</b>' + (it.sub ? ' ' + it.sub : ''); return c; });
+        if (typeof SV !== 'undefined' && SV && SV.money !== undefined) o.html = (o.html || '') + '<div class="wal280"><span>YOUR MONEY</span><b>$' + Math.floor(SV.money).toLocaleString('en-GB') + '</b></div>'; } }
+    return km.apply(this, arguments); };
+  var kc = KIT.confirm; if (kc) KIT.confirm = function (o) { try { var el = document.getElementById('menu'); if (o && el && /shop280/.test(el.className)) o.cls = ((o.cls || '') + ' shop280 buy280').trim(); } catch (e) {} return kc.apply(this, arguments); };
+})();
+
+/* ==== c280 end ==== */
 </script>
 </body></html>

@@ -3518,7 +3518,20 @@ function screen(o) {
   var def = m.querySelector('[data-pad-default]') || m.querySelector('.ckb button:not(:disabled)'); if (def && !('ontouchstart' in window)) def.focus({ preventScroll: true });
   if (o.after) o.after(m);
   CKSCREEN = o.redo || null;
+  /* update 281 (his ask: menus showed the wrong thing picked and kept sending you back): a new screen tells the controller
+     which button starts picked (before, its focus stayed wherever the old screen's button was, often the back arrow, so
+     the next A went back while a different button looked picked). A screen that redraws itself keeps the controller on
+     the same button; a screen that picks a button itself (the garage's NO) hands that to the controller too. */
+  var ae = document.activeElement, mine = ae && ae !== document.body && m.contains(ae) ? ae : null, tgt = mine || def;
+  if (window.HSPad && HSPad.focus && tgt && (o.title !== screen.last || (mine && mine !== def))) HSPad.focus(tgt);
+  screen.last = o.title;
 }
+/* update 281: the button the controller is on is the one that is focused too, so only one button ever looks picked */
+(function () { var m = document.getElementById('menu'); if (!m || !window.MutationObserver) return;
+  new MutationObserver(function (L) { for (var i = 0; i < L.length; i++) { var t = L[i].target; if (t.classList && t.classList.contains('hs-focus') && document.activeElement !== t && t.focus) { try { t.focus({ preventScroll: true }); } catch (e) {} } } })
+    .observe(m, { subtree: true, attributes: true, attributeFilter: ['class'] }); })();
+/* update 281: the kit's own menus here (pause, how to drive, options) start on their first button too */
+(function () { var km = KIT.menu; KIT.menu = function (o) { var r = km.apply(this, arguments); if (o && o.items && o.items.length && window.HSPad && HSPad.focus) { var m = document.getElementById('menu'), b = m && (m.querySelector('.mbtn[data-pad-default]') || m.querySelector('.mbtn:not(:disabled)')); if (b) HSPad.focus(b); } screen.last = null; return r; }; })();
 /* a course outline for its card, drawn from its control points (smoothed) */
 var THUMBS = {};
 function thumb(k) {

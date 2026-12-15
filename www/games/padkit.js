@@ -153,6 +153,9 @@
     /* analogue stick for games that want it, with a dead zone */
     stick: function () { if (!S) return { x: 0, y: 0, on: false }; var x = S.sx, y = S.sy, m = Math.hypot(x, y); if (m < 0.22) { x = S.r ? 1 : S.l ? -1 : 0; y = S.d ? 1 : S.u ? -1 : 0; m = Math.hypot(x, y); if (!m) return { x: 0, y: 0, on: false }; } if (m > 1) { x /= m; y /= m; } return { x: x, y: y, on: true }; },
     touchOn: touchOn, setTouch: setTouch, connected: function () { return !!S; },
+    /* put the controller's focus on this button of the menu that is open now (a game that builds a new screen into the
+       same menu element says which button starts picked, so the focus is not left on whatever sat nearest the old one) */
+    focus: function (b) { var sc = document.getElementById('hsProf') || (cfg.menu ? cfg.menu() : null); if (!sc || !b || !sc.contains(b) || !visible(b)) return; scope = sc; setFocus(b); },
     /* the phone's own Back button (the app asks the game first): does what B does in a menu, pauses while
        playing, leaves an arcade cabinet. Returns false when there was nothing to go back from, so the app
        can close the game instead. */
