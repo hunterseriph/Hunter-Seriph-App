@@ -40,7 +40,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.os.Message;
 import android.webkit.CookieManager;
+import android.webkit.WebView;
+import com.getcapacitor.BridgeWebChromeClient;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -51,6 +54,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(OrientPlugin.class); // update 132: games can keep the phone upright (Octobeats)
+        registerPlugin(TwitchLoginPlugin.class); // update 275: sign in to Twitch inside the app (18+ streams)
         super.onCreate(savedInstanceState);
         // landscape: the app runs right up to the camera notch. Only the status bar, the navigation bar and the
         // keyboard push the page in; the notch does not (it used to leave a grey, then black, strip down that side).
@@ -69,6 +73,20 @@ public class MainActivity extends BridgeActivity {
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(getBridge().getWebView(), true);
+        // update 275: the Twitch player's own "sign in" opened a page in the phone's browser, which the app can not
+        // see. A pop-up from a player now opens Twitch's sign-in inside the app instead (anything else still goes to
+        // the browser), so the sign-in lands in the app and the player can use it.
+        final WebView wv = getBridge().getWebView();
+        wv.getSettings().setSupportMultipleWindows(true);
+        wv.setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                return TwitchLoginPlugin.catchPopup(MainActivity.this, view, resultMsg, new Runnable() {
+                    @Override
+                    public void run() { wv.evaluateJavascript("window.dispatchEvent(new Event('twitchSignedIn'))", null); }
+                });
+            }
+        });
     }
     @Override
     public void onPause() {
@@ -123,6 +141,105 @@ public class OrientPlugin extends Plugin {
             }
         });
         call.resolve();
+    }
+}
+`);
+// 3c. (update 275) TwitchLoginPlugin: Twitch's sign-in inside the app. It is a page in the app's own web view, so the
+//     sign-in is kept with the app's cookies (for good: it is saved when the app pauses), and the 18+ player uses it.
+write(path.join(javaDir, 'TwitchLoginPlugin.java'), `package com.hunterseriph.app;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Message;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "TwitchLogin")
+public class TwitchLoginPlugin extends Plugin {
+    static boolean signedIn() {
+        String c = CookieManager.getInstance().getCookie("https://www.twitch.tv");
+        return c != null && c.contains("auth-token=");
+    }
+    @PluginMethod
+    public void status(PluginCall call) { JSObject r = new JSObject(); r.put("signedIn", signedIn()); call.resolve(r); }
+    @PluginMethod
+    public void signIn(final PluginCall call) {
+        final Activity a = getActivity();
+        a.runOnUiThread(new Runnable() { @Override public void run() {
+            open(a, "https://www.twitch.tv/login", new Runnable() { @Override public void run() { JSObject r = new JSObject(); r.put("signedIn", signedIn()); call.resolve(r); } });
+        } });
+    }
+    @PluginMethod
+    public void signOut(PluginCall call) {
+        CookieManager cm = CookieManager.getInstance();
+        String c = cm.getCookie("https://www.twitch.tv");
+        if (c != null) for (String part : c.split(";")) { String n = part.split("=")[0].trim(); if (n.length() > 0) cm.setCookie(".twitch.tv", n + "=; Max-Age=0; Path=/; Domain=.twitch.tv"); }
+        cm.flush(); call.resolve();
+    }
+    /* a full-screen page inside the app showing Twitch's own sign-in; it closes by itself once you are signed in */
+    static void open(final Activity a, String url, final Runnable after) {
+        final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL); box.setBackgroundColor(Color.parseColor("#070405"));
+        LinearLayout bar = new LinearLayout(a); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(24, 12, 12, 12);
+        TextView t = new TextView(a); t.setText("SIGN IN TO TWITCH"); t.setTextColor(Color.parseColor("#F1E7D0")); t.setTextSize(16);
+        Button close = new Button(a); close.setText("DONE"); close.setTextColor(Color.WHITE); close.setBackgroundColor(Color.parseColor("#C4121C"));
+        bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); bar.addView(close);
+        final WebView w = new WebView(a);
+        WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        s.setUserAgentString(s.getUserAgentString().replace("; wv", "")); // Twitch turns away some in-app pages
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+        final boolean[] done = { false };
+        final Runnable finish = new Runnable() { @Override public void run() {
+            if (done[0]) return; done[0] = true; CookieManager.getInstance().flush();
+            try { d.dismiss(); } catch (Exception e) {} try { w.destroy(); } catch (Exception e) {}
+            if (after != null) after.run();
+        } };
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return false; }
+            @Override public void onPageFinished(WebView v, String u) {
+                if (signedIn() && u != null && u.contains("twitch.tv") && !u.contains("/login") && !u.contains("passport") && !u.contains("/signup") && !u.contains("/two_factor")) finish.run();
+            }
+        });
+        close.setOnClickListener(new android.view.View.OnClickListener() { @Override public void onClick(android.view.View v) { finish.run(); } });
+        d.setOnCancelListener(new android.content.DialogInterface.OnCancelListener() { @Override public void onCancel(android.content.DialogInterface x) { finish.run(); } });
+        box.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(w, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        d.setContentView(box); d.show(); w.loadUrl(url);
+    }
+    /* a pop-up from a page in the app (the Twitch player's sign-in button): Twitch opens inside the app, anything else in the browser */
+    static boolean catchPopup(final Activity a, WebView parent, Message resultMsg, final Runnable after) {
+        final WebView probe = new WebView(a);
+        probe.setWebViewClient(new WebViewClient() {
+            boolean seen = false;
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { go(r.getUrl().toString()); return true; }
+            @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap f) { go(u); }
+            void go(String u) {
+                if (seen || u == null || u.startsWith("about:")) return; seen = true;
+                try { probe.stopLoading(); probe.destroy(); } catch (Exception e) {}
+                Uri p = Uri.parse(u); String h = p.getHost() == null ? "" : p.getHost();
+                if (h.endsWith("twitch.tv")) open(a, signedIn() ? u : "https://www.twitch.tv/login", after);
+                else try { a.startActivity(new Intent(Intent.ACTION_VIEW, p)); } catch (Exception e) {}
+            }
+        });
+        WebView.WebViewTransport tr = (WebView.WebViewTransport) resultMsg.obj; tr.setWebView(probe); resultMsg.sendToTarget();
+        return true;
     }
 }
 `);

@@ -1084,7 +1084,15 @@ function setLive(on){
   var bar=document.createElement('div'); bar.id='twBar';
   bar.innerHTML='<a id="twLogin" href="https://www.twitch.tv/'+TWITCH+'">WATCH LIVE ON TWITCH</a><a id="twApp" href="twitch://stream/'+TWITCH+'">OPEN IN TWITCH APP</a><div id="twNote">18+ streams cannot play in the small player (Twitch blocks it). Tap Watch Live: it opens Twitch inside the app, and your sign-in is remembered.</div>';
   box.parentNode.insertBefore(bar,box.nextSibling);
+  /* update 275: on the phone, Twitch's sign-in opens inside the app (not the browser), so it is kept by the app and the
+     player here can play the 18+ stream. Once signed in it stays signed in. */
+  var TL=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TwitchLogin;
+  function reloadTwitch(){ if(!liveOn) return; liveOn=false; setLive(true); }
+  function showSigned(on){ $('twLogin').textContent=on?'SIGNED IN TO TWITCH':'SIGN IN TO WATCH (18+)'; $('twLogin').style.opacity=on?'.55':''; $('twNote').textContent=on?'You are signed in to Twitch in the app, so the stream plays here. It stays signed in.':'Twitch only plays 18+ streams to people signed in. Sign in once here and the app remembers it.'; }
+  if(TL){ TL.status().then(function(r){ showSigned(r&&r.signedIn); }).catch(function(){ showSigned(false); });
+    window.addEventListener('twitchSignedIn',function(){ TL.status().then(function(r){ showSigned(r&&r.signedIn); }); reloadTwitch(); }); }
   $('twLogin').addEventListener('click',function(e){ e.preventDefault();
+    if(TL){ TL.signIn().then(function(r){ showSigned(r&&r.signedIn); reloadTwitch(); }); return; }
     var B=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser;
     if(B&&B.open) B.open({url:'https://www.twitch.tv/'+TWITCH,toolbarColor:'#070405'}); else window.open('https://www.twitch.tv/'+TWITCH,'_blank'); });
   $('twApp').addEventListener('click',function(e){ e.preventDefault(); var t=setTimeout(function(){window.open('https://www.twitch.tv/'+TWITCH,'_blank');},900); document.addEventListener('visibilitychange',function(){clearTimeout(t);},{once:true}); window.location.href='twitch://stream/'+TWITCH; });
