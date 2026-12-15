@@ -34,7 +34,7 @@
       var g = { nm: nm, id: id, kerb: kb, tl: window.TLNEXT267 || null, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; window.TLNEXT267 = null; R.cur = g; var r;
       try { r = f.apply(this, a); } finally { R.cur = null; g.e = g.mi.map(function (m) { return m.n; }); g.ret = r; R.prims.push(g); R.last = g; } return r; }; }
   ['tree', 'treeLo', 'palm', 'sfDraw', 'kpDraw', 'building', 'carpark', 'kerbSeg', 'boxR', 'tub', 'ell', 'boxC', 'boxT', 'bxp', 'standQ', 'disc'].forEach(wrap);
-  ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
+  ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (window.CAPCOL267 && b) CAPCOL267.push(b); /* update 277: rides and park pieces note theirs too */ if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
   if (typeof addSeat === 'function') { var as = addSeat; addSeat = function () { var n0 = SEATS.length, r = as.apply(this, arguments), R = REC; if (R && R.on && SEATS.length > n0) { var g = R.cur || R.last; if (g) g.seats.push(SEATS[SEATS.length - 1]); } return r; }; }
 
   /* ---- once the street is built: the pieces become objects, and the changes go on ---- */

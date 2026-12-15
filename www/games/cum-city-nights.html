@@ -6188,7 +6188,7 @@ function drawWorld(look) {
     if (C2.fr && sheetTex()) R3.draw(C2.fr, sheetTex()); if (C2.wat) R3.draw(C2.wat, ATT, { tint: [1, 1, 1], water: 1 }); /* update 163: the water and the Jizz River flow */
     if (C2.glow) R3.draw(C2.glow, ATT, { offset: 3, /* update 200: signs win over anything that pokes through them */ lit: false, tint: night ? [1.1, 1.1, 1.1] : [0.85, 0.85, 0.85] });
     if (C2.night && dl < 0.6) R3.draw(C2.night, ATT, { lit: false, alpha: clamp((0.6 - dl) * 3, 0, 1) }); }
-  LMK.forEach(function (o) { if (!inView(o.x, o.z, o.r)) return; if (o.m) R3.draw(o.m, ATT); if (o.glow) R3.draw(o.glow, ATT, { lit: false, offset: 3 }); if (o.fr && sheetTex()) R3.draw(o.fr, sheetTex()); o.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), cull: q.cull, lit: q.lit, rim: q.rim }); }); (o.glowParts || []).forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), lit: false }); }); });
+  LMK.forEach(function (o) { if (o.gone267 || !inView(o.x, o.z, o.r)) return; if (o.m) R3.draw(o.m, ATT); if (o.glow) R3.draw(o.glow, ATT, { lit: false, offset: 3 }); if (o.fr && sheetTex()) R3.draw(o.fr, sheetTex()); o.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), cull: q.cull, lit: q.lit, rim: q.rim }); }); (o.glowParts || []).forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T), lit: false }); }); });
 }
 var SHTEX2 = null;
 function sheetTex() { if (!SHTEX2 && KIT.sheetReady) SHTEX2 = R3.texture(KIT.sheet); return SHTEX2; }
@@ -11139,7 +11139,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
   /* ---------- broken buildings, barricades ---------- */
   var _bld = building;
   building = function (m, night, fr, glow, b, lamps) {
-    if (!ruined(b)) { var r = _bld.apply(this, arguments); if (boarded(b)) board(m, b); return r; }
+    if (!ruined(b)) { var r = _bld.apply(this, arguments); if (boarded(b) && !b.shop) board(m, b); return r; } /* update 277: a named shop keeps its new front clear */
     var f = (lvl() >= 2 ? 0.16 : 0.3) + 0.32 * hash2(b.i, 53, 1), b2 = {}; for (var k in b) b2[k] = b[k]; b2.h = Math.max(3, Math.round(b.h * f)); b2.roofX = 'concrete';
     var dn = new R3.Mesh(); _bld.call(this, m, dn, fr, dn, b2, []); // no lit windows in a burnt-out shell
     broken(m, b, b2); rubble(m, b, 1);
@@ -13313,9 +13313,9 @@ var DRIVE198 = {
     PL.push({ x: jx, z: jz, r: r, k: kind, a: face, s: n }); n++;
     for (var dz2 = -r; dz2 <= r; dz2 += CT) for (var dx2 = -r; dx2 <= r; dx2 += CT) { var ct = Math.floor((jz + dz2) / CT) * MW + Math.floor((jx + dx2) / CT); CLR[ct] = 1; } }
   window.EJ200 = PL;
-  var M = null;
+  var M = null; window.EJ200REBUILD = function () { if (M) { try { M.m.free(); M.g.free(); } catch (e) {} } M = null; }; /* update 277: built again when the editor changes a piece */
   function build() { var m = new R3.Mesh(), g = new R3.Mesh(), parts = [];
-    PL.forEach(function (o) { var x = o.x, z = o.z, y = groundY(x, z), a = o.a, c = Math.cos(a), s = Math.sin(a); function L(u, v) { return [x + u * c + v * s, z - u * s + v * c]; }
+    PL.forEach(function (o) { if (window.EJITEM267) EJITEM267(o, m, g, parts); var x = o.x, z = o.z, y = groundY(x, z), a = o.a, c = Math.cos(a), s = Math.sin(a); function L(u, v) { return [x + u * c + v * s, z - u * s + v * c]; }
       if (o.k === 'picnic') { var sg = ['pk_cones', 'pk_fries', 'pk_slush', 'pk_donut'][o.s % 4], f = L(0, 3.5); parkStall(m, g, f[0], groundY(f[0], f[1]), f[1], a, sg, ['#ff7ab0', '#ffe36a', '#4adfff', '#c4121c'][o.s % 4]); addBox(f[0] - 1.7, f[1] - 1.7, f[0] + 1.7, f[1] + 1.7, y - 1, y + 2.6);
         [[-4, -2], [0, -3], [4, -2]].forEach(function (q, i) { var p = L(q[0], q[1]), py = groundY(p[0], p[1]); boxR(m, p[0], p[1], a, 0.9, 0.4, py + 0.7, py + 0.78, '#7a5030', 'plank'); [-0.7, 0.7].forEach(function (u) { var b = [p[0] + c * u, p[1] - s * u]; boxR(m, b[0], b[1], a, 0.08, 0.35, py, py + 0.7, '#5a3a20'); });
           [-0.65, 0.65].forEach(function (v) { var b = [p[0] + s * v, p[1] + c * v]; boxR(m, b[0], b[1], a, 0.9, 0.15, py + 0.42, py + 0.48, '#7a5030', 'plank'); }); tub(m, [p[0], py + 0.78, p[1]], [p[0], py + 2.4, p[1]], 0.04, 0.04, '#f1e7d0', 5);
@@ -13347,7 +13347,7 @@ var DRIVE198 = {
         tub(m, [x, y + 4.5, z], [x, y + 6.5, z], 5.4, 0.2, '#c4121c', 8); tub(m, [x, y + 6.5, z], [x, y + 7.2, z], 0.25, 0.05, '#ffe36a', 6); [-2, 2].forEach(function (u) { var p = L(u, -2.5); boxR(m, p[0], p[1], a, 0.5, 0.4, y + 1, y + 2.6, '#12040a'); var sp = L(u, -2.08); ell(m, sp[0], y + 2.1, sp[1], 0.3, 0.3, 0.05, '#3a3a3e', 8, 3); ell(m, sp[0], y + 1.4, sp[1], 0.2, 0.2, 0.05, '#3a3a3e', 8, 3); });
         addBox(x - 3.6, z - 3.6, x + 3.6, z + 3.6, y - 1, y + 1); }
     });
-    M = { m: m.upload(), g: g.upload(), parts: parts }; }
+    if (window.EJDONE267) EJDONE267(m, g); M = { m: m.upload(), g: g.upload(), parts: parts }; }
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (G.interior || !PL.length || !P) return; if (Math.abs(P.x - 2080) > 520 || Math.abs(P.z - 2600) > 520) { if (!(Math.abs(CAM.x - 2080) < 520 && Math.abs(CAM.z - 2600) < 520)) return; }
     if (!M) build(); R3.draw(M.m, ATT); R3.draw(M.g, ATT, { lit: false }); var T = G.t; M.parts.forEach(function (q) { R3.draw(q.m, ATT, { m: q.f(T) }); }); };
 })();
@@ -20057,7 +20057,7 @@ window.TALK253 = window.TALK253 || {};
   var RG = { sign: [0, 0, 1024, 256], blade: [0, 256, 512, 768], winA: [512, 256, 1024, 512], winB: [512, 512, 1024, 768], panA: [0, 768, 512, 1024], panB: [512, 768, 1024, 1024] };
   var UVQ = [0.001, 0.999, 0.999, 0.999, 0.999, 0.001, 0.001, 0.001];
   function T(r) { var R = RG[r] || r; return [R[0] / SZ, R[1] / SZ, (R[2] - R[0]) / SZ, (R[3] - R[1]) / SZ]; }
-  function okFront(b) { return !(window.CH196 && (CH196.ruined(b) || CH196.boarded(b))); }
+  function okFront(b) { return !(window.CH196 && CH196.ruined(b)); } /* update 277: a boarded-up shop keeps its new front (it went back to the old flat one) */
   window.FRONTOK256 = okFront;
   function frameOf(b, S) { var d = doorOf(b), a = d.a, nx = Math.sin(a), nz = Math.cos(a), alongX = Math.abs(nz) > Math.abs(nx);
     var wall = alongX ? (nz < 0 ? b.z0 : b.z1) : (nx < 0 ? b.x0 : b.x1), cx = alongX ? d.x : wall, cz = alongX ? wall : d.z, wid = alongX ? b.x1 - b.x0 : b.z1 - b.z0;
@@ -20483,7 +20483,7 @@ window.TALK253 = window.TALK253 || {};
 
   /* the shop units, built into each street's square of the city as it is made */
   var BN = null, BG = null; // the painted faces and the glass for the square being built
-  var gf0 = genericFronts; genericFronts = function (m, glow, night, b, F, fw, gh) { if (!BN || !gh || fw < 6 || (window.CH196 && (CH196.ruined(b) || CH196.boarded(b)))) return gf0.apply(this, arguments);
+  var gf0 = genericFronts; genericFronts = function (m, glow, night, b, F, fw, gh) { if (!BN || !gh || fw < 6 || (window.CH196 && CH196.ruined(b))) return gf0.apply(this, arguments); /* update 277: the new shop units in every chapter */
     var dx = (F.R[0] - F.L[0]) / fw, dz = (F.R[1] - F.L[1]) / fw, units = Math.max(1, Math.floor(fw / 6.5)), uw = fw / units, n = F.n, y0 = b.y0;
     for (var u = 0; u < units; u++) { var c = (u + 0.5) * uw, cx = F.L[0] + dx * c, cz = F.L[1] + dz * c, h = hash2(b.i, u, 31), ni = Math.floor(hash2(b.i, u, 32) * NAMES.length), name = NAMES[ni], Tr = TR[name] || TR.NEWSAGENT;
       unit(m, glow, cx, cz, dx, dz, n, y0, uw, h, ni, Tr, b, u); } };
@@ -21310,7 +21310,7 @@ window.TALK253 = window.TALK253 || {};
       var g = { nm: nm, id: id, kerb: kb, tl: window.TLNEXT267 || null, pv: pv, mi: [], s: [], e: null, cols: [], seats: [], argMv: mv, bo: nm === 'building' ? a[4] : nm === 'carpark' ? a[1] : null }; window.TLNEXT267 = null; R.cur = g; var r;
       try { r = f.apply(this, a); } finally { R.cur = null; g.e = g.mi.map(function (m) { return m.n; }); g.ret = r; R.prims.push(g); R.last = g; } return r; }; }
   ['tree', 'treeLo', 'palm', 'sfDraw', 'kpDraw', 'building', 'carpark', 'kerbSeg', 'boxR', 'tub', 'ell', 'boxC', 'boxT', 'bxp', 'standQ', 'disc'].forEach(wrap);
-  ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
+  ['addPost', 'addBox'].forEach(function (nm) { var f = window[nm]; window[nm] = function () { var b = f.apply(this, arguments), R = REC; if (window.CAPCOL267 && b) CAPCOL267.push(b); /* update 277: rides and park pieces note theirs too */ if (R && R.on && b) { var g = R.cur || R.last; if (g) g.cols.push(b); } return b; }; });
   if (typeof addSeat === 'function') { var as = addSeat; addSeat = function () { var n0 = SEATS.length, r = as.apply(this, arguments), R = REC; if (R && R.on && SEATS.length > n0) { var g = R.cur || R.last; if (g) g.seats.push(SEATS[SEATS.length - 1]); } return r; }; }
 
   /* ---- once the street is built: the pieces become objects, and the changes go on ---- */
@@ -21468,5 +21468,68 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c273 end ==== */
+/* ==== c277 begin ==== */
+/* ---------- update 277: the CCN Editor can pick up everything in Ejaculand too (his ask: "give me the ability to pick
+   up all the assets, like i really wanna clean up ejaculand").
+   - Every ride, stall, show, statue, fountain and landmark (anything built as a landmark, all over the map) is one
+     object: it can be moved or taken away (window.CCNEDITS.objs 'L:...'). Its collision, lights, smoke and the RIDE
+     button go with it.
+   - Every picnic court, bouncy castle, mini carousel, giant inflatable, topiary garden, photo board, ticket booth and
+     bandstand on Ejaculand's lawns (update 200) is one object: moved, turned or taken away ('J:...').
+   The game puts the changes in as it builds them; the editor builds the one thing again when it is changed. ---------- */
+(function () {
+  if (!window.OBJ267 || typeof LMBUILD === 'undefined') return;
+  var OB = OBJ267, E = OB.E, ED = !!window.CCNEDIT265, SD = 16;
+  function r10(v) { return Math.round(v * 10); }
+  function dyAt(x, z, dx, dz) { try { return groundY(x + dx, z + dz) - groundY(x, z); } catch (e) { return 0; } }
+  function posOf(list) { var n = 0; list.forEach(function (r) { if (r.m && r.m.a) n += r.e - r.s; }); var P = new Float32Array(n * 3), w = 0;
+    list.forEach(function (r) { var a = r.m && r.m.a; if (!a) return; for (var v = r.s; v < r.e; v++) { var b = v * SD; P[w++] = a[b]; P[w++] = a[b + 1]; P[w++] = a[b + 2]; } }); return P; }
+  function bbOf(P) { var bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (var i = 0; i < P.length; i += 3) for (var k = 0; k < 3; k++) { if (P[i + k] < bb[k]) bb[k] = P[i + k]; if (P[i + k] > bb[k + 3]) bb[k + 3] = P[i + k]; } return bb[0] < 1e8 ? bb : null; }
+
+  /* ---- landmarks ---- */
+  function lid(p) { if (p.x0 === undefined) { p.x0 = p.x; p.z0 = p.z; p.h0 = p.h; } return 'L:' + p.k + '@' + r10(p.x0) + ',' + r10(p.z0); }
+  function placeP(p) { var q = E.objs[lid(p)]; if (q && q.length) { p.x = p.x0 + q[0]; p.z = p.z0 + q[1]; if (p.h0 !== undefined) p.h = p.h0 + dyAt(p.x0, p.z0, q[0], q[1]); } else { p.x = p.x0; p.z = p.z0; p.h = p.h0; } p.gone267 = q === 0 ? 1 : 0; }
+  function hideLM(o) { o.gone267 = 1; (o.cols267 || []).forEach(function (b) { OB.gdel(SOLID, b); }); o.lights = []; o.smoke = null; }
+  Object.keys(LMBUILD).forEach(function (k) { var f = LMBUILD[k]; LMBUILD[k] = function (o, p) { lid(p); var cap = window.CAPCOL267 = [];
+    try { f.apply(this, arguments); } finally { window.CAPCOL267 = null; }
+    o.cols267 = cap; o.id267 = lid(p); if (ED) { o.pos267 = posOf([{ m: o.m, s: 0, e: o.m.n }, { m: o.glow, s: 0, e: o.glow.n }]); o.cb267 = bbOf(o.pos267); }
+    if (p.gone267) hideLM(o); }; });
+  POIS.forEach(function (p) { if (LMBUILD[p.k]) placeP(p); });
+  var bl = buildLandmarks; buildLandmarks = function () { if (!LMK.length) POIS.forEach(function (p) { if (LMBUILD[p.k]) placeP(p); }); return bl.apply(this, arguments); };
+  if (typeof rideUses === 'function') { var ru = rideUses; rideUses = function () { return ru.apply(this, arguments).filter(function (u) { return !(u.rideP && u.rideP.gone267); }); }; }
+  /* what the game's own landmark builder does to two of them after building (update 172): kept the same here */
+  function post(o) { var p = o.p;
+    if (p.k === 'dodgems') { var w = 11, d = 7, y = p.h, n = 0; o.parts.forEach(function (q) { var k = n++; q.f = function (t) { var u = t * 0.35 + k * 1.05, x = Math.sin(u * 1.3 + k) * (w - 2), z = Math.sin(u * 0.9 + k * 2) * (d - 2), vx = Math.cos(u * 1.3 + k) * 1.3 * (w - 2), vz = Math.cos(u * 0.9 + k * 2) * 0.9 * (d - 2); return MD(p.x + x, y, p.z + z, Math.atan2(vx, vz), 0, 0); }; }); }
+    if (p.k === 'flume' && typeof flumeAt === 'function') { var lg = new R3.Mesh(); boxC(lg, -1.5, 0, -0.85, 1.5, 0.55, 0.85, '#6a4424'); boxC(lg, -1.2, 0.2, -0.65, 1.2, 0.62, 0.65, '#2a1a10'); boxC(lg, -1.75, 0.1, -0.7, -1.4, 0.9, 0.7, '#7a5030'); boxC(lg, 1.4, 0.1, -0.7, 1.75, 0.9, 0.7, '#7a5030');
+      var lm = lg.upload(); o.flLog = lm; o.parts.push({ m: lm, f: function (t) { var c = t % 18, a = flumeAt(p, c < 1 ? 1 : c); return MD(a.x, a.h + 0.05, p.z, Math.PI / 2, 0, -Math.atan(a.sl)); } }); } }
+  /* build one landmark again where its change puts it (the editor) */
+  OB.rebuildLM = function (p) { for (var i = LMK.length - 1; i >= 0; i--) { var o = LMK[i]; if (o.p !== p) continue; (o.cols267 || []).forEach(function (b) { OB.gdel(SOLID, b); }); [o.m, o.glow].forEach(function (m) { if (m && m.free) try { m.free(); } catch (e) {} }); LMK.splice(i, 1); }
+    placeP(p); var f = LMBUILD[p.k]; if (!f) return; var o2 = LM(p); f(o2, p); o2.m = o2.m.n ? o2.m.upload() : null; o2.glow = o2.glow.n ? o2.glow.upload() : null; post(o2); };
+
+  /* ---- Ejaculand's lawn pieces (update 200) ---- */
+  var PL = window.EJ200, ALL = PL ? PL.slice() : [];
+  function jid(o) { if (o.x0 === undefined) { o.x0 = o.x; o.z0 = o.z; o.a0 = o.a; } return 'J:' + o.k + '@' + r10(o.x0) + ',' + r10(o.z0); }
+  function applyPL() { if (!PL) return; PL.length = 0; ALL.forEach(function (o) { var q = E.objs[jid(o)], T = q && q.length ? q : [0, 0, 0]; o.x = o.x0 + T[0]; o.z = o.z0 + T[1]; o.a = o.a0 + (T[2] || 0); o.gone267 = q === 0 ? 1 : 0; if (q !== 0) PL.push(o); }); }
+  applyPL();
+  var cur = null, items = [];
+  window.EJITEM267 = function (o, m, g, parts) { if (!cur) items = []; cur = o; items.push(o); o.r267 = { m: m, g: g, m0: m.n, g0: g.n }; o.cols267 = window.CAPCOL267 = []; };
+  window.EJDONE267 = function (m, g) { window.CAPCOL267 = null; items.forEach(function (o, i) { var nx = items[i + 1], R = o.r267; R.m1 = nx ? nx.r267.m0 : m.n; R.g1 = nx ? nx.r267.g0 : g.n;
+      if (ED) { o.pos267 = posOf([{ m: m, s: R.m0, e: R.m1 }, { m: g, s: R.g0, e: R.g1 }]); o.cb267 = bbOf(o.pos267); } }); cur = null; };
+  OB.rebuildEJ = function () { ALL.forEach(function (o) { (o.cols267 || []).forEach(function (b) { OB.gdel(SOLID, b); }); o.cols267 = []; o.pos267 = null; }); applyPL(); if (window.EJ200REBUILD) EJ200REBUILD(); };
+
+  /* ---- for the editor ---- */
+  var NM = { picnic: 'picnic court', bouncy: 'bouncy castle', minicar: 'mini carousel', inflate: 'giant inflatable Cumhead', topiary: 'topiary garden', photo: 'photo board', ticket: 'ticket booth', stage: 'bandstand' };
+  var LN = { runway: 'runway', terminal: 'airport terminal', hangar: 'hangar', tower: 'control tower', fountain2: 'fountain', statue: 'statue', coaster: 'Load Coaster', ferris: 'ferris wheel', bigtop: 'big top', dropper: 'drop tower', carousel: 'carousel', flume: 'log flume', teacups: 'teacups', swings: 'swing ride', pirate: 'pirate ship', helter: 'helter skelter', dodgems: 'dodgems', ghost: 'ghost train', stalls: 'game stalls', food: 'food stalls', steve: 'Steve statue', mirrors: 'hall of mirrors', balloons: 'balloons', arcadehall: 'arcade hall', gate: 'Ejaculand gate', clock: 'clock tower', pierend: 'pier end', crane: 'crane', containers: 'containers', chimney: 'chimney', crane2: 'crane', lighthouse: 'lighthouse', volcano: 'volcano', hut: 'hut', manhole: 'manhole', helipad: 'helipad', boats: 'boats', mast: 'mast', turbine: 'wind turbine', windmill: 'windmill' };
+  var XC = null, XK = '', XV = 0;
+  OB.extraObjs = function () { var key = LMK.length + '/' + XV; if (XC && XK === key) return XC; var out = [];
+    LMK.forEach(function (o) { if (o.gone267 || !o.pos267 || !o.cb267) return; var p = o.p; out.push({ id: o.id267, pos: o.pos267, cb: o.cb267, px: p.x, pz: p.z, nm: p.name || LN[p.k] || p.k, noTurn: 1, lm: 1 }); });
+    ALL.forEach(function (o) { if (o.gone267 || !o.pos267 || !o.cb267) return; out.push({ id: jid(o), pos: o.pos267, cb: o.cb267, px: o.x, pz: o.z, nm: NM[o.k] || o.k }); });
+    XC = out; XK = key; return out; };
+  OB.setExtra = function (id, v) { XV++; if (v === undefined) delete E.objs[id]; else E.objs[id] = v;
+    if (id.charAt(0) === 'L') { for (var i = 0; i < POIS.length; i++) { var p = POIS[i]; if (LMBUILD[p.k] && lid(p) === id) { OB.rebuildLM(p); if (p.gone267) { var o = LMK.filter(function (q) { return q.p === p; })[0]; if (o) hideLM(o); } return; } } }
+    if (id.charAt(0) === 'J') OB.rebuildEJ(); };
+})();
+
+/* ==== c277 end ==== */
 </script>
 </body></html>
