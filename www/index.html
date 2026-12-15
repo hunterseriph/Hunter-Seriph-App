@@ -1087,6 +1087,7 @@ function setLive(on){
   /* update 275: on the phone, Twitch's sign-in opens inside the app (not the browser), so it is kept by the app and the
      player here can play the 18+ stream. Once signed in it stays signed in. */
   var TL=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TwitchLogin;
+  if(!TL&&window.hsDesktop&&hsDesktop.twitchSignIn) TL={ status:function(){ return hsDesktop.twitchStatus().then(function(v){ return {signedIn:!!v}; }); }, signIn:function(){ return hsDesktop.twitchSignIn().then(function(v){ return {signedIn:!!v}; }); } }; // the PC app
   function reloadTwitch(){ if(!liveOn) return; liveOn=false; setLive(true); }
   function showSigned(on){ $('twLogin').textContent=on?'SIGNED IN TO TWITCH':'SIGN IN TO WATCH (18+)'; $('twLogin').style.opacity=on?'.55':''; $('twNote').textContent=on?'You are signed in to Twitch in the app, so the stream plays here. It stays signed in.':'Twitch only plays 18+ streams to people signed in. Sign in once here and the app remembers it.'; }
   if(TL){ TL.status().then(function(r){ showSigned(r&&r.signedIn); }).catch(function(){ showSigned(false); });

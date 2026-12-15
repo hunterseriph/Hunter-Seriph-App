@@ -81,6 +81,32 @@ ipcMain.handle('update:install', async (ev, url) => {
   return 'ok';
 });
 
+// ---------- Twitch sign-in (update 275) ----------
+// Twitch only plays 18+ streams in its player to people signed in. Its sign-in used to open in the normal browser,
+// which the app can not see. Now it opens in a window of the app itself, so the sign-in is kept with the app (it
+// stays signed in) and the player in the app can use it.
+const isTwitch = (u) => { try { return /(^|\.)twitch\.tv$/i.test(new URL(u).hostname); } catch (e) { return false; } };
+async function twitchSignedIn() { try { return (await session.defaultSession.cookies.get({ domain: 'twitch.tv', name: 'auth-token' })).length > 0; } catch (e) { return false; } }
+let signWin = null;
+function twitchSignIn(parent, url) {
+  return new Promise(async (resolve) => {
+    if (signWin && !signWin.isDestroyed()) { signWin.focus(); return resolve(await twitchSignedIn()); }
+    const w = signWin = new BrowserWindow({ parent, width: 520, height: 780, backgroundColor: '#070405', title: 'Sign in to Twitch', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
+      webPreferences: { contextIsolation: true, sandbox: true } });
+    w.webContents.setUserAgent(w.webContents.getUserAgent().replace(/ Electron\/\S+/, '').replace(/ hunter[- ]seriph\S*/ig, ''));
+    w.webContents.setWindowOpenHandler(({ url: u }) => (isTwitch(u) ? { action: 'allow' } : (shell.openExternal(u).catch(() => {}), { action: 'deny' })));
+    let done = false;
+    const finish = async () => { if (done) return; done = true; const ok = await twitchSignedIn(); if (!w.isDestroyed()) w.close(); signWin = null;
+      if (parent && !parent.isDestroyed()) parent.webContents.executeJavaScript("window.dispatchEvent(new Event('twitchSignedIn'))").catch(() => {}); resolve(ok); };
+    const check = async (e, u) => { if (/\/(login|signup|two_factor)|passport/i.test(u || '')) return; if (isTwitch(u) && await twitchSignedIn()) finish(); };
+    w.webContents.on('did-navigate', check); w.webContents.on('did-navigate-in-page', check);
+    w.on('closed', finish);
+    w.loadURL(url && /login|passport|oauth|^https:\/\/id\./i.test(url) ? url : 'https://www.twitch.tv/login');
+  });
+}
+ipcMain.handle('twitch:status', () => twitchSignedIn());
+ipcMain.handle('twitch:signin', (ev) => twitchSignIn(BrowserWindow.fromWebContents(ev.sender)));
+
 const isLocal = (u) => u.startsWith('http://localhost:' + PORT) || u.startsWith('http://127.0.0.1:' + PORT);
 
 function createWindow() {
@@ -90,7 +116,7 @@ function createWindow() {
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
   // links to the shop, YouTube or Twitch open in the normal browser
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url) && !isLocal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (isTwitch(url) && /login|signup|passport|oauth|^https:\/\/id\./i.test(url)) { twitchSignIn(win, url); return { action: 'deny' }; } /* update 275: the Twitch player's sign-in opens in the app */ if (/^https?:/.test(url) && !isLocal(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!isLocal(url)) { e.preventDefault(); if (/^(https?|twitch):/.test(url)) shell.openExternal(url).catch(() => {}); } });
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
