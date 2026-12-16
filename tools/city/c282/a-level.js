@@ -12,7 +12,7 @@
    there is a new Ascension every 25 levels, forever. */
 (function () {
   function D() { var s = SV.lv282; if (!s) s = SV.lv282 = { lv: 1, xp: 0, tot: 0, pts: 0, perk: {}, wk: {}, wt: {}, ac: {}, at: {}, hpAdd: 0 }; return s; }
-  function need(l) { return Math.round((500 + l * 125) / 50) * 50; }
+  function need(l) { return Math.round((500 + l * 125 + l * l * 12) / 50) * 50; }   // update 286 (his ask): the levels get further apart the higher you go
   var TITLES = ['Fresh Drop', 'Dribbler', 'Squirt', 'Splasher', 'Loader', 'Big Load', 'Heavy Load', 'Load Runner', 'Load Baron', 'Cream King', 'Cum Lord'];
   function title(l) { var i = Math.floor((l - 1) / 5); return i < TITLES.length ? TITLES[i] : 'Load Legend ' + (i - TITLES.length + 1); }
   function lvCash(l) { return Math.min(5000, 100 * l); }

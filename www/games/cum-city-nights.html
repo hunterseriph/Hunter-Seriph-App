@@ -6375,12 +6375,12 @@ function wIcon(ctx, id, x, y, s) { // little silhouettes, drawn in a 16 x 16 gri
   else { R0(B, 3, 3, 10, 10); R0(M, 4, 4, 8, 8); }
   ctx.restore(); }
 function drawStatus(ctx) { // update 157 (his ask: a sleeker look): no boxed plate; a round weapon badge, the money in big type, thin bars, stars beside
-  var x = 10, y = 9, R = 17, cx = x + R, cy = y + R, g = ctx.createLinearGradient(x, 0, x + 190, 0); g.addColorStop(0, 'rgba(7,4,5,0.66)'); g.addColorStop(1, 'rgba(7,4,5,0)'); ctx.fillStyle = g; ctx.fillRect(x - 6, y - 5, 196, R * 2 + 22);
+  var x = 10, y = 9, R = 17, cx = x + R, cy = y + R, g = ctx.createLinearGradient(x, 0, x + 190, 0); g.addColorStop(0, 'rgba(7,4,5,0.66)'); g.addColorStop(1, 'rgba(7,4,5,0)'); ctx.fillStyle = g; ctx.fillRect(x - 6, y - 5, 86 + 110 * clamp((SV.maxHp || 100) / 100, 1, 2.4), R * 2 + 22);
   ctx.fillStyle = '#0b0607'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#c4121c'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.283); ctx.stroke();
   wIcon(ctx, P.wpn, cx - R * 0.6, cy - R * 0.6, R * 1.2); var W0 = WPN[P.wpn]; if (W0.ammo) { var am = '' + ammoOf(P.wpn); ctx.fillStyle = '#c4121c'; var aw = tw2(am, 6) + 6; ctx.fillRect(cx - aw / 2, cy + R - 5, aw, 9); tx(am, cx - tw2(am, 6) / 2, cy + R - 4, { col: '#fff6dc', size: 6 }); }
   var mx = x + R * 2 + 8, mon = '$' + Math.floor(SV.money).toLocaleString('en-GB'), ms = G.moneyPop > 0 ? 15 : 14; G.moneyPop = Math.max(0, (G.moneyPop || 0) - 1 / 60 * 2);
   tx(mon, mx + 1, y + 1, { col: 'rgba(0,0,0,0.6)', size: ms, font: 'title' }); tx(mon, mx, y, { col: '#f1e7d0', size: ms, font: 'title' });
-  var by = y + 21, bw = 110, flash = P.hp < 25 && Math.floor(G.t * 4) % 2;
+  var by = y + 21, bw = 110 * clamp((SV.maxHp || 100) / 100, 1, 2.4), flash = P.hp < 25 && Math.floor(G.t * 4) % 2;
   ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(mx, by, bw, 3); ctx.fillStyle = flash ? '#ff2630' : '#e0202a'; ctx.fillRect(mx, by, bw * clamp(P.hp / SV.maxHp, 0, 1), 3); if (P.hp > SV.maxHp) { ctx.fillStyle = '#ffe36a'; ctx.fillRect(mx, by, bw * clamp((P.hp - SV.maxHp) / 50, 0, 1), 3); } /* update 166: health over the top shows gold */
   ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(mx, by + 6, bw, 2); ctx.fillStyle = '#f1e7d0'; ctx.fillRect(mx, by + 6, bw * clamp((P.armour || 0) / 100, 0, 1), 2);
   for (var s = 0; s < 5; s++) { var on = s < SV.wanted, sx = mx + 4 + s * 12; ctx.globalAlpha = on ? (G.lostT > 6 && Math.floor(G.t * 3) % 2 ? 0.45 : 1) : 0.22; star(ctx, sx + 2, by + 18, 4.6, on ? '#ffe36a' : '#6a5a5c'); ctx.globalAlpha = 1; }
@@ -7624,7 +7624,7 @@ var CABIN = {};
 function cabinOf(type) { if (CABIN[type] !== undefined) return CABIN[type]; var t = VT[type], lo = t && LOFT[t.body]; if (!lo || t.cls !== 'car') return (CABIN[type] = null);
   var L = t.len / 2, Wd = t.wid / 2, H = lo.cab ? 2.65 : t.hgt, zs = lo.st.filter(function (s) { return s[1] === 'H'; }).map(function (s) { return s[0] * L; }); if (!zs.length) return (CABIN[type] = null);
   var zf = Math.max.apply(null, zs), zb = Math.min.apply(null, zs), low = lo.low, belt = lo.belt, m = new R3.Mesh(), seat = '#2a1418', dash = '#12040a';
-  var fz = zf - 0.35, sy = low + 0.18, rear = zf - zb > 1.3 && !lo.cab;
+  var fz = zf - 0.35, sy = low + 0.18 + (window.SEATUP286 ? SEATUP286(t.body) : 0), rear = zf - zb > 1.3 && !lo.cab;
   m.quad([-Wd + 0.12, low + 0.05, zb - 0.2], [-Wd + 0.12, low + 0.05, zf + 0.5], [Wd - 0.12, low + 0.05, zf + 0.5], [Wd - 0.12, low + 0.05, zb - 0.2], UV1, TL('white'), [0.06, 0.05, 0.05], [0, 1, 0]);
   [-1, 1].forEach(function (sd) { var x = sd * Wd * 0.42; boxC(m, x - 0.26, low + 0.05, fz - 0.28, x + 0.26, sy, fz + 0.22, seat); boxC(m, x - 0.25, sy, fz - 0.36, x + 0.25, sy + 0.62, fz - 0.24, seat); boxC(m, x - 0.12, sy + 0.62, fz - 0.36, x + 0.12, sy + 0.8, fz - 0.28, seat); });
   if (rear) { var rz = zb + 0.35; boxC(m, -Wd + 0.2, low + 0.05, rz - 0.25, Wd - 0.2, sy, rz + 0.25, seat); boxC(m, -Wd + 0.2, sy, rz - 0.35, Wd - 0.2, sy + 0.55, rz - 0.25, seat); }
@@ -14920,7 +14920,7 @@ var DRIVE198 = {
   HIPAINT.st213_radio = function (c) { c.fillStyle = '#060406'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#1a0408'; c.fillRect(4, 18, 56, 28); c.fillStyle = '#ff2630'; c.font = 'bold 9px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.fillText('CUM FM', 32, 31); c.fillStyle = '#ff8a90'; c.font = '6px "Archivo Narrow", sans-serif'; c.fillText('69.0', 32, 41); };
   var CAB = {}; function cab(type) { if (CAB[type] !== undefined) return CAB[type]; var t = VT[type], lo = t && LOFT[t.body], old = cabinOf(type); if (!old || !lo) return (CAB[type] = null);
     var L = t.len / 2, Wd = t.wid / 2, H = lo.cab ? 2.65 : t.hgt, zs = lo.st.filter(function (s) { return s[1] === 'H'; }).map(function (s) { return s[0] * L; }), zf = Math.max.apply(null, zs), zb = Math.min.apply(null, zs), low = lo.low, belt = lo.belt;
-    var m = new R3.Mesh(), g = new R3.Mesh(), fz = zf - 0.35, sy = low + 0.18, rear = (zf - zb > 1.3 || (t.body === 'saloon' && zf - zb > 1.1)) && !lo.cab, iw = Wd - 0.17, /* update 223: everything inside sits well within the rounded body (the lining and the trims poked through the roof and doors) */ SEAT = '#2a1418', BOL = '#1a0a0e', TRIM = '#1c1014', DASH = '#100a0c', CH = '#8a8e96', dx = -Wd * 0.42;
+    var m = new R3.Mesh(), g = new R3.Mesh(), fz = zf - 0.35, sy = low + 0.18 + (window.SEATUP286 ? SEATUP286(t.body) : 0), rear = (zf - zb > 1.3 || (t.body === 'saloon' && zf - zb > 1.1)) && !lo.cab, iw = Wd - 0.17, /* update 223: everything inside sits well within the rounded body (the lining and the trims poked through the roof and doors) */ SEAT = '#2a1418', BOL = '#1a0a0e', TRIM = '#1c1014', DASH = '#100a0c', CH = '#8a8e96', dx = -Wd * 0.42;
     // floor (carpet) and pedals
     m.quad([-iw, low + 0.06, zb - 0.25], [-iw, low + 0.06, zf + 0.5], [iw, low + 0.06, zf + 0.5], [iw, low + 0.06, zb - 0.25], UV1, TL('carpet'), [0.16, 0.13, 0.14], [0, 1, 0]);
     [-0.12, 0.0, 0.12].forEach(function (o, i) { var px = dx + o, pz = fz + 0.62; boxC(m, px - 0.035, low + 0.08 + (i === 0 ? 0.04 : 0), pz - 0.01, px + 0.035, low + 0.2, pz + 0.03, '#2a2a2e'); });
@@ -15045,7 +15045,7 @@ var DRIVE198 = {
     if (!(P.state === 'car' && P.veh) && P.state !== 'pass') LASTA = null;
     if (P.state === 'foot' || P.state === 'enter') { var lift = P.swim ? -1.1 : 0; eye = [P.x + Math.sin(P.a) * 0.08, P.y + eyeOf(P.rig) - 0.05 + lift, P.z + Math.cos(P.a) * 0.08]; if (!P.aim && P.sp > 0.3) P.a = yaw; }
     else if (P.state === 'car' && P.veh) { var v = P.veh, cl = v.t.cls; M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll); var C = cl === 'car' ? cab(v.type) : null;
-      if (C) { var rig = RIGS[P.rig || 'cumhead'], sc = rig && rig.D ? seatSc(rig, C, C.old.drv) : 0.8, ey = C.old.drv[1] + 0.02 + Math.min(C.roof - 0.26 - C.old.drv[1], ((rig && rig.D ? rig.D.tor + rig.D.neck : 0.45) + 0.2) * sc); var F2 = rig && FITS[fitKey(rig, v.type)], EL = F2 && F2.eyeL; eye = EL ? mPt(M, EL[0], EL[1], EL[2]) : mPt(M, C.old.drv[0], ey, C.old.drv[2] - 0.02); }
+      if (C) { var rig = RIGS[P.rig || 'cumhead'], sc = rig && rig.D ? seatSc(rig, C, C.old.drv) : 0.8, ey = C.old.drv[1] + 0.02 + Math.min(C.roof - 0.26 - C.old.drv[1], ((rig && rig.D ? rig.D.tor + rig.D.neck : 0.45) + 0.2) * sc); var F2 = rig && FITS[fitKey(rig, v.type)], EL = F2 && F2.eyeL; var LN = window.LEAN286 ? LEAN286(v) : [0, 0]; eye = EL ? mPt(M, EL[0], EL[1] + LN[1], EL[2] + LN[0]) : mPt(M, C.old.drv[0], ey + LN[1], C.old.drv[2] - 0.02 + LN[0]); }
       else if (cl === 'bike' || cl === 'board') eye = mPt(M, 0, (cl === 'board' ? 0.15 : 0.35) + eyeOf(P.rig) * 0.82, -0.05);
       else eye = mPt(M, 0, (v.t.hgt || 2) * 0.75, (v.t.len || 4) * 0.12);
       /* update 219 (his ask: "the first person camera doesn't update with the turn very well"): the view is fixed to the car, so it
@@ -17363,7 +17363,7 @@ var DRIVE198 = {
   var nx0 = nextStep; nextStep = function () { if (M) return; var s = MS && MS.m && MS.m.steps[MS.i], self = this, args = arguments;
     try { if (s && (s.t === 'go' || s.t === 'deliver') && G.mission && !MS.mini236 && !G.cut && !(SV.wanted > 0) && !s.time && !G.timer && !(RACE) && P && P.state !== 'dead') {
       var rest = MS.m.steps.slice(MS.i + 1).filter(function (q) { return q.t === 'go' || q.t === 'deliver'; }).length;
-      if (Math.random() < 0.55 || rest === 0) { MS.mini236 = 1; var pk253 = window.MINI253 ? MINI253.choose() : null, kind = pk253 ? pk253.id : s.t === 'deliver' || (P.veh && Math.random() < 0.45) ? 'load' : ['hog', 'meat', 'maid', 'rune'][Math.floor(Math.random() * 4)], L = pk253 ? [pk253.why] : LINES[kind], bonus = Math.round(Math.max(300, Math.min(1500, (MS.m.pay || 900) * 0.3)) / 50) * 50;
+      var pk253 = window.MINI285 ? MINI285() : null; if (pk253) { MS.mini236 = 1; var kind = pk253.id, L = [pk253.why], bonus = Math.round(Math.max(300, Math.min(1500, (MS.m.pay || 900) * 0.3)) / 50) * 50;
         if (P.veh) { P.veh.sp = 0; P.veh.vx = P.veh.vz = 0; } open(kind, L[Math.floor(Math.random() * L.length)], bonus, function () { if (G.mission && MS) nx0.apply(self, args); }); return; } } } catch (e) {}
     return nx0.apply(this, arguments); };
   var smi = stepMission; stepMission = function () { if (M) return; return smi.apply(this, arguments); };
@@ -21595,11 +21595,11 @@ window.TALK253 = window.TALK253 || {};
     else if (!P.ground) { /* in the air: committed */ }
     else { // free on the ground
       sprint = held && E.hold >= ER.tap && wl > 0.15 && !P.aim && free;
-      var walking = wl < ER.walkT, rel = P.aim && wl > 0.15 ? Math.cos(angDiff(aimYaw(), wa)) : 1;
-      var want = wl <= 0.15 || !free ? 0 : (sprint ? ER.sprint : walking ? ER.walk : P.aim ? (rel > 0.707 ? ER.run : rel < -0.707 ? ER.back : ER.side) : ER.run) * mul;
+      var fp286 = !P.aim && window.FP213 && FP213(), am286 = P.aim || fp286, walking = wl < ER.walkT, rel = am286 && wl > 0.15 ? Math.cos(angDiff(aimYaw(), wa)) : 1; if (fp286 && rel < 0.7) sprint = false;
+      var want = wl <= 0.15 || !free ? 0 : (sprint ? ER.sprint : walking ? ER.walk : am286 ? (rel > 0.707 ? ER.run : rel < -0.707 ? ER.back : ER.side) : ER.run) * mul;
       if (E.landT > 0) want = Math.max(want, E.spd);
       E.spd += Math.max(-ER.dec * dt, Math.min(ER.acc * dt, want - E.spd));
-      if (P.aim) { P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming: move where the stick says, facing where you aim
+      if (am286) { P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming (and first person): move where the stick says, facing where you aim
       else if (wl > 0.15 && free) { P.a = turn(P.a, wa, dt * (sprint ? ER.turnSprint : ER.turnRun)); E.mvA = P.a; } // run where you face, steering toward the stick
       if (E.mvA === undefined) E.mvA = P.a;
       P.vx = Math.sin(E.mvA) * E.spd; P.vz = Math.cos(E.mvA) * E.spd;
@@ -21927,7 +21927,7 @@ window.TALK253 = window.TALK253 || {};
    there is a new Ascension every 25 levels, forever. */
 (function () {
   function D() { var s = SV.lv282; if (!s) s = SV.lv282 = { lv: 1, xp: 0, tot: 0, pts: 0, perk: {}, wk: {}, wt: {}, ac: {}, at: {}, hpAdd: 0 }; return s; }
-  function need(l) { return Math.round((500 + l * 125) / 50) * 50; }
+  function need(l) { return Math.round((500 + l * 125 + l * l * 12) / 50) * 50; }   // update 286 (his ask): the levels get further apart the higher you go
   var TITLES = ['Fresh Drop', 'Dribbler', 'Squirt', 'Splasher', 'Loader', 'Big Load', 'Heavy Load', 'Load Runner', 'Load Baron', 'Cream King', 'Cum Lord'];
   function title(l) { var i = Math.floor((l - 1) / 5); return i < TITLES.length ? TITLES[i] : 'Load Legend ' + (i - TITLES.length + 1); }
   function lvCash(l) { return Math.min(5000, 100 * l); }
@@ -22207,5 +22207,65 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c284 end ==== */
+/* ==== c286 begin ==== */
+/* ---------- update 286 (his hotfixes) ----------
+   - FIRST PERSON ON FOOT: the stick moves you the way it points from where you look: up forward, down backwards, sideways
+     a sidestep (it was turning you round so down walked forward too). You face where you look; sprint is forward only.
+   - FIRST PERSON IN CARS: the view sits further forward in every car (more again in the low sports cars) so you see
+     over the dash, and the whole driver's seat is higher in the lorries and the vans (the driver sits higher too).
+   - HEALTH BAR: it gets longer with your max health (up to 2.4 times as long).
+   - TALKING: nobody talks over anybody. A line waits for the one being spoken to finish, then plays with its subtitle;
+     people in the street wait their turn too (their bubble and voice come when it is quiet). Pressing on in a cutscene
+     still moves straight to the next line.
+   - MINI GAMES: far fewer on jobs, and only where they fit: the place you have arrived at has to be the place the game is
+     for (pints at Beeb's, latte art at the café, wheel nuts at Cum Motors...), or the job has to be plainly about it
+     (a bomb to defuse, a robot to hack, the dead at the door, a car with no keys). Crack the Safe, Pick the Lock, Stitch
+     Them Up, Pull Start, Scrub the Goo, Drop the Beat, Find Death, Dress to Impress, Reel It In, Take the Shot and the
+     cameos (Load the Boot, the SprayStation Portable, the Meatnado, Spermaid, the rune door) are off the jobs and are in a
+     new MINI GAME CABINET at Potbelly's Arcade (by Potbelly, $5 a go, asked first). */
+(function () {
+  /* ---- first person in cars: how far forward and up the view goes, and how much higher the seat is ---- */
+  var LOW = { sports: 1, supercar: 1, coupe: 1, muscle: 1 }, BIG = { truck: 0.32, van: 0.2, icecream: 0.2 };
+  window.LEAN286 = function (v) { var b = v && v.t && v.t.body; return LOW[b] ? [0.13, 0.08] : BIG[b] ? [0.16, 0.03] : [0.11, 0.06]; };
+  window.SEATUP286 = function (body) { return BIG[body] || 0; };
+
+  /* ---- talking: one voice at a time ---- */
+  function on(a) { return a && !a.paused && !a.ended; }
+  var LQ = [], BQ = [], cur = null, vl = voiceLine;
+  voiceLine = function (who, text) { if (SV.voiceOff) return vl.apply(this, arguments);
+    if (window.__press286) { LQ.length = 0; BQ.length = 0; if (VOX.bark) { VOX.bark.pause(); VOX.bark = null; } cur = { sub: G.sub }; return vl.apply(this, arguments); }
+    if (on(VOX.line) || on(VOX.bark)) { var sub = G.sub && G.sub.s === text ? G.sub : null; if (sub && cur && cur.sub && cur.sub !== sub) G.sub = cur.sub; LQ.push({ who: who, text: text, sub: sub, at: Date.now() }); return; }
+    cur = { sub: G.sub && G.sub.s === text ? G.sub : null }; return vl.apply(this, arguments); };
+  var cn = cutNext; cutNext = function () { window.__press286 = !!(G.cut && G.cut.i >= 0); try { return cn.apply(this, arguments); } finally { window.__press286 = false; } };
+  var sy = say; say = function (p, txt) { if (p && !G.cut && !p.cutWho && P && (on(VOX.line) || on(VOX.bark) || LQ.length) && Math.hypot(p.x - P.x, p.z - P.z) < 18) { if (BQ.length < 3 && !BQ.some(function (q) { return q.p === p; })) BQ.push({ p: p, txt: txt, at: Date.now() }); return; } return sy.apply(this, arguments); };
+  setInterval(function () { if (on(VOX.line) || on(VOX.bark)) { if (cur && cur.sub && G.sub === cur.sub) cur.sub.t = Math.max(cur.sub.t, 0.5); return; }
+    var now = Date.now(); while (LQ.length && now - LQ[0].at > 20000) LQ.shift();
+    if (LQ.length) { var q = LQ.shift(); if (q.sub) { G.sub = q.sub; q.sub.t = Math.max(q.sub.t, 2.5); } cur = { sub: q.sub }; try { vl(q.who, q.text); } catch (e) {} return; }
+    while (BQ.length && (now - BQ[0].at > 6000 || !BQ[0].p || BQ[0].p.dead)) BQ.shift();
+    if (BQ.length) { var b = BQ.shift(); try { sy(b.p, b.txt); } catch (e) {} } }, 150);
+
+  /* ---- mini games on jobs: only where they fit ---- */
+  var KEEP = ['pints', 'cocktail', 'door', 'chilli', 'pies', 'pizza', 'latte', 'tea', 'nuts', 'spray', 'wire', 'board', 'hack', 'defuse'];
+  var ARC = [['safe', 'Crack the Safe'], ['lock', 'Pick the Lock'], ['stitch', 'Stitch Them Up'], ['gen', 'Pull Start'], ['goo', 'Scrub the Goo'], ['beat', 'Drop the Beat'], ['cards', 'Find Death'], ['dress', 'Dress to Impress'], ['fish', 'Reel It In'], ['photo', 'Take the Shot'],
+    ['load', 'Load the Boot'], ['hog', 'SprayStation Portable'], ['meat', 'Meatnado'], ['maid', 'Spermaid'], ['rune', 'The Rune Door']];
+  function ctx() { var m = MS && MS.m, s = m && m.steps[MS.i], words = ((m && m.title) || '') + ' ' + ((s && s.msg) || '') + ' ' + (m && m.steps || []).map(function (q) { return (q.msg || '') + ' ' + (q.lines || []).map(function (l) { return typeof l[1] === 'string' ? l[1] : ''; }).join(' '); }).join(' ');
+    return { who: m && m.who, at: (s && (s.to || s.at)) || '', t: (m && m.steps || []).map(function (q) { return q.t; }), words: words.toLowerCase() }; }
+  function place(at) { try { var a = (at || '').split(':'); if (a[0] === 'shop' && SHOPS[a[1]]) return SHOPS[a[1]].name; if (a[0] === 'poi') { var p = POIS.filter(function (q) { return q.k === a[1]; })[0]; if (p && p.name) return p.name; } } catch (e) {} return 'the job'; }
+  window.MINI285 = function () { if (!window.MINI253) return null; var X = ctx(), GM = MINI253.games, R = SV.mini253 = SV.mini253 || { last: [], n: {} }, best = null;
+    KEEP.forEach(function (id) { var g = GM[id], tg = g && g.tags; if (!tg || R.last.indexOf(id) >= 0) return; var atM = !!(tg.at && X.at && tg.at.some(function (a) { return X.at.indexOf(a) === 0; })), whoM = !!(tg.who && tg.who.indexOf(X.who) >= 0), tM = !!(tg.t && tg.t.some(function (q) { return X.t.indexOf(q) >= 0; })), nw = 0;
+      (tg.words || []).forEach(function (w) { if (X.words.indexOf(w) >= 0) nw++; }); var ok = atM ? (whoM || nw >= 1) : (nw >= 2 && (whoM || tM)); if (!ok) return; var sc = (atM ? 4 : 0) + (whoM ? 3 : 0) + nw * 1.5 + Math.random(); if (!best || sc > best.sc) best = { id: id, sc: sc }; });
+    if (!best || Math.random() < 0.4) return null;
+    R.last.unshift(best.id); R.last = R.last.slice(0, 6); R.n[best.id] = (R.n[best.id] || 0) + 1; var L = GM[best.id].lines || ['{place}'], who = X.who && CAST[X.who] ? CAST[X.who].name : 'the boss';
+    return { id: best.id, why: L[Math.floor(Math.random() * L.length)].replace(/\{place\}/g, place(X.at)).replace(/\{who\}/g, who) }; };
+
+  /* ---- the mini game cabinet at Potbelly's Arcade ---- */
+  function cabinet() { var items = ARC.map(function (a) { return { label: a[1], sub: '$5 a go', fn: function () { KIT.confirm({ title: a[1], sub: 'A go on the mini game cabinet.', price: 5, have: SV.money, unit: '$', yesLabel: 'Play ($5)', yes: function () { if (SV.money < 5) { toast('A go is $5.'); return; } money(-5); KIT.closeMenu(); try { MINI236.open(a[0], 'Potbelly\'s mini game cabinet. Go on, kid.', 0, function () {}); } catch (e) {} }, no: cabinet }); } }; });
+    KIT.menu({ title: 'Mini Game Cabinet', sub: 'Potbelly\'s Arcade. $5 a go.', items: items.concat([{ label: 'BACK', back: true, fn: function () { KIT.closeMenu(); } }]) }); }
+  window.MINICAB286 = cabinet;
+  var au = arcadeUses; arcadeUses = function (id, I) { var r = au.apply(this, arguments); try { if (id === 'arcade' && window.MINI236) { var k = G.keeper, sp = cabSpots(id, I.RM), c0 = sp && sp[0];
+        var x = k ? k.x + Math.sin(k.a || 0) * 1.3 : c0 ? c0.x : 0, z = k ? k.z + Math.cos(k.a || 0) * 1.3 : c0 ? c0.z : 0; G.indoorUses.push({ x: x, z: z, r: 1.1, label: 'MINI GAME CABINET ($5)', fn: cabinet }); } } catch (e) {} return r; };
+})();
+
+/* ==== c286 end ==== */
 </script>
 </body></html>
