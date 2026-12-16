@@ -3897,7 +3897,7 @@ function drawPlayer() { if (window.__noP) return;
   if (P.state === 'car' && P.veh && !P.veh.t.carry && P.veh.t.cls !== 'bike' && P.veh.t.cls !== 'board') return; // inside: seen through the glass as nobody (cheap)
   if (P.state === 'foot' && Math.hypot(CAM.x - P.x, CAM.z - P.z) < 0.75 && Math.abs(CAM.y - P.y - 1.5) < 0.9) return;
   var Q = poseOfPlayer(), W0 = WPN[P.wpn], held = W0.mesh ? RIGS[W0.mesh] : null, y = P.y;
-  if (P.state === 'car' && P.veh) { var v = P.veh; Q = pose0(); if (v.t.cls === 'board') poseRideStand(Q); else { poseSit(Q); Q.y = -0.35; } var lh = v.t.cls === 'board' ? 0.15 : 0.35, rl = v.t.cls === 'bike' || v.t.cls === 'board' ? (v.roll || 0) : 0; Q.br = rl; Q.bp = v.t.cls === 'bike' ? (v.pitch || 0) : 0; /* update 212 (his ask: "the bike leans but the player doesnt"): the rider leans with the bike */ drawPerson(RIGS[P.rig || 'cumhead'], v.x + Math.cos(v.a) * Math.sin(rl) * lh * window.LEANS212, v.y + lh * Math.cos(rl), v.z - Math.sin(v.a) * Math.sin(rl) * lh * window.LEANS212, v.a, Q, { noShadow: 1 }); return; }
+  if (P.state === 'car' && P.veh && P.veh.t.body === 'moto' && window.SIT283 && SIT283(P.veh, P)) return; if (P.state === 'car' && P.veh) { var v = P.veh; Q = pose0(); if (v.t.cls === 'board') poseRideStand(Q); else { poseSit(Q); Q.y = -0.35; } var lh = v.t.cls === 'board' ? 0.15 : 0.35, rl = v.t.cls === 'bike' || v.t.cls === 'board' ? (v.roll || 0) : 0; Q.br = rl; Q.bp = v.t.cls === 'bike' ? (v.pitch || 0) : 0; /* update 212 (his ask: "the bike leans but the player doesnt"): the rider leans with the bike */ drawPerson(RIGS[P.rig || 'cumhead'], v.x + Math.cos(v.a) * Math.sin(rl) * lh * window.LEANS212, v.y + lh * Math.cos(rl), v.z - Math.sin(v.a) * Math.sin(rl) * lh * window.LEANS212, v.a, Q, { noShadow: 1 }); return; }
   drawPerson(RIGS[P.rig || 'cumhead'], P.x, y, P.z, P.a, Q, { held: held, heldP: W0.swing ? -Math.PI / 2 - 0.2 : -Math.PI / 2 });
 }
 
@@ -7014,7 +7014,7 @@ function draw() {
   if (G.interior) drawInterior(look); else { drawSky(look); drawWorld(look); if (window.__extra) window.__extra(); }
   // vehicles and people
   VEH.forEach(function (v) { if (!inView(v.x, v.z, 8) || dist2(v.x, v.z, CAM.x, CAM.z) > PQ258.car * PQ258.car) return; if (G.interior && !v.inside) return; drawVeh(v); });
-  PEDS.forEach(function (p) { if (p.inVeh) { if (p.inVeh.t.cls === 'bike' || p.inVeh.t.cls === 'board') { var Q2 = pose0(); if (p.inVeh.t.cls === 'board') poseRideStand(Q2); else poseSit(Q2); drawPerson(p.rig, p.inVeh.x, p.inVeh.y + 0.35, p.inVeh.z, p.inVeh.a, Q2, { noShadow: 1 }); } return; }
+  PEDS.forEach(function (p) { if (p.inVeh) { if (p.inVeh.t.body === 'moto' && window.SIT283 && SIT283(p.inVeh, p)) return; if (p.inVeh.t.cls === 'bike' || p.inVeh.t.cls === 'board') { var Q2 = pose0(); if (p.inVeh.t.cls === 'board') poseRideStand(Q2); else poseSit(Q2); drawPerson(p.rig, p.inVeh.x, p.inVeh.y + 0.35, p.inVeh.z, p.inVeh.a, Q2, { noShadow: 1 }); } return; }
     if ((G.interior ? G.interior.id : null) !== (p.inside || null)) return; if (dist2(p.x, p.z, CAM.x, CAM.z) > PQ258.ped * PQ258.ped || !inView(p.x, p.z, 3)) return; drawPed(p); });
   if (P.state !== 'dead' || true) drawPlayer();
   if (typeof drawWorldStuff === 'function') drawWorldStuff();
@@ -14949,7 +14949,7 @@ var DRIVE198 = {
       if (rear) { boxC(m, s > 0 ? iw - 0.13 : -iw, belt - 0.3, zb, s > 0 ? iw : -iw + 0.13, belt - 0.24, zb + 0.6, '#3a1418'); boxC(m, s > 0 ? iw - 0.1 : -iw + 0.07, belt - 0.12, zb + 0.6, s > 0 ? iw - 0.07 : -iw + 0.1, belt - 0.07, zb + 0.68, CH); } });
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.06 : -iw, low, zf + 0.18, s > 0 ? iw : -iw + 0.06, belt + 0.02, zf + 0.58, TRIM); }); /* update 221: the footwell sides, so nothing shows through below the dash */
     // the roof lining, visors, the mirror, the A-pillars
-    var rl = H - 0.15; m.quad([-iw + 0.12, rl, zb + 0.05], [iw - 0.12, rl, zb + 0.05], [iw - 0.12, rl, zf - 0.08], [-iw + 0.12, rl, zf - 0.08], UV1, TL('white'), [0.24, 0.21, 0.22], [0, -1, 0]); boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
+    var rl = H - 0.15; /* update 283 (his ask): no roof lining */ boxC(m, -0.18, rl - 0.03, zb + 0.5, 0.18, rl, zb + 0.6, '#2a2226');
     [-1, 1].forEach(function (s) { boxC(m, s > 0 ? iw - 0.46 : -iw + 0.1, rl - 0.03, zf - 0.02, s > 0 ? iw - 0.1 : -iw + 0.46, rl - 0.01, zf + 0.1, '#2a2226'); tub(m, [s * (iw - 0.06), belt + 0.04, zf + 0.5], [s * (iw - 0.1), rl - 0.02, zf + 0.02], 0.045, 0.04, '#1a1416', 6); });
     tub(m, [0, rl, zf - 0.02], [0, rl - 0.08, zf - 0.02], 0.012, 0.012, '#1a1a1e', 4); boxC(m, -0.13, rl - 0.14, zf - 0.04, 0.13, rl - 0.08, zf, '#1a1a1e'); boxC(g, -0.12, rl - 0.135, zf - 0.044, 0.12, rl - 0.085, zf - 0.041, '#3a4a5a');
     // the parcel shelf and the firewall, as before
@@ -17001,7 +17001,7 @@ var DRIVE198 = {
     if (LOFT[T0.body] && T0.cls === 'car' && !c.plate && cd2 < 45 * 45) { var PL = plates230(); if (PL) { var B0 = spec(v.type), zf0 = B0.S[0].z, zb0 = B0.S[B0.S.length - 1].z; var pk = 0.5 + 0.4 * (window.dayLight ? dayLight(G.time || 12) : 1); R3.draw(PL.m, PL.f, { m: MM(M, MD(0, B0.low + 0.048, zf0 + 0.158, 0, 0, 0, 1.17)), tint: [pk, pk, pk], lit: false, offset: 2 }); R3.draw(PL.m, PL.r, { m: MM(M, MD(0, B0.low + 0.298, zb0 - 0.068, Math.PI, 0, 0, 1.17)), tint: [pk, pk, pk], lit: false, offset: 2 }); } }
     if (LOFT[T0.body] && T0.cls === 'car') ['kit', 'hood', 'exhaust', 'roof'].forEach(function (k) { if (c[k]) { var pm = partMesh(v.type, k, c[k], hex); if (pm) R3.draw(pm, ATT, { m: M, rim: 0.18 }); } });
     // the riders in the open ones
-    var S = SEATAT[T0.body]; if (S && v.driver && !(T0.cls === 'bike')) { var dr = v.driver, rig = dr === P ? RIGS[P.rig || 'cumhead'] : dr.rig; if (dr === P && window.FP213 && FP213()) rig = null; else if (!rig || typeof rig !== 'object') rig = rigOf(rig === undefined ? 0 : rig); if (rig) { var cs = Math.cos(v.a), sn = Math.sin(v.a), x = v.x + S[0] * cs + S[2] * sn, z = v.z - S[0] * sn + S[2] * cs, Q = pose0(); poseSit(Q); Q.y = -0.35; Q.sh[0] = [1.25, 0.12, 0]; Q.sh[1] = [1.25, 0.12, 0]; Q.el[0] = Q.el[1] = 0.6;
+    var S = SEATAT[T0.body]; if (T0.body === 'buggy' && v.driver && window.SIT283 && SIT283(v, v.driver)) S = null; if (S && v.driver && !(T0.cls === 'bike')) { var dr = v.driver, rig = dr === P ? RIGS[P.rig || 'cumhead'] : dr.rig; if (dr === P && window.FP213 && FP213()) rig = null; else if (!rig || typeof rig !== 'object') rig = rigOf(rig === undefined ? 0 : rig); if (rig) { var cs = Math.cos(v.a), sn = Math.sin(v.a), x = v.x + S[0] * cs + S[2] * sn, z = v.z - S[0] * sn + S[2] * cs, Q = pose0(); poseSit(Q); Q.y = -0.35; Q.sh[0] = [1.25, 0.12, 0]; Q.sh[1] = [1.25, 0.12, 0]; Q.el[0] = Q.el[1] = 0.6;
       if (T0.body === 'dinghy') { Q.sh[0] = [0.6, 0.3, 0]; Q.sh[1] = [1.1, -0.2, 0]; } try { drawPerson(rig, x, v.y + S[1] + 0.35, z, v.a, Q, { noShadow: 1, still: 1 }); } catch (e) {} } } };
   /* the lorry's container goes on with the body; the old details layer is not drawn over the new bodies */
   window.CARDET230 = function (type) { return handled(VT[type]); };
@@ -22014,5 +22014,56 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c282 end ==== */
+/* ==== c283 begin ==== */
+/* ---------- update 283 (his asks: fix how people sit in the Sand Sperm buggy, on the Spunk Rocket motorbike and on benches) ----------
+   Riders are now fitted to each character's own body: the hips sit on the seat (not floating over it or sunk into it),
+   the hands go to the buggy's steering wheel and the bike's grips, the feet to the buggy's footwell and the bike's pegs,
+   and the body leans the way the seat makes you (back in the buggy, forward over the tank on the bike, legs either side
+   of the tank). The fit is worked out once per character and seat. Riders tilt with the bike as it leans. On benches,
+   people sit down onto the seat and back against the backrest.
+   Also: on a controller, R2 is the only accelerator and L2 the only brake / reverse (cross and circle no longer drive). */
+(function () {
+  function MDl(x, y, z, a, p, r, s) { return MD(x, y, z, a || 0, p || 0, r || 0, s); }
+  /* where the hands and feet end up for a pose (the same chain drawRig builds), with the hips at the origin */
+  function limbs(rig, Q) { var D = rig.D, hips = MDl(0, 0, 0, 0, 0, 0, 1), tor = MM(hips, MDl(0, 0.02, 0, 0, Q.lean, 0)), out = {}, gy = (D.hand || 0.05) * 0.85;
+    [0, 1].forEach(function (k) { var sx = k ? -D.shW : D.shW, a = Q.sh[k], up = MM(tor, MDl(sx, D.tor * 0.86, 0, a[2] || 0, -a[0], k ? -a[1] : a[1])), lo = MM(up, MDl(0, -D.au, 0, 0, -Q.el[k], 0)), h = MM(lo, MDl(0, -D.al - D.hand * 0.7, 0.02, 0, Math.PI, 0));
+      out[k ? 'hR' : 'hL'] = mPt(h, 0, gy, 0);
+      var hx = k ? -D.hipW : D.hipW, th = MM(hips, MDl(hx, -0.02, 0, 0, -Q.hip[k], Q.hab ? (k ? -Q.hab : Q.hab) : 0)), ll = MM(th, MDl(0, -D.lu, 0, 0, Q.kn[k], 0)); out[k ? 'fR' : 'fL'] = mPt(ll, 0, -D.ll, 0); });
+    return out; }
+  function d2(a, b) { var x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return x * x + y * y + z * z; }
+  /* the seats: hips (vehicle space), hand and foot targets, the lean it wants, leg spread, and the cage height (buggy) */
+  var SEAT = {
+    buggy: { hip: [-0.27, 0.6, -0.12], lean: -0.2, hands: function () { var x = -0.27, y = 0.95, z = 0.38, t = 0.9, r = 0.17; return [0.5, Math.PI - 0.5].map(function (a) { return [x + Math.cos(a) * r, y + Math.sin(a) * r * Math.cos(t), z + Math.sin(a) * r * Math.sin(t) - 0.03]; }); },
+      feet: [[-0.15, 0.5, 0.72], [-0.39, 0.5, 0.72]], hab: 0.05, roof: 1.5, wf: 0.5 },
+    moto: { hip: [0, 1.04, -0.27], lean: 0.55, hands: function () { return [[0.27, 0.99, 0.44], [-0.27, 0.99, 0.44]]; }, feet: [[0.2, 0.47, -0.3], [-0.2, 0.47, -0.3]], hab: 0.25, wf: 1 } };
+  var FIT = {};
+  function fit(rig, kind) { var id = rig.__id || (rig.__id = Math.random().toString(36).slice(2)), key = id + ':' + kind; if (FIT[key]) return FIT[key];
+    var S = SEAT[kind], D = rig.D, up = (D.tor + D.neck + (rig.drip ? 0.95 : rig.tbx ? 0.68 : 0.34)), sc = S.roof && !rig.drip ? clamp((S.roof - S.hip[1]) / up, 0.6, 1) : 1;
+    var H = S.hands(), loc = function (p) { return [(p[0] - S.hip[0]) / sc, (p[1] - S.hip[1]) / sc, (p[2] - S.hip[2]) / sc]; }, TH = H.map(loc), TF = S.feet.map(loc);
+    if (TH[0][0] < TH[1][0]) TH.reverse(); if (TF[0][0] < TF[1][0]) TF.reverse();   // the left hand (k 0) is on the +x side
+    var Q = pose0(); Q.lean = S.lean; Q.hab = S.hab; Q.sh = [[1.2, 0.1, 0], [1.2, 0.1, 0]]; Q.el = [0.5, 0.5]; Q.hip = [1.4, 1.4]; Q.kn = [1.4, 1.4];
+    var prm = [[Q, 'lean', null, -0.5, 1.0], [Q.sh[0], 0, null, -0.5, 3], [Q.sh[0], 1, null, -0.6, 1.2], [Q.sh[0], 2, null, -1, 1], [Q.el, 0, null, 0, 2.6], [Q.sh[1], 0, null, -0.5, 3], [Q.sh[1], 1, null, -0.6, 1.2], [Q.sh[1], 2, null, -1, 1], [Q.el, 1, null, 0, 2.6],
+      [Q.hip, 0, null, -0.3, 2.3], [Q.kn, 0, null, 0, 2.7], [Q.hip, 1, null, -0.3, 2.3], [Q.kn, 1, null, 0, 2.7], [Q, 'hab', null, 0, 0.6]];
+    function cost() { var o = limbs(rig, Q); return d2(o.hL, TH[0]) + d2(o.hR, TH[1]) + S.wf * (d2(o.fL, TF[0]) + d2(o.fR, TF[1])) + 0.02 * (Q.lean - S.lean) * (Q.lean - S.lean) + 0.004 * (Q.hab - S.hab) * (Q.hab - S.hab); }
+    var c = cost(), st = 0.3; for (var it = 0; it < 90 && st > 0.004; it++) { var imp = false; for (var i = 0; i < prm.length; i++) for (var sg = -1; sg <= 1; sg += 2) { var p = prm[i], o = p[0][p[1]], n = clamp(o + sg * st, p[3], p[4]); if (n === o) continue; p[0][p[1]] = n; var cn = cost(); if (cn < c) { c = cn; imp = true; } else p[0][p[1]] = o; } if (!imp) st *= 0.55; }
+    return (FIT[key] = { lean: Q.lean, sh: [Q.sh[0].slice(), Q.sh[1].slice()], el: Q.el.slice(), hip: Q.hip.slice(), kn: Q.kn.slice(), hab: Q.hab, sc: sc, err: c }); }
+  window.FITSIT283 = fit;
+  /* draw a rider on the buggy or the bike; false = not ours (the old code draws) */
+  window.SIT283 = function (v, who) { var kind = v && v.t && (v.t.body === 'buggy' ? 'buggy' : v.t.body === 'moto' ? 'moto' : null); if (!kind) return false;
+    if (who === P && window.FP213 && FP213()) return kind === 'buggy';   // first person: the buggy shows nobody (as before), the bike keeps its own
+    var rig = who === P ? RIGS[P.rig || 'cumhead'] : who.rig; if (typeof rig === 'string' || rig === undefined) rig = rigOf(rig === undefined ? 0 : rig); if (!rig || !rig.D || rig === RIGS.steve) return false;
+    var F = fit(rig, kind), S = SEAT[kind], Q = pose0(); Q.lean = F.lean; Q.sh = [F.sh[0].slice(), F.sh[1].slice()]; Q.el = F.el.slice(); Q.hip = F.hip.slice(); Q.kn = F.kn.slice(); Q.hab = F.hab; Q.y = -(rig.D.lu + rig.D.ll);
+    Q.hy = kind === 'moto' ? 0 : 0.15 * Math.sin(G.t * 0.5 + (v.id || 0) * 7) * (who === P ? 0 : 1); Q.hp = kind === 'moto' ? -Math.min(0.5, F.lean * 0.8) : 0;   // on the bike the head comes up to look down the road
+    Q.bp = v.pitch || 0; Q.br = v.roll || 0; var at = mPt(MD(v.x, v.y, v.z, v.a, v.pitch || 0, v.roll || 0), S.hip[0], S.hip[1], S.hip[2]);
+    try { drawPerson(rig, at[0], at[1], at[2], v.a, Q, { noShadow: 1, still: 1, sc: F.sc }); } catch (e) {} return true; };
+
+  var vi = vehInput; vehInput = function () { var o = vi.apply(this, arguments), gp = KIT.gamepad; if (gp && gp.buttons && P && P.veh && P.veh.t) { var c = P.veh.t.cls; if (c === 'car' || c === 'bike' || c === 'boat' || c === 'board') { o.thr = gp.buttons[7] ? gp.buttons[7].value : 0; o.brk = gp.buttons[6] ? gp.buttons[6].value : 0; } } return o; };
+  /* ---- benches: down onto the seat and back against the backrest ---- */
+  var sp = window.sitPose; if (sp) window.sitPose = function (kind) { var Q = sp.apply(this, arguments); if (Q && kind === 'bench') Q.sit283 = 1; return Q; };
+  var pp = poseOfPlayer; poseOfPlayer = function () { var Q = pp.apply(this, arguments); if (Q && G.seat && !G.interior && G.seat.s && G.seat.s.kind === 'bench') Q.sit283 = 1; return Q; };
+  var dp = drawPerson; drawPerson = function (rig, x, y, z, yaw, Q, o) { if (Q && Q.sit283 && !Q.sat283) { var r = typeof rig === 'string' ? rigOf(rig) : rig; if (r && r.D && r !== RIGS.steve) { Q.sat283 = 1; Q.y = -(r.D.lu + r.D.ll) + 0.07; Q.bodyZ = (Q.bodyZ || 0) - 0.07; Q.lean = Math.min(Q.lean || 0, 0) - 0.06; Q.kn[0] = Math.max(Q.kn[0], 1.5); Q.kn[1] = Math.max(Q.kn[1], 1.5); } } return dp.apply(this, arguments); };
+})();
+
+/* ==== c283 end ==== */
 </script>
 </body></html>
