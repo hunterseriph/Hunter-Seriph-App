@@ -13,7 +13,7 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 #app{position:relative;height:100%;display:flex;flex-direction:column}
 #view{position:relative;flex:1 1 auto;min-height:0;min-width:0;background:#000}
 #c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-#scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,0.12) 3px)}
+#scan{display:none} /* update 290: no scanlines */
 #top{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));right:8px;z-index:6;display:flex;gap:6px}
 .tbtn,#top button{width:38px;height:38px;padding:0;border:0;background:rgba(14,7,8,0.72);box-shadow:inset 0 0 0 2px rgba(255,38,48,0.55);color:var(--bone);cursor:pointer;display:flex;align-items:center;justify-content:center;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
 #top svg{width:20px;height:20px}
@@ -22279,6 +22279,7 @@ window.TALK253 = window.TALK253 || {};
 if (window.CH3D && R3.ok) {
   CH3D.init(R3);
   window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
+    var PL = window.P; if (PL && (PL.veh || PL.passV) && Math.hypot(x - PL.x, z - PL.z) < 4) o2.full = 1;   // update 290: in a car he's sat, whatever the speed
     var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0 }); if (!out) return null;
     var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
     if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });

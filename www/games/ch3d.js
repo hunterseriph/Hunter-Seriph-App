@@ -77,7 +77,7 @@
     'vec3 lite(vec3 n, vec3 v, vec3 l, vec3 lc, vec3 dif, vec3 f0, inout vec3 spc) { vec3 h = normalize(l + v + vec3(0.0, 1e-4, 0.0)); float nl = max(dot(n, l), 0.0), nh = max(dot(n, h), 0.0);',
     '  vec3 F = f0 + (1.0 - f0) * pow(clamp(1.0 - dot(h, v), 0.0, 1.0), 5.0); spc += lc * nl * (F * ggx(nh, max(uRough, 0.07)) * 0.25 + uCoat * 0.04 * ggx(nh, max(uCoatR, 0.06)) * 0.25); return lc * nl * dif * (1.0 - F * 0.5); }',
     'vec3 wl(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.2); }', /* update 289: the room's colour only tints him a little, so his cream stays cream */
-    'void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 AM = wl(uAmb) * 1.7, SC = wl(uSunC);',
+    'void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 AM = wl(uAmb) * 0.85, SC = wl(uSunC) * 1.7;',
     '  if (uHasN > 0.5) { vec3 t = normalize(vT - n * dot(n, vT)), b = cross(n, t) * vTw; vec3 m = texture2D(uNrm, vU).xyz * 2.0 - 1.0; m.xy *= uNrmS; n = normalize(t * m.x + b * m.y + n * m.z); }',
     '  vec3 base = vC; if (uHasB > 0.5) base *= pow(texture2D(uBase, vU).rgb, vec3(2.2));',
     '  vec3 v = normalize(uE - vW), r = reflect(-v, n); float nv = clamp(dot(n, v), 0.001, 1.0), fr = pow(max(1.0 - nv, 0.0), 5.0);',
@@ -88,10 +88,10 @@
     '  for (int i = 0; i < 8; i++) { vec3 d = uLP[i].xyz - vW; float ln = length(d) + 0.001; float a = max(0.0, 1.0 - ln / max(uLP[i].w, 0.01)); a *= a; if (a > 0.0) col += lite(n, v, d / ln, mix(vec3(dot(uLC[i], vec3(0.3, 0.59, 0.11))), uLC[i], 0.5) * a * 3.0, dif, f0, spc); }',
     '  vec3 td = vW - uTP; float tl = length(td) + 0.001; vec3 tn = td / tl; float tsp = smoothstep(0.82, 0.97, dot(tn, uTD)) + 0.12 * smoothstep(0.5, 0.82, dot(tn, uTD));',
     '  col += lite(n, v, -tn, uTC * tsp / (1.0 + 0.05 * tl * tl) * 3.0, dif, f0, spc);',
-    '  vec3 F0 = f0 + (max(vec3(1.0 - uRough), f0) - f0) * fr; col += spc + (env(r, uRough) * F0 * (1.0 - uRough * 0.8) + env(r, uCoatR) * uCoat * (0.04 + 0.96 * fr) * 0.9) * 0.35;',
-    '  col += uSh * pow(max(1.0 - nv, 0.0), 2.0 + uShR * 3.0) * 3.0 * (uAmb * 2.0 + uSunC * 0.3 + vec3(0.05));',
-    '  col += (uAmb * 1.5 + vec3(0.03)) * pow(max(1.0 - nv, 0.0), 3.0) * 0.18;', /* the rim the games give people so they stand out from the dark */
-    '  col *= uGain; col = col / (1.0 + col * 0.25); col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)); col = clamp(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.2), 0.0, 1.0);',
+    '  vec3 F0 = f0 + (max(vec3(1.0 - uRough), f0) - f0) * fr; col += spc + (env(r, uRough) * F0 * (1.0 - uRough * 0.8) + env(r, uCoatR) * uCoat * (0.04 + 0.96 * fr) * 0.5) * 0.3 * (1.0 - uRough * 0.85);',
+    '  col += uSh * pow(max(1.0 - nv, 0.0), 2.0 + uShR * 3.0) * 1.0 * (AM + SC * 0.3 + vec3(0.02));',
+    '  col += (AM + vec3(0.02)) * pow(max(1.0 - nv, 0.0), 3.0) * 0.06;', /* the rim the games give people so they stand out from the dark */
+    '  col *= uGain; float lu = max(dot(col, vec3(0.3, 0.59, 0.11)), 1e-4); col *= (lu * (2.51 * lu + 0.03) / (lu * (2.43 * lu + 0.59) + 0.14)) / lu; col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)); col = clamp(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.3), 0.0, 1.0);',
     '  col = col * uTint + uAdd; float f = clamp((vF - uFogR.x) / (uFogR.y - uFogR.x), 0.0, 1.0); col = mix(col, uFog, f * f * (3.0 - 2.0 * f));',
     '  gl_FragColor = vec4(col, uAlpha); }'].join('\n');
   var A = {}, U = {}, PR = null;
@@ -212,17 +212,20 @@
     var now = (window.performance || Date).now() / 1000, tr = null, bd = 2.5; TRACK.forEach(function (q) { var d = Math.hypot(q.x - x, q.z - z); if (d < bd && now - q.t < 0.5) { bd = d; tr = q; } });
     if (!tr) { tr = { x: x, z: z, t: now, v: 0, ph: 0, cl: 'Idle', pv: null, bl: 1, ct: 0 }; TRACK.push(tr); if (TRACK.length > 12) TRACK.shift(); }
     var dt = Math.min(0.1, Math.max(0.001, now - tr.t)), v = Math.hypot(x - tr.x, z - tr.z) / dt; if (v > 30) v = 0; tr.v += (v - tr.v) * Math.min(1, dt * 8); tr.x = x; tr.z = z; tr.t = now;
-    var hipLow = P.y < -0.12, legsPose = hipLow || Math.max(P.hip[0], P.hip[1]) > 0.95 || (P.hab || 0) > 0.05 || Math.min(P.kn[0], P.kn[1]) > 0.9 || !!P.bp || !!P.br;
-    var full = legsPose || !!P.p281 || !!P.grip283 || Math.abs(P.lean || 0) > 0.35 || !!o.full;
     /* his own clip: Idle, Walk or Run by speed, played at the speed his feet move */
-    var sp = tr.v / (k * sc), cl = sp > 1.0 ? 'Run' : sp > 0.12 ? 'Walk' : 'Idle', rate = cl === 'Run' ? Math.min(2.2, Math.max(0.7, sp / 1.37)) : cl === 'Walk' ? Math.min(2.2, Math.max(0.5, sp / 0.436)) : 1;
+    var sp = tr.v / (k * sc), moving = sp > 0.12, cl = sp > 1.0 ? 'Run' : moving ? 'Walk' : 'Idle', rate = cl === 'Run' ? Math.min(2.2, Math.max(0.7, sp / 1.37)) : cl === 'Walk' ? Math.min(2.2, Math.max(0.5, sp / 0.436)) : 1;
+    /* update 290: the old rig's own walk and run swing its legs and arms a long way, and that was being read as a special pose,
+       so his run was the old run stuck on him. On the move only a real seat (both thighs forward), a roll or a set pose counts. */
+    var hipLow = P.y < -0.12, seated = Math.min(P.hip[0], P.hip[1]) > 0.8, legsPose = seated || (P.hab || 0) > 0.05 || !!P.bp || !!P.br || (!moving && (hipLow || Math.max(P.hip[0], P.hip[1]) > 0.95 || Math.min(P.kn[0], P.kn[1]) > 0.9));
+    var full = legsPose || !!P.p281 || !!P.grip283 || (!moving && Math.abs(P.lean || 0) > 0.35) || !!o.full;
+    if (full) { cl = 'Idle'; rate = 1; }   // update 290: sat in a moving car he no longer plays his run underneath (that was the bounce)
     if (o.clip) { cl = o.clip; rate = 1; }
     if (cl !== tr.cl) { tr.pv = { cl: tr.cl, ct: tr.ct }; tr.cl = cl; tr.bl = 0; tr.ct = cl === 'Idle' ? tr.ct : 0; } tr.bl = Math.min(1, tr.bl + dt / 0.2); tr.ct += dt * rate;
     var L = CH.clip(cl, tr.ct, cl !== 'Wave'); if (tr.pv && tr.bl < 1) L = CH.blend(CH.clip(tr.pv.cl, tr.pv.ct), L, tr.bl);
     var S = chain(D, P, MD, MM), W = {};
     function put(b) { W[NAME[b]] = qmul(qfrom(S[SEG[b]]), C.off[b]); }
     if (full) { for (var b in SEG) put(b); var rt = NAME.Root, r0 = L[rt].t; L[rt] = { t: [r0[0], r0[1] + (P.y || 0) / C.k, r0[2]], r: L[rt].r, s: L[rt].s }; }   // the root is in model space: down as the old hips came down
-    else { [0, 1].forEach(function (s) { var a = P.sh[s]; if (Math.abs(a[0]) > 0.55 || Math.abs(a[2] || 0) > 0.6 || P.el[s] > 1.0 || o.armsFromPose) ARM[s].forEach(put); }); if (Math.abs(P.hy || 0) > 0.25 || Math.abs(P.hp || 0) > 0.25) { put('Neck'); put('Head'); } }
+    else { [0, 1].forEach(function (s) { var a = P.sh[s]; if ((moving ? Math.abs(a[0]) > 1.15 || Math.abs(a[2] || 0) > 0.9 : Math.abs(a[0]) > 0.55 || Math.abs(a[2] || 0) > 0.6 || P.el[s] > 1.0) || o.armsFromPose) ARM[s].forEach(put); }); if (Math.abs(P.hy || 0) > 0.25 || Math.abs(P.hp || 0) > 0.25) { put('Neck'); put('Head'); } }
     /* hands on a wheel or bars: reach the very points the old hands reached */
     if (P.grip283) [0, 1].forEach(function (s) { var hp = pt(S['hand' + s], [0, 0, 0]), lp = pt(S['lo' + s], [0, 0, 0]), T = [hp[0] / k, hp[1] / k, hp[2] / k], pole = [lp[0] / k, lp[1] / k - 0.2, lp[2] / k - 0.3]; ik(L, W, NAME[ARM[s][0]], NAME[ARM[s][1]], NAME[ARM[s][2]], T, pole); });
     if (o.hideHead) L[NAME.Head] = { t: L[NAME.Head].t, r: L[NAME.Head].r, s: [0.001, 0.001, 0.001] };   // first person: no head in front of the camera

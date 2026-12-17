@@ -8,7 +8,7 @@ B, E = '/* ==== c287 begin ==== */', '/* ==== c287 end ==== */'
 if B in s: s = s[:s.index(B)] + s[s.index(E) + len(E) + 1:]
 def rep(a, b, n=1):
     global s
-    if b in s and a not in s: return
+    if b in s: return   # already in (b can contain a)
     assert s.count(a) == n, (a[:90], s.count(a)); s = s.replace(a, b)
 rep('<script src="profile.js"></script>', '<script src="profile.js"></script>\n<script src="ch3d.js"></script>')
 # the old rig's drawing hands Cumhead to his model first (every wrapper round drawRig still sees the same answer)
