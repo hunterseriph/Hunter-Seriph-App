@@ -221,15 +221,21 @@
         setG(Lg[0], qmul(qaa(X, th), G[Lg[0]])); setG(Lg[1], qmul(qaa(X, th + kn), G[Lg[1]])); setG(Lg[2], qmul(qaa(X, 0.25), G[Lg[2]]));
         var RA = qmul(qaa([0, 0, 1], sd * 0.75), qaa(X, s ? -0.35 : 0.2)); setG(Ar[0], qmul(RA, G[Ar[0]])); setG(Ar[1], qmul(qmul(RA, qaa(X, -0.5)), G[Ar[1]])); setG(Ar[2], qmul(qmul(RA, qaa(X, -0.6)), G[Ar[2]])); });
       return L; }
-    /* update 292 (his ask: the run looked constipated too): rn 1 is a proper run - leaning in, long strides, the back foot kicking up high, elbows bent and pumping */
-    var bob = (0.012 + 0.02 * rn) * k, lean = 0.04 + 0.16 * rn;
-    L[NAME.Root].t = [L[NAME.Root].t[0], L[NAME.Root].t[1] + bob * Math.cos(2 * ph) - 0.004 - 0.02 * rn, L[NAME.Root].t[2]];   // up as the legs pass, down on the step
-    setG('Hips', qmul(qaa(Y, hy), qmul(qaa([0, 0, 1], 0.025 * k * f[0]), qmul(qaa(X, 0.08 * rn), G.Hips))));
-    setG('Chest', qmul(qaa(Y, cy), qmul(qaa(X, lean), G.Chest)));   // forward, and turning against the hips
-    [0, 1].forEach(function (s) { var Lg = LEG[s], Ar = ARM[s], RY = qaa(Y, hy), th = -A * f[s] - 0.12 * rn, kn = 0.06 + 0.12 * rn + (1.0 + 0.9 * rn) * k * Math.pow(Math.max(0, c[s] + 0.25 * rn), 2), fa = 0.3 * k * Math.max(0, c[s]) * Math.max(0, -f[s]) - 0.12 * k * Math.max(0, f[s]) * Math.max(0, -c[s]);
+    /* update 293 (his ask: the run still looked cartoony, make it natural): a real run's shape rather than a bigger walk. The
+       stride is uneven (the leg reaches well forward but only a little behind), the standing knee stays a little bent and
+       takes the landing, the heel folds up under him as the leg comes through, a small lean from the hips, elbows held near
+       a right angle swinging forwards and back (not across him), and only a small bounce. rn blends walk (0) to run (1). */
+    var w = 1 - rn, bob = (0.012 * k) * w + 0.018 * rn, lean = 0.04 * w + 0.09 * rn;
+    L[NAME.Root].t = [L[NAME.Root].t[0], L[NAME.Root].t[1] + bob * Math.cos(2 * ph) - 0.004 - 0.035 * rn, L[NAME.Root].t[2]];   // up as the legs pass, down on the step (a run sits a touch lower)
+    setG('Hips', qmul(qaa(Y, hy * (w + 0.6 * rn)), qmul(qaa([0, 0, 1], (0.025 * k * w + 0.015 * rn) * f[0]), qmul(qaa(X, 0.05 * rn), G.Hips))));
+    setG('Chest', qmul(qaa(Y, cy * (w + 0.5 * rn)), qmul(qaa(X, lean), G.Chest)));   // forward, and turning against the hips
+    [0, 1].forEach(function (s) { var Lg = LEG[s], Ar = ARM[s], RY = qaa(Y, hy * (w + 0.6 * rn)), F = f[s], Cc = c[s];
+      var thW = -A * F, knW = 0.06 + 1.0 * k * Math.pow(Math.max(0, Cc), 2), faW = 0.3 * k * Math.max(0, Cc) * Math.max(0, -F) - 0.12 * k * Math.max(0, F) * Math.max(0, -Cc);
+      var thR = -0.58 * F - 0.24, knR = 0.28 + 0.2 * Math.max(0, -Cc) * Math.max(0, F) + 1.45 * Math.pow(Math.max(0, Math.cos(Math.atan2(F, Cc) + 0.55)), 1.6), faR = 0.35 * Math.max(0, Cc) * Math.max(0, -F) + 0.1 * Math.max(0, -Cc);
+      var th = thW * w + thR * rn, kn = knW * w + knR * rn, fa = faW * w + (faR + 0.15 * (thR + knR)) * rn;
       setG(Lg[0], qmul(RY, qmul(qaa(X, th), G[Lg[0]]))); setG(Lg[1], qmul(RY, qmul(qaa(X, th + kn), G[Lg[1]]))); setG(Lg[2], qmul(RY, qmul(qaa(X, fa), G[Lg[2]])));
-      var o = f[1 - s], aa = -(0.38 + 0.25 * rn) * k * o, el = 0.18 + 1.25 * rn + (0.3 - 0.1 * rn) * k * Math.max(0, o), RC = qaa(Y, cy);
-      setG(Ar[0], qmul(RC, qmul(qaa(X, aa), G[Ar[0]]))); setG(Ar[1], qmul(RC, qmul(qaa(X, aa - el), G[Ar[1]]))); setG(Ar[2], qmul(RC, qmul(qaa(X, aa - el - 0.1), G[Ar[2]]))); });
+      var o = f[1 - s], aa = (-0.38 * k * o) * w + (-0.42 * o - 0.08) * rn, el = (0.18 + 0.3 * k * Math.max(0, o)) * w + (1.3 + 0.25 * Math.max(0, o)) * rn, RC = qaa(Y, cy * (w + 0.5 * rn));
+      setG(Ar[0], qmul(RC, qmul(qaa(X, aa), G[Ar[0]]))); setG(Ar[1], qmul(RC, qmul(qaa(X, aa - el), G[Ar[1]]))); setG(Ar[2], qmul(RC, qmul(qaa(X, aa - el - 0.1 * w), G[Ar[2]]))); });
     return L; }
   CH.walk = walkL;
   CH.rig = function (rig, x, y, z, yaw, P, o, env) { if (!CH.ready) return null; o = o || {}; var MD = env.MD, MM = env.MM, C = cal(rig, MD, MM, env.pose0), D = rig.D, sc = o.sc || 1, k = C.k * (env.scale || 1);
@@ -249,7 +255,7 @@
     if (o.air && !P.grip283 && !o.full && !o.clip) { cl = 'Jump'; full = false; }   // update 292: in the air it's only the jump
     if (cl !== tr.cl && tr.cl !== 'Jump' && cl !== 'Jump' && (cl === 'Run' || cl === 'Walk') && (tr.cl === 'Run' || tr.cl === 'Walk')) { tr.cl = cl; }   // walk to run and back is one smooth cycle, no crossfade
     if (cl !== tr.cl) { tr.pv = { cl: tr.cl, ct: tr.ct }; tr.cl = cl; tr.bl = 0; tr.ct = cl === 'Idle' ? tr.ct : 0; } tr.bl = Math.min(1, tr.bl + dt / 0.2); tr.ct += dt * rate;
-    var isRun = cl === 'Run', WA = isRun ? Math.max(0.5, Math.min(0.78, 0.45 + sp * 0.08)) : Math.max(0.3, Math.min(0.58, 0.28 + sp * 0.12)), cad = isRun ? Math.min(2.6, Math.max(sp, 0.25) / (WA * 2.3)) : Math.min(1.75, Math.max(sp, 0.25) / (WA * 1.8));
+    var isRun = cl === 'Run', WA = isRun ? 0.58 : Math.max(0.3, Math.min(0.58, 0.28 + sp * 0.12)), cad = isRun ? Math.min(1.45, Math.max(sp, 0.25) / (WA * 2.3)) : Math.min(1.75, Math.max(sp, 0.25) / (WA * 1.8));
     tr.rn = (tr.rn || 0) + ((isRun ? 1 : 0) - (tr.rn || 0)) * Math.min(1, dt * 6);
     if (cl === 'Walk' || cl === 'Run' || (tr.pv && (tr.pv.cl === 'Walk' || tr.pv.cl === 'Run') && tr.bl < 1)) tr.ph = ((tr.ph || 0) + dt * 6.2832 * cad) % 6.2832;   // update 291/292: steps matched to his speed
     function samp(c2, t2) { return c2 === 'Walk' || c2 === 'Run' ? walkL(tr.ph, WA, tr.rn) : c2 === 'Jump' ? walkL(0, 0.42, 0, 1) : CH.clip(c2, t2, c2 !== 'Wave'); }
@@ -262,6 +268,13 @@
     else { [0, 1].forEach(function (s) { var a = P.sh[s]; if (((cl !== 'Jump' || P.aim) && (moving ? Math.abs(a[0]) > 1.15 || Math.abs(a[2] || 0) > 0.9 : Math.abs(a[0]) > 0.55 || Math.abs(a[2] || 0) > 0.6 || P.el[s] > 1.0)) || o.armsFromPose) ARM[s].forEach(put); }); if (Math.abs(P.hy || 0) > 0.25 || Math.abs(P.hp || 0) > 0.25) { put('Neck'); put('Head'); } }
     /* hands on a wheel or bars: reach the very points the old hands reached */
     if (P.grip283) [0, 1].forEach(function (s) { var hp = pt(S['hand' + s], [0, 0, 0]), lp = pt(S['lo' + s], [0, 0, 0]), T = [hp[0] / k, hp[1] / k, hp[2] / k], pole = [lp[0] / k, lp[1] / k - 0.2, lp[2] / k - 0.3]; ik(L, W, NAME[ARM[s][0]], NAME[ARM[s][1]], NAME[ARM[s][2]], T, pole); });
+    /* update 293 (his ask: the bent knee when he stands half on a kerb or a step was gone): standing still, each foot is put on
+       whatever is under it. The body comes down to the lower foot and the other leg bends to keep its foot on the higher ground. */
+    if (cl === 'Idle' && !full && !o.air && env.ground) { var Mg = fk(L, W), dd = [], fp = [], fq = [], ks = k * sc;
+      for (var s3 = 0; s3 < 2; s3++) { var fi = NAME[LEG[s3][2]], pf = pt(Mg[fi], [0, 0, 0]), wp = pt(Mw, pf), gg = env.ground(wp[0], wp[2], y + 0.4); fp[s3] = pf; fq[s3] = qfrom(Mg[fi]); dd[s3] = gg === undefined || gg === null || !isFinite(gg) ? 0 : Math.max(-0.3, Math.min(0.3, (gg - y) / ks)); }
+      var lo = Math.min(0, dd[0], dd[1]); if (Math.abs(dd[0] - dd[1]) > 0.012 || lo < -0.012) { var rt2 = NAME.Root; L[rt2] = { t: [L[rt2].t[0], L[rt2].t[1] + lo, L[rt2].t[2]], r: L[rt2].r, s: L[rt2].s };
+        for (var s4 = 0; s4 < 2; s4++) { var Lg2 = LEG[s4], T2 = [fp[s4][0], fp[s4][1] + dd[s4], fp[s4][2]], Mk = fk(L, W), kp = pt(Mk[NAME[Lg2[1]]], [0, 0, 0]);
+          ik(L, W, NAME[Lg2[0]], NAME[Lg2[1]], NAME[Lg2[2]], T2, [kp[0], kp[1], kp[2] + 0.5]); W[NAME[Lg2[2]]] = fq[s4]; } } }
     if (o.hideHead) L[NAME.Head] = { t: L[NAME.Head].t, r: L[NAME.Head].r, s: [0.001, 0.001, 0.001] };   // first person: no head in front of the camera
     var g = P.grip283 || 0; if (o.held) g |= 2; if (o.heldL) g |= 1; if (o.fists) g = 3; if (g & 1) grip(L, 'L', 1); if (g & 2) grip(L, 'R', 1);
     var Mm = CH.draw(L, W, Mw, { tint: o.tint, flash: o.flash, alpha: o.alpha, amb: env.amb, sunD: env.sunD, sunC: env.sunC, gain: env.gain }); if (!Mm) return null;

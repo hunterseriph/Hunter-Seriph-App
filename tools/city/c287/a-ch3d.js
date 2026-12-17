@@ -10,7 +10,7 @@ if (window.CH3D && R3.ok) {
     var PL = window.P; if (PL && (PL.veh || PL.passV) && Math.hypot(x - PL.x, z - PL.z) < 4) o2.full = 1;   // update 290: in a car he's sat, whatever the speed
     /* update 292 (his ask: in a jump only the jump, no walk or run under it): off the ground on foot for more than a moment */
     if (PL && PL.state === 'foot' && Math.hypot(x - PL.x, z - PL.z) < 1.5) { var tn = (window.performance || Date).now(); if (PL.ground || PL.swim || PL.ragT > 0 || G.seat) PL.air292 = 0; else if (!PL.air292) PL.air292 = tn; if (PL.air292 && tn - PL.air292 > 120) o2.air = 1; }
-    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0 }); if (!out) return null;
+    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0, ground: G.interior ? null : function (gx, gz, gy) { return standY(gx, gz, gy); } });   // update 293: feet on what's under them if (!out) return null;
     var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
     if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
     if (o.heldL && out.handL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
