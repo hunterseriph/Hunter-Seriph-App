@@ -76,21 +76,22 @@
     '  c += (uAmb * 3.0 + uSunC * 0.6 + vec3(0.08)) * smoothstep(0.75 - ro * 0.6, 0.97, dot(r, normalize(vec3(-0.4, 0.6, 0.65)))) * (1.0 - ro * 0.6); return c; }',
     'vec3 lite(vec3 n, vec3 v, vec3 l, vec3 lc, vec3 dif, vec3 f0, inout vec3 spc) { vec3 h = normalize(l + v + vec3(0.0, 1e-4, 0.0)); float nl = max(dot(n, l), 0.0), nh = max(dot(n, h), 0.0);',
     '  vec3 F = f0 + (1.0 - f0) * pow(clamp(1.0 - dot(h, v), 0.0, 1.0), 5.0); spc += lc * nl * (F * ggx(nh, max(uRough, 0.07)) * 0.25 + uCoat * 0.04 * ggx(nh, max(uCoatR, 0.06)) * 0.25); return lc * nl * dif * (1.0 - F * 0.5); }',
-    'void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;',
+    'vec3 wl(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.2); }', /* update 289: the room's colour only tints him a little, so his cream stays cream */
+    'void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 AM = wl(uAmb) * 1.7, SC = wl(uSunC);',
     '  if (uHasN > 0.5) { vec3 t = normalize(vT - n * dot(n, vT)), b = cross(n, t) * vTw; vec3 m = texture2D(uNrm, vU).xyz * 2.0 - 1.0; m.xy *= uNrmS; n = normalize(t * m.x + b * m.y + n * m.z); }',
     '  vec3 base = vC; if (uHasB > 0.5) base *= pow(texture2D(uBase, vU).rgb, vec3(2.2));',
     '  vec3 v = normalize(uE - vW), r = reflect(-v, n); float nv = clamp(dot(n, v), 0.001, 1.0), fr = pow(max(1.0 - nv, 0.0), 5.0);',
-    '  vec3 f0 = mix(vec3(0.08 * uSpec), base, uMetal), dif = base * (1.0 - uMetal) / 3.14159, spc = vec3(0.0);',
-    '  vec3 col = base * (1.0 - uMetal) * (uAmb * 0.75 + uAmb * 0.5 * max(n.y, 0.0));', /* ambient, a little more from above */
-    '  col += lite(n, v, normalize(uSunD), uSunC, dif, f0, spc);',
-    '  col += lite(n, v, v, uAmb * 0.7 + vec3(0.02), dif, f0, spc) * 0.5;', /* a soft fill from the camera, so he never goes flat black */
-    '  for (int i = 0; i < 8; i++) { vec3 d = uLP[i].xyz - vW; float ln = length(d) + 0.001; float a = max(0.0, 1.0 - ln / max(uLP[i].w, 0.01)); a *= a; if (a > 0.0) col += lite(n, v, d / ln, uLC[i] * a * 3.0, dif, f0, spc); }',
+    '  vec3 f0 = mix(vec3(0.08 * uSpec), base, uMetal), dif = base * (1.0 - uMetal) * 0.6, spc = vec3(0.0);',
+    '  vec3 col = base * (1.0 - uMetal) * (AM * 0.75 + AM * 0.5 * max(n.y, 0.0));', /* ambient, a little more from above */
+    '  col += lite(n, v, normalize(uSunD), SC, dif, f0, spc);',
+    '  col += (AM * 0.7 + vec3(0.02)) * max(dot(n, v), 0.0) * dif * 0.5;', /* a soft fill from the camera, so he never goes flat black (update 289: no shine from it, that greyed his face) */
+    '  for (int i = 0; i < 8; i++) { vec3 d = uLP[i].xyz - vW; float ln = length(d) + 0.001; float a = max(0.0, 1.0 - ln / max(uLP[i].w, 0.01)); a *= a; if (a > 0.0) col += lite(n, v, d / ln, mix(vec3(dot(uLC[i], vec3(0.3, 0.59, 0.11))), uLC[i], 0.5) * a * 3.0, dif, f0, spc); }',
     '  vec3 td = vW - uTP; float tl = length(td) + 0.001; vec3 tn = td / tl; float tsp = smoothstep(0.82, 0.97, dot(tn, uTD)) + 0.12 * smoothstep(0.5, 0.82, dot(tn, uTD));',
     '  col += lite(n, v, -tn, uTC * tsp / (1.0 + 0.05 * tl * tl) * 3.0, dif, f0, spc);',
-    '  vec3 F0 = f0 + (max(vec3(1.0 - uRough), f0) - f0) * fr; col += spc + (env(r, uRough) * F0 * (1.0 - uRough * 0.8) + env(r, uCoatR) * uCoat * (0.04 + 0.96 * fr) * 0.9) * 0.55;',
+    '  vec3 F0 = f0 + (max(vec3(1.0 - uRough), f0) - f0) * fr; col += spc + (env(r, uRough) * F0 * (1.0 - uRough * 0.8) + env(r, uCoatR) * uCoat * (0.04 + 0.96 * fr) * 0.9) * 0.35;',
     '  col += uSh * pow(max(1.0 - nv, 0.0), 2.0 + uShR * 3.0) * 3.0 * (uAmb * 2.0 + uSunC * 0.3 + vec3(0.05));',
     '  col += (uAmb * 1.5 + vec3(0.03)) * pow(max(1.0 - nv, 0.0), 3.0) * 0.18;', /* the rim the games give people so they stand out from the dark */
-    '  col *= uGain; col = col / (1.0 + col * 0.25); col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));',
+    '  col *= uGain; col = col / (1.0 + col * 0.25); col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)); col = clamp(mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.2), 0.0, 1.0);',
     '  col = col * uTint + uAdd; float f = clamp((vF - uFogR.x) / (uFogR.y - uFogR.x), 0.0, 1.0); col = mix(col, uFog, f * f * (3.0 - 2.0 * f));',
     '  gl_FragColor = vec4(col, uAlpha); }'].join('\n');
   var A = {}, U = {}, PR = null;

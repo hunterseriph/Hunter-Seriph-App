@@ -5711,14 +5711,19 @@ if (window.CH3D && R3.ok) {
   window.KARTCH = function (k, fr) { if (!CH3D.ok()) return false;
     var o = fr.P(0, 0, 0), a = fr.P(1, 0, 0), b = fr.P(0, 1, 0), c = fr.P(0, 0, 1), F = [a[0] - o[0], a[1] - o[1], a[2] - o[2]], S = [b[0] - o[0], b[1] - o[1], b[2] - o[2]], U = [c[0] - o[0], c[1] - o[1], c[2] - o[2]];
     var Mw = new Float32Array([-S[0], -S[1], -S[2], 0, U[0], U[1], U[2], 0, F[0], F[1], F[2], 0, o[0], o[1], o[2], 1]);   // his +x is his left (the kart's -side), +y up, +z forward
-    var t = window.RACE ? RACE.t : KIT.t, L = CH3D.clip('Idle', t), W = {}, N = CH3D.node, M0 = CH3D.fk(L), hp = CH3D.pt(M0[N('Hips')], [0, 0, 0]), seat = [0, 0.52, -0.3], rt = N('Root');
+    var t = window.RACE ? RACE.t : KIT.t, L = CH3D.clip('Idle', t), W = {}, N = CH3D.node, M0 = CH3D.fk(L), hp = CH3D.pt(M0[N('Hips')], [0, 0, 0]), K = 1.3, seat = [0, 0.52 / K, -0.3 / K], rt = N('Root');   // update 289: a touch bigger, as the kart drivers are, so his hands reach the wheel
     L[rt] = { t: [L[rt].t[0] + seat[0] - hp[0], L[rt].t[1] + seat[1] - hp[1], L[rt].t[2] + seat[2] - hp[2]], r: L[rt].r, s: L[rt].s };
     var wob = Math.sin((k.steerVis || 0) * 1.2) * 0.06;
     [-1, 1].forEach(function (sd) { var side = sd < 0 ? 'L' : 'R', lx = -sd;   // the kart's -side is his left
-      CH3D.ik(L, W, N('Thigh.' + side), N('Shin.' + side), N('Foot.' + side), [lx * 0.13, 0.24, 0.5], [lx * 0.2, 1.2, 0.5]);
-      CH3D.ik(L, W, N('UpperArm.' + side), N('Forearm.' + side), N('Hand.' + side), [-(sd * 0.15 + sd * wob), 0.64 + sd * wob, 0.33], [lx * 0.6, 0.2, -0.2]);
+      CH3D.ik(L, W, N('Thigh.' + side), N('Shin.' + side), N('Foot.' + side), [lx * 0.13 / K, 0.1 / K, 0.4 / K], [lx * 0.2, 1.2, 0.5]);
+      CH3D.ik(L, W, N('UpperArm.' + side), N('Forearm.' + side), N('Hand.' + side), [-(sd * 0.14 + sd * wob) / K, (0.62 + sd * wob) / K, 0.4 / K], [lx * 0.6, 0.2, -0.2]);
       CH3D.grip(L, side, 1); });
-    var Lk = fr.L || [1, 1, 1]; CH3D.draw(L, W, Mw, { sunD: window.SUN || [0.35, 0.85, 0.4], sunC: [Lk[0] * 1.6, Lk[1] * 1.6, Lk[2] * 1.6], amb: [Lk[0] * 0.42, Lk[1] * 0.42, Lk[2] * 0.42] }); return true; };
+    var Lk = fr.L || [1, 1, 1]; CH3D.draw(L, W, CH3D.mul(Mw, CH3D.trs([0, 0, 0], [0, 0, 0, 1], [K, K, K])), { sunD: window.SUN || [0.35, 0.85, 0.4], sunC: [Lk[0] * 1.6, Lk[1] * 1.6, Lk[2] * 1.6], amb: [Lk[0] * 0.42, Lk[1] * 0.42, Lk[2] * 0.42] }); return true; };
+  /* update 289: in a race the drivers are built once and kept, so the old droplet head built before his model had loaded
+     stayed on top of him. In a race he's now never put in that store: he's drawn after the track, live, every frame. */
+  var CHQ = [], d289 = driver3D;
+  driver3D = function (m, k, fr) { if (k.c.id === 'cumhead' && CH3D.ok() && window.RACE && RACE.karts && RACE.karts.indexOf(k) >= 0 && !(RACE.ghosts && k !== RACE.me)) { CHQ.push([k, fr]); return; } return d289(m, k, fr); };
+  drawRace = (function (orig) { return function () { CHQ = []; var r = orig.apply(this, arguments); CHQ.forEach(function (q) { KARTCH(q[0], q[1]); }); return r; }; })(drawRace);
 }
 /* ==== ch3d end ==== */
 </script>
