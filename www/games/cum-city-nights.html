@@ -9224,9 +9224,11 @@ function roadFU(x, z) { var key = Math.round(x * 4) + ',' + Math.round(z * 4); i
   return (RFU[key] = best); }
 function raisedPt(x, z) { if (G.interior) return false; var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return false;
   var k = KM[j * MW + i]; if (k !== K_PAVE && k !== K_ROAD) return false; if (k === K_ROAD && !roadTileIsPave(i, j)) return false; return roadFU(x, z) >= KERBW; }
-/* update 294: on the kerb stone itself (from the road's edge to where the pavement starts) */
+/* update 294: on the kerb stone itself (from the road's edge to where the pavement starts). It measures the exact distance
+   outside the roads: roadFU is rounded to a 25 cm grid for speed, so the kerb's edge wandered by up to 12 cm and feet clipped it */
 function kerbStone294(x, z) { if (G.interior) return false; var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return false;
-  var k = KM[j * MW + i]; if (k !== K_PAVE && k !== K_ROAD) return false; if (k === K_ROAD && !roadTileIsPave(i, j)) return false; var f = roadFU(x, z); return f >= -0.01 && f < KERBW; }
+  var k = KM[j * MW + i]; if (k !== K_PAVE && k !== K_ROAD) return false; if (k === K_ROAD && !roadTileIsPave(i, j)) return false; var f = roadFX294(x, z); return f >= -0.01 && f < KERBW + 0.05; }
+function roadFX294(x, z) { var best = 99, ls = near(EGRID, x, z, 16); for (var q = 0; q < ls.length; q++) { var E = ls[q]; if (E.off) continue; for (var k = 0; k < E.pts.length - 1; k++) { var a = E.pts[k], b = E.pts[k + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / l2, 0, 1), d = Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t) - E.w / 2; if (d < best) best = d; } } return best; }
 var RTP = {};
 function roadTileIsPave(i, j) { var key = j * MW + i; if (RTP[key] !== undefined) return RTP[key]; var r = false; [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (q) { var ni = i + q[0], nj = j + q[1]; if (ni >= 0 && nj >= 0 && ni < MW && nj < MH && KM[nj * MW + ni] === K_PAVE) r = true; }); return (RTP[key] = r); }
 /* one 1 m cell split along f = 0: the part with f >= 0 is raised; returns the crossing segment (for the face) */
