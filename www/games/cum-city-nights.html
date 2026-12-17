@@ -235,7 +235,8 @@ var KIT = (function () {
     o = o || {}; var f = o.font || 'px', sz = fsz(o.size || 8, f);
     ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
     ctx.font = sz + 'px ' + FONTS[f]; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'top';
-    if (o.shadow !== false) { ctx.fillStyle = o.shadowCol || '#12040a'; ctx.fillText(s, Math.round(x) + 1, Math.round(y) + 1, o.max); if (o.outline) { ctx.fillText(s, Math.round(x) - 1, Math.round(y), o.max); ctx.fillText(s, Math.round(x), Math.round(y) - 1, o.max); ctx.fillText(s, Math.round(x) + 1, Math.round(y) - 1, o.max); ctx.fillText(s, Math.round(x) - 1, Math.round(y) + 1, o.max); } }
+    if (o.shadow !== false && f !== 'px' && !o.outline) { ctx.shadowColor = o.shadowCol || 'rgba(8,3,5,0.75)'; ctx.shadowOffsetY = Math.max(1, S * 0.4); ctx.shadowBlur = Math.max(2, S * 0.9); } /* update 292: a soft shadow just under the smooth fonts */
+    else if (o.shadow !== false) { ctx.fillStyle = o.shadowCol || '#12040a'; ctx.fillText(s, Math.round(x) + 1, Math.round(y) + 1, o.max); if (o.outline) { ctx.fillText(s, Math.round(x) - 1, Math.round(y), o.max); ctx.fillText(s, Math.round(x), Math.round(y) - 1, o.max); ctx.fillText(s, Math.round(x) + 1, Math.round(y) - 1, o.max); ctx.fillText(s, Math.round(x) - 1, Math.round(y) + 1, o.max); } }
     ctx.fillStyle = o.col || '#f1e7d0'; ctx.fillText(s, Math.round(x), Math.round(y), o.max && o.max < tw(s, o.size || 8, f) ? o.max : undefined); ctx.restore();
   }
   function tw(s, sz, f) { ctx.save(); ctx.font = fsz(sz || 8, f || 'px') + 'px ' + FONTS[f || 'px']; var w = ctx.measureText(s).width; ctx.restore(); return w; }
@@ -6381,7 +6382,7 @@ function drawStatus(ctx) { // update 157 (his ask: a sleeker look): no boxed pla
   ctx.fillStyle = 'rgba(12,9,10,0.7)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.283); ctx.stroke(); /* update 291 */
   wIcon(ctx, P.wpn, cx - R * 0.6, cy - R * 0.6, R * 1.2); var W0 = WPN[P.wpn]; if (W0.ammo) { var am = '' + ammoOf(P.wpn); ctx.fillStyle = 'rgba(244,237,228,0.95)'; var aw = tw2(am, 6) + 8; rr291(ctx, cx - aw / 2, cy + R - 5, aw, 9, 4.5); ctx.fill(); tx(am, cx - tw2(am, 6) / 2, cy + R - 4, { col: '#140d0e', size: 6 }); }
   var mx = x + R * 2 + 8, mon = '$' + Math.floor(SV.money).toLocaleString('en-GB'), ms = G.moneyPop > 0 ? 15 : 14; G.moneyPop = Math.max(0, (G.moneyPop || 0) - 1 / 60 * 2);
-  tx(mon, mx + 1, y + 1, { col: 'rgba(0,0,0,0.6)', size: ms, font: 'title' }); tx(mon, mx, y, { col: '#f1e7d0', size: ms, font: 'title' });
+  tx(mon, mx, y, { col: '#f1e7d0', size: ms, font: 'title' }); /* update 292 */
   var by = y + 21, bw = 110 * clamp((SV.maxHp || 100) / 100, 1, 2.4), flash = P.hp < 25 && Math.floor(G.t * 4) % 2;
   bar291(ctx, mx, by - 0.5, bw, 4, clamp(P.hp / SV.maxHp, 0, 1), flash ? '#ff2630' : '#e0202a'); if (P.hp > SV.maxHp) bar291(ctx, mx, by - 0.5, bw, 4, clamp((P.hp - SV.maxHp) / 50, 0, 1), '#ffe36a', 1); /* update 166: health over the top shows gold */
   bar291(ctx, mx, by + 6, bw, 2.5, clamp((P.armour || 0) / 100, 0, 1), '#f1e7d0');
@@ -9293,7 +9294,7 @@ kerbSeg = function (M0, ax, az, bx, bz, nx, nz) { var w = KERBW + 0.02, h = PRAI
 function carList() { var L = VEH.slice(); var R = G.coop && G.coop.other; if (R && R.pv && L.indexOf(R.pv) < 0) L.push(R.pv); return L; }
 function carSolid(v) { return !!(v && v.t && v.t.cls === 'car' && v !== P.veh); }
 function carTopAt(v, lz) { var t = v.t, half = t.len / 2, cab = t.cab !== undefined ? t.cab : 0.22; // the roof over the cabin, the bonnet and boot lower
-  var hgt = t.hgt || 1.45; if (/truck|van|bus|icecream|hearse|ambulance|armytruck/.test(v.type)) return Math.abs(lz) < half - 0.1 ? hgt : hgt * 0.62; return Math.abs(lz) < t.len * cab ? hgt : hgt * 0.64; }
+  var hgt = t.hgt || 1.45; if (/truck|van|bus|icecream|hearse|ambulance|armytruck/.test(v.type)) return Math.abs(lz) < half - 0.1 ? hgt : hgt * 0.62; var al = Math.abs(lz), c0 = t.len * cab, ws = Math.min(0.75, t.len * 0.17); return al < c0 ? hgt : al < c0 + ws ? hgt - hgt * 0.36 * (al - c0) / ws : hgt * 0.64; } /* update 292: glass you can walk up */
 var STANDCAR = null;
 (function () {
   var sy = standY; standY = function (x, z, y) { var g = sy(x, z, y); if (!window.STANDCARS) return g; var best = g, bv = null; carList().forEach(function (v) { if (!carSolid(v) || Math.abs(v.x - x) > 7 || Math.abs(v.z - z) > 7) return;
@@ -22269,26 +22270,6 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c286 end ==== */
-/* ==== c287 begin ==== */
-/* ---------- update 287 (his ask: "put him in all the 3d games ... this is now the permanent 3d model for cumhead") ----------
-   Cumhead is drawn with his V3 model (ch3d.js, ../assets/cumhead-v3.glb) wherever the game draws him: on foot (his own
-   Idle, Walk and Run, played at the speed he moves), aiming (only the arm from the pose), fighting, sitting, driving
-   (his hands reach the wheel and the bars, his fingers close round them), riding, in the passenger seat, in cutscenes.
-   Guns and anything he holds sit in his real right or left hand. In first person his head is hidden as before.
-   If his model cannot load (an old phone without enough graphics memory for it) the old Cumhead is drawn instead. */
-if (window.CH3D && R3.ok) {
-  CH3D.init(R3);
-  window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
-    var PL = window.P; if (PL && (PL.veh || PL.passV) && Math.hypot(x - PL.x, z - PL.z) < 4) o2.full = 1;   // update 290: in a car he's sat, whatever the speed
-    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0 }); if (!out) return null;
-    var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
-    if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
-    if (o.heldL && out.handL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
-    if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, 0, z, 0, 0, 0, 1.1 * (o.sc || 1)), soft: 1, lit: false, alpha: 0.85, warp: 0 });
-    return out; };
-}
-
-/* ==== c287 end ==== */
 /* ==== c291 begin ==== */
 /* update 291: rounded shapes for the HUD, and the prompt as a pill at the bottom of the screen */
 function rr291(ctx, x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -22300,6 +22281,44 @@ function pill291(ctx, pr, Wd, Hd, up, hot) {
   ctx.fillStyle = 'rgba(12,9,10,0.68)'; rr291(ctx, x, y, w, h, h / 2); ctx.fill();
   var cx = x + 8; segs.forEach(function (g, i) { if (i) cx += gap; if (g.k) { ctx.fillStyle = hot ? '#ffe36a' : 'rgba(244,237,228,0.95)'; rr291(ctx, cx, y + 3.5, g.kw, 10, 3); ctx.fill(); tx(g.k, cx + 3.5, y + 5.5, { col: '#140d0e', size: 6 }); cx += g.kw + 5; } tx(g.t, cx, y + 5, { col: '#f4ede4', size: 7 }); cx += tw2(g.t, 7); }); }
 /* ==== c291 end ==== */
+/* ==== c292 begin ==== */
+/* update 292 (his ask: proper collision; some things wouldn't let you jump on them, and stepping onto a car's windscreen threw you off the car) */
+(function () {
+  /* anything solid can be landed on and stood on once you're up on it (before, only some boxes counted as having a top,
+     so you dropped through the rest and got shoved off the side). Walking into them from the ground is still a wall. */
+  var sy = standY; standY = function (x, z, y) { var g = sy(x, z, y); if (G.interior || y === undefined) return g;
+    var ls = near(SOLID, x, z, 0.6); for (var k = 0; k < ls.length; k++) { var b = ls[k]; if (b.top || b.ramp || (b.o && b.o.deck)) continue; if (b.o && b.o.kp && KNOCKED[b.o.kp]) continue;
+      var inside = b.post ? Math.hypot(x - b.x, z - b.z) < b.r : b.obb ? (typeof obbIn === 'function' && obbIn(b, x, z)) : (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1); if (!inside) continue;
+      if (y >= b.y1 - 0.2 && b.y1 > g) g = b.y1; } return g; };
+  /* on a car: never shoved off it by its own shape. If a step would throw you off the car you're standing on, you stay put */
+  var sf = stepFoot; stepFoot = function (dt) { var on = STANDCAR, x0 = P.x, z0 = P.z, y0 = P.y; sf(dt);
+    if (on && P.state === 'foot' && !G.seat && on !== STANDCAR) { var jump = Math.hypot(P.x - x0, P.z - z0), most = Math.hypot(P.vx || 0, P.vz || 0) * dt + Math.hypot(on.vx || 0, on.vz || 0) * dt + 0.06;
+      if (jump > most && P.y >= y0 - 0.05) { P.x = x0; P.z = z0; P.y = Math.max(P.y, y0); STANDCAR = on; P.ground = 1; } } };
+})();
+/* ==== c292 end ==== */
 
+
+/* ==== c287 begin ==== */
+/* ---------- update 287 (his ask: "put him in all the 3d games ... this is now the permanent 3d model for cumhead") ----------
+   Cumhead is drawn with his V3 model (ch3d.js, ../assets/cumhead-v3.glb) wherever the game draws him: on foot (his own
+   Idle, Walk and Run, played at the speed he moves), aiming (only the arm from the pose), fighting, sitting, driving
+   (his hands reach the wheel and the bars, his fingers close round them), riding, in the passenger seat, in cutscenes.
+   Guns and anything he holds sit in his real right or left hand. In first person his head is hidden as before.
+   If his model cannot load (an old phone without enough graphics memory for it) the old Cumhead is drawn instead. */
+if (window.CH3D && R3.ok) {
+  CH3D.init(R3);
+  window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
+    var PL = window.P; if (PL && (PL.veh || PL.passV) && Math.hypot(x - PL.x, z - PL.z) < 4) o2.full = 1;   // update 290: in a car he's sat, whatever the speed
+    /* update 292 (his ask: in a jump only the jump, no walk or run under it): off the ground on foot for more than a moment */
+    if (PL && PL.state === 'foot' && Math.hypot(x - PL.x, z - PL.z) < 1.5) { var tn = (window.performance || Date).now(); if (PL.ground || PL.swim || PL.ragT > 0 || G.seat) PL.air292 = 0; else if (!PL.air292) PL.air292 = tn; if (PL.air292 && tn - PL.air292 > 120) o2.air = 1; }
+    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0 }); if (!out) return null;
+    var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
+    if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
+    if (o.heldL && out.handL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
+    if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, 0, z, 0, 0, 0, 1.1 * (o.sc || 1)), soft: 1, lit: false, alpha: 0.85, warp: 0 });
+    return out; };
+}
+
+/* ==== c287 end ==== */
 </script>
 </body></html>
