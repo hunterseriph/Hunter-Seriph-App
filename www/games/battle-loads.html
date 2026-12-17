@@ -147,6 +147,8 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <div id="menu" hidden></div></div><div id="pad"></div></div>
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
+<script src="ch3d.js"></script>
+<script src="ch3d.js"></script>
 <script>
 /* =====================================================================================================
    KIT: the shared engine for the newer games. One low-res canvas scaled up crisp, sprites from the game's
@@ -1196,7 +1198,7 @@ function boxM(m, x0, y0, z0, x1, y1, z1, col, g) { var C = lcol(col), T = TL('wh
 
 /* the pod and its driver, in model space: forward +z, up +y. One mesh per racer (the tail is drawn apart, it swims) */
 var PODM = {}, TAILM = {};
-function podMesh(r) { if (PODM[r.id]) return PODM[r.id]; var m = new R3.Mesh(), g = new R3.Mesh(), b = r.big || 1;
+function podMesh(r) { var pk287 = r.id + (r.id === 'cumhead' && window.CH3D && CH3D.ok() ? '3d' : ''); if (PODM[pk287]) return PODM[pk287]; var m = new R3.Mesh(), g = new R3.Mesh(), b = r.big || 1;
   ellM(m, 0, 0.0, 0.2, 0.92, 0.5, 1.5, r.pod, null, 16, 9); // the hull: a sperm's head, long and round
   ellM(m, 0, -0.06, 0.2, 0.95, 0.26, 1.53, r.trim, null, 16, 4); // the belly band
   tubM(m, [0, 0.02, 1.45], [0, 0.04, 2.15], 0.42, 0.05, r.trim, 12, 1); ellM(g, 0, 0.05, 2.12, 0.09, 0.09, 0.09, r.glow, null, 8, 4, 1); // the nose and its light
@@ -1206,7 +1208,7 @@ function podMesh(r) { if (PODM[r.id]) return PODM[r.id]; var m = new R3.Mesh(), 
   boxM(m, -0.03, 0.35, -1.3, 0.03, 0.85, -0.7, r.trim); // the tail fin
   // the driver: a droplet head poking out of the cockpit
   var hy = 0.5, hs = 0.6 * b, H = r.head;
-  ellF(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, 'f_' + r.face, hs * 0.95, hs * 0.4, 16, 16);
+  if (pk287 === r.id) ellF(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, 'f_' + r.face, hs * 0.95, hs * 0.4, 16, 16); /* update 287: Cumhead's own model sits here instead */
   if (r.hair) { ellM(m, 0, hy + hs * 1.05, -0.2, hs * 1.08, hs * 0.7, hs * 1.05, r.hair, null, 10, 5); tubM(m, [0, hy + hs * 1.0, -0.2 - hs], [0, hy + 0.1, -0.2 - hs * 1.6], hs * 0.5, hs * 0.2, r.hair, 8); }
   if (r.crown) { tubM(m, [0, hy + hs * 1.45, -0.12], [0, hy + hs * 1.75, -0.12], hs * 0.55, hs * 0.55, '#ffe36a', 8); for (var k = 0; k < 5; k++) { var a = k / 5 * 6.283; tubM(m, [Math.sin(a) * hs * 0.5, hy + hs * 1.75, -0.12 + Math.cos(a) * hs * 0.5], [Math.sin(a) * hs * 0.5, hy + hs * 2.05, -0.12 + Math.cos(a) * hs * 0.5], 0.06, 0.005, '#ffe36a', 4); } [[0.4, 0.5], [-0.5, 0.9], [0.2, 1.1]].forEach(function (q) { ellM(m, q[0] * hs, hy + hs * q[1], -0.1 + hs * 0.78, hs * 0.12, hs * 0.12, hs * 0.12, '#7aff3a', null, 6, 3); }); }
   if (r.hat === 'sheriff') { ellM(m, 0, hy + hs * 1.55, -0.12, hs * 1.4, hs * 0.12, hs * 1.3, '#3a2010', null, 12, 3); ellM(m, 0, hy + hs * 1.75, -0.12, hs * 0.65, hs * 0.38, hs * 0.65, '#3a2010', null, 10, 4); ellM(g, 0, hy + hs * 1.45, -0.1 + hs * 0.7, hs * 0.14, hs * 0.14, hs * 0.04, '#ffe36a', null, 6, 3, 1); }
@@ -1221,7 +1223,7 @@ function podMesh(r) { if (PODM[r.id]) return PODM[r.id]; var m = new R3.Mesh(), 
     [-1, 1].forEach(function (sd) { var c = [sd * hs * 0.37, gy + hs * 0.2, hc[2] + hs * 0.78], n = vnorm([sd * 0.35, 0.4, 1]), e = vadd(c, vsc(n, hs * 0.22)); tubM(m, c, e, hs * 0.3, hs * 0.33, '#3c3c44', 14); var u = vnorm(vcross([0, 1, 0], n)), v = vcross(n, u), F2 = TL('spiral');
       for (var k3 = 0; k3 < 14; k3++) { var a0 = k3 / 14 * 6.283, a1 = (k3 + 1) / 14 * 6.283, R2 = hs * 0.27; m.tri(vadd(e, vsc(n, 0.005)), vadd(vadd(e, vsc(u, Math.cos(a1) * R2)), vsc(v, Math.sin(a1) * R2)), vadd(vadd(e, vsc(u, Math.cos(a0) * R2)), vsc(v, Math.sin(a0) * R2)), [0.5, 0.5, 0.5 + Math.cos(a1) * 0.5, 0.5 - Math.sin(a1) * 0.5, 0.5 + Math.cos(a0) * 0.5, 0.5 - Math.sin(a0) * 0.5], F2, [0.5, 0.5, 0.5], n);
         tubM(m, vadd(vadd(e, vsc(u, Math.cos(a0) * hs * 0.31)), vsc(v, Math.sin(a0) * hs * 0.31)), vadd(vadd(e, vsc(u, Math.cos(a1) * hs * 0.31)), vsc(v, Math.sin(a1) * hs * 0.31)), hs * 0.05, hs * 0.05, '#4a4a52', 5); } }); }
-  PODM[r.id] = { m: m.upload(), g: g.upload() };
+  PODM[pk287] = { m: m.upload(), g: g.upload() };
   var t = new R3.Mesh(); tubM(t, [0, 0, 0], [0, 0, -1], 0.16, 0.13, r.pod, 8); TAILM[r.id] = t.upload(); return PODM[r.id]; }
 
 /* ---------- the tunnel: a winding centre line, its frames and its radius ---------- */
@@ -1433,7 +1435,7 @@ var EGGM = null;
 function billQ(m, p, s, T, col) { var R = R3.cam.right, U = R3.cam.up; m.quad([p[0] - R[0] * s - U[0] * s, p[1] - R[1] * s - U[1] * s, p[2] - R[2] * s - U[2] * s], [p[0] + R[0] * s - U[0] * s, p[1] + R[1] * s - U[1] * s, p[2] + R[2] * s - U[2] * s], [p[0] + R[0] * s + U[0] * s, p[1] + R[1] * s + U[1] * s, p[2] + R[2] * s + U[2] * s], [p[0] - R[0] * s + U[0] * s, p[1] - R[1] * s + U[1] * s, p[2] - R[2] * s + U[2] * s], [0, 1, 1, 1, 1, 0, 0, 0], T, col, [0, 0, 1]); }
 function drawCraft(o) { var F = fr(TR, o.s), up = vsc(dirA(F, o.a), -1), fw = F.t, rt = vcross(up, fw), hov = 0.95 + Math.sin(G.t * 5 + o.i) * 0.08, p = posA(F, o.a, hov);
   var roll = clamp(-o.lv * 0.05, -0.6, 0.6) + o.sp, cr = Math.cos(roll), sr = Math.sin(roll), r2 = vadd(vsc(rt, cr), vsc(up, sr)), u2 = vadd(vsc(up, cr), vsc(rt, -sr)), M = podMesh(o.r), sc = 0.95 * (o.r.big || 1) * 0.9 + 0.1;
-  var m = basisM(p, r2, u2, fw, sc); R3.draw(M.m, ATT, { m: m, rim: 0.4 }); R3.draw(M.g, ATT, { m: m, lit: false, tint: o.spurt || o.kick > 0 ? [2, 2, 2] : [1, 1, 1] });
+  var m = basisM(p, r2, u2, fw, sc); R3.draw(M.m, ATT, { m: m, rim: 0.4 }); if (o.r.id === 'cumhead' && window.BLCH) BLCH(m, o); if (o.r.id === 'cumhead' && window.BLCH) BLCH(m, o); R3.draw(M.g, ATT, { m: m, lit: false, tint: o.spurt || o.kick > 0 ? [2, 2, 2] : [1, 1, 1] });
   // the tail swims behind
   var prev = vadd(p, vsc(fw, -1.4 * sc)); for (var k = 0; k < 7; k++) { var w = Math.sin(o.tail - k * 0.9) * (0.15 + k * 0.08), nxt = vadd(vadd(prev, vsc(fw, -0.75)), vsc(r2, w * 0.6)); var f2 = vnorm([prev[0] - nxt[0], prev[1] - nxt[1], prev[2] - nxt[2]]), r3 = vnorm(vcross(u2, f2)), u3 = vcross(f2, r3);
     R3.draw(TAILM[o.r.id], ATT, { m: basisM(prev, r3, u3, f2, 0.75 * (1 - k * 0.1)) }); prev = nxt; }
@@ -1642,5 +1644,20 @@ function lobbyMenu() { RACE = null; G.mode = 'title'; NET.locked = false; if (NE
 })();
 
 titleMenu();
+/* ==== ch3d begin ==== */
+/* update 287 (his ask: Cumhead's V3 model is his permanent 3D model, in all the 3D games): Cumhead rides in his pod with
+   it, sat in the cockpit with his gloves closed on the controls, lit by the tunnel. */
+if (window.CH3D && R3.ok) {
+  CH3D.init(R3);
+  window.BLCH = function (Mw, o) { if (!CH3D.ok()) return false;
+    var L = CH3D.clip('Idle', G.t + (o.i || 0)), W = {}, N = CH3D.node, M0 = CH3D.fk(L), hp = CH3D.pt(M0[N('Hips')], [0, 0, 0]), seat = [0, 0.08, -0.24], rt = N('Root'), K = 1.35;   // a little bigger than life, as the old big droplet head was
+    L[rt] = { t: [L[rt].t[0] + seat[0] - hp[0], L[rt].t[1] + seat[1] - hp[1], L[rt].t[2] + seat[2] - hp[2]], r: L[rt].r, s: L[rt].s };
+    ['L', 'R'].forEach(function (side) { var lx = side === 'L' ? 1 : -1;
+      CH3D.ik(L, W, N('Thigh.' + side), N('Shin.' + side), N('Foot.' + side), [lx * 0.13, -0.12, 0.28], [lx * 0.2, 0.9, 0.4]);
+      CH3D.ik(L, W, N('UpperArm.' + side), N('Forearm.' + side), N('Hand.' + side), [lx * 0.2, 0.34, 0.2], [lx * 0.6, 0.1, -0.3]);
+      CH3D.grip(L, side, 1); });
+    CH3D.draw(L, W, CH3D.mul(Mw, CH3D.trs([0, 0, 0], [0, 0, 0, 1], [K, K, K])), {}); return true; };
+}
+/* ==== ch3d end ==== */
 </script>
 </body></html>

@@ -147,6 +147,8 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <div id="menu" hidden></div></div><div id="pad"></div></div>
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
+<script src="ch3d.js"></script>
+<script src="ch3d.js"></script>
 <script>
 /* =====================================================================================================
    KIT: the shared engine for the newer games. One low-res canvas scaled up crisp, sprites from the game's
@@ -5099,6 +5101,7 @@ function drip(m, fr, W, f, u, col, t) { var b = Math.sin(t * 3) * 0.03; ball2(m,
 
 var DLOD = 1; // far karts get rounder shapes built from fewer pieces, so the phone keeps its frame rate
 function driver3D(m, k, fr) {
+  if (k.c.id === 'cumhead' && window.KARTCH && KARTCH(k, fr)) return;
   var ce = R3.cam && R3.cam.eye; DLOD = ce && k.x !== undefined && !k.c.showroom ? (Math.hypot(k.x - ce[0], k.z - ce[2]) > 20 ? 0.5 : 1) : 1;
   var d = DRV3D[k.c.id] || DRV3D.cumhead, id = k.c.id, H = HAIR[id] || {}, W = DRVT.white, R = RACE, t = R ? R.t : 0, wob = Math.sin((k.steerVis || 0) * 1.2) * 0.06;
   var FT = FACES[id], face = FT ? { T: FT, fz: 0.12, w: 0.9, h: 0.92, dv: 0.0 } : null;
@@ -5700,5 +5703,24 @@ function tbFace198(g, mad, clown) {
 })();
 
 /* ==== ck247 end ==== */
+/* ==== ch3d begin ==== */
+/* update 287 (his ask: Cumhead's V3 model is his permanent 3D model, in all the 3D games): Cumhead drives with it. He sits
+   in the seat, his feet on the pedals, his gloves closed round the wheel and turning it as he steers, breathing (his own
+   Idle). Lit by the course's sun and light. In the garage and the character pick too. */
+if (window.CH3D && R3.ok) {
+  CH3D.init(R3);
+  window.KARTCH = function (k, fr) { if (!CH3D.ok()) return false;
+    var o = fr.P(0, 0, 0), a = fr.P(1, 0, 0), b = fr.P(0, 1, 0), c = fr.P(0, 0, 1), F = [a[0] - o[0], a[1] - o[1], a[2] - o[2]], S = [b[0] - o[0], b[1] - o[1], b[2] - o[2]], U = [c[0] - o[0], c[1] - o[1], c[2] - o[2]];
+    var Mw = new Float32Array([-S[0], -S[1], -S[2], 0, U[0], U[1], U[2], 0, F[0], F[1], F[2], 0, o[0], o[1], o[2], 1]);   // his +x is his left (the kart's -side), +y up, +z forward
+    var t = window.RACE ? RACE.t : KIT.t, L = CH3D.clip('Idle', t), W = {}, N = CH3D.node, M0 = CH3D.fk(L), hp = CH3D.pt(M0[N('Hips')], [0, 0, 0]), seat = [0, 0.52, -0.3], rt = N('Root');
+    L[rt] = { t: [L[rt].t[0] + seat[0] - hp[0], L[rt].t[1] + seat[1] - hp[1], L[rt].t[2] + seat[2] - hp[2]], r: L[rt].r, s: L[rt].s };
+    var wob = Math.sin((k.steerVis || 0) * 1.2) * 0.06;
+    [-1, 1].forEach(function (sd) { var side = sd < 0 ? 'L' : 'R', lx = -sd;   // the kart's -side is his left
+      CH3D.ik(L, W, N('Thigh.' + side), N('Shin.' + side), N('Foot.' + side), [lx * 0.13, 0.24, 0.5], [lx * 0.2, 1.2, 0.5]);
+      CH3D.ik(L, W, N('UpperArm.' + side), N('Forearm.' + side), N('Hand.' + side), [-(sd * 0.15 + sd * wob), 0.64 + sd * wob, 0.33], [lx * 0.6, 0.2, -0.2]);
+      CH3D.grip(L, side, 1); });
+    var Lk = fr.L || [1, 1, 1]; CH3D.draw(L, W, Mw, { sunD: window.SUN || [0.35, 0.85, 0.4], sunC: [Lk[0] * 1.6, Lk[1] * 1.6, Lk[2] * 1.6], amb: [Lk[0] * 0.42, Lk[1] * 0.42, Lk[2] * 0.42] }); return true; };
+}
+/* ==== ch3d end ==== */
 </script>
 </body></html>

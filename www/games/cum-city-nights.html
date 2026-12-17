@@ -146,6 +146,7 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <div id="menu" hidden></div></div><div id="pad"></div></div>
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
+<script src="ch3d.js"></script>
 <script id="ccnEdits">window.CCNEDITS = null;</script>
 <script src="ccn-edits.js"></script>
 <script>
@@ -1448,6 +1449,7 @@ function buildRigs() {
 function pose0() { return { y: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, sh: [[0, 0.08], [0, 0.08]], el: [0.15, 0.15], hip: [0, 0], kn: [0, 0], bp: 0, br: 0, bodyY: 0 }; }
 var MM = R3.ok ? R3.mul : null, MD = R3.ok ? R3.model : null;
 function drawRig(rig, x, y, z, yaw, P, o) {
+  if (window.CHRIG && rig === RIGS.cumhead) { var ch287 = CHRIG(rig, x, y, z, yaw, P, o); if (ch287) return ch287; }
   o = o || {}; var D = rig.D, S = rig.P, sc = o.sc || 1, fl = o.flash, tint = o.tint, al = o.alpha;
   if (!P.bp && !o.still) { var lt = KIT.t, sd0 = x * 1.7 + z * 2.3, br = Math.sin(lt * 1.7 + sd0); // everyone breathes and shifts a little, so nobody stands like a statue
     P.lean += br * 0.012; P.y += br * 0.004; P.sh[0][1] = (P.sh[0][1] || 0) + br * 0.018; P.sh[1][1] = (P.sh[1][1] || 0) + br * 0.018; P.hy += Math.sin(lt * 0.63 + sd0) * 0.05; P.hp += Math.sin(lt * 0.9 + sd0 * 2) * 0.02; P.roll += Math.sin(lt * 0.5 + sd0) * 0.008; }
@@ -22196,7 +22198,7 @@ window.TALK253 = window.TALK253 || {};
     if (!rig || !rig.P || !rig.D || !Q || (typeof CAM !== 'undefined' && !o.near && Math.hypot(x - CAM.x, z - CAM.z) > PQ258.lod)) return drg.apply(this, arguments);
     var g = Q.grip283 || 0; if (o.held) g |= 2; if (o.heldL) g |= 1;
     if (rig === RIGS[P.rig || 'cumhead'] && P.wpn === 'fists' && (P.atkT > 0 || P.mv280 || P.block || P.aim)) g = 3;
-    if (!g) return drg.apply(this, arguments); var H = hands(rig); if (!H) return drg.apply(this, arguments);
+    if (!g || (rig === RIGS.cumhead && window.CH3D && CH3D.ok())) return drg.apply(this, arguments); var H = hands(rig); if (!H) return drg.apply(this, arguments);
     var S = rig.P, keep = {}, sides = []; if (g & 1 && H.L) sides.push('L'); if (g & 2 && H.R) sides.push('R'); sides.forEach(function (sd) { keep[sd] = S['al' + sd]; S['al' + sd] = H[sd].arm; });
     var out; try { out = drg.apply(this, arguments); } finally { sides.forEach(function (sd) { S['al' + sd] = keep[sd]; }); }
     if (out) sides.forEach(function (sd) { var hm = sd === 'L' ? out.handL : out.hand; if (hm) R3.draw(H[sd].fist, ATT, { m: loOf(rig, hm), flash: o.flash, tint: o.tint, alpha: o.alpha, warp: 0, rim: window.RIMK === undefined ? 1 : RIMK }); });
@@ -22267,5 +22269,24 @@ window.TALK253 = window.TALK253 || {};
 })();
 
 /* ==== c286 end ==== */
+/* ==== c287 begin ==== */
+/* ---------- update 287 (his ask: "put him in all the 3d games ... this is now the permanent 3d model for cumhead") ----------
+   Cumhead is drawn with his V3 model (ch3d.js, ../assets/cumhead-v3.glb) wherever the game draws him: on foot (his own
+   Idle, Walk and Run, played at the speed he moves), aiming (only the arm from the pose), fighting, sitting, driving
+   (his hands reach the wheel and the bars, his fingers close round them), riding, in the passenger seat, in cutscenes.
+   Guns and anything he holds sit in his real right or left hand. In first person his head is hidden as before.
+   If his model cannot load (an old phone without enough graphics memory for it) the old Cumhead is drawn instead. */
+if (window.CH3D && R3.ok) {
+  CH3D.init(R3);
+  window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
+    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0 }); if (!out) return null;
+    var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
+    if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
+    if (o.heldL && out.handL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
+    if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, 0, z, 0, 0, 0, 1.1 * (o.sc || 1)), soft: 1, lit: false, alpha: 0.85, warp: 0 });
+    return out; };
+}
+
+/* ==== c287 end ==== */
 </script>
 </body></html>
