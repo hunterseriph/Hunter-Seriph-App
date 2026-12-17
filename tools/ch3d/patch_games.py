@@ -8,7 +8,7 @@ def patch(name, reps, block):
     F = os.path.join(G, name); s = open(F, encoding='utf-8').read()
     if B in s: s = s[:s.index(B)] + s[s.index(E) + len(E) + 1:]
     for a, b in reps:
-        if b in s and a not in s: continue
+        if b in s: continue   # already done (b can contain a)
         assert s.count(a) == 1, (name, a[:80], s.count(a)); s = s.replace(a, b)
     i = s.rindex('</script>'); s = s[:i] + B + '\n' + block + '\n' + E + '\n' + s[i:]
     open(F, 'w', encoding='utf-8').write(s); print(name, 'patched')
@@ -56,6 +56,7 @@ patch('battle-loads.html', [TAG,
   ("function podMesh(r) { if (PODM[r.id]) return PODM[r.id];", "function podMesh(r) { var pk287 = r.id + (r.id === 'cumhead' && window.CH3D && CH3D.ok() ? '3d' : ''); if (PODM[pk287]) return PODM[pk287];"),
   ("  ellF(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, 'f_' + r.face, hs * 0.95, hs * 0.4, 16, 16);", "  if (pk287 === r.id) ellF(m, 0, hy + hs * 0.65, -0.1, hs, hs * 0.95, hs, H, 'f_' + r.face, hs * 0.95, hs * 0.4, 16, 16); /* update 287: Cumhead's own model sits here instead */"),
   ("PODM[r.id] = { m: m.upload(), g: g.upload() };", "PODM[pk287] = { m: m.upload(), g: g.upload() };"),
+  ("TAILM[r.id] = t.upload(); return PODM[r.id]; }", "TAILM[r.id] = t.upload(); return PODM[pk287]; }"),
   ("R3.draw(M.m, ATT, { m: m, rim: 0.4 });", "R3.draw(M.m, ATT, { m: m, rim: 0.4 }); if (o.r.id === 'cumhead' && window.BLCH) BLCH(m, o);")],
 r'''/* update 287 (his ask: Cumhead's V3 model is his permanent 3D model, in all the 3D games): Cumhead rides in his pod with
    it, sat in the cockpit with his gloves closed on the controls, lit by the tunnel. */
