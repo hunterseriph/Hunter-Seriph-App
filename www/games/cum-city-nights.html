@@ -9224,6 +9224,9 @@ function roadFU(x, z) { var key = Math.round(x * 4) + ',' + Math.round(z * 4); i
   return (RFU[key] = best); }
 function raisedPt(x, z) { if (G.interior) return false; var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return false;
   var k = KM[j * MW + i]; if (k !== K_PAVE && k !== K_ROAD) return false; if (k === K_ROAD && !roadTileIsPave(i, j)) return false; return roadFU(x, z) >= KERBW; }
+/* update 294: on the kerb stone itself (from the road's edge to where the pavement starts) */
+function kerbStone294(x, z) { if (G.interior) return false; var i = Math.floor(x / CT), j = Math.floor(z / CT); if (i < 0 || j < 0 || i >= MW || j >= MH) return false;
+  var k = KM[j * MW + i]; if (k !== K_PAVE && k !== K_ROAD) return false; if (k === K_ROAD && !roadTileIsPave(i, j)) return false; var f = roadFU(x, z); return f >= -0.01 && f < KERBW; }
 var RTP = {};
 function roadTileIsPave(i, j) { var key = j * MW + i; if (RTP[key] !== undefined) return RTP[key]; var r = false; [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (q) { var ni = i + q[0], nj = j + q[1]; if (ni >= 0 && nj >= 0 && ni < MW && nj < MH && KM[nj * MW + ni] === K_PAVE) r = true; }); return (RTP[key] = r); }
 /* one 1 m cell split along f = 0: the part with f >= 0 is raised; returns the crossing segment (for the face) */
@@ -9283,7 +9286,7 @@ kerbSeg = function (M0, ax, az, bx, bz, nx, nz) { var w = KERBW + 0.02, h = PRAI
   M0.quad([ax, ya - 0.03, az], [bx, yb - 0.03, bz], [bx, yb + h - RIBY, bz], [ax, ya + h - RIBY, az], uvR(1, 0.12), T, lit(nn, 0.9), nn);
   M0.quad([ax, ya + h - RIBY, az], [bx, yb + h - RIBY, bz], [bx2, yb2 + h, bz2], [ax2, ya2 + h, az2], uvR(1, 0.12), T, lit(top, 1.15), top); };
 /* standing on it */
-(function () { var sy = standY; standY = function (x, z, y) { var g = sy(x, z, y); if (window.NOPAVE || G.interior) return g; var gy = groundY(x, z); if (g > gy + 0.3) return g; if (y !== undefined && y < gy - 0.5) return g; if (raisedPt(x, z)) return Math.max(g, gy + PRAISE); return g; };
+(function () { var sy = standY; standY = function (x, z, y) { var g = sy(x, z, y); if (window.NOPAVE || G.interior) return g; var gy = groundY(x, z); if (g > gy + 0.3) return g; if (y !== undefined && y < gy - 0.5) return g; if (raisedPt(x, z) || kerbStone294(x, z)) return Math.max(g, gy + PRAISE); return g; }; /* update 294: the kerb stone is solid too */
   raisedAt = function (x, z) { return raisedPt(x, z); }; })();
 
 /* ---------- update 169: bugs from his playtest ---------- */
