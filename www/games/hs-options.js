@@ -95,15 +95,27 @@
   function isOpts(o) { return o && !o.hsoRaw && /^(options|settings)$/i.test(String(o.title || '').trim()); }
   function masterItem() { return { label: 'MASTER VOLUME', hso: { k: 'slider', n: 'MASTER VOLUME', sec: 'AUDIO', get: function () { return VOL; }, set: setVol, min: 0, max: 1, step: 0.05, fmt: function (v) { return Math.round(v * 100) + '%'; } } }; }
 
+  /* update 297 (his ask, Cum City Nights first): a game can ask for sub menus (window.HSO_TABS). Options then opens on a short
+     list of AUDIO / DISPLAY / GAME / CONTROLS, each going to its own page with only its settings and a BACK. Games that
+     don't ask keep the one long screen. */
+  var TAB = null, TABN = { AUDIO: 'AUDIO', DISPLAY: 'DISPLAY', GAMEPLAY: 'GAME', CONTROLS: 'CONTROLS' };
   function render(o) {
     style(); var items = (o.items || []).filter(Boolean);
     if (!items.some(function (it) { return /MASTER VOLUME/i.test(txt(it.label || '')); })) items = [masterItem()].concat(items);
-    var rows = items.map(parse), order = ['AUDIO', 'DISPLAY', 'CONTROLS', 'GAMEPLAY'];
+    var rows = items.map(parse), order = window.HSO_TABS ? ['AUDIO', 'DISPLAY', 'GAMEPLAY', 'CONTROLS'] : ['AUDIO', 'DISPLAY', 'CONTROLS', 'GAMEPLAY'];
     var setRows = rows.filter(function (r) { return r.sec; }).sort(function (a, b) { return order.indexOf(a.sec) - order.indexOf(b.sec); });
     var links = rows.filter(function (r) { return r.k === 'link'; }), backs = rows.filter(function (r) { return r.k === 'back'; });
-    var all = setRows.concat(links, backs);
+    var all = setRows.concat(links, backs), title = o.title;
+    if (window.HSO_TABS) {
+      if (!(lastShown === String(o.title) && menuEl() && !menuEl().hidden)) TAB = null;   // opened fresh: start on the list
+      if (TAB && !setRows.some(function (r) { return r.sec === TAB; })) TAB = null;
+      if (!TAB) { all = order.filter(function (sc) { return setRows.some(function (r) { return r.sec === sc; }); }).map(function (sc) {
+          var names = setRows.filter(function (r) { return r.sec === sc; }).map(function (r) { return (r.name.charAt(0) + r.name.slice(1).toLowerCase()).replace(/\b3d\b/g, '3D'); }), sub = names.slice(0, 4).join(', ') + (names.length > 4 ? ' and more' : '');
+          return { k: 'link', name: TABN[sc] || sc, label: TABN[sc] || sc, sub: sub, key: 'hso-tab:' + sc, it: { fn: function () { TAB = sc; lastShown = String(o.title); render(o); } } }; }).concat(links, backs); }
+      else { var tn = String(TABN[TAB] || TAB); title = tn.charAt(0) + tn.slice(1).toLowerCase(); all = setRows.filter(function (r) { return r.sec === TAB; }).concat([{ k: 'back', name: 'BACK', label: 'BACK', key: 'hso-tabback', it: { back: true, fn: function () { var was = TAB; TAB = null; render(o); var nb = menuEl() && menuEl().querySelector('[data-key="hso-tab:' + was + '"]'); if (nb) { try { nb.focus({ preventScroll: true }); } catch (e) {} if (window.HSPad && HSPad.focus) try { HSPad.focus(nb); } catch (e) {} } } } }]); }
+    }
     CUR = { o: o, rows: all };
-    var out = {}; for (var k in o) out[k] = o[k]; out.hsoRaw = 1;
+    var out = {}; for (var k in o) out[k] = o[k]; out.hsoRaw = 1; out.title = title;
     out.items = all.map(function (r) { return { label: r.label, sub: r.sub, back: r.it.back, def: r.it.def, dis: r.it.dis, cls: r.k === 'back' ? 'hso-back' : 'hso-row', fn: function () { act(r.name, 0); } }; });
     var keepKey = focusedKey(), same = !!(lastShown && lastShown === String(o.title) && menuEl() && !menuEl().hidden && menuEl().querySelector('.mbox.hso'));
     busy++; try { orig.call(KIT, out); } finally { busy--; }
@@ -111,7 +123,7 @@
     var list = M.querySelector('.mlist'), bs = list ? [].slice.call(list.children).filter(function (b) { return b.tagName === 'BUTTON'; }) : [], sec = null;
     bs.forEach(function (b, i) { var r = all[i]; if (!r) return; b.setAttribute('data-key', r.key);
       if (r.k === 'back') return;
-      if (r.sec && r.sec !== sec) { sec = r.sec; var h = document.createElement('div'); h.className = 'hso-h'; h.textContent = sec; list.insertBefore(h, b); }
+      if (r.sec && r.sec !== sec && !window.HSO_TABS) { sec = r.sec; var h = document.createElement('div'); h.className = 'hso-h'; h.textContent = sec; list.insertBefore(h, b); }
       if (r.k === 'link' && !sec) {} // links follow the sections without a heading
       b.innerHTML = '<span class="hso-name">' + esc(r.name) + (r.sub ? '<small>' + esc(txt(r.sub)) + '</small>' : '') + '</span><span class="hso-ctl">' + ctl(r) + '</span>';
       if (r.k !== 'link') b.setAttribute('data-pad-lr', '');
