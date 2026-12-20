@@ -147,6 +147,7 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <div id="menu" hidden></div></div><div id="pad"></div></div>
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
+<script src="ch3d.js"></script>
 <script>
 /* =====================================================================================================
    KIT: the shared engine for the newer games. One low-res canvas scaled up crisp, sprites from the game's
@@ -1397,6 +1398,7 @@ function buildRigs() {
 function pose0() { return { y: 0, lean: 0, twist: 0, roll: 0, hp: 0, hy: 0, hr: 0, sh: [[0, 0.08], [0, 0.08]], el: [0.15, 0.15], hip: [0, 0], kn: [0, 0], bp: 0, br: 0, bodyY: 0 }; }
 var MM = R3.ok ? R3.mul : null, MD = R3.ok ? R3.model : null;
 function drawRig(rig, x, y, z, yaw, P, o) {
+  if (window.CHRIG && rig === RIGS.cumhead) { var ch9 = CHRIG(rig, x, y, z, yaw, P, o); if (ch9) return ch9; }
   o = o || {}; var D = rig.D, S = rig.P, sc = o.sc || 1, fl = o.flash, tint = o.tint, al = o.alpha;
   if (!P.bp && !o.still) { var lt = KIT.t, sd0 = x * 1.7 + z * 2.3, br = Math.sin(lt * 1.7 + sd0); // everyone breathes and shifts a little, so nobody stands like a statue
     P.lean += br * 0.012; P.y += br * 0.004; P.sh[0][1] = (P.sh[0][1] || 0) + br * 0.018; P.sh[1][1] = (P.sh[1][1] || 0) + br * 0.018; P.hy += Math.sin(lt * 0.63 + sd0) * 0.05; P.hp += Math.sin(lt * 0.9 + sd0 * 2) * 0.02; P.roll += Math.sin(lt * 0.5 + sd0) * 0.008; }
@@ -3413,6 +3415,7 @@ hurtBoss = function (dmg, heavy) { var was = BOSS && BOSS.hp > 0; flowHurtBoss(d
 var CUMS = 1.22;
 function cumRigP() { if (!RIGS.cumP) RIGS.cumP = cumBuild(true); return RIGS.cumP; }
 function drawCum(x, y, z, yaw, P, o) {
+  if (window.CHRIG) { var o9 = {}; for (var k9 in (o || {})) o9[k9] = o[k9]; o9.sc = CUMS; var ch9 = CHRIG(cumRigP(), x, y, z, yaw, P, o9); if (ch9) return ch9; }
   var rig = cumRigP(); o = o || {}; var D = rig.D, S = rig.P, fl = o.flash, tint = o.tint, al = o.alpha, SC = CUMS;
   if (!P.bp && !o.still) { var lt = KIT.t, br = Math.sin(lt * 1.7); P.lean += br * 0.012; P.sh[0][1] = (P.sh[0][1] || 0) + br * 0.018; P.sh[1][1] = (P.sh[1][1] || 0) + br * 0.018; P.hy += Math.sin(lt * 0.63) * 0.04; P.hp += Math.sin(lt * 0.9) * 0.015; }
   var bz = (P.bodyZ || 0) * SC, hipY = D.lu + D.ll + P.y, body = MD(x + Math.sin(yaw) * bz, y + (P.bodyY || 0) * SC, z + Math.cos(yaw) * bz, yaw, P.bp || 0, P.br || 0, SC);
@@ -3667,5 +3670,20 @@ function ending() {
     if (P && was > 0 && P.hp <= 0 && !G.windLife) { G.windLife = 1; P.hp = 1; P.inv = Math.max(P.inv || 0, 1.2); POP.push({ x: P.x, y: P.y + 2.3, z: P.z, s: 'SECOND WIND', t: 1.4, col: '#ffe36a' }); sfx.play('block'); } };
   var di = die; die = function () { G.windLife = 0; return di.apply(this, arguments); };
 })();
+/* ==== ch3d begin ==== */
+/* update 299 (his ask: Cumhead's V3 model is his permanent 3D model, in all the 3D games; Dark Loads had been missed):
+   Cumhead is drawn with V3 wherever the game draws him. His weapon sits in his real hand at the game's grip angle, his
+   feet go on the floor under them, and he's lit by the place's lamps and torches. */
+if (window.CH3D && R3.ok) {
+  CH3D.init(R3);
+  window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
+    var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0, ground: typeof WORLD !== 'undefined' && WORLD ? function (gx, gz) { return floorAt(gx, gz); } : null }); if (!out) return null;
+    var fl = o.flash, tint = o.tint, al = o.alpha;
+    if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, P.heldA !== undefined ? P.heldA : (o.heldP || 0), 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: 1 });
+    if (o.heldL && out.handL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: tint, alpha: al, warp: 0, rim: 1 });
+    if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, (typeof WORLD !== 'undefined' && WORLD ? floorAt(x, z) : 0) + 0.03, z, 0, 0, 0, 1.25), soft: 1, lit: false, alpha: 0.85, warp: 0 });
+    return out; };
+}
+/* ==== ch3d end ==== */
 </script>
 </body></html>
