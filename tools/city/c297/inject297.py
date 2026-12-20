@@ -25,13 +25,16 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   /* ---- loading screen: before you play, the city round you is built and drawn once, so it doesn't stutter in ---- */
   var LOADON = LS('ccn-loadscreen', true) !== false;
   function loadScreen() {
-    var R = VIEWR + 40, cx = P.x, cz = P.z, want = [], i0 = Math.max(0, Math.floor((cx - R) / CS)), i1 = Math.min(CXN - 1, Math.floor((cx + R) / CS)), j0 = Math.max(0, Math.floor((cz - R) / CS)), j1 = Math.min(CZN - 1, Math.floor((cz + R) / CS));
-    for (var cj = j0; cj <= j1; cj++) for (var ci = i0; ci <= i1; ci++) if (Math.hypot((ci + 0.5) * CS - cx, (cj + 0.5) * CS - cz) < R) want.push(chunkKey(ci, cj));
-    var total = want.length || 1, warm = 0, done = false;
+    /* update 302: it builds round wherever you are each frame (joining Cum City Online moves you to your shop straight after
+       the game starts, so the old fixed spot never finished and the loading screen stuck), and it never waits more than 20 s */
+    function wantAt(cx, cz) { var R = VIEWR + 40, want = [], i0 = Math.max(0, Math.floor((cx - R) / CS)), i1 = Math.min(CXN - 1, Math.floor((cx + R) / CS)), j0 = Math.max(0, Math.floor((cz - R) / CS)), j1 = Math.min(CZN - 1, Math.floor((cz + R) / CS));
+      for (var cj = j0; cj <= j1; cj++) for (var ci = i0; ci <= i1; ci++) if (Math.hypot((ci + 0.5) * CS - cx, (cj + 0.5) * CS - cz) < R) want.push(chunkKey(ci, cj)); return want; }
+    var warm = 0, done = false, t00 = performance.now();
     KIT.menu({ title: 'Loading', html: '<div class="ld297"><div class="ld297-t">Getting Cum City ready</div><div class="ld297-b"><i id="ld297f"></i></div><div class="ld297-p" id="ld297p">0%</div></div>', items: [] });
     function step() { if (done) return; var t0 = performance.now();
-      updateChunks(cx, cz, 45);   // as much as fits in a frame, nearest first
-      var have = want.filter(function (k) { return CHUNKS[k]; }).length, f = have / total;
+      try { CAM.snap = 1; stepCamera(1 / 60); } catch (e) {}   /* the camera comes with you, so the world loads round you and not where you started */
+      var cx = P.x, cz = P.z, want = wantAt(cx, cz), total = want.length || 1; updateChunks(cx, cz, 45);   // as much as fits in a frame, nearest first
+      var have = want.filter(function (k) { return CHUNKS[k]; }).length, f = have / total; if (performance.now() - t00 > 20000) { have = total; warm = 4; }
       if (have >= total) { warm++; f = Math.min(1, 0.95 + warm * 0.0125); }   // a few frames drawn with it all there: the graphics card gets everything ready too
       var fe = document.getElementById('ld297f'), pe = document.getElementById('ld297p'); if (fe) fe.style.width = (f * 100).toFixed(1) + '%'; if (pe) pe.textContent = Math.round(f * 100) + '%';
       if (warm >= 4 || !document.getElementById('ld297f')) { done = true; if (document.getElementById('ld297f')) KIT.closeMenu(); return; }
