@@ -474,8 +474,28 @@ def make_ccn():
     return compose([('CUM CITY', 150, dict(arc=6, stretch=1.3)), ('NIGHTS', 140, dict(stripes=True, st=dict(face=[(0, '#fff6c0'), (0.5, '#ffe36a'), (1, '#c48a10')], side=['#4a2a0a', '#140a02'], shine='#ffffff')))], st, mascot=duo, mascot_y=0.82, extras=ex)
 
 
+
+def make_ld():
+    """LOAD DEFENDERS: shield-hard lettering in blood red and bone, the four starting defenders lined up guarding a pile of Loads"""
+    st = dict(face=[(0, '#ffd0c8'), (0.42, '#e0202a'), (1, '#6a0408')], side=['#3a0408', '#120204'], shine='#ffffff', outline=12, rim=3, depth=16)
+    team = Image.new('RGBA', (760, 300), (0, 0, 0, 0)); d = ImageDraw.Draw(team)
+    # the pile of Loads in the middle
+    for i, (x, y) in enumerate(((330, 268), (380, 268), (430, 268), (355, 236), (405, 236), (380, 204))):
+        d.ellipse((x - 22, y - 26, x + 22, y + 22), fill=INK); d.ellipse((x - 17, y - 21, x + 17, y + 17), fill=hexc('#f1e7d0')); d.polygon([(x - 10, y - 16), (x, y - 44), (x + 10, y - 16)], fill=INK); d.polygon([(x - 6, y - 17), (x, y - 38), (x + 6, y - 17)], fill=hexc('#f1e7d0')); d.ellipse((x - 9, y - 10, x - 3, y + 2), fill=(255, 255, 255, 255))
+    import base64, io, json, re
+    html = open(os.path.join(APP, 'www', 'games', 'load-defenders.html'), encoding='utf-8').read()
+    spr = json.loads(re.search(r'/\*SHEET\*/var SHEET = new Image\(\), SPR = (\{.*?\}), ready', html).group(1))
+    sheet = Image.open(io.BytesIO(base64.b64decode(re.search(r'SHEET\.src = "data:image/png;base64,([A-Za-z0-9+/=]+)"', html).group(1)))).convert('RGBA')
+    def cast(name, scale):
+        x, y, w, h = spr[name]; im = sheet.crop((x, y, x + w, y + h)).resize((w * scale, h * scale), Image.NEAREST)
+        pad = scale * 2; big = Image.new('RGBA', (im.width + pad * 2, im.height + pad * 2), (0, 0, 0, 0)); big.alpha_composite(im, (pad, pad))
+        ol = solid(dilate(big.getchannel('A').point(lambda v: 255 if v > 40 else 0), max(2, scale // 2)), INK); ol.alpha_composite(big); return ol
+    for name, x in (('u_spermaid_d0', 40), ('u_cumhead_d0', 170), ('u_greebo_d0', 480), ('u_lab_d0', 610)):
+        sp = cast(name, 4); team.alpha_composite(sp, (x, 300 - sp.height))
+    return compose([('LOAD', 150, dict(stretch=1.2)), ('DEFENDERS', 112, dict(stripes=True, st=dict(face=[(0, '#ffffff'), (0.5, '#f1e7d0'), (1, '#a8906a')], side=['#5a0a10', '#1a0204'])))], st, mascot=team, mascot_y=0.8, extras=_burst(['#c4121c', '#ffe36a'], alpha=70))
+
 LOGOS = {'pn': make_pn, 'sk': make_sk, 'ck': make_ck, 'll': make_ll, 'hog': make_hog, 'meat': make_meat, 'surv': make_surv, 'wn': make_wn, 'sw': make_sw, 'gr': make_gr, 'ao': make_ao, 'jv': make_jv,
-         'ob': make_ob, 'fr': make_fr, 'dk': make_dk, 'lc': make_lc, 'gk': make_gk, 'c3': make_c3, 'sb': make_sb, 'sa': make_sa, 'ccn': make_ccn}
+         'ob': make_ob, 'fr': make_fr, 'dk': make_dk, 'lc': make_lc, 'gk': make_gk, 'c3': make_c3, 'sb': make_sb, 'sa': make_sa, 'ccn': make_ccn, 'ld': make_ld}
 
 if __name__ == '__main__':
     want = sys.argv[1:] or list(LOGOS)

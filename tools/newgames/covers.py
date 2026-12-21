@@ -44,6 +44,7 @@ COVERS = {
     'c3': ('cumstein-3d', ['CUMSTEIN', '3D'], RED, 0.5, 'FIRST-PERSON SHOOTER'),
     'fr': ('fap-rooms', ['THE FAP', 'ROOMS'], GOLD, 0.5, 'HORROR', dict(bright=1.35)),
     'gk': ('gooning-cave-keeper', ['GOONING', 'CAVE KEEPER'], RED, 0.5, 'DUNGEON BUILDER'),
+    'ld': ('load-defenders', ['LOAD', 'DEFENDERS'], RED, 0.42, 'TOWER DEFENCE', dict(zoom=1.3, cy=0.62)),
     'sb': ('super-spunky-ball', ['SUPER', 'SPUNKY BALL'], PINK, 0.58, 'BALL ROLLING', dict(zoom=1.25, cy=0.5, bright=1.15)),
     'ob': ('pulsars-octobeats', ["PULSAR'S", 'OCTOBEATS'], PURP, 0.5, 'RHYTHM'),
     'sk': ('skeet-fighter', ['SKEET', 'FIGHTER'], RED, 0.6, "BEAT 'EM UP", dict(th=125)),
