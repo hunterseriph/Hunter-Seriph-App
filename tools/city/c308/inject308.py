@@ -27,7 +27,7 @@ SURF = GRAIN + r"""
     '    if (nr > 0.0) { float gr = vn(q * 13.0) * 0.5 + vn(q * 37.0 + 3.1) * 0.5; k += uDet * nr * 0.42 * (gr - 0.5); }',
     '    base = base * (1.0 + k) + vec3(0.045 * k); base = mix(base, base * vec3(1.06, 0.96, 0.86), uDet * md * smoothstep(0.55, 0.85, bl) * 0.6); }',"""
 once(GRAIN, SURF, 'update 308: plain colours get a surface')
-once("'uRim', 'uWater', 'uSmooth'].forEach", "'uRim', 'uWater', 'uSmooth', 'uDet'].forEach", "'uSmooth', 'uDet']")
+once("'uRim', 'uWater', 'uSmooth'].forEach", "'uRim', 'uWater', 'uSmooth', 'uDet'].forEach", "'uSmooth', 'uDet'")
 SET = "gl.uniform1f(U.uSmooth, window.GLSMOOTH && tex.smooth ? 1 : 0);"
 once(SET, SET + " gl.uniform1f(U.uDet, window.DET308 || 0);", "gl.uniform1f(U.uDet,")
 
