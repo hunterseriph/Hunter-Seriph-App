@@ -858,7 +858,7 @@ var R3 = (function () {
     '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
     'uniform sampler2D uTex; uniform vec3 uFog; uniform vec2 uFogR; uniform float uAlpha; uniform float uSoft; uniform float uMip; uniform vec2 uTexSize;',
     'uniform vec3 uAmb; uniform vec4 uLP[' + NL + ']; uniform vec3 uLC[' + NL + ']; uniform vec3 uTP; uniform vec3 uTD; uniform vec3 uTC; uniform float uLit;',
-    'uniform float uTime; uniform float uHue; uniform float uMeat; uniform float uNeg; uniform vec3 uTint; uniform vec3 uAdd; uniform float uRim; uniform float uWater; uniform float uSmooth;',
+    'uniform float uTime; uniform float uHue; uniform float uMeat; uniform float uNeg; uniform vec3 uTint; uniform vec3 uAdd; uniform float uRim; uniform float uWater; uniform float uSmooth; uniform float uDet;',
     'varying vec2 vU; varying vec4 vT; varying vec3 vC; varying vec3 vN; varying vec3 vW; varying float vG; varying float vF; varying vec3 vV;',
     'float b2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }',
     'float b4(vec2 a) { return b2(0.5 * a) * 0.25 + b2(a); }',
@@ -871,7 +871,16 @@ var R3 = (function () {
         : '  vec2 ins = uSmooth * 0.5 / uTexSize; vec4 t = texture2D(uTex, vT.xy + ins + fract(uv) * (vT.zw - 2.0 * ins));', /* update 164: smooth sampling (GLSMOOTH) keeps half a texel inside the tile so nothing bleeds in from the next one */
     '  if (t.a < (uSoft > 0.5 ? 0.02 : 0.5)) discard;',
     '  vec3 base = t.rgb * vC * 2.0 * uTint;',
-    '  if (uSmooth > 0.5 && uSoft < 0.5 && uRim < 0.001 && uWater < 0.5) { float nf = clamp(1.0 - vF / 28.0, 0.0, 1.0); vec2 q = vU * 96.0; float d = vn(q) * 0.6 + vn(q * 2.7) * 0.4; base *= 1.0 + nf * 0.16 * (d - 0.5); }', /* update 164: fine grain up close, finer than the texture's own pixels, so surfaces read as detailed instead of blurry */
+    '  if (uSmooth > 0.5 && uSoft < 0.5 && uRim < 0.001 && uWater < 0.5) { float nf = clamp(1.0 - vF / 28.0, 0.0, 1.0); vec2 q = vU * 96.0; float d = vn(q) * 0.6 + vn(q * 2.7) * 0.4; base *= 1.0 + nf * 0.16 * (d - 0.5); }',
+    '  if (uDet > 0.001 && uSoft < 0.5 && uRim < 0.001 && uWater < 0.5 && uLit > 0.5 && min(t.r, min(t.g, t.b)) > 0.94) {', /* update 308: plain colours get a surface, from where they sit in the world */
+    '    vec3 an = abs(vN); vec2 q = an.y > 0.6 ? vW.xz : (an.x > an.z ? vW.zy : vW.xy);',
+    '    float nr = clamp(1.0 - vF / 45.0, 0.0, 1.0), md = clamp(1.0 - vF / 160.0, 0.0, 1.0);',
+    '    float bl = vn(q * 0.8 + 7.3) * 0.55 + vn(q * 2.1 + 1.7) * 0.45;',
+    '    float ro = vn(q * 4.7 + 5.1);',
+    '    float tx = an.y > 0.6 ? vn(q * 9.0) - 0.5 : (vn(vec2(q.x * 6.0, q.y * 0.4)) - 0.5) * 1.6;',
+    '    float k = uDet * md * (0.5 * (bl - 0.5) + 0.3 * (ro - 0.5) + 0.26 * tx);',
+    '    if (nr > 0.0) { float gr = vn(q * 13.0) * 0.5 + vn(q * 37.0 + 3.1) * 0.5; k += uDet * nr * 0.42 * (gr - 0.5); }',
+    '    base = base * (1.0 + k) + vec3(0.045 * k); base = mix(base, base * vec3(1.06, 0.96, 0.86), uDet * md * smoothstep(0.55, 0.85, bl) * 0.6); }',
     '  vec3 L = uAmb + vec3(vG);',
     '  if (uLit > 0.5) {',
     '    for (int i = 0; i < ' + NL + '; i++) { vec3 d = uLP[i].xyz - vW; float ln = length(d) + 0.001; float a = max(0.0, 1.0 - ln / max(uLP[i].w, 0.01)); a *= a; L += uLC[i] * a * (0.3 + 0.7 * max(0.0, dot(vN, d / ln))); }',
@@ -898,7 +907,7 @@ var R3 = (function () {
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     gl.useProgram(pr);
     var A = { p: gl.getAttribLocation(pr, 'aP'), u: gl.getAttribLocation(pr, 'aU'), t: gl.getAttribLocation(pr, 'aT'), c: gl.getAttribLocation(pr, 'aC'), n: gl.getAttribLocation(pr, 'aN'), g: gl.getAttribLocation(pr, 'aG') };
-    var U = {}; ['uVP', 'uW', 'uTime', 'uWarp', 'uEye', 'uTex', 'uFog', 'uFogR', 'uAlpha', 'uSoft', 'uMip', 'uTexSize', 'uAmb', 'uLP', 'uLC', 'uTP', 'uTD', 'uTC', 'uLit', 'uHue', 'uMeat', 'uNeg', 'uTint', 'uAdd', 'uRim', 'uWater', 'uSmooth'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var U = {}; ['uVP', 'uW', 'uTime', 'uWarp', 'uEye', 'uTex', 'uFog', 'uFogR', 'uAlpha', 'uSoft', 'uMip', 'uTexSize', 'uAmb', 'uLP', 'uLC', 'uTP', 'uTD', 'uTC', 'uLit', 'uHue', 'uMeat', 'uNeg', 'uTint', 'uAdd', 'uRim', 'uWater', 'uSmooth', 'uDet'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     gl.uniform1i(U.uTex, 0); gl.uniform1f(U.uAlpha, 1); gl.uniformMatrix4fv(U.uW, false, ID); gl.uniform3f(U.uTint, 1, 1, 1); gl.uniform3f(U.uAdd, 0, 0, 0); gl.uniform1f(U.uLit, 1);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
@@ -948,7 +957,7 @@ var R3 = (function () {
       attribs(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniformMatrix4fv(U.uW, false, o.m || ID);
       gl.uniform1f(U.uAlpha, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(U.uSoft, o.soft ? 1 : 0); gl.uniform1f(U.uMip, tex.mip ? 1 : 0); gl.uniform2f(U.uTexSize, tex.w, tex.h);
-      gl.uniform1f(U.uLit, o.lit === false ? 0 : 1); gl.uniform1f(U.uRim, o.rim || 0); gl.uniform1f(U.uWater, o.water || 0); gl.uniform1f(U.uSmooth, window.GLSMOOTH && tex.smooth ? 1 : 0); gl.uniform1f(U.uWarp, o.warp === undefined ? warpNow : o.warp);
+      gl.uniform1f(U.uLit, o.lit === false ? 0 : 1); gl.uniform1f(U.uRim, o.rim || 0); gl.uniform1f(U.uWater, o.water || 0); gl.uniform1f(U.uSmooth, window.GLSMOOTH && tex.smooth ? 1 : 0); gl.uniform1f(U.uDet, window.DET308 || 0); gl.uniform1f(U.uWarp, o.warp === undefined ? warpNow : o.warp);
       var tn = o.tint; gl.uniform3f(U.uTint, tn ? tn[0] : 1, tn ? tn[1] : 1, tn ? tn[2] : 1); var fl = o.flash; gl.uniform3f(U.uAdd, fl ? fl[0] : 0, fl ? fl[1] : 0, fl ? fl[2] : 0);
       if ((o.alpha !== undefined && o.alpha < 1) || (o.soft && !o.add)) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
       if (o.add) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); }
@@ -23722,6 +23731,23 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
 })();
 
 /* ==== c307 end ==== */
+/* ==== c308 begin ==== */
+/* ---------- update 308 (his ask: "alot of objects are just plane colours, theres no textures to things can you make
+   everything look more textured") ----------
+   Every surface that was a plain colour (walls, roofs, kerbs, benches, bins, cars, rides, the subway) now has a surface to
+   it, worked out on the graphics card from where it sits in the world, so it never stretches, repeats or flickers:
+   - patches of grime and weathering that you see from a distance,
+   - streaks running down every wall and speckle across every top,
+   - fine grit when you get close.
+   People, lights, neon and water are left alone. It follows DETAIL: full on the highest, lighter as the game turns
+   detail down to keep the frame rate, and off on the lowest. The shader itself is patched by inject308.py. ---------- */
+(function () {
+  var STR = [1, 0.85, 0.55, 0];
+  window.DET308 = 1;
+  var sf = stepFun; stepFun = function (dt) { sf.apply(this, arguments); var lv = (typeof PQ258 !== 'undefined' && PQ258.lv) || 0; window.DET308 = STR[Math.min(STR.length - 1, lv)]; };
+})();
+
+/* ==== c308 end ==== */
 
 
 
