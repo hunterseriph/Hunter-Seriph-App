@@ -1,0 +1,20 @@
+    /* mat312 */
+    '  vec3 N = vN, shine = vec3(0.0);', /* update 312: what it is made of */
+    '  if (mt && uMOn > 0.5 && uSoft < 0.5 && uRim < 0.001 && uWater < 0.5 && uLit > 0.5) {',
+    '    float id = floor(vM.x + 0.5), kd = floor(vM.w + 0.5); vec2 cell = vec2(mod(id, 8.0), floor(id / 8.0)) * 512.0 + 32.0, SZ = vec2(4096.0, 2048.0), fu = fract(vU) * 448.0, pw = vec2(0.0);',
+    MIP ? '    vec2 tp = vU * 448.0, dx = dFdx(tp), dy = dFdy(tp); float rl = 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 0.0001), ml = clamp(rl - 0.35, 0.0, 5.0), st = exp2(ml), am = clamp(1.0 - (rl - 5.0) / 2.0, 0.0, 1.0); pw = fwidth(vE);'
+        : '    float ml = 0.0, st = 1.0, am = clamp(1.0 - vF / 60.0, 0.0, 1.0);',
+    '    float near = clamp(1.0 - vF / 40.0, 0.0, 1.0);',
+    MIP ? '    float a0 = texture2DLodEXT(uMat, (cell + fu) / SZ, ml).r; vec2 nb = vec2(0.0); if (uDet > 0.3 && vM.y > 0.01 && am > 0.0 && near > 0.0) nb = vec2(texture2DLodEXT(uMat, (cell + fu + vec2(st, 0.0)) / SZ, ml).r, texture2DLodEXT(uMat, (cell + fu + vec2(0.0, st)) / SZ, ml).r) - a0;'
+        : '    float a0 = texture2D(uMat, (cell + fu) / SZ).r; vec2 nb = vec2(texture2D(uMat, (cell + fu + vec2(1.0, 0.0)) / SZ).r, texture2D(uMat, (cell + fu + vec2(0.0, 1.0)) / SZ).r) - a0;',
+    '    float alb = 1.0 + (a0 * 2.008 - 1.0) * am; nb *= vM.y * am; base *= alb; base *= 1.0 + clamp(dot(nb, vec2(1.4, -2.2)), -0.4, 0.5) * near;',
+    MIP ? '    if (uDet > 0.3 && near > 0.0 && vM.y > 0.01) { vec3 p1 = dFdx(vW), p2 = dFdy(vW); vec2 u1 = dFdx(vE), u2 = dFdy(vE); float dt = u1.x * u2.y - u2.x * u1.y; if (abs(dt) > 1e-12) { vec3 tu = normalize((p1 * u2.y - p2 * u1.y) / dt), tv = normalize((p2 * u1.x - p1 * u2.x) / dt); N = normalize(vN - (tu * nb.x + tv * nb.y) * 5.0 * near); } }' : '',
+    '    float ew = 1.0; if (vT.x > 0.0) { vec2 e = vT.xy - abs(vE); float mn = min(vT.x, vT.y), pe = e.x < e.y ? pw.x : pw.y, ed = min(e.x, e.y);',
+    '      if (kd < 1.5 && kd > 0.5) { float w = min(0.012, mn * 0.35), W = max(w, pe * 1.5); ew = 1.0 - 0.42 * (w / W) * (1.0 - smoothstep(0.0, W, ed)); ew += 0.12 * (w / W) * smoothstep(W, W * 1.5, ed) * (1.0 - smoothstep(W * 1.5, W * 3.0, ed)); }',
+    '      else if (kd < 2.5 && kd > 1.5) { float w = min(0.07, mn * 0.6), p = min(0.012, mn * 0.2), Q = max(p, pe * 1.3); ew = mix(0.66, 1.0, smoothstep(0.0, w, ed)); ew += 0.34 * (p / Q) * (1.0 - smoothstep(Q * 0.7, Q, ed)); ew -= 0.3 * (p / Q) * smoothstep(Q * 0.8, Q * 1.1, ed) * (1.0 - smoothstep(Q * 1.2, Q * 2.0, ed)); }',
+    '      else if (kd > 2.5 && kd < 3.5) { float w = min(0.008, mn * 0.3), W = max(w, pe * 1.3); ew = 1.0 + 0.3 * (w / W) * (1.0 - smoothstep(W * 0.4, W, ed)); } base *= ew; }',
+    '    vec3 V = normalize(vV), Nn = normalize(N); float nv = max(0.0, dot(Nn, V)), gl = vM.z * (0.35 + 0.65 * min(1.0, a0 * 2.0));',
+    '    if (kd > 3.5) base *= 0.84 + 0.75 * pow(1.0 - nv, 2.5);', // a pile catches the light at its edge
+    '    if (gl > 0.02 && vF < 90.0) { gl *= clamp((90.0 - vF) / 30.0, 0.0, 1.0); vec3 R = reflect(-V, Nn); float up = smoothstep(-0.25, 0.75, R.y), wn = smoothstep(0.72, 0.95, sin(R.x * 4.6 + 0.7) * 0.5 + 0.5) * smoothstep(0.05, 0.5, R.y), fr = 0.25 + 0.75 * pow(1.0 - nv, 3.0), env = 0.12 + 0.5 * up + 0.9 * wn; float me = smoothstep(0.6, 0.76, vM.z);',
+    '      shine = mix(vec3(0.34 * gl * env * fr), base * gl * env * 1.5 + vec3(0.05 * gl * env), me); base *= 1.0 - 0.42 * gl * me; } }',
+    /* mat312 end */
