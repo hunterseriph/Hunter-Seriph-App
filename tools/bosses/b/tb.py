@@ -57,3 +57,22 @@ def make(sup=False):
     for i, x in enumerate((-.13, -.05, .06, .14)): a = H + V(x, .03, .168 - .03 * abs(x) * 8 * .3) * s; b_.cyl(a - V(0, .045, 0) * s, a + V(0, .025, 0) * s, .026 * s, .026 * s, rd=.006, bone='hips'); b_.cyl(a + V(0, .025, 0) * s, a + V(0, .046, 0) * s, .021 * s, .021 * s, rd=.004, bone='hips', col=('#e8e4dc', '#c0bab0'))
     r.cyl(H + V(0, .055, 0) * s, H + V(0, .100, 0) * s, .205 * s, .205 * s, rd=.008, flat=(1, .82), bone='hips', k=.004, col=('#2a1810', '#140b07')); return M
 def sup(): return make(True)
+def clown():
+    """TB dressed for Ejaculand: white face, red wig and nose, a spotted coat, a little black hat. No pill on a pipe"""
+    M = make(); M.name = 'tbclown'; s = 1.62; P_ = {p.name: p for p in M.parts}; hx = lambda c: [((int(c[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(c[i:i + 2], 16) > 10 else int(c[i:i + 2], 16) / 255 / 12.92 for i in (1, 3, 5)]
+    def dye(p, a, b, old=None):
+        p0 = p.pr[0]['at'][:6].copy() if old is None else old
+        for r in p.pr:
+            if np.allclose(r['at'][:6], p0, atol=1e-4): p.col(a, b); r['at'][:6] = p.at[:6]
+    M.parts = [p for p in M.parts if p.name != 'pill']; w = M.names.index('wpn'); n = P_['nails']; n.pr = [r for r in n.pr if r['i'][2] != w]
+    dye(P_['flesh'], '#ece6dc', '#b4a89c'); dye(P_['coat'], '#f0e6d2', '#b8a888'); dye(P_['trousers'], '#2a50c0', '#1a2f78'); dye(P_['scarf'], '#f2c83a', '#a87a18'); dye(P_['hat'], '#1c1a20', '#0c0a0e'); [r['at'].__setitem__(slice(0, 6), np.r_[hx('#c8141e'), hx('#6a0810')]) for r in P_['trousers'].pr if r['bs'][1] < .30 * s]
+    j = P_['coat']; R = np.random.RandomState(12); C_ = [('#c8141e', '#7a0810'), ('#2a50c0', '#1a2f78'), ('#e8b020', '#8a6410'), ('#2f8a3a', '#1a5020')]
+    for i, (a, g) in enumerate(spread(scatter(j, 260, (-.8, .5, -.8), (.8, 2.9, .8), 6), .20)): j.paint('ball', a, .066 * R.uniform(.85, 1.15), col=C_[i % 4], kc=.008, bone='chest')
+    HD = V(M.pos[M.names.index('head')]); c = HD + V(0, .105, .045) * s; P = lambda x, y, z: c + V(x, y, z) * s; f = P_['flesh']
+    f.paint('ball', P(.052, .070, .13), V(.026, .070, .05) * s, bone='head', col=('#2a50c0', '#1a2f78'), kc=.012); f.paint('ball', P(-.050, .070, .13), V(.022, .060, .05) * s, bone='head', col=('#c8141e', '#7a0810'), kc=.012)
+    b = M.part('nose', rough=.2, coat=1, tris=260, res=.010, inside=0); b.col('#e0101a', '#8a0810'); b.ball(P(.004, -.004, .176), .036 * s, bone='head')
+    h = M.part('wig', rough=.75, cav=.7, tris=2600, res=.0125, inside=0, sheen=.5); h.col('#d8281a', '#5a0c08', [1, 1, 0, 0, 0]); h.noise('fbm', 16, .012); R = np.random.RandomState(4)
+    for sd in (1, -1):
+        o = P(.150 * sd, .040, -.030); h.ball(o, V(.062, .080, .075) * s, bone='head', k=.02)
+        for i in range(30): d = nrm(R.randn(3) + V(.4 * sd, .1, 0)); a = o + d * V(.070, .090, .085) * s; h.ball(a, R.uniform(.016, .030) * s, bone='head', k=.012)
+    return M
