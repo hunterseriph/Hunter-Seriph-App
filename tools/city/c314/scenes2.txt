@@ -1,0 +1,126 @@
+kaya1|There is a seagull outside with very wide eyes.|How many beans are we talking about?
+kaya_s1|It is six in the morning, Kaya. How are you like this?|I know. It says so on the sign. And the mugs. And Elden.
+kaya_s2|I came for a flat white. Why is it dark?|You cooked through a whole bottle since Tuesday?|I cooked one steak. Properly.
+kaya_s3|You are smiling, but your eye is twitching.|What did he write?|He said the coffee was too friendly! Too friendly! What does that even mean!
+kaya_s4|There is a grill on the back of that truck. It is lit.|He is going to cook on a moving truck?|He says it makes the heat more even! Elden says a lot of things when he is excited! He said four!
+cz_kaya|You have a chair against the door and a smile on your face.|When did you last sleep, Kaya?
+cr_kaya|I got scanned twice on your doorstep. It said I was a spillage.|What do they want with your customers?
+cb_kaya|Half the street is asleep standing up.|I nodded off on the way here. Was that it? Was that the goo?
+cz_kaya2|There is an arm through your letterbox. It is waving.|Did you try locking it?|I gave it a loyalty card! It has two stamps already! Please make it go!
+cz_kaya3|You are making a latte with a very worried face.|What happens if one bites the milk?|It goes lumpy! Lumpy and angry! Elden had to hit a yoghurt!
+cz_kaya4|You have ten cups lined up and one of them is shaking.|They have been up for three days?|Four! One of them is guarding a post box! He thinks it is his wife!
+cz_kaya5|Why is there a microphone where the cake was?|You invited people to make noise. In an apocalypse.|It is only an acoustic set! I did a poster! It says please moan quietly!
+cr_kaya2|The sign says closed. You have never been closed.|You want me to hide a coffee machine that size?|Put a wig on it! Elden tried one! It suits it!
+cr_kaya3|You have a flask in each hand, like a gunslinger.|You are throwing away coffee? You?|Only the decaf! It was never really alive!
+cr_kaya4|You are drinking hot water, Kaya. This is an emergency.|What does a robot want with coffee beans?|They are counting them! One by one! It is the saddest thing I have ever seen!
+cr_kaya5|You have drawn a beard on that cup.|You are going to win a war with lattes.|And biscuits! Every army runs on biscuits! Elden says that is a real quote!
+cb_kaya2|That man by the window has been stirring since I came in.|What if they are already asleep when I get there?|Hold it under their nose and shout refill! It has never failed! Not once!
+cb_kaya3|Elden has both cleavers out. Kaya, what is happening?|Why Elden?|He does not dream! He told me! They cannot get in his head because there is just a steak in there!
+cb_kaya4|You are chewing the menu.|So there is no coffee left anywhere?|One bean! I have it in a little box! I look at it when I am sad!
+cb_kaya5|You have unscrewed the tables.|You are bringing the actual cafe. To the actual castle.|The counter comes apart! The till has wheels! Even the sofa is coming, it wanted to!
+joff1|Why are there people chanting about cheese on your doorstep?|I only came in for a slice. I didn't know there was a vote.
+joff_s1|It smells like a holiday in here. A bad one.|I fought you about this last week. You won.
+joff_s2|You have one pineapple left. It is in a glass case.|You drew a face on a crate and now it is yours?|It is a good likeness. The docks said the moustache was wrong. The docks do not know me.
+joff_s3|There is a banner across the road. It has spelled your name wrong.|What does it say on the van?|It says No Fruit. On a van full of tomatoes. That is who we are dealing with.
+joff_s4|Where has the oven gone? There is just a warm square on the floor.|It is a car crusher, Joff.|It was a car crusher. Now it has a purpose.
+cz_joff|You are still open. Of course you are still open.|What do they pay with now?
+cr_joff|A robot looked in the window and went and lay down.|A rule? Somebody programmed them to hate it?
+cb_joff|Is that a purple pizza in the bin?|How do you know it is goo-free?
+cz_joff2|You are humming. You never hum. Who ordered?|You are calling it medicine.|It is one of your five a day. On bread. In a box. I should have been a doctor.
+cz_joff3|You have built a wall out of tins. I am impressed and worried.|You tested pineapple on a zombie. How?
+cz_joff4|It is pitch black, and there are things moaning out there.|How are the tips better?|A man gave me a clarinet. He said he would not be needing it. I am learning.
+cz_joff5|You have flour in your ears. How long have you been at this?|Two hundred. All with the same topping?
+cr_joff2|One of those drones just delivered me a cube.|What did the cube taste of?|I will tell you. It tasted of being told to sit up straight.
+cr_joff3|You are holding a burnt leaf. Do you want to talk about it?|Why don't they just wash them?|You cannot wash sweetness out of a thing. I put that on a poster. They burned the poster.
+cr_joff4|Your shoes are stuck to the floor. So are mine now.|You have actually compared the two?|Side by side. I have a chart. She was very gracious about it.
+cr_joff5|You have put a bow on that box.|Which part is the pizza?|The crust. And the base. And some of the wires are olives. Do not eat the olives.
+cb_joff2|You are wearing a lab coat. It says Joff's Dad's on it.|Have you got any proof?|A goon ate a slice on Tuesday. He said, what am I doing with my life. That is proof.
+cb_joff3|Something in your fridge just said my name.|What does cheese whisper about?|Regret, mostly. The mozzarella is the worst. It knows things about my school days.
+cb_joff4|You look like you have been out in it already.|How terrible are the tips?|One man tipped me a finger. It was not even his. I put it in the jar with the others.
+cb_joff5|You have run out of boxes. I have never seen that before.|You are feeding an army before a war.|If it is their last meal it will have fruit on it. That is more than Blumhead's lot are getting.
+beeb1|Evening, Beeb. Why are the curtains shut?|It is always warm, Beeb. They are all warm.
+beeb_s1|You have the big book out. Who is in trouble?|I have been coming here for years and I have still never had a second.
+beeb_s2|Forty people in here and nobody is talking. What have they done?|Who steals the answers to a pub quiz?|Folk who have lost nineteen years running, lad. It gets into a man.
+beeb_s3|There is nothing in this glass, Beeb.|How long have we got?|I can stall them till noon with a story, lad. After that they start on the vinegar.
+beeb_s4|You are not wiping that glass. You are strangling it.|Who would want this place?|They want to put in a cocktail menu, lad. With fruit. I would sooner burn it down.
+cz_beeb|The city is ending and there is still a queue at the bar.|Is it safe to drink the tap?
+cr_beeb|My foot has stuck to your floor. I missed that.|Has one of them actually been in?
+cb_beeb|There is a robed fella out there trying to order a half.|What do they offer them?|Eternal peace, lad. My lot said is there a dartboard. There is not. That was that.
+cz_beeb2|You are watering down the water, Beeb.|How many are left?|Half a barrel and a bottle of something green. The green one is older than you, lad.
+cz_beeb3|There are three stools with nobody on them.|Could they have just stayed in?|Terry came in the day his house burned down, lad. He brought the kettle. They would not stay in.
+cz_beeb4|You have written round one on the board. Tonight. Really.|What happens if one of them gets a question right?|Then he gets a point, lad. We are not savages.
+cz_beeb5|I had to climb over nine people to get to the bar.|How long can we hold them?|I have never been any good at getting folk to leave, lad. Tonight it goes both ways.
+cr_beeb2|There is steam coming up through the floorboards.|You are brewing under a robot patrol.|I told them it was a drain, lad. One of them had a sip. It has been singing since.
+cr_beeb3|It is quiet in here. I don't trust it.|What do they do with the regulars?|They sit them in a bright room with a glass of water, lad. A clean glass. It is barbaric.
+cr_beeb4|There is a man asleep on the wall. How is he staying up?|What is actually in this floor?|Beer, tears and half a wedding, lad. You mop that and the roof comes down.
+cr_beeb5|You have given that old lady a crossbow.|Every regular. Even Maureen?|Maureen has been waiting for this since eighty-four, lad. I am more worried about the robots.
+cb_beeb2|This pint looked at me.|You wouldn't serve it to TB? That is serious.|I served it to a plant, lad. The plant has a robe now.
+cb_beeb3|You have three pints on the bar and nobody drinking them.|A pint cures it?|It is not the beer, lad. It is somebody saying your name and sliding it over.
+cb_beeb4|What is that noise? Is it a match?|What if we just sing louder?|We tried, lad. Half of them joined in. Now I have got goons who know the harmonies.
+cb_beeb5|You have taken the clock down.|You are not ringing the bell tonight?|I have rung it every night of my life, lad. Tonight that bell can mind its own business.
+tb1|It is dark in here. Why is it wet?|I will take that as good evening. Shithead Laboozie, help me out.
+tb2|TB, are you wearing a tambourine?|He is in a good mood, then. What is he saying?
+b3|Everybody has come. That is how I know it is bad.|Can somebody else translate? Quickly?
+tb_s1|You asked for me, TB. You asked for me eleven times.|I don't know what that means and I don't want to.
+tb_s2|Who hung balloons in here? Those are not balloons.|That is not an invitation. Is that an invitation?
+tb_s3|I am not sitting down, TB. I sat down last time.|I came in one minute ago. I would like that minute back.
+tb_s4|You have been crying. Or that is lotion.|Right. Is he sad? I can't tell what sad looks like on him.
+tb_s5|Your stash cupboard is open, TB. And empty. And somebody has licked it.|Somebody here speak TB?
+tb_s6|There is a very strong smell of petrol. And something worse.|I hope that wasn't about me.
+tb_s7|You have put a clean pair of pants on. On your head.|Beautiful. What does he want, Sheriff?
+cz_tb|One of your lads just bit my door handle, TB.|He seems fine. How does he seem fine?|He says this is a normal Tuesday. I checked the calendar. He is right, Mister Mayor.
+cr_tb|You have never looked worse, TB. I mean that as praise.|I can hear squelching. Is that him or the floor?|It is both. They have become one, Mister Mayor. That is why they cannot clean it.
+cb_tb|These pills are purple. They have always been wrong, but not purple.|He is furious. Or hungry. Which is it?
+cz_tb2|There are three empty hooks on that wall. I won't ask.|I am going to need that in English.|He gave me their names. All three are called Gary. Just shout Gary, Mister Mayor.
+cz_tb3|I passed a zombie doing press-ups. Is that yours?|He is no use. Sheriff, what is going on?|One of them did the whole high street in nine seconds. Bring a shotgun and stand sideways.
+cz_tb4|I can hear a music box. Why can I hear a music box?|I would rather hear it from you, Sheriff.|There is still ice cream in it. Do not eat it. I do not think it is ice cream, Mister Mayor.
+cz_tb5|You are doing vocal warm-ups. You don't sing, TB.|Nobody has ever said that on a stage. Not on purpose.
+cr_tb2|Why are you holding a balloon by the very end of the string?|Tell me those are full of water.|He made forty. In one night. We are not to ask how. I did not ask, Mister Mayor.
+cr_tb3|Two robots just saluted a gimp. I saw it with my own eyes.|You have a plan. TB has an actual plan.|I know. I had to sit down. It is a good plan. That is what frightens me.
+cr_tb4|There is a poster of you outside, TB. It is very flattering.|He is going to be unbearable about this, isn't he?
+cr_tb5|You are tuning a tambourine. I will let that go.|Is that a lyric? Please don't let it be a lyric.|It is the chorus. It is all chorus. The robots will leave on their own if we let him finish.
+cb_tb2|You are a slightly different colour, TB.|Did he just say that to the wall?|The wall said it back. That is the goo, Mister Mayor. I am nearly sure that is the goo.
+cb_tb3|Your lads walked past me in robes. In step.|I have never seen him hurt before. Is that hurt?|He made them all packed lunches. Nobody came to get them. It got to me, Mister Mayor.
+cb_tb4|TB, have you oiled yourself for a fight?|That is your battle cry? We will work on it.|He has been shouting it at the moon since four. The moon went in, Mister Mayor.
+cb_tb5|The band is in your bathroom. All of them. In the bath.|You are nervous. I didn't know you did nervous.
+pot1|It is very quiet in here for a room full of games.|You say free. Your nephew charged me for the door.
+r1|Your machines are all playing the same tune, Potbelly.|Spotless. Have they met this carpet?
+potbelly_s1|There is a small man on a scooter outside, jingling.|What does anybody want with an arcade token?
+potbelly_s2|You have a cape on. It is a big night, then.|How rowdy does a room of gamers get?|One of them stood up, kid. In the middle of a round. You could have heard a pin drop. It was a knife.
+potbelly_s3|Why is there a crowd in your car park with scorecards?|Whose idea was five?|The belly wanted six, kid. I talked it down. You are welcome.
+cz_potbelly|Everybody in here is playing and nobody is blinking.|You are not even charging them for the sweets?
+cr_potbelly|There are thirty clean rectangles on your carpet, Potbelly.|They took them all? Even the one that eats money?
+cb_potbelly|A man in a robe is measuring your ceiling.|What would they even do in here?|Pray to the claw machine, kid. I understand it. But they never put a coin in.
+cz_potbelly2|Why is that kid blowing on a light bulb?|How long before it goes?|One bar on the sign, kid. When the sign goes, they start talking to each other. I cannot be here for that.
+cz_potbelly3|You are wrapping them in blankets. You love these things.|Is this really what people need right now?|A man with a high score to beat does not give up, kid. I have seen it. I was him.
+cz_potbelly4|You have drawn a health bar on the door.|What do I get at the end?|You get to put your initials in, kid. Three letters. Nobody can ever take them off you.
+cz_potbelly5|You have pulled the shutter halfway down. That isn't like you.|What time do you close?|When the last kid runs out of lives. That is what is on the licence, and I meant it.
+cr_potbelly2|You are whispering into a cocktail machine.|Where did you hide something that big?|One is a shed, kid. One is a horse. The third one I told nobody, and now I cannot remember.
+cr_potbelly3|You are eating crisps and looking at a brick. What is the plan?|How many is enough at once?|When the music stutters, kid. Then hit it again. It is always one more than you think.
+cr_potbelly4|Again? You have got to be joking.|Have you thought about a lock?|I had a lock, kid. They took it. They said it was dusty.
+cr_potbelly5|They are playing in the dark. With the sound off.|How are they doing?|One kid has been on the same life for two days. If a robot unplugs him, I will not be responsible.
+cb_potbelly2|There is a gap on your wall. You are staring at it.|What score did they give him?|All the nines, kid. All of them. You do not even get that by cheating. It is just rude.
+cb_potbelly3|You have put a teddy on top of that one.|Does it actually keep the goo out?|The goo gets in when you are bored and sad, kid. I have been fighting those two my whole life.
+cb_potbelly4|You are wearing a headband, Potbelly.|You are going to fight? With your knees?|The knees are for show, kid. It is all belly. It has a reach you would not believe.
+cb_potbelly5|You have thirty people under that air hockey table.|What do you need me to do?|Be player one, kid. I will be right beside you, pressing the wrong buttons, like always.
+shotr|This lorry has your face on the bonnet.|You drive with your belly on the wheel?
+pulsar1|My teeth are vibrating. Is it always this loud?|You say vibes and every time somebody ends up in hospital.
+r2|Your lights are off, but the floor is still buzzing.|Is it going to hurt?|A little, friend. In the fillings. I have made you a hat out of foam. It is not a good hat.
+pulsar_s1|You are playing one record. The same second of it. Over and over.|What does it cost when it isn't free?
+pulsar_s2|You have sand in the mixer already.|Will anybody complain?|Everybody will complain, friend. That is how you know it reached them.
+pulsar_s3|I can only hear static. Is that the new single?|Which way is the right way?|Toward the people, friend. Somebody pointed it at a cow. She is very well informed now.
+cz_pulsar|There was a dead man nodding along outside. In time.|You are going to play for the zombies?
+cr_pulsar|You have drawn yourself a curtain. Are you hiding?|You could have led with the sorry.|I could have, friend. But then you would have sat down, and there is no time.
+cb_pulsar|You have not blinked since I came in, Pulsar.|What note is it?|Low. Lower than sad. When you feel it in your knees, friend, that is it starting to work.
+cz_pulsar2|That speaker is wearing a seat belt.|And what are they going to do when I stop?|Dance or eat you, friend. It depends how you mix it.
+cz_pulsar3|You have a bite mark on your fourth arm.|Which arm is the free one?|The one on the fader, friend. If they get the fader, everybody goes home. Or stops being able to.
+cz_pulsar4|You are talking to nobody. Oh. It is on air. Sorry.|Is anybody listening?|One shelter sent me a drawing, friend. It was me with nine arms. I kept it. Someone is listening.
+cz_pulsar5|You have built a wall of speakers in your own front room.|And what happens at the drop?|I do not know, friend. I have never been allowed to play it that loud. I think the ground claps.
+cr_pulsar2|A robot walked into your door three times. I had to open it.|What does static do to them?|It is like being asked every question at once, friend. They just sit down in the road.
+cr_pulsar3|You have wellies on. It is going to be that kind of gig.|A rave in a sewer. Who is coming?|Everyone who is not allowed to be anywhere, friend. The smell keeps out the rest.
+cr_pulsar4|There is a telescope on your keyboard.|Shakes them apart? And what about me?|You are mostly liquid, friend. You will ripple. It is meant to be quite nice.
+cr_pulsar5|You have wrapped all your hands in tape.|How long is as long as it takes?|One chord, friend. But I have to mean it with all eight arms. That takes a minute.
+cb_pulsar2|You are humming. The walls are humming. Who started it?|What does its hum say?|It says lie down, friend. Mine says no thank you. It is a very polite argument.
+cb_pulsar3|The water in your sink is dancing.|You are going to shake it out of the pipes?|All of it, friend. If a toilet anywhere in the city sings tonight, tell them it was me.
+cb_pulsar4|You have the roof open. It is freezing, Pulsar.|What do you play to a moon?|Something slow, friend. It has only ever been howled at. I think it is tired.
+cb_pulsar5|You have switched everything off. I can hear you breathing.|What if you miss a note?|Then it hatches, friend. So hold my cables, and do not let anybody ask for a request.

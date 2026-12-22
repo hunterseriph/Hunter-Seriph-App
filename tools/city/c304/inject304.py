@@ -60,12 +60,11 @@ JS = r"""
         fn: function () { KIT.confirm({ title: m.title, sub: 'Start this for the whole party? Everyone gets $' + m.pay.toLocaleString('en-GB') + ' and extra XP if you pass it.', yes: function () { KIT.closeMenu(); if (size() < 2) { toast('Your party has broken up.'); return; } startMission(m); }, no: board }); } }; })
         .concat([{ label: 'BACK', back: true, fn: KIT.closeMenu }]) }); }
   window.PARTYBOARD304 = board;
-  var at = { x: 11.3, z: 5.4, w: 2.1 };
+  var at = { x: 13.98, z: 6.8, w: 2.0 };   /* update 313 (his ask: "the party mission board needs to be flush with the wall"): on the wall between the two posters, under the candle */
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); try { add(id); } catch (e) {} return r; }; }
   else onEnterShop = function (id) { try { add(id); } catch (e) {} };
   function add(id) { var I = G.interior; if (id !== 'club' || !I || I.home || !O || !O.on) return; var RM = I.RM;
-    if (RM.boxes && !RM.pj304box) { RM.pj304box = [at.x - at.w / 2 - 0.1, at.z - 0.12, at.x + at.w / 2 + 0.1, at.z + 0.12]; RM.boxes.push(RM.pj304box); }
-    G.indoorUses.push({ x: at.x, z: at.z - 1.0, r: 1.4, label: size() >= 2 ? 'PARTY JOBS BOARD' : 'PARTY JOBS BOARD (PARTY ONLY)', fn: board }); }
+    G.indoorUses.push({ x: at.x - 0.9, z: at.z, r: 1.4, label: size() >= 2 ? 'PARTY JOBS BOARD' : 'PARTY JOBS BOARD (PARTY ONLY)', fn: board }); }
   /* off line the board isn't there, so nothing is in the way */
   var lv = leaveShop; leaveShop = function () { var I = G.interior; try { if (I && I.RM && I.RM.pj304box && I.RM.boxes) { var k = I.RM.boxes.indexOf(I.RM.pj304box); if (k >= 0) I.RM.boxes.splice(k, 1); I.RM.pj304box = null; } } catch (e) {} return lv.apply(this, arguments); };
 
@@ -78,13 +77,14 @@ JS = r"""
       g.fillStyle = '#3a2a2a'; for (var l = 0; l < 5; l++) g.fillRect(-6, -7 + l * 4, l === 0 ? 12 : 6 + ((i + l) * 5) % 7, 1); g.fillStyle = '#c4121c'; g.beginPath(); g.arc(0, -10, 1.6, 0, 6.3); g.fill(); g.restore(); } };
   HIPAINT.pj304_sheets.big = true;
   (function addNow() { if (!window.ATL || !ATL.add) { setTimeout(addNow, 500); return; } var n = 0; ['pj304_title', 'pj304_sheets'].forEach(function (k) { if (!ATL.slots[k]) { ATL.add(k, HIPAINT[k], { hi: true, flat: true }); n++; } }); if (n) try { ATT = R3.texture(ATL.canvas, true); } catch (e) {} })();
-  /* a free-standing notice board on two iron posts, facing the door */
-  function boardMesh(RM) { if (RM.pj304) return RM.pj304; var m = new R3.Mesh(), g = new R3.Mesh(), iron = '#1a1618', x = at.x, z = at.z, W = at.w, y0 = 0.95, y1 = 2.75, a = Math.PI, f = z - 0.05;
-    [-1, 1].forEach(function (sd) { var px = x + sd * (W / 2 + 0.04); boxC(m, px - 0.04, 0, z - 0.04, px + 0.04, y1 + 0.12, z + 0.04, iron); boxC(m, px - 0.07, 0, z - 0.3, px + 0.07, 0.06, z + 0.3, iron); ell(m, px, y1 + 0.16, z, 0.05, 0.05, 0.05, iron, 6, 3); });
-    boxC(m, x - W / 2 - 0.06, y0 - 0.06, z - 0.04, x + W / 2 + 0.06, y1 + 0.06, z + 0.04, iron);
-    standQ(m, x, f, a, W, y0, y1 - 0.55, TL('pj304_sheets'), 1);
-    boxC(g, x - W / 2, y1 - 0.56, f - 0.012, x + W / 2, y1 - 0.54, f, '#ff2630');
-    standQ(g, x, f - 0.004, a, W, y1 - 0.52, y1 - 0.02, TL('pj304_title'), 1.6);
+  /* a cork-backed board in a thin iron frame, flat against the wall */
+  function boardMesh(RM) { if (RM.pj304) return RM.pj304; var m = new R3.Mesh(), g = new R3.Mesh(), iron = '#1a1618', x = RM.w, z = at.z, W = at.w, y0 = 1.04, y1 = 2.18, a = -Math.PI / 2, f = x - 0.035;
+    boxC(m, f, y0, z - W / 2, x, y1, z + W / 2, iron);
+    [[y0 - 0.05, y0 + 0.01, -W / 2 - 0.05, W / 2 + 0.05], [y1 - 0.01, y1 + 0.05, -W / 2 - 0.05, W / 2 + 0.05], [y0, y1, -W / 2 - 0.05, -W / 2 + 0.01], [y0, y1, W / 2 - 0.01, W / 2 + 0.05]].forEach(function (q) { boxC(m, x - 0.06, q[0], z + q[2], x, q[1], z + q[3], iron); });
+    [-1, 1].forEach(function (i) { [y0 - 0.02, y1 + 0.02].forEach(function (y) { ell(m, x - 0.062, y, z + i * (W / 2 + 0.02), 0.014, 0.022, 0.022, '#6a6a70', 6, 3); }); });
+    standQ(m, f - 0.004, z, a, W - 0.06, y0 + 0.02, y1 - 0.36, TL('pj304_sheets'), 1);
+    boxC(g, f - 0.012, y1 - 0.35, z - W / 2 + 0.03, f, y1 - 0.33, z + W / 2 - 0.03, '#ff2630');
+    standQ(g, f - 0.006, z, a, W * 0.8, y1 - 0.32, y1 - 0.01, TL('pj304_title'), 1.6);
     RM.pj304 = { m: m.upload(), g: g.upload() }; return RM.pj304; }
   var di = drawInterior; drawInterior = function (look) { var r = di.apply(this, arguments); var I = G.interior;
     if (I && I.id === 'club' && !I.home && !I.flat && I.RM && I.RM.w && O && O.on) { try { var X = boardMesh(I.RM); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false, tint: [1, 0.93 + 0.07 * Math.sin(G.t * 7), 0.93 + 0.07 * Math.sin(G.t * 7)] }); } catch (e) {} } return r; };

@@ -1,0 +1,115 @@
+fate1|You had my tea poured before I knocked.|I didn't bring a deck. I brought a sandwich.
+fate_s1|The candles went out when I came in. Was that me?|You said that last time, and then I got hit by a bus.
+fate_s2|There is a space in your spread. You are frowning at it.|Why that card?|Because it is the only one that never knows it has been taken. He keeps the meter running.
+fate_s3|There is wax on everything. Even the ceiling.|What happens at dawn?|Whoever lit them gets a wish. I have seen the handwriting on the wish. It is not a kind one.
+fate_s4|You turned that one over very slowly.|Something falls. Like what?|The card shows lightning, a crown and two screaming men. I would wear a hat.
+cz_fate|I don't like it when you are smiling and holding that card.|You always say it doesn't mean death. You say it means change.
+cr_fate|You have turned every card face down.|You, frightened? What are they reading them for?|Everybody's birthday. When they have them all, nobody will ever be surprised again.
+cb_fate|There is only one card on the table. There is usually a mess.|What are they praying for?|For the clock to stop at twelve. It has thought about it before. Do not let it be flattered.
+cz_fate2|Your cards are standing up on their own.|What is at the top?|The hour hand. They think that if they hold it, it stays night. They may be right.
+cz_fate3|You are looking at me with your head on one side.|Literally? How did he end up like that?|He asked me last week for a new way of seeing things. I did tell him to be specific.
+cz_fate4|Something in here is squeaking. Slowly.|Are they enjoying it?|They are laughing. That is the part I would hurry about. The dead should not find a thing funny.
+cz_fate5|You have shuffled and there is nothing left in your hand.|How can I be everywhere?|You cannot. But you can be next, over and over, until they run out of places. It feels the same.
+cr_fate2|That card has nothing on it. Is it a joker?|Can they do that? Rub it out?|They cannot rub it out. They can make everybody forget to look. It comes to the same thing.
+cr_fate3|You dealt that one before I sat down.|What does the future look like in the back of a van?|Boxes. Labelled. Yours is very light. I would want to know why, if I were you.
+cr_fate4|You have a hole in your roof. You are looking through it.|Reprogramming them to say what?|Nothing. That is the horror of it. A sky with no opinion of you at all.
+cr_fate5|You are holding that card over a candle.|The cards say it falls. So why do I have to go?|The card shows somebody pushing. I have been too kind to mention that he has your head.
+cb_fate2|The moon is in your window. It is the wrong window.|What are they dancing for?|To make it come closer. It is shy, and they are very good. That is why it must be you, and badly.
+cb_fate3|I can hear chains. Please tell me that is a wind chime.|Who are they?|People who said yes to something small. It is always loose, the chain. Nobody ever thinks to check.
+cb_fate4|Not that one again.|Changing into what?|I turned the next card to see. It turned itself back. I have never had one be polite to me before.
+cb_fate5|You have packed the deck away.|You are calling me a fool. After all this.|He is the only one in the deck who walks off a cliff and is still walking on the next card.
+judge1|I feel like I should have brought a lawyer.|I never know which one to pick. Is one of them cheaper?
+judge_s1|You were staring at the door before I opened it.|What did I get charged last time?
+judge_s2|It is darker than usual. Have you not paid the electric?|What kind of miracles?|He sold a blind man a candle. He sold a dead man's wife a refund. I have weighed him. He is light.
+judge_s3|You have three little cars on your scales.|Don't I get to hear their side?|I have heard it. It goes vroom. A mother crosses that street at ten past nine.
+judge_s4|You are nearly smiling. I am nervous.|Both at once? Save them and shoot them?|Different people. I should have been clearer. The last man I sent was very confused.
+cz_judge|Your scales are tilting on their own.|The asylum chose? Did it get a form?|It got a knock in the night, as everyone does. It opened the door. Go and close it.
+cr_judge|I was given a ticket for casting a shadow.|Arrested for breathing. What is the sentence?|To stop. I have passed some hard ones in my time. I have never passed that one.
+cb_judge|There is blood on the moon. You will have seen that.|He has chosen what?|To be the only one left to weigh anything. A judge with no one in the dock is just a tyrant with a chair.
+cz_judge2|You have folded a clean sheet over your arm.|They are still in their beds?|Some still press the bell. That is what I hear at night. Be quick, and be gentle where you can.
+cz_judge3|You have only lit one candle.|Something. You don't know what?|It was a hunter. He was patient and he was fair. Now he is only patient.
+cz_judge4|Which one is it today? Light or shadow?|Why the graveyard first?|Those were buried with love. The asylum's were not. Do the ones who were loved, then do the ones who need it.
+cz_judge5|You have put on the robe with the hood.|All of them? How do you judge a thousand at once?|The same as one. You look at them, and you do not look away, and you finish it.
+cr_judge2|I can feel something watching us in here.|What are they looking for?|Everyone's worst minute. They have mistaken it for the truth. I made that mistake once. Put them out.
+cr_judge3|It is bright in here. I can see all your dust.|You want me to set fire to a cleaning van?|I want you to give it the one thing it cannot tidy. Ash. There is a joke in it. I allowed it.
+cr_judge4|You look offended. I didn't know you could.|Who is the judge down there?|A filing cabinet. It gave a child nine years for jam. I would like to see its appeal process. Be the appeal process.
+cr_judge5|There are two shadows behind you and only one of you.|What did it do, their leader?|It meant well. I want you to remember that as you pull the trigger. The worst of them always did.
+cb_judge2|You are sitting in the dark, Judgement. All the way in the dark.|What are they hunting?|Whoever goes to the cabin to be alone. There are more of those lately. Nobody should be found by that.
+cb_judge3|You are wearing white. It doesn't suit you. No offence.|Where are they taking it?|To the wells. One spoonful each. He is not even greedy about it, and I find that the hardest to forgive.
+cb_judge4|You have polished the bench. Somebody is getting a trial.|You are giving him a fair one?|That is why they are frightened. They were ready for a rope. Nobody is ready to be asked why.
+cb_judge5|Your scales are gone. Where are they?|How do I judge a whole castle?|Ask each of them once. If they put the robe down, it goes in my book. The rest is yours to carry.
+steve1|You are standing in the gate again, Steve. Exactly where I left you.|Good chat. Sheriff, what is he saying?
+steve_s1|Afternoon, Steve. You are not going to blink, are you?|He seems pleased. Is he pleased?
+steve_s2|You have a piece of string in your hand, Steve. And nothing on it.|I can hear him being upset. How can I hear that?
+steve_s3|There is a very small car parked behind you, Steve.|That grin has got wider. I don't like it wider.
+steve_s4|Is that a sash? You look very smart, Steve.|I felt that one in my back.
+cz_steve|Steve, there is somebody's hand on your shoulder. Just the hand.|He is still grinning. How is he still grinning?|He has only got the one face, Mister Mayor. He is doing his best with it.
+cr_steve|The bins are moving, Steve. Why are the bins moving?|He is not grinning. Sheriff, he is not grinning.|I know. I covered the children's eyes. I covered my own eyes.
+cb_steve|I got your note, Steve. It was just a drawing of your teeth.|Where is his voice coming from? He is in a log.|You can see the grin through the bark, Mister Mayor. It is holding the log together.
+cz_steve2|I can hear an organ playing. Slowly. Backwards.|He is pointing. I didn't know he could point.|One of them is on the unicorn. That is Steve's unicorn. Nobody rides the unicorn, Mister Mayor.
+cz_steve3|You are holding a ticket stub, Steve. It has a bite in it.|So how do I tell which ghosts are his?|His go woo. The dead ones go for your neck. Steve says his are union, too.
+cz_steve4|I can hear screaming, and then a splash. Is that the ride?|How many times has he watched this?|He has bought the photo every time. He has four hundred, Mister Mayor. Not one of them is smiling.
+cz_steve5|You have put a fresh coat of paint on the gate. Steve, I am moved.|What happens when they get to the front?|He stamped one on the hand. It is his first customer in weeks. He nearly let it in, Mister Mayor.
+cr_steve2|I walked past a white thing. I thought it was a hospital.|I can feel him shaking. That is anger.|It took him nine years to pick that red. He dreamed it. I have seen the paint tin. It is just called Steve.
+cr_steve3|Nobody is screaming in there, Steve. What have you done?|What is wrong with driving safely?|They indicate, Mister Mayor. In the dodgems. One of them let another one go first. Steve was sick in a hat.
+cr_steve4|Steve, there are nine of you in that window.|He looks thoughtful. Or it is wind.|If you shoot one and it breaks, it was a mirror. If it says ouch, it was a customer. Aim carefully.
+cr_steve5|There is a man-sized hole in that fence. In the shape of a grin.|What does an angry Steve do?|He stopped the music. All of it. In the whole park. I heard my own thoughts, Mister Mayor. Hurry.
+cb_steve2|Steve, there is a purple elephant on that poster. Was it always purple?|What is a goo circus?|No lions, no jokes and a man on a trapeze made of himself. The children clapped. That is what hurt him.
+cb_steve3|It is raining, Steve. It is only raining under the coaster.|What note is it meant to be?|Steve holds that coaster in the key of scream. They are doing it in the key of assembly.
+cb_steve4|You have run all this way, Steve. You are not even out of breath.|Too many arms. How many?|He held up all his fingers. Then he held up mine. Then he hid behind you, Mister Mayor.
+cb_steve5|You have locked the gate, Steve. With yourself.|He spoke? Steve spoke?|He opened his mouth and it was just more teeth. But I knew what he meant. We all knew what he meant.
+jess1|You have saved me a chair. You always save me a chair.|I had a biscuit on the way over. Does that count?
+jessiah_s1|It smells like Sunday in here, and it is Thursday.|You say that like you can hear mine from over there.
+jessiah_s2|You are fighting a pigeon with a spoon, Jessiah.|What did you do to the last lot of armour?|I filled the helmet with soup for a man with no bowl. It rusted. He ate. I would do it again.
+jessiah_s3|Your shelves are empty. That is not like you.|Who robs a food bank?|Somebody hungry, or somebody who has never been. If it is the first, bring him too.
+jessiah_s4|You are laying a table for a hundred. There are two of us.|Those three? In one car? They will kill each other.|Then drive quickly and pass them bread. No man has ever thrown a punch with a full mouth.
+cz_jessiah|You are ladling with one hand and holding a sword in the other.|They are hungry too, Jessiah. The dead ones.
+cr_jessiah|I was handed a cube on the way here. I don't think it is food.|What is actually in them?
+cb_jessiah|You have a loaf under each arm. Who are we feeding?|They have been fighting on nothing?|On crisps and on Shithead Laboozie's speeches. A man cannot stand on that. Take them bread, droplet.
+cz_jessiah2|You are staring into an empty pot.|How long can people go without it?|Three days without water. One day without soup. I have seen what a man becomes on the second day.
+cz_jessiah3|You have put your boots by the fire. Somebody is coming a long way.|They walked? Why here?|One of them had half a menu from my door. He could not read it. He said it smelled of somewhere.
+cz_jessiah4|I thought I was in the queue. The man in front had no ears.|Have you served one of them?|One. He held the bowl very well. Then he remembered what he was. Keep them from the bread.
+cz_jessiah5|You are writing on a napkin. You have crossed most of it out.|What are you going to say to them?|That we are still here, and there is stew. The rest was only me liking my own voice.
+cr_jessiah2|You are trying to toast a cube.|Does it matter? Food is food.|Food is somebody getting up early for you. A cube is nobody. Bring me flour and I will show you.
+cr_jessiah3|You are putting lids on very quietly.|How will I know which doors?|Leave it on the step and walk away. Hope is shy. It opens the door when the van has gone.
+cr_jessiah4|There are people under every table in here. Hello.|You could close up. Let it pass.|A closed kitchen is a cupboard. I took down that door myself in the first winter. It stays down.
+cr_jessiah5|It is not even morning and you have six ovens lit.|You want the robots to come?|I have set them places. If one of them asks what gravy is, droplet, then we have already won.
+cb_jessiah2|That soup just tried to hold my spoon.|You could boil it.|I did. It thanked me. I have never been thanked so horribly. Fetch clean, and go with God.
+cb_jessiah3|You have kept bowls warm for people who are not here.|What did he promise them?|That they would never be hungry again. It is a good promise. I only ever promised them lunch.
+cb_jessiah4|You have a pan on your head, Jessiah. Is that the armour?|Against all of that? With ladles?|A ladle has turned back more armies than a sword. They come in shouting and they leave with seconds.
+cb_jessiah5|You have your good robe on. It has gravy on it.|Can you give last rites to goo?|It was somebody's river once. It was somebody's garden. I will say something kind, and you will bring petrol.
+bates1|It is very peaceful in here. What are you hiding?|Mine is mostly liquid. It doesn't clear so much as settle.
+bates_s1|I have taken my shoes off. I don't know why. It just happened.|You say that every time, and I still don't know what I am proceeding to.
+bates_s2|Your car keys are in a plant pot, Master Bates.|All the way to the windmill? On my feet?|One has two of them, and one never thinks to ask how they are. They will have things to say.
+bates_s3|You have opened one eye. It must be serious.|How do you clear a man quietly?|One lays him down as one would a sleeping child. A large child. By the throat, if one must.
+bates_s4|You are sitting on nothing. How are you doing that?|What am I looking for, up there?|One is not looking for a thing. One is noticing that it has been there the whole time, being a mess, and being yours.
+cz_bates|There is a corpse in your doorway, cross-legged. Is it with you?|You want me to sit down. Outside. Now.
+cr_bates|You have cushions tied round your head.|Can you smash something up in a calm way?
+cb_bates|You have cotton wool in, haven't you? You have not heard a word.|What does it whisper to you?
+cz_bates2|You are breathing very loudly.|What if they breathe back?|They do not. That is the whole difference, and one finds it oddly steadying to remember.
+cz_bates3|You have a tiny rake. It is bent.|You are upset about gravel?|One raked that gravel for eleven years. They walked across it in one evening. One is... proceeding.
+cz_bates4|The shop is empty. Where has everything gone?|You could just meditate indoors.|Anyone can be calm in a cupboard. One would like to know whether it was ever real.
+cz_bates5|You are lacing up boots. You never leave this room.|Why the top of a mountain?|Less. One is very tired, and one has been told that there is less of everything up there.
+cr_bates2|You are holding the wall. Is it talking to you?|It is only a hum.|So is a mosquito. So was my marriage. One learns not to wait and see.
+cr_bates3|You have unplugged the kettle, the lamp and the door bell.|What do people do without the grid?|They look up. It is awkward for an hour or so. Then somebody finds a pack of cards.
+cr_bates4|I have been in here a minute. Were you always in that chair?|You want me to protect a man who is doing nothing?|It is the hardest nothing in the world. Do try not to bleed on the mat.
+cr_bates5|You have your fingers in your ears and a list in your lap.|All of them? That isn't very peaceful.|One has breathed. One has counted to ten. One has reached four thousand. One is out of numbers.
+cb_bates2|You wrote no on the back of the door. A lot of times.|And if I do listen?|It will tell you that you are tired, and it will be right. That is how it does it. Agree, and stay sitting.
+cb_bates3|You have a picnic blanket and a cricket bat.|What does one serve at a goo picnic?|Each other, mostly. In little triangles. One has seen the sandwiches. One asks you not to look.
+cb_bates4|You are whispering. Or I have gone deaf.|You really think it can't reach up there?|One hopes so. One has run out of lower places to be frightened in. One might as well try the view.
+cb_bates5|You are standing up. I have never seen you standing up.|What happened to breathing?|One breathed in for thirty years, Mister Mayor. One would now like to breathe out. On him.
+cz_elden|There is a bell ringing and nobody is serving.|How many are we talking about?
+cr_elden|You are cooking on a hot plate. I didn't think I would live to see it.|You are taking this well.
+cb_elden|You have the big pan out. The one that needs two men.|You look almost happy, Elden.
+cz_elden2|The menu says nothing. It just says the word nothing.|How bad is it?
+cz_elden3|You are slicing bread with a ruler.|What would a dead man want with a boning knife?
+cz_elden4|You have a rucksack on. It is full of charcoal.|So the plan is that you are the bait.
+cz_elden5|I have never seen that many plates.|All of it? Tonight? On your own?
+cr_elden2|You have the grill in pieces. On a clean sheet. Like surgery.|Can't you just buy them?
+cr_elden3|It smells of lemon in here. That can't be right.|What have they touched?
+cr_elden4|There is an arm on your chopping board. It is made of tin.|You are recommending it to me?
+cr_elden5|Every ring is lit. Even the one that doesn't work.|What are you giving them?
+cb_elden2|You have a jar of ink. You are looking at it with love.|How many did we get last time?
+cb_elden3|The fridge is chanting, Elden.|That is it? That is the whole briefing?
+cb_elden4|You have cleaned that thing nine times since I came in.|You want it back clean?
+cb_elden5|You are wearing the white hat. I didn't know you owned the hat.|You would go to a siege for a dinner service?

@@ -1,0 +1,122 @@
+sperm1|I followed the wet footprints. I hoped they were yours.|You had me at sweetie. What do you need?
+z2|You have candles in every window. It looks lovely. It looks like a funeral.|Two drops? In the whole city?|There were more, sweetie. I washed my hair for the festival. We do not talk about it.
+b2|You are holding that cross very tightly, Spermaid.|The size of a bus. Has anybody told him to stop?
+spermaid_s1|There are three boats parked in your garden.|How many times have they been bumped?
+spermaid_s2|You have a tape measure round you. Should I wait outside?|How important?|There is a sea wedding on Saturday, sweetie, and my cousin is wearing coconuts. I have to win.
+spermaid_s3|Your water has gone a funny colour.|Goo. In the river. People swim in that.|People do a lot worse in it, sweetie. But this wriggles, and it does not say please.
+cz_spermaid|I have never seen this many people keep this quiet.|How long will the sealing take?
+cr_spermaid|There is a machine outside trying to hoover up a wave.|Clean the sea? Have they seen the sea?
+cb_spermaid|The water in the font is shaking.|How does he know?
+cz_spermaid2|You only have one bottle left on the shelf.|Who puts holy cream in a lighthouse?|It is the only place my sisters will not look for it, sweetie. They put it on scones.
+cz_spermaid3|Your sisters are in the bath. All of them. In shifts.|Hundreds. How are they getting there?|They walk along the bottom, sweetie. Very slowly. They bring starfish. It is not romantic.
+cz_spermaid4|You have shells in your ears.|How bad can it be?|One of them is trying to do a solo, sweetie. He has no jaw. My sister cried, and not in the good way.
+cz_spermaid5|You have braided your hair for battle. It suits you.|Am I ready? For every corpse in the city?|I will hold your hand until the door goes, sweetie. Then I will need it back for the harpoon.
+cr_spermaid2|Why does it smell like low tide in here?|They will just stand there and rust?|They will try to dry themselves, sweetie. With each other. It is like watching the saddest dance.
+cr_spermaid3|You are hugging a bucket of sand.|What do they do with it all?|They put it in boxes, sweetie. Labelled. I saw one marked Seaweed, Untidy. That was my aunt's garden.
+cr_spermaid4|You are at the window again. How long have they been out there?|What if I just stay up there and hold the switch?|Would you? There is a rocking chair, sweetie. And a ghost, but he only counts boats.
+cr_spermaid5|Every one of your sisters just winked at me. With weapons.|You are telling me it is a holy war over stickiness.|All the best ones are, sweetie. Put this on your forehead. No, do not wipe it.
+cb_spermaid2|You have blessed the milk bottles.|Does it keep?|A week in the fridge, sweetie. Tell them it is for the doors. Somebody always puts it on a trifle.
+cb_spermaid3|You have not been in the sea today. Your tail is dry.|Riding them? Again? Why do they always ride things?|Boys with nobody to hug, sweetie. Cut the tentacles off gently and tell them to ring home.
+cb_spermaid4|There are two empty places at your table.|Will they know me?|Say their names, sweetie. Pearl, and the other Pearl. If they splash you, they remember.
+cb_spermaid5|You have lit every candle you own.|What happens if the font goes?|Then there is nothing left in the world that can wash him off, sweetie. So kiss me on the forehead and pick up the bat.
+harold1|Harold, there is a teapot on your chair. There is a chair on your teapot.|I will stand, thanks. I sat last time and it was Wednesday for a week.
+z1|You are drinking coffee, Harold. You never drink coffee.|A little something. How little?
+harold_s1|The door handle just curtsied at me.|I have been trying to leave that seat since the last time.
+harold_s2|You look shorter. What is different about you?|It is touring the city?|It has sent me a postcard! It is having a splendid time! I am trying not to take it personally.
+harold_s3|You have a hose coming out of that van. It is steaming.|Who builds a teapot out of a van?|I started with the spout! One gets carried away! By the handle, usually! Splendid!
+cz_harold|You have hidden all the cups. This is about the tea.|You want me to ask a zombie for a sample?
+cr_harold|There is a spoon in there and it is dissolving.|What does it taste of?|Pennies and regret! I had two cups! I have not been able to feel my zip since! Splendid!
+cb_harold|That mug is glowing. And it is empty.|What do you mean, it may glow at me?|In a friendly way! If it glows in a rude way, put it back! It is not moss!
+cz_harold2|You have a white coat on. Over your other white coat.|What sort of notes?|Did they say thank you, or did they bite you! Either one is progress! Splendid!
+cz_harold3|You are watering an empty pot.|How do they know, then?|I asked you not to ask me! Very well! I told them! They had such lovely listening faces!
+cz_harold4|You are reading that upside down. It is a menu.|Why don't you remember what you put in it?
+cz_harold5|You are calm, Harold. I have never seen you calm.|How long is a long time?|Four minutes to brew and a hundred years to forgive me! Do keep them off the kettle!
+cr_harold2|There is a robot asleep in your sugar bowl.|How do I make a robot drink tea?|You throw it! It is not a polite tea! I have been saving it for impolite guests! Splendid!
+cr_harold3|You are melting down the good spoons.|What was wrong with the first tea?|It had no body! This one has a body! It has several! Mind the lid!
+cr_harold4|Your teabags are ticking.|How long are the fuses?|Milk in first, three seconds! Milk in last, one second! I could never settle which was right! Splendid!
+cr_harold5|You have a deckchair and a lightning rod. This is a big one.|The whole city is going to be rained on with tea?|A light drizzle! With a hint of lemon! It will ruin the robots and everybody's washing!
+cb_harold2|You have labelled a jar. It says Naughty.|What do you want it for?|One must know what the enemy takes in his tea! Do not let it sit in your lap! It gets ideas! Splendid!
+cb_harold3|There is a goon having a scone in the corner. Is he all right?|You think it works.|That one is called Philip! He was in accounts! Before the robes! He would like to go home! Splendid!
+cb_harold4|You have laid the table for the whole city.|How much tea is a lot of tea?|All of it! I counted! I own all of it! It is time somebody drank it!
+cb_harold5|You have your best hat on. The one with the little door.|And if it doesn't work?|Then everybody dies with a warm drink! One can do a great deal worse! Now drive like a madman!
+t1|It is late, T. You look wonderful. What is wrong?|I can hold a door, you know.
+t_s1|Your slippers are on and your coat is on. Busy night?|You always say that, and I always walk into the second door.
+t_s2|There are twelve men singing outside your window.|As Steve? All twelve of them, grinning?|All twelve, darling. In a row. The girls are used to a lot, and they have asked for the lights on.
+t_s3|There is a very small, very empty cushion on that table.|He left it here. By accident?|Men leave all sorts here, darling. Watches. Wives' names. A diamond he will come back for.
+t_s4|Is that dress new? I should have worn a tie.|My castle? There is a ball at my castle?|I sent out your invitations last week, darling. You are thrilled about it. There is a band.
+cz_t|You have not lit the red lamp tonight.|Do they know I am coming?|I told them to look for a droplet in a limo, darling. If two turn up, take the better driver.
+cr_t|You have a scarf over your face. It is a crime to cover that.|What do the robots do with a face?|They put a number on it, darling. My girls have spent years getting to choose their own names.
+cb_t|There is music on upstairs. And laughing.|Dancing. Tonight. With all that out there.|What would you rather they did, darling? Dust? Hold the door for them and compliment the shoes.
+cz_t2|You have made up a flask and a cosh.|They still want company? In all this?|They want somebody to tell them it will be all right, darling. The rest was always extra.
+cz_t3|You keep looking at the clock.|She is walking? Through a graveyard?|She said she had never needed a lift from a man in her life, darling. So do not let her see you.
+cz_t4|You are loading a very small gun, T.|How long can that door hold?|It has held against worse than the dead, darling. It has held against a rugby club.
+cz_t5|You have changed your shoes. You only wear flats to a fight.|You want me at the front?|You are the mayor, darling. Go and be loved by a crowd.
+cr_t2|You are blonde. You were not blonde yesterday.|Does a wig really fool them?|It fools husbands, darling. A robot is only a husband with worse conversation.
+cr_t3|You have the engine running already.|What are they scared of being scanned for?|Two of them are judges, darling. One of them is your accountant. Do not look in the mirror.
+cr_t4|I can smell bleach. Who has died?|How many rooms have they done?|They are on the second floor, darling. If they reach the honeymoon suite, we lose thirty years of history.
+cr_t5|Somebody has been up a ladder out there with a spanner.|They want to switch off your street?|They said white light was healthier, darling. Nobody has ever been healthy under a white light.
+cb_t2|One of your clients just bowed to the lamp post.|At the worst moment?|The very worst, darling. She had to finish the crossword on her own.
+cb_t3|I saw the vacancy sign. It is dripping.|Is there anybody still in there?|Six girls on the roof with a hairdryer, darling. Go in loud. Bring them back quiet.
+cb_t4|That is a lot of perfume and a lot of ammunition.|Whose idea was this?|They took a vote, darling. I voted against. I am very proud and I have packed sandwiches.
+cb_t5|You left the door open for me. You never leave it open.|You sound very sure of me.|I have seen you with your trousers down in a hail of bullets, darling. You did not run then.
+shotb|You have driving gloves on, T. They match the gun.|I didn't know you could drive.
+bonjo1|Every mannequin in here is naked. Is that a look?|You always get the door. What is behind it this time?
+bonjo_s1|You have changed the lighting. I look expensive.|I could get one of these doors myself, you know.
+bonjo_s2|There is a very nice sock on your roof. I thought you would want to know.|How do I tell a masterpiece from a rag?|You will feel underdressed next to it, sir. That is how one knows.
+bonjo_s3|You have chalked a line on the floor. Am I meant to walk on it?|An actual runway? With planes?|The planes have been asked to wait, sir. They were told it was for the arts.
+bonjo_s4|You are ironing. Angrily.|What do they sell?|Crocs, sir. In a window. With a light on them. I have not slept.
+cz_bonjo|I would have knocked, but on what?|How do you steal a door? And why?
+cr_bonjo|You are standing in front of that jacket like it is your child.|What happens if they do?|It squeaks, sir. It gleams. A man in a gleaming jacket has never once been trusted.
+cb_bonjo|You have a black armband on. In suede.|What ceremony needs that much leather?|The seating, sir. He is doing the whole hall. In my calfskin. With his bottom.
+cz_bonjo2|You are measuring a man who is hiding under your table.|You tested that? With teeth?|One bit my satchel, sir. It has been hanging there since Tuesday. I am calling it a limited edition.
+cz_bonjo3|Your phone is ringing and you are just looking at it.|Can they run in those shoes?|They cannot walk in those shoes, sir. But they can hold a pose for hours. It may have saved them.
+cz_bonjo4|You have a new door. It is very small.|What did they take this time?|The hangers, sir. They left the clothes. In a pile. Whoever is doing this hates me personally.
+cz_bonjo5|There is a red carpet going out of your back door. It doesn't stop.|You are putting on a show for the dead.|They stay to the end and they never check their phones, sir. I have had far worse from critics.
+cr_bonjo2|It smells like a bonfire in a saddle shop.|They burned it? All that work?|One of them told me it was for my own safety, sir. I had to be held back by a coat stand.
+cr_bonjo3|You have said a password to me. I don't know the answer.|What is this season's look?|Whatever they forgot to ban, sir. It is a lot of cardigans. We are being very brave about it.
+cr_bonjo4|You are wearing sunglasses. Indoors. At night.|How shiny are we talking?|A gentleman saw his own face in his trousers, sir. He has gone away to think about his life.
+cr_bonjo5|There are forty jackets here and they all have my face on the back.|It is a uniform.|It is a silhouette, sir. A uniform is what they wear. This has a waist.
+cb_bonjo2|You have one of their robes on the table. You are using tongs.|How bad is the stitching?|It is glue, sir. I turned it inside out and I heard myself scream.
+cb_bonjo3|There is a purple stain on that jacket. It is trying to get in and it can't.|How did you test it?|I wore it to the sewer, sir. For six hours. I have been asked to leave my own bath since.
+cb_bonjo4|You are drawing something with a very wide neck.|He wants a dress. Blumhead. A dress.|With pockets, sir. And I will admit, privately, that the pockets were a good note.
+cb_bonjo5|You are putting on the coat you never let anybody touch.|Will it stop a bullet?|No, sir. But whoever finds you will say, my goodness, who was that. That is the point of a coat.
+ali1|I could taste your shop from the bus stop.|I will take the bread. What is it going to cost me?
+ali_s1|There is a queue outside and none of them are standing near each other.|I had some on Monday. My own reflection left.
+ali_s2|You have a string of it round your neck. You are expecting somebody.|In the asylum. Of course it is in the asylum.|Where else would they go? It is dark, it is quiet, and nobody believes the patients.
+ali_s3|You are sniffing the wind, Ali. Is it time?|How strong is this batch?|A cow looked at it and gave up milk. Keep a window open and do not cry on the bulbs.
+ali_s4|Those nuggets are arranged like ammunition.|You two were friends last week.|He called them dry. In my shop. With his mouth full. There is no coming back from dry.
+cz_ali|Nothing dead has come within ten feet of this door. I noticed.|Is that all you have left? One bulb?
+cr_ali|You are filling a watering can with oil. It is a lovely day for crime.|You have been waiting years to say that, haven't you?
+cb_ali|You have rubbed it on the windows. I can feel it in my eyes.|Does it hate it more than the vampires did?
+cz_ali2|It is warm in here. It is the only warm place left, I think.|You are giving it away? You?|I have written everybody's name down. When this is over they are getting a bill and a hug.
+cz_ali3|You have a cape in the bin. Who is it?|You stocked up for something that isn't happening.|I was right once and nobody listened. I have been right in advance ever since.
+cz_ali4|You are testing the wind with a chip.|How much are you burning?|Enough that the moon will need a mint. I am not joking. Close your mouth when it goes up.
+cz_ali5|You have plans. With arrows. And a gate.|You are building a wall out of food.|The best walls are. You can sleep behind it and you can put it on toast. Name another wall like that.
+cr_ali2|You have a gas mask on. I am starting to think I need one.|What is in it?|Garlic, and me breathing on it. I was up all night. I have been told I am a hazard.
+cr_ali3|You are hiding bulbs inside a cushion.|What do I tell the scanner?|Tell it they are onions. It knows onions. It has a sad file about onions.
+cr_ali4|You smell like a runway, Ali.|The last lot worked?|One landed, slid across the airport, over the fence and into the sea. It waved. I felt bad for one second.
+cr_ali5|I can hear something fermenting. Should you be standing that close?|And if I open one a little bit?|Then your grandchildren will have it on their breath. Keep it shut and drive.
+cb_ali2|You have a plant sprayer and a very serious face.|Does it work on people?|It works on dates, interviews and my brother. Goons are easy. They have never been told the truth before.
+cb_ali3|You have two hundred bulbs down here. Who are you feeding?|How long have they been in there?|Nine days. The little girl says she likes it now. She has the gift. Bring her to me.
+cb_ali4|There is a map here with little cloves on it.|You mined the road. With garlic.|I used to dream about it. Then I woke up and thought, why am I only dreaming.
+cb_ali5|The shelves are bare. I have never seen the back wall.|That is everything you have. Your whole shop.|I started with one bulb and a bad idea. If I have to, I will start again with the bulb.
+natty1|You are standing very still. I nearly hung my coat on you.|Is that about the sword or about me?
+natty_s1|I was told not to touch anything. Everything in here is sharp.|You say that to all your customers, I hope.
+natty_s2|There are six names on your wall. Mine is under them.|Fists? You sell swords, Nattyboro.|A man who cannot stand without a blade is only a handle. Go and be more than a handle.
+natty_s3|You have polished the bike. With a whetstone.|He lost. Why does he want another go?|He says the first time was hunger. I say a blade does not ask for a second swing. Yet here we are.
+natty_s4|You have wrapped that one in silk. It must be special.|What happens when the moon hits it?|It remembers what it was before it was steel. Stand behind it, not in front. It wakes up angry.
+cz_natty|There is a dead man sitting outside. In two chairs.|What do they want with a pile of rocks?|They lean on them. They have forgotten how to stand. It is an insult to the stone.
+cr_natty|I heard hammering. That wasn't you?|New bodies. What is wrong with the old ones?|They keep meeting you. Take that as a compliment, and take the long blade.
+cb_natty|You have an egg timer. You are not cooking, are you?|What hatches out of a practice egg?|A practice monster. It will practise on whoever is nearest. Let that not be a neighbour.
+cz_natty2|You are testing the edge on a hair. Is that one mine?|Mine was fine this morning.|It has been through forty skulls since then. A blade gets tired of the same conversation.
+cz_natty3|You have not looked up. Have I done something?|How will you know if I do well?|The birds will come back. They do not sing for butchers. They sing for quick, clean work.
+cz_natty4|I passed a dead policeman guarding a cupboard.|What has the police got that you haven't?|A sword they took from me in ninety-six. They called it evidence. I have never stopped sulking.
+cz_natty5|You have sharpened everything. Even the spoons.|How many does the night usually give?|The song says a thousand. The song was written by a man who left early.
+cr_natty2|You are listening to that sword. What does it say?|You are dipping it in their blood?|A blade should know its enemy. So should you, but you may skip the drinking of it.
+cr_natty3|You have a dent in your breastplate. A fist-shaped one.|What if mine breaks?|Then it was never yours. Come back and I will introduce you to one that is.
+cr_natty4|My eyebrows have gone. How do you work in this heat?|Who builds a forge in a volcano?|A man who was told his shop was too warm. I wanted to see how warm was too warm.
+cr_natty5|You are wearing your father's apron.|One blade. For all of them?|One for the one that thinks. The rest are only its fingers. Hold them back while I name it.
+cb_natty2|There is a purple bloom on every sword in here.|You wash your swords in holy cream?|And my beard, on Sundays. Laugh if you like. Neither has ever gone dull.
+cb_natty3|You are cracking walnuts with a katana. Are you all right?|How small is small?|The size of a sleeping dog. Do not wait for it to stop sleeping.
+cb_natty4|That is the big one. I didn't know you ever took it down.|It is hugging a windmill?|It thinks the sails are another one waving. I am sorry for it. Cut it all the same.
+cb_natty5|You are bowing to me. Please don't. It is worrying.|You are not sending me in with one of the good ones, are you?|I am sending you in with the first one I ever made. It is ugly and it has never once let go.

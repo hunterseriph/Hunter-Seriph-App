@@ -1,0 +1,93 @@
+lab1|You kept the lights on, then. Some of them.|The bus driver called it something else on the way in.
+lab2|I got your message. It was written on a paper bag. Why was it warm?|Most families teach you to fix a tap.
+r3|Sheriff, there is a robot outside polishing your doorstep.|Then why are you holding it by the trigger?|That end is for them, Mister Mayor. I checked. I checked twice, on the shed.
+lab_s1|You have the hat on. This is official, isn't it?|A hundred and ten? Down my boulevard? I only allow ninety.
+lab_s2|You only pour two drinks when something has gone wrong.|Whose socks? Actually, don't tell me.
+lab_s3|I was told there would be a simple job today.|One of TB's? How do you handcuff a man who enjoys it?
+lab_s4|Why are the seagulls outside walking backwards?|Six bags. And how many gulls have we lost already?
+lab_s5|You are stretching. Why are you stretching?|You lost an argument with yourself and I have to drive.
+lab_s6|I could hear shouting all the way from the park.|People will burn a city down over a queue, won't they?
+lab_s7|Tell me this one has nothing to do with bags.|A whole van? What does a man do with that much leather?|Squeak, Mister Mayor. He squeaks all the way to the border unless you stop him.
+lab_s8|It is midnight, Sheriff. This had better be good.|They are digging up regulars? Has Beeb been told?
+lab_s9|You are taking the hat off. You never take the hat off.|What do I do if I actually find a crime?|Look disappointed at it. That is most of the job, Mister Mayor.
+lab_hook|You have drawn a map. On a beer mat.|And what does a thing with that name do, exactly?
+cz_lab|Sheriff, there is a policeman eating a bin out there.|You haven't washed that hat since this started, have you?
+cr_lab|I counted nine mops coming down the street.|Resistance to what? Hoovering?
+cb_lab|Why are you sweeping the steps with a shotgun?|How many of them are there?|Enough that they have started a rota. A rota, Mister Mayor. On my steps.
+cz_lab2|Is that your sofa in the middle of the road?|Have you tried a bigger sign?|I tried a stop sign. One of them is wearing it now.
+cz_lab3|There is a queue of people out there with suitcases.|Have you ever seen a bus in this city, Sheriff?
+cz_lab4|You look like you have seen a ghost. A specific one.|What has he been writing tickets for?
+cz_lab5|You have nailed the windows shut. From the inside. With us in it.|Everyone is in here? Even the ones who owe me money?
+cr_lab2|You have pen on your face, Sheriff.|What did you draw on them?|What I always draw, Mister Mayor. But with a little mop.
+cr_lab3|The streets are very quiet. I don't like quiet.|They arrested people for mess? In this city? How big is that cell?|Standing room only. They have alphabetised them.
+cr_lab4|Why is Pulsar's aerial sticking out of your coat?|A pirate station. In a hangar. With you as the presenter?|I have prepared some material. It is mostly shouting. It is all we need.
+cr_lab5|This is a lot of maps for a man who gets lost in his own bar.|What does everyone bring to a thing like that?|Joff is bringing pineapple. Beeb is bringing a stool leg. I am bringing you.
+cb_lab2|There are three men tied to your bar stools. Is it one of those nights?|Have you tried asking them nicely?
+cb_lab3|Something purple just winked at me from the gutter.|Riding it? Like surfers?|Like very bad surfers. They fall off, it picks them up. It is almost sweet, Mister Mayor.
+cb_lab4|That is a very purple dressing gown, Sheriff.|It has somebody's name sewn in it.|Kevin. If anyone asks, you are Kevin, and you are very excited about eggs.
+cb_lab5|You are polishing the badge. It must be bad.|Too many legs? How many is too many?|More than two and fewer than you can count while running. I counted.
+shotz|I just got overtaken by a hearse. Nobody living was driving it.|That is your first question? The licences?
+greebo1|I could hear you crying from the end of the street, Greebo.|You had a whole van of it? What if it had leaked?
+b1|Greebo, why is that pie breathing?|How much of his goo is in there now?|More than the pastry. One of them asked me for my name, Mister Mayor.
+greebo2|The door was open and nobody shouted at me about crumbs. What has happened?|Taken? He weighs as much as a small car.
+greebo_s1|Smells good in here. Should I be worried?|I ask every time and every time I regret it.
+greebo_s2|There is a clown outside licking his own shoulder.|Mostly?|There is a small private market. It is none of my business and it pays very well.
+greebo_s3|Sir Johnathan is sitting in the till again.|He turned down my tuna? That was good tuna.|He did not turn it down. He looked at it, looked at you, and left. It was worse.
+greebo_s4|You are wearing the good apron. The one with no stains.|Three minutes? Why is it still here and not there?|I was writing its name in icing. A pie must have a name, Mister Mayor.
+cz_greebo|You have barricaded the shop with pie tins.|Five houses, Greebo. And what is the van made of?
+cr_greebo|There is a sticker on your door with a skull on it.|What did they actually find in the kitchen?
+cb_greebo|Your baguettes are humming.|What are they whispering?
+cz_greebo2|What is that smell? No. Don't tell me. Open a window.|You have a whole menu now that I am not allowed to ask about.
+cz_greebo3|You have gone very pale, Greebo. Paler than the flour.|What do you mean, they seem to know?|They were queueing. In an orderly line. With plates, Mister Mayor.
+cz_greebo4|How long have you been baking? The oven is crying.|Ten drops, and every dead nose in the city following me.|Drive with the windows up. If one gets in, give it a custard tart and jump.
+cz_greebo5|You have packed a bag. Are you moving out?|They are eating the stalactites?
+cr_greebo2|Why is there a curtain across the pies?|What do I say if they stop me?|Say it is a hat. If they ask why it is steaming, say it is a warm hat.
+cr_greebo3|You have two buckets there. Which one is lunch?|What does it do to an engine?|The same thing it does to a mayor. It just stops, and sighs, and leaks.
+cr_greebo4|I had to crawl through a drain to get this invite.|How did they find you down there?|I put a sign up. It said Secret Bakery. In hindsight, Mister Mayor, it was the sign.
+cr_greebo5|There is a flag up. It has a pie on it.|Whose van is it?|Theirs! It says Hygiene on the side. I have never been so ashamed or so happy.
+cb_greebo2|A man just tried to sell me a glowing pasty.|How do people tell them from yours?|Mine do not blink. That is the main thing. I should put it on the sign.
+cb_greebo3|You are holding a rolling pin like you mean it.|How big are these eggs?|Bigger than a melon. Smaller than a priest. I did not like measuring them.
+cb_greebo4|Every house I passed had its curtains nailed shut.|Do they know it is us knocking?|Knock, then say custard. No goon can say custard without smiling. It is the test.
+cb_greebo5|I have never heard this kitchen so quiet.|You put holy cream in a pie. Does Spermaid know?|She cried. Then she asked for a slice. It was the best review I ever had.
+amy1|My eyes are watering and I am still on the pavement.|You could have warned me before I leaned on the counter.
+amy_s1|There is a hole in your doorstep, Amy. It is still smoking.|Mild. It is always mild. I have a city to run.
+amy_s2|No smoke today. Something is wrong.|You think he ate one? On purpose?|A brave man eats one. A stupid man eats two. We will know by the crater.
+amy_s3|You are sharpening that ladle.|How do you steal something that size?|Two men and a wheelbarrow. They will be crying by now. It fights back.
+amy_s4|Is the pot meant to glow like that?|You are entering yourself? With your own chilli?|I have no rivals. Only survivors.
+cz_amy|I walked in and nothing followed me. It must be the smell.|Can they even taste it?
+cr_amy|A robot came past the window and its paint peeled.|If I say mild, do I still have to carry it?
+cb_amy|The goo stops dead at your doorstep. I noticed that.|There is only one answer, isn't there?
+cz_amy2|Why are you wearing a welding mask?|You have never once wanted me to say mild.
+cz_amy3|You have ten pots on. You only have four rings.|And if one of them gets into the car?|Take the lid off. Look away. Count to three. Then clean the seats.
+cz_amy4|You have the big coat on. We are going to the farm, aren't we?|On fire and still chewing. That is the best advert you have ever had.|I want one on the poster. After you have put it out.
+cz_amy5|You have still got the bunting up. In all this.|Please tell me that was a figure of speech.|It was. Mostly. Bring the pot and do not read the back of the entry form.
+cr_amy2|What is in the jam jars, Amy? They are ticking.|You put it in a grenade. Of course you did.
+cr_amy3|A drone just told me my breath was a warning.|You are a smuggler now. How does it feel?|Warm. Hide a bottle down your trousers. If it leaks, run to water.
+cr_amy4|You have a blueprint. It has chilli on it.|I will guess. It isn't mild.
+cr_amy5|Is it me or has somebody turned the sun down?|How big is the biggest in history?|You will see it from the Isles. You will taste it from the Isles.
+cb_amy2|That pot is bigger than my car.|I would like to say hot, just once, and see what happens.
+cb_amy3|There are scorch marks all the way up the road. Yours?|Will it hold?|Nothing walks through my dynamite. I have watched a pigeon try. Nice pigeon. Was.
+cb_amy4|You look angry. Angrier than the chilli.|Oh, let me think. Dynamite?
+cb_amy5|You have locked the pot. With a chain.|Those are the only two options?|There is a third. I do not like the third. Bring me the chillies.
+saba1|You have moved the shotguns to where the crisps were.|I am looking. It is mostly holes, Saba.
+z3|You have boarded up everything but the till.|You want no hits. In this. Have you looked outside?
+saba_s1|You are very calm for a man with a rocket launcher in his window.|I have looked. I have been hit nine times since breakfast.
+saba_s2|New boxes. You always smile when there are new boxes.|Targets that shoot back? That isn't a range, that is a fight.|A range is a fight where you learn something, my friend.
+saba_s3|It smells like a very relaxed farm in here.|Tired. Is he tired or is he tired?|He is lying in the third row looking at a cloud. He is fine. He has named it.
+saba_s4|You have a stopwatch out. I hate the stopwatch.|You want me to be wanted before I set off?|It is no fun if nobody is trying to stop you, my friend.
+cz_saba|You are not even wearing a coat. There are zombies out there.|There is a whole horde and the plan is, don't get touched.|It is a very good plan, my friend. It has only ever failed because of people.
+cr_saba|I had to dodge four lasers to get to your door.|So where should I be when they shoot?
+cb_saba|You have cleared the shelves. All of them.|You said the last one was the last one.|I say it every time. One day I will be right, my friend. Load up.
+cz_saba2|You have a map of the graveyard behind the till. Should I ask?|In rows? They are queueing to get out?|Very polite. Very hungry. Start at the back row, my friend, they never look behind.
+cz_saba3|Why is there a camera pointing at me?|What are they saying?|They are saying the mayor is slow, my friend. I would not stand for that.
+cz_saba4|You have packed me a lunch. This is a long one.|You just don't want to know?|If I do not see it, my friend, it is still a perfect run.
+cz_saba5|You have brought out the case from under the case.|What did it use to be?|A bouncer, my friend. He never let anybody in. Now he cannot tell anybody apart.
+cr_saba2|You moved a poster by one millimetre as I walked in.|How do I out-aim a calculator?|It expects you to be clever, my friend. Be yourself. It will never recover.
+cr_saba3|That car is shiny. I don't like it when you give me shiny.|Wreck four vans and don't scratch it. With what? Harsh words?|With the corner of the bumper, my friend. The bumper is not the car. I checked the rules.
+cr_saba4|You have turned the counter into a trench.|How many of them?|All of them, my friend. They heard I give discounts.
+cr_saba5|The ground keeps shaking. Is that you or is that it?|It is making more of itself? Who taught it that?|You leave the blueprints in the photocopier once, my friend. Once.
+cb_saba2|You are whispering. There is nobody else in here.|What sort of ceremony?|Candles, chanting, a buffet. I would have let it go, my friend, but they burned a hoodie.
+cb_saba3|Your window is on the pavement, Saba.|They stole from you? You? And they are still breathing?|They hit nobody and nobody hit them, my friend. It was a clean run. That is what hurts.
+cb_saba4|You have a drawing on the wall. Is that thing to scale?|Where do I shoot it?|Where it glows, my friend. It is always where it glows. Have you never played a game?
+cb_saba5|You have your shoes on. I have never seen you in shoes.|Every goon in the city, in a line, all the way to the castle.|It is the longest level, my friend. No saves. I would not send anybody else.
+shot1|Your till is upside down and you are putting gloves on.|You drive? I have never seen you drive.

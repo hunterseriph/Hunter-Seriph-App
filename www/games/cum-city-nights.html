@@ -4445,16 +4445,19 @@ function railPlan(v) { // the curve through the junction ahead
   var T = { p: [[p0.x, p0.z], [p0.x + p0.dx * k, p0.z + p0.dz * k], [p3.x - p3.dx * k, p3.z - p3.dz * k], [p3.x, p3.z]], NE: NE, nback: nback, cutS: cutS, node: nd.i, len: 0, lane: laneOf(NE) };
   var q = bez(T, 0); for (var i = 1; i <= 10; i++) { var r = bez(T, i / 10); T.len += Math.hypot(r.x - q.x, r.z - q.z); q = r; }
   T.bend = Math.abs(angDiff(Math.atan2(p0.dx, p0.dz), Math.atan2(p3.dx, p3.dz))); return T; }
-function lockedByOther(nd, v) { var L = NLOCK[nd.i]; if (!L || L.v === v || L.v.dead || !L.v.ai || L.v.ai.phys || VEH.indexOf(L.v) < 0) { if (L && L.v !== v) delete NLOCK[nd.i]; return false; } /* a car that was despawned or towed while crossing used to keep the junction locked for ever */ return L.v.ai.turn ? L.v.ai.turn.node === nd.i : false; } // held while its car is in the junction, however long that takes
+/* update 313: something long (a bus, a lorry) keeps the junction until its tail is out of it, stops with its nose at the line, and leaves and needs more room */
+function longV(v) { return Math.max(0, (v.t && v.t.len || 4.6) / 2 - 2.3); }
+function lockedByOther(nd, v) { var L = NLOCK[nd.i]; if (!L || L.v === v || L.v.dead || !L.v.ai || L.v.ai.phys || VEH.indexOf(L.v) < 0) { if (L && L.v !== v) delete NLOCK[nd.i]; return false; } /* a car that was despawned or towed while crossing used to keep the junction locked for ever */ return L.v.ai.turn ? L.v.ai.turn.node === nd.i : L.v.ai.tail314 === nd.i; } // held while its car is in the junction, however long that takes
 function exitBlocked(v, T) { var p = T.p[3], d = [p[0] - T.p[2][0], p[1] - T.p[2][1]], l = Math.hypot(d[0], d[1]) || 1; d[0] /= l; d[1] /= l; // a stopped car in my exit lane, just past the junction
-  for (var i = 0; i < VEH.length; i++) { var o = VEH[i]; if (o === v || o.dead) continue; var dx = o.x - p[0], dz = o.z - p[1]; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; var fw = dx * d[0] + dz * d[1], lat = Math.abs(dx * d[1] - dz * d[0]); if (fw < -1 || fw > 9 || lat > 1.6) continue;
+  for (var i = 0; i < VEH.length; i++) { var o = VEH[i]; if (o === v || o.dead) continue; var dx = o.x - p[0], dz = o.z - p[1]; var xo = longV(o), xv = longV(v); if (Math.abs(dx) > 14 + xo + xv || Math.abs(dz) > 14 + xo + xv) continue; var fw = dx * d[0] + dz * d[1], lat = Math.abs(dx * d[1] - dz * d[0]); if (fw < -1 - xo || fw > 9 + xo + xv * 2 || lat > 1.6) continue;
     var sp = o.ai && !o.ai.phys ? (o.ai.sp || 0) : Math.abs(o.sp || 0); if (sp < 2.5) return true; } return false; }
 function railPlace(v, ds) { var A = v.ai, q;
+  if (A.tail314 !== undefined && A.tail314 !== null && (A.turn || A.s > A.tailS)) { if (NLOCK[A.tail314] && NLOCK[A.tail314].v === v && !(A.turn && A.turn.node === A.tail314)) delete NLOCK[A.tail314]; A.tail314 = null; }
   if (!A.turn) { A.s += ds; var nd = railEndNode(A), cutE = railCut(A.E, nd);
     if (A.s >= A.E.len - cutE) { if (!A.plan) A.plan = railPlan(v); // update 158: never start a turn through a junction someone else is crossing, nor into a road with no room at the far side (it gridlocked)
       if (nd.e.length >= 3 && (lockedByOther(nd, v) || exitBlocked(v, A.plan))) { A.s = A.E.len - cutE; A.sp = 0; }
       else { if (nd.e.length >= 3) NLOCK[nd.i] = { v: v, t: G.t }; var over = A.s - (A.E.len - cutE); A.turn = A.plan; A.plan = null; A.tt = over; } } }
-  if (A.turn) { A.tt += A.turn === A.lastTurn ? ds : 0; A.lastTurn = A.turn; if (A.tt >= A.turn.len) { var T = A.turn; A.E = T.NE; A.back = T.nback; A.lane = T.lane; A.s = T.cutS + (A.tt - T.len); A.turn = null; A.lastTurn = null; if (NLOCK[T.node] && NLOCK[T.node].v === v) delete NLOCK[T.node]; A.want = (A.E.w > 11 ? 19 : 13) + rnd(-2, 2); } }
+  if (A.turn) { A.tt += A.turn === A.lastTurn ? ds : 0; A.lastTurn = A.turn; if (A.tt >= A.turn.len) { var T = A.turn; A.E = T.NE; A.back = T.nback; A.lane = T.lane; A.s = T.cutS + (A.tt - T.len); A.turn = null; A.lastTurn = null; if (longV(v) > 0.6 && NLOCK[T.node] && NLOCK[T.node].v === v) { A.tail314 = T.node; A.tailS = T.cutS + longV(v) + 0.5; } else if (NLOCK[T.node] && NLOCK[T.node].v === v) delete NLOCK[T.node]; A.want = (A.E.w > 11 ? 19 : 13) + rnd(-2, 2); } }
   if (A.turn) q = bez(A.turn, clamp(A.tt / A.turn.len, 0, 1)); else q = edgeAt(A.E, A.s, A.back, A.lane);
   var na = Math.atan2(q.dx, q.dz), da = angDiff(v.a, na); v.steer = clamp(da * 8, -1, 1); v.a = na; v.x = q.x; v.z = q.z;
   var hy = (v.y || groundY(q.x, q.z)) + 0.9, gy = standY(q.x, q.z, hy), gf = standY(q.x + q.dx * 1.6, q.z + q.dz * 1.6, hy + 0.3), gb = standY(q.x - q.dx * 1.6, q.z - q.dz * 1.6, hy); /* update 163: traffic rides bridge decks too (it ran under them and you hit cars you could not see) */ v.y = gy; v.pitch = Math.atan2(gf - gb, 3.2) * -1; v.roll = 0; v.air = 0;
@@ -4471,7 +4474,7 @@ function railStep(v, dt) { var A = v.ai, dr = v.driver;
   for (var k = 0; k < PEDS.length; k++) { var p = PEDS[k]; if (A.nudge > 0) break; if (p.inVeh || p.dead || Math.abs(p.x - v.x) > 30 || Math.abs(p.z - v.z) > 30) continue; ahead(p.x, p.z, v.t.wid / 2 + 0.5, 0.4, 'ped'); }
   if (G.coop && G.coop.others) G.coop.others.forEach(function (o) { if (!o.veh) ahead(o.x, o.z, v.t.wid / 2 + 0.6); });
   // a junction ahead: wait at the line if another car is crossing it
-  if (!A.turn) { var nd = railEndNode(A), toEnd = A.E.len - railCut(A.E, nd) - A.s; if (nd.e.length >= 3 && toEnd < 9 && (lockedByOther(nd, v) || (A.plan && exitBlocked(v, A.plan)))) { if (toEnd - 0.5 < gap) { gap = toEnd - 0.5; A.why = 'lock'; } } } // update 158: slow for a busy junction; the lock itself is only taken as the turn starts (railPlace)
+  if (!A.turn) { var nd = railEndNode(A), toEnd = A.E.len - railCut(A.E, nd) - A.s - longV(v); if (nd.e.length >= 3 && toEnd < 9 && (lockedByOther(nd, v) || (A.plan && exitBlocked(v, A.plan)))) { if (toEnd - 0.5 < gap) { gap = toEnd - 0.5; A.why = 'lock'; } } } // update 158: slow for a busy junction; the lock itself is only taken as the turn starts (railPlace)
   if (!A.turn && window.SIGSTOP273) { var sg273 = SIGSTOP273(v, A); if (sg273 < gap) { gap = sg273; A.why = 'light'; } } if (gap >= 99) A.why = '';
   var target = gap < 99 ? Math.min(want, Math.max(0, (gap - 2.2) * 1.2)) : want;
   A.sp += clamp(target - A.sp, -11 * dt, 3.6 * dt); if (A.sp < 0) A.sp = 0;
@@ -23043,12 +23046,11 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
         fn: function () { KIT.confirm({ title: m.title, sub: 'Start this for the whole party? Everyone gets $' + m.pay.toLocaleString('en-GB') + ' and extra XP if you pass it.', yes: function () { KIT.closeMenu(); if (size() < 2) { toast('Your party has broken up.'); return; } startMission(m); }, no: board }); } }; })
         .concat([{ label: 'BACK', back: true, fn: KIT.closeMenu }]) }); }
   window.PARTYBOARD304 = board;
-  var at = { x: 11.3, z: 5.4, w: 2.1 };
+  var at = { x: 13.98, z: 6.8, w: 2.0 };   /* update 313 (his ask: "the party mission board needs to be flush with the wall"): on the wall between the two posters, under the candle */
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); try { add(id); } catch (e) {} return r; }; }
   else onEnterShop = function (id) { try { add(id); } catch (e) {} };
   function add(id) { var I = G.interior; if (id !== 'club' || !I || I.home || !O || !O.on) return; var RM = I.RM;
-    if (RM.boxes && !RM.pj304box) { RM.pj304box = [at.x - at.w / 2 - 0.1, at.z - 0.12, at.x + at.w / 2 + 0.1, at.z + 0.12]; RM.boxes.push(RM.pj304box); }
-    G.indoorUses.push({ x: at.x, z: at.z - 1.0, r: 1.4, label: size() >= 2 ? 'PARTY JOBS BOARD' : 'PARTY JOBS BOARD (PARTY ONLY)', fn: board }); }
+    G.indoorUses.push({ x: at.x - 0.9, z: at.z, r: 1.4, label: size() >= 2 ? 'PARTY JOBS BOARD' : 'PARTY JOBS BOARD (PARTY ONLY)', fn: board }); }
   /* off line the board isn't there, so nothing is in the way */
   var lv = leaveShop; leaveShop = function () { var I = G.interior; try { if (I && I.RM && I.RM.pj304box && I.RM.boxes) { var k = I.RM.boxes.indexOf(I.RM.pj304box); if (k >= 0) I.RM.boxes.splice(k, 1); I.RM.pj304box = null; } } catch (e) {} return lv.apply(this, arguments); };
 
@@ -23061,13 +23063,14 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
       g.fillStyle = '#3a2a2a'; for (var l = 0; l < 5; l++) g.fillRect(-6, -7 + l * 4, l === 0 ? 12 : 6 + ((i + l) * 5) % 7, 1); g.fillStyle = '#c4121c'; g.beginPath(); g.arc(0, -10, 1.6, 0, 6.3); g.fill(); g.restore(); } };
   HIPAINT.pj304_sheets.big = true;
   (function addNow() { if (!window.ATL || !ATL.add) { setTimeout(addNow, 500); return; } var n = 0; ['pj304_title', 'pj304_sheets'].forEach(function (k) { if (!ATL.slots[k]) { ATL.add(k, HIPAINT[k], { hi: true, flat: true }); n++; } }); if (n) try { ATT = R3.texture(ATL.canvas, true); } catch (e) {} })();
-  /* a free-standing notice board on two iron posts, facing the door */
-  function boardMesh(RM) { if (RM.pj304) return RM.pj304; var m = new R3.Mesh(), g = new R3.Mesh(), iron = '#1a1618', x = at.x, z = at.z, W = at.w, y0 = 0.95, y1 = 2.75, a = Math.PI, f = z - 0.05;
-    [-1, 1].forEach(function (sd) { var px = x + sd * (W / 2 + 0.04); boxC(m, px - 0.04, 0, z - 0.04, px + 0.04, y1 + 0.12, z + 0.04, iron); boxC(m, px - 0.07, 0, z - 0.3, px + 0.07, 0.06, z + 0.3, iron); ell(m, px, y1 + 0.16, z, 0.05, 0.05, 0.05, iron, 6, 3); });
-    boxC(m, x - W / 2 - 0.06, y0 - 0.06, z - 0.04, x + W / 2 + 0.06, y1 + 0.06, z + 0.04, iron);
-    standQ(m, x, f, a, W, y0, y1 - 0.55, TL('pj304_sheets'), 1);
-    boxC(g, x - W / 2, y1 - 0.56, f - 0.012, x + W / 2, y1 - 0.54, f, '#ff2630');
-    standQ(g, x, f - 0.004, a, W, y1 - 0.52, y1 - 0.02, TL('pj304_title'), 1.6);
+  /* a cork-backed board in a thin iron frame, flat against the wall */
+  function boardMesh(RM) { if (RM.pj304) return RM.pj304; var m = new R3.Mesh(), g = new R3.Mesh(), iron = '#1a1618', x = RM.w, z = at.z, W = at.w, y0 = 1.04, y1 = 2.18, a = -Math.PI / 2, f = x - 0.035;
+    boxC(m, f, y0, z - W / 2, x, y1, z + W / 2, iron);
+    [[y0 - 0.05, y0 + 0.01, -W / 2 - 0.05, W / 2 + 0.05], [y1 - 0.01, y1 + 0.05, -W / 2 - 0.05, W / 2 + 0.05], [y0, y1, -W / 2 - 0.05, -W / 2 + 0.01], [y0, y1, W / 2 - 0.01, W / 2 + 0.05]].forEach(function (q) { boxC(m, x - 0.06, q[0], z + q[2], x, q[1], z + q[3], iron); });
+    [-1, 1].forEach(function (i) { [y0 - 0.02, y1 + 0.02].forEach(function (y) { ell(m, x - 0.062, y, z + i * (W / 2 + 0.02), 0.014, 0.022, 0.022, '#6a6a70', 6, 3); }); });
+    standQ(m, f - 0.004, z, a, W - 0.06, y0 + 0.02, y1 - 0.36, TL('pj304_sheets'), 1);
+    boxC(g, f - 0.012, y1 - 0.35, z - W / 2 + 0.03, f, y1 - 0.33, z + W / 2 - 0.03, '#ff2630');
+    standQ(g, f - 0.006, z, a, W * 0.8, y1 - 0.32, y1 - 0.01, TL('pj304_title'), 1.6);
     RM.pj304 = { m: m.upload(), g: g.upload() }; return RM.pj304; }
   var di = drawInterior; drawInterior = function (look) { var r = di.apply(this, arguments); var I = G.interior;
     if (I && I.id === 'club' && !I.home && !I.flat && I.RM && I.RM.w && O && O.on) { try { var X = boardMesh(I.RM); R3.draw(X.m, ATT); R3.draw(X.g, ATT, { lit: false, tint: [1, 0.93 + 0.07 * Math.sin(G.t * 7), 0.93 + 0.07 * Math.sin(G.t * 7)] }); } catch (e) {} } return r; };
@@ -23726,7 +23729,7 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   // furniture: one list, used for both what you see and what you bump into
   function PROPS(st) { if (st.PR) return st.PR; var L = [], Y = st.Y + PLH, Yc = st.Yc, ga = st.a1 + GAT, HW = st.HW; st.fur = { bench: [], bin: [], col: [], mach: [] };
     [1, -1].forEach(function (sd) {
-      [-20, -4, 12, 28].forEach(function (a) { st.fur.bench.push([a, sd * 8.75, sd, Y]); L.push([a - 1.15, a + 1.15, Math.min(sd * 8.4, sd * (STW + 1.5)), Math.max(sd * 8.4, sd * (STW + 1.5)), Y - 0.2, Y + 0.9]); });
+      [-20, -4, 10, 28].forEach(function (a) { st.fur.bench.push([a, sd * 8.75, sd, Y]); L.push([a - 1.15, a + 1.15, Math.min(sd * 8.4, sd * (STW + 1.5)), Math.max(sd * 8.4, sd * (STW + 1.5)), Y - 0.2, Y + 0.9]); });
       [-12, 20].forEach(function (a) { st.fur.bin.push([a, sd * 8.95, Y]); L.push([a, sd * 8.95, 0.3, Y - 0.1, Y + 0.95]); });
       [5, 15.5].forEach(function (d) { var c = [st.a1 + d, sd * 4.4]; st.fur.col.push(c); L.push([c[0], c[1], 0.52, Yc - 0.1, Yc + CH]); if (HW > 13) { c = [st.a1 + d, sd * (HW - 2.6)]; if (Math.abs(HW - 2.6 - st.us) > 2.4 || d < 10) { if (Math.abs(Math.abs(c[1]) - PU) > 2.6) { st.fur.col.push(c); L.push([c[0], c[1], 0.52, Yc - 0.1, Yc + CH]); } } } }); });
     var ed = [-HW].concat([].concat.apply([], GATES.map(function (g) { return [g - 0.62, g + 0.62]; })), [HW]); st.cab = []; for (var i = 0; i < ed.length; i += 2) { st.cab.push([ed[i], ed[i + 1]]); L.push([ga - 0.75, ga + 0.75, ed[i], ed[i + 1], Yc - 0.2, Yc + 1.1]); }
@@ -23791,14 +23794,24 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   function inDoor(T) { for (var k = 0; k < NC; k++) { var c = carPos(T, k), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = P.x - c.x, dz = P.z - c.z, lz = dx * fx + dz * fz, lx = dx * fz - dz * fx; if (Math.sign(lx) === openSide(T) && Math.abs(lx) < 2.05 && DZ.some(function (q) { return Math.abs(lz - q) < DWID / 2 + 0.05; })) return { k: k, lz: lz, lx: lx }; } return null; }
   /* ================= riding ================= */
   function boardT(T, k, lz) { SUB.ride = { T: T, k: k, z: (lz || 0) > 0 ? 1.2 : -1.2, sd: -openSide(T), yaw: 0 }; sfx.play('door'); if (!SUB.told) { SUB.told = 1; toast('Triangle gets off at a stop. X opens the map to skip ahead.', 4); } CAM.snap = 1; stepRide(0); }
-  function stepRide(dt) { var Q = SUB.ride; if (!Q) return; var T = Q.T, c = carPos(T, Q.k), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sx = fz * 1.12 * Q.sd, sz = -fx * 1.12 * Q.sd; SUB.rideY = c.y + 0.58 - Q.z * Math.sin(c.pit); P.x = c.x + sx + fx * Q.z; P.z = c.z + sz + fz * Q.z; P.y = SUB.rideY; P.vx = P.vz = P.vy = 0; P.sp = 0; P.a = c.yaw - Q.sd * Math.PI / 2; SUB.ug = 1; SUB.y = P.y; LAST = null;
+  SUB.board = boardT; SUB.carPos = carPos;
+  function stepRide(dt) { var Q = SUB.ride; if (!Q) return; var T = Q.T, c = carPos(T, Q.k), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sx = fz * 1.04 * Q.sd, sz = -fx * 1.04 * Q.sd; SUB.rideY = c.y + 1.05 - Q.z * Math.sin(c.pit); P.x = c.x + sx + fx * Q.z; P.z = c.z + sz + fz * Q.z; P.y = SUB.rideY; P.vx = P.vz = P.vy = 0; P.sp = 0; P.a = c.yaw - Q.sd * Math.PI / 2; SUB.ug = 1; SUB.y = P.y; LAST = null;
     if (T.at && T.stop > 0 && !Q.ann) { Q.ann = 1; SUB.st = T.at; bigText(T.at.n.toUpperCase(), 'Triangle to get off', '#ffb040', 2.5); sfx.play('bell'); } if (T.stop <= 0) Q.ann = 0;
     if (KIT.menuOpen()) return;
     if ((KIT.pressed('y') || gpPressed(3)) && T.at && T.door > 0.5) { var st = T.at, os = openSide(T), dz = Q.z > 0 ? DZ[1] : DZ[0], wx = c.x + fz * os * 2.7 + fx * dz, wz = c.z - fx * os * 2.7 + fz * dz; SUB.ride = null; P.x = wx; P.z = wz; P.y = st.Y + PLH; P.a = c.yaw + os * Math.PI / 2; CAM.yaw = c.yaw + os * 0.35; CAM.snap = 1; SUB.y = P.y; SUB.st = st; sfx.play('door'); return; }
     if (KIT.pressed('a') || gpPressed(0)) skipMenu(T.at || T.next); }
-  function rideCam(dt) { var Q = SUB.ride, c = carPos(Q.T, Q.k), s = KIT.stick(1); if (s.on) Q.yaw = clamp(Q.yaw - s.x * dt * 2, -1.5, 1.5); else Q.yaw *= Math.max(0, 1 - dt * 0.6); var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sh = Q.T.v > 1 ? Math.sin(G.t * 23) * 0.006 + Math.sin(G.t * 9.1) * 0.008 : 0;
+  /* update 313 (his ask: "the 1st person mode in the train is a little broken"): you really are in the seat, looking out of
+     the window opposite; look wherever you like, the view turns with the train and stays where you left it */
+  function fpOn() { return window.FP213 && FP213(); }
+  function seatCam(dt) { var Q = SUB.ride, c = carPos(Q.T, Q.k), s = KIT.stick(1); if (!Q.fp) { Q.fp = 1; Q.fy = 0; Q.fpt = -0.04; } if (s.on) { Q.fy = clamp(Q.fy - s.x * dt * 2.4, -2.5, 2.5); Q.fpt = clamp(Q.fpt - s.y * dt * 1.6, -1.1, 0.8); }
+    var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), u = Q.sd * 0.84, sh = Q.T.v > 1 ? Math.sin(G.t * 23) * 0.003 + Math.sin(G.t * 9.1) * 0.004 : 0, ya = P.a + Q.fy, cp = Math.cos(Q.fpt); CAM.x = c.x + fz * u + fx * Q.z; CAM.z = c.z - fx * u + fz * Q.z; CAM.y = c.y + 1.78 + sh - Q.z * Math.sin(c.pit); CAM.at = [CAM.x + Math.sin(ya) * cp * 10, CAM.y + Math.sin(Q.fpt) * 10, CAM.z + Math.cos(ya) * cp * 10]; CAM.yaw = ya; CAM.pit = Q.fpt; }
+  var wl313 = worldLook; worldLook = function () { var L = wl313.apply(this, arguments); if (SUB.ride && fpOn()) window.GLNEAR = 0.08; return L; };
+  var dpl313 = drawPlayer; drawPlayer = function () { if (SUB.ride && fpOn() && !G.cut) return; return dpl313.apply(this, arguments); };
+  function rideCam(dt) { if (fpOn()) return seatCam(dt); if (SUB.ride.fp) { SUB.ride.fp = 0; SUB.ride.yaw = 0; } var Q = SUB.ride, c = carPos(Q.T, Q.k), s = KIT.stick(1); if (s.on) Q.yaw = clamp(Q.yaw - s.x * dt * 2, -1.5, 1.5); else Q.yaw *= Math.max(0, 1 - dt * 0.6); var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sh = Q.T.v > 1 ? Math.sin(G.t * 23) * 0.006 + Math.sin(G.t * 9.1) * 0.008 : 0;
     var lx = -Q.sd * 0.55, lz = Q.z - 3.1; CAM.x = c.x + fz * lx + fx * lz; CAM.z = c.z - fx * lx + fz * lz; CAM.y = c.y + 2.35 + sh - lz * Math.sin(c.pit); var ya = c.yaw + Q.sd * 0.3 + Q.yaw; CAM.at = [CAM.x + Math.sin(ya) * 5, CAM.y - 0.85 - 5 * Math.sin(c.pit), CAM.z + Math.cos(ya) * 5]; CAM.yaw = c.yaw; }
-  var pop = poseOfPlayer; poseOfPlayer = function () { if (!SUB.ride) return pop.apply(this, arguments); var Q = pose0(); poseSit(Q); Q.y = -0.45; return Q; };
+  var pop = poseOfPlayer; poseOfPlayer = function () { if (!SUB.ride) return pop.apply(this, arguments); var Q = pose0(); poseSit(Q); lap(Q); return Q; };
+  /* update 313 (his ask: "some people are sitting inside the chairs"): on the seat, hands in your lap; the height you give is the top of the seat */
+  function lap(Q) { Q.sit283 = 1; Q.sh[0] = [0.62, 0.12, 0]; Q.sh[1] = [0.62, 0.12, 0]; Q.el[0] = Q.el[1] = 0.55; return Q; }
   /* skipping: onto the platform (on a bike: onto the tracks at the ramp end) */
   function isBike() { return P.state === 'car' && P.veh && (P.veh.t.cls === 'bike' || P.veh.t.cls === 'board'); }
   function goDown(st) { build(); SUB.ride = null; LAST = null; SUB.st = st; if (isBike()) { var v = P.veh, p = P3(st, -STL + 3, 0, st.Y); v.x = p[0]; v.z = p[2]; v.y = st.Y + 0.05; v.a = Math.atan2(st.A[0], st.A[1]); v.vx = v.vz = 0; v.sp = 3; v.vy = 0; v.air = 0; if (v.sk) { v.sk.s = 3; v.sk.st = 'ground'; } P.x = v.x; P.z = v.z; P.y = v.y; CAM.yaw = v.a; }
@@ -23917,8 +23930,8 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
     // a picture on a wall, the right way round for whoever faces it: c the middle, n the way it faces
     pic: function (a, u, y, n, w, h, t, o) { o = o || {}; var rx = n[1], ru = -n[0]; this.q([a - rx * w / 2, u - ru * w / 2, y - h / 2], [a + rx * w / 2, u + ru * w / 2, y - h / 2], [a + rx * w / 2, u + ru * w / 2, y + h / 2], [a - rx * w / 2, u - ru * w / 2, y + h / 2], t, [n[0], n[1], 0], 1, 1, { e: o.e, k: o.k, m: o.m, s: 2 }); },
     // a framed picture hung on a wall
-    frame: function (a, u, y, n, w, h, t, o) { o = o || {}; var b = 0.07, d = 0.05, f = n[0] ? function (S, x0, x1, y0, y1) { S.box6(Math.min(a, a + n[0] * d), Math.max(a, a + n[0] * d), u + x0, u + x1, y + y0, y + y1, { c: o.fc || '#b07c28', bot: 1 }); } : function (S, x0, x1, y0, y1) { S.box6(a + x0, a + x1, Math.min(u, u + n[1] * d), Math.max(u, u + n[1] * d), y + y0, y + y1, { c: o.fc || '#b07c28', bot: 1 }); };
-      f(this, -w / 2 - b, w / 2 + b, h / 2, h / 2 + b); f(this, -w / 2 - b, w / 2 + b, -h / 2 - b, -h / 2); f(this, -w / 2 - b, -w / 2, -h / 2, h / 2); f(this, w / 2, w / 2 + b, -h / 2, h / 2); this.pic(a + n[0] * 0.02, u + n[1] * 0.02, y, n, w, h, t, { e: o.e, k: o.k || 1.15 }); },
+    frame: function (a, u, y, n, w, h, t, o) { o = o || {}; var b = 0.07, d = 0.085, f = n[0] ? function (S, x0, x1, y0, y1) { S.box6(Math.min(a, a + n[0] * d), Math.max(a, a + n[0] * d), u + x0, u + x1, y + y0, y + y1, { c: o.fc || '#b07c28', bot: 1 }); } : function (S, x0, x1, y0, y1) { S.box6(a + x0, a + x1, Math.min(u, u + n[1] * d), Math.max(u, u + n[1] * d), y + y0, y + y1, { c: o.fc || '#b07c28', bot: 1 }); };
+      f(this, -w / 2 - b, w / 2 + b, h / 2, h / 2 + b); f(this, -w / 2 - b, w / 2 + b, -h / 2 - b, -h / 2); f(this, -w / 2 - b, -w / 2, -h / 2, h / 2); f(this, w / 2, w / 2 + b, -h / 2, h / 2); this.pic(a + n[0] * 0.05, u + n[1] * 0.05, y, n, w, h, t, { e: o.e, k: o.k || 1.15 }); /* in front of the black tile strip */ },
     up: function () { return { m: this.m.n ? this.m.upload() : null, g: this.g.n ? this.g.upload() : null }; } };
   /* ================= shared pieces ================= */
   function steps(B, a0, a1, y0, y1, u0, u1, pick) { var n = Math.max(2, Math.round((y1 - y0) / 0.165)), h = (y1 - y0) / n, d = (a1 - a0) / n, w = u1 - u0; for (var k = 0; k < n; k++) { var A = a0 + k * d, C = pick ? pick(A + d / 2) : B, y = y0 + (k + 1) * h - h / 2, yb = y - h;
@@ -23945,8 +23958,8 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
       wall(B, [-STL, sd * STW, Y + PLH], [STL, sd * STW, Y + PLH], Y + V0, Y + V0, n, { rh: 1.0 }); B.q([-STL, sd * STW, Y], [-STL + 8, sd * STW, Y], [-STL + 8, sd * STW, Y + PLH], [-STL, sd * STW, Y + PLH], 'red', n, 8 / 1.2, PLH / 1.2, {});
       B.box6(-STL, STL, Math.min(sd * STW, sd * (STW - 0.14)), Math.max(sd * STW, sd * (STW - 0.14)), Y + V0 - 0.1, Y + V0 + 0.08, { c: '#b07c28', bot: 1, s: 3 });
       // posters in brass frames, the station's name again and again, the map, a warning by the ramp
-      [-24, -8, 8, 24].forEach(function (pa, i) { B.frame(pa, sd * STW, Y + 2.35, n, 1.25, 1.87, 'p' + ((st.i * 3 + i + (sd > 0 ? 0 : 4)) % 8)); }); [-16, 0, 16, 31].forEach(function (pa) { B.frame(pa, sd * STW, Y + 2.9, n, 3.0, 0.75, 'n_' + st.id, { k: 1.35 }); });
-      B.frame(4, sd * STW, Y + 2.25, n, 1.5, 1.5, 'map', { k: 1.4 }); mapAt(st, 4, sd * (STW - 1), Y + PLH); B.frame(-29.5, sd * STW, Y + 2.3, n, 1.5, 1.0, 'no');
+      /* update 313 (his ask: "some signs are going behind pillars"): the ribs stand every 6 m, so everything on the wall hangs in the middle of a bay */ [-21, -9, 9, 21].forEach(function (pa, i) { B.frame(pa, sd * STW, Y + 2.35, n, 1.25, 1.87, 'p' + ((st.i * 3 + i + (sd > 0 ? 0 : 4)) % 8)); }); [-15, -3, 15, 33].forEach(function (pa) { B.frame(pa, sd * STW, Y + 2.9, n, 3.0, 0.75, 'n_' + st.id, { k: 1.35 }); });
+      B.frame(3, sd * STW, Y + 2.25, n, 1.5, 1.5, 'map', { k: 1.4 }); mapAt(st, 3, sd * (STW - 1), Y + PLH); B.frame(-27, sd * STW, Y + 2.3, n, 1.5, 1.0, 'no');
       // hanging globe lamps
       for (a = -33; a <= 33; a += 6) { var vy = Y + vault(6.4); B.pipe([a, sd * 6.4, vy], [a, sd * 6.4, Y + 4.5], 0.025, { c: '#b07c28' }); B.post(a, sd * 6.4, Y + 4.42, Y + 4.56, 0.16, 0.05, 8, { c: '#b07c28', k: 1.4 }); B.ball(a, sd * 6.4, Y + 4.2, 0.25, { m: B.g, e: 1.25, c: '#ffd694' }); } });
     st.fur || PROPS(st); st.fur.bench.forEach(function (q) { bench(B, q[0], q[1], q[2], q[3]); }); st.fur.bin.forEach(function (q) { B.post(q[0], q[1], q[2], q[2] + 0.85, 0.24, 0.29, 12, { c: '#241c1e', r: 1 }); B.post(q[0], q[1], q[2] + 0.85, q[2] + 0.93, 0.31, 0.31, 12, { c: '#b07c28', cap: 1 }); });
@@ -24091,20 +24104,20 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
       R3.draw(M1.x.m, TEX, { m: mx }); R3.draw(M1.i.m, TEX, { m: mx, lit: false }); R3.draw(M1.x.g, TEX, { m: mx, lit: false }); if (d2 > 60 * 60) continue;
       var rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), os = openSide(T);
       [-1, 1].forEach(function (sd) { var op = sd === os ? T.door : 0; op = op * op * (3 - 2 * op); DZ.forEach(function (dz) { [-1, 1].forEach(function (lr) { var z = dz + lr * (DWID / 4 + op * DWID * 0.48), x = sd * (1.42 + Math.min(1, op * 8) * 0.075); R3.draw(K.leaf, TEX, { m: MD(c.x + rx * x + fx * z, c.y + 0.57 - z * Math.sin(c.pit), c.z + rz * x + fz * z, c.yaw, c.pit, 0) }); }); }); });
-      var lv = window.PQ258 ? PQ258.lv : 0; if (lv <= 1) { var n = lv ? 2 : 4; for (var i = 0; i < n; i++) { var s2 = (T.seed + k + i) % 2 ? 1 : -1, zz = [-5.9, 5.8, 0, -1.9][i]; if (SUB.ride && SUB.ride.T === T && SUB.ride.k === k && Math.abs(SUB.ride.z - zz) < 1.3 && SUB.ride.sd === s2) continue; var Q = pose0(); poseSit(Q); Q.y = -0.45; Q.hy = Math.sin(G.t * 0.3 + i * 2 + k) * 0.4; drawPerson(CIT((T.seed * 13 + k * 5 + i) % 97), c.x + rx * s2 * 1.12 + fx * zz, c.y + 0.58 - zz * Math.sin(c.pit), c.z + rz * s2 * 1.12 + fz * zz, c.yaw - s2 * Math.PI / 2, Q, {}); } } } }
+      var lv = window.PQ258 ? PQ258.lv : 0; if (lv <= 1) { var n = lv ? 2 : 4; for (var i = 0; i < n; i++) { var s2 = (T.seed + k + i) % 2 ? 1 : -1, zz = [-5.9, 5.8, 0, -1.9][i]; if (SUB.ride && SUB.ride.T === T && SUB.ride.k === k && Math.abs(SUB.ride.z - zz) < 1.3 && SUB.ride.sd === s2) continue; var Q = pose0(); poseSit(Q); lap(Q); Q.hy = Math.sin(G.t * 0.3 + i * 2 + k) * 0.4; drawPerson(CIT((T.seed * 13 + k * 5 + i) % 97), c.x + rx * s2 * 1.04 + fx * zz, c.y + 1.05 - zz * Math.sin(c.pit), c.z + rz * s2 * 1.04 + fz * zz, c.yaw - s2 * Math.PI / 2, Q, {}); } } } }
   /* ================= the people down there ================= */
   function crowd(st) { if (st.cr) return st.cr; var L = [], r = rnd0(31 + st.i * 101); r(); for (var i = 0; i < 14; i++) L.push(person(st, i, r)); return (st.cr = L); }
   function person(st, i, r) { var sd = i % 2 ? 1 : -1, o = { sd: sd, rig: Math.floor(r() * 97), ph: r() * 6, k: i < 7 ? 'wait' : i < 10 ? 'sit' : 'walk' };
     if (o.k === 'wait') { o.a = -24 + r() * 56; o.u = sd * (5.3 + r() * 1.6); o.y = st.Y + PLH; o.yaw = Math.atan2(-st.U[0] * sd, -st.U[1] * sd) + (r() - 0.5) * 0.9; }
-    else if (o.k === 'sit') { var b = [-20, -4, 12, 28][Math.floor(r() * 4)]; o.a = b + (r() < 0.5 ? -0.5 : 0.5); o.u = sd * 8.72; o.y = st.Y + PLH; o.yaw = Math.atan2(-st.U[0] * sd, -st.U[1] * sd); }
+    else if (o.k === 'sit') { var b = [-20, -4, 10, 28][Math.floor(r() * 4)]; o.a = b + (r() < 0.5 ? -0.5 : 0.5); o.u = sd * 8.72; o.y = st.Y + PLH; o.yaw = Math.atan2(-st.U[0] * sd, -st.U[1] * sd); }
     else { var g = GATES[Math.floor(r() * 6)], E = st.E[i % st.E.length], ga = st.a1 + GAT; o.g = g; o.path = [[st.a1 + 0.6, (g > 0 ? 1 : -1) * PU], [ga - 2.2, g], [ga + 2.2, g], [ga + 4.6, Math.abs(g) < 2 ? g * 2.2 : g], [st.a2 - 1, E.u], [st.a2 + 1.2, E.u]]; var l = 0; o.cum = [0]; for (var k = 1; k < o.path.length; k++) { l += Math.hypot(o.path[k][0] - o.path[k - 1][0], o.path[k][1] - o.path[k - 1][1]); o.cum.push(l); } o.len = l; o.sp = 1.15 + r() * 0.4; o.y = st.Yc; o.t0 = r() * 60; }
     return o; }
   function shuffle(st, sd) { var L = st.cr; if (!L) return; var r = rnd0(Math.floor(G.t * 1000) % 100000 + 7); r(); L.forEach(function (o, i) { if (o.k === 'wait' && o.sd === sd && r() < 0.8) L[i] = person(st, i, r); }); }
   function walkAt(o) { var T0 = o.len / o.sp, W = 5, t = (G.t + o.t0) % (2 * (T0 + W)), back = t > T0 + W; if (back) t -= T0 + W; var s = Math.min(o.len, t * o.sp); if (back) s = o.len - s; var k = 1; while (k < o.cum.length - 1 && o.cum[k] < s) k++; var f = (s - o.cum[k - 1]) / (o.cum[k] - o.cum[k - 1] || 1), p = o.path[k - 1], q = o.path[k]; return { a: p[0] + (q[0] - p[0]) * f, u: p[1] + (q[1] - p[1]) * f, da: (q[0] - p[0]) * (back ? -1 : 1), du: (q[1] - p[1]) * (back ? -1 : 1), go: t < T0 }; }
   function live(st) { var L = crowd(st), out = []; L.forEach(function (o) { var p = o.k === 'walk' ? walkAt(o) : o; out.push([p.a, p.u, 0.26, o.y - 0.2, o.y + 1.8]); }); st.live = out; } // solid people
   function drawCrowd(st, cam, k0) { var lv = window.PQ258 ? PQ258.lv : 0; if (lv >= 3) return; crowd(st).forEach(function (o, i) { if (lv === 2 && i % 2) return; if (k0 && o.k !== 'walk') return; var a = o.a, u = o.u, Q = pose0(), yaw = o.yaw; if (o.k === 'walk') { var p = walkAt(o); a = p.a; u = p.u; yaw = Math.atan2(st.A[0] * p.da + st.U[0] * p.du, st.A[1] * p.da + st.U[1] * p.du); if (p.go) poseWalk(Q, (G.t + o.t0) * o.sp * 2.4, Math.min(1, o.sp / 1.5)); }
-      else if (o.k === 'sit') { poseSit(Q); Q.y = -0.55; Q.hy = Math.sin(G.t * 0.3 + o.ph) * 0.4; } else { Q.hy = Math.sin(G.t * 0.4 + o.ph) * 0.4; Q.lean = Math.sin(G.t * 0.7 + o.ph) * 0.03; }
-      var w = P3(st, a, u, o.y); if (dist2(w[0], w[2], cam[0], cam[2]) > 55 * 55 || !inView(w[0], w[2], 3)) return; drawPerson(CIT(o.rig), w[0], o.y, w[2], yaw, Q, {}); }); }
+      else if (o.k === 'sit') { poseSit(Q); lap(Q); Q.hy = Math.sin(G.t * 0.3 + o.ph) * 0.4; } else { Q.hy = Math.sin(G.t * 0.4 + o.ph) * 0.4; Q.lean = Math.sin(G.t * 0.7 + o.ph) * 0.03; }
+      var w = P3(st, a, u, o.y); if (dist2(w[0], w[2], cam[0], cam[2]) > 55 * 55 || !inView(w[0], w[2], 3)) return; drawPerson(CIT(o.rig), w[0], o.k === 'sit' ? o.y + 0.49 : o.y, w[2], yaw, Q, {}); }); }
   /* ================= departure boards, ticket gates ================= */
   var BRD = null, brdT = 0, brdS = null;
   function board(st) { if (!BRD) { var cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; BRD = { cv: cv, g: cv.getContext('2d') }; } var g = BRD.g; g.fillStyle = '#c08a30'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#0a0506'; g.fillRect(5, 5, 502, 118); g.textBaseline = 'middle';
@@ -24305,12 +24318,12 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   var PM = {}; function part(k, f) { return PM[k] || (PM[k] = f().upload()); }
   var vm = vmesh; vmesh = function (type, colI) { var t = VT[type]; if (!t || t.body !== 'bus313') return vm.apply(this, arguments); var key = type + ':' + colI % t.col.length; if (VMESH[key]) return VMESH[key]; var wh = new R3.Mesh(), sh = new R3.Mesh(); wheelMesh(wh, 0.5, 0.32); sh.quad([-W * 1.15, 0.02, -HL * 1.05], [-W * 1.15, 0.02, HL * 1.05], [W * 1.15, 0.02, HL * 1.05], [W * 1.15, 0.02, -HL * 1.05], UV1, TL('shadow'), [0.5, 0.5, 0.5], [0, 1, 0]); return (VMESH[key] = { body: shell(t.col[colI % t.col.length]).upload(), wheel: wh.upload(), wr: 0.5, sh: sh.upload(), lofted: 1 }); };
   function adMesh(ad, ri) { return part('ad' + ad + '_' + ri, function () { var m = new R3.Mesh(); [1, -1].forEach(function (s) { pic(m, s * (W + 0.008), 2.45, -0.35, 7.4, 0.88, [s, 0, 0], 'ad' + (s > 0 ? ad : (ad + 7) % 16), 1.05, 0.08); }); pic(m, 0, 2.55, HL + 0.036, 2.2, 0.54, [0, 0, 1], 'bl' + ri, 1.3, 0.5); pic(m, W + 0.009, 2.45, 4.3, 1.5, 0.37, [1, 0, 0], 'bl' + ri, 1.3, 0.5); pic(m, 0, 2.45, -HL - 0.026, 2.2, 0.76, [0, 0, -1], 'rear' + ad % 5, 1.05, 0.08); return m; }); }
-  function sitQ(k) { var Q = pose0(); poseSit(Q); Q.y = -0.45; Q.hy = Math.sin(G.t * 0.3 + k * 2.1) * 0.5; return Q; }
+  function sitQ(k) { var Q = pose0(); poseSit(Q); Q.sit283 = 1; Q.sh[0] = [0.62, 0.12, 0]; Q.sh[1] = [0.62, 0.12, 0]; Q.el[0] = Q.el[1] = 0.55; Q.hy = Math.sin(G.t * 0.3 + k * 2.1) * 0.5; return Q; } /* update 313: on the seat, not in it (y is the top of the seat) */
   function put(v, L) { var p = Math.sin(v.pitch || 0), c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + L[0] * c + L[2] * s, v.y + L[1] - p * L[2], v.z - L[0] * s + L[2] * c]; }
   var dv = drawVeh; drawVeh = function (v) { dv.apply(this, arguments); if (v.type !== 'bus') return; var d2 = dist2(v.x, v.z, CAM.x, CAM.z); if (d2 > 200 * 200) return; var M = MD(v.x, v.y, v.z, v.a, v.pitch, v.roll), b = v.b313, tn = v.dead ? [0.25, 0.22, 0.22] : [1, 1, 1], ri = b ? b.R.i : v.r313 || 0, ad = b ? b.ad : v.ad313 || 0, near = d2 < 70 * 70 && !v.dead, night = 1 - dayLight(G.time);
     R3.draw(adMesh(ad, ri), tex(), { m: M, tint: tn }); if (!v.dead) { R3.draw(part('tl', tails), ATT, { m: M, lit: false }); if (night > 0.3) R3.draw(part('hl', lights), ATT, { m: M, lit: false }); }
-    var lit = near || v === (P && P.veh) || B0.ride && B0.ride.v === v; if (lit) { R3.draw(part('in', inside), ATT, { m: M, tint: tn }); var pax = b ? b.pax : v.pax313 || [], rd = B0.ride && B0.ride.v === v ? B0.ride : null, lim = d2 < 30 * 30 || rd ? 12 : 4; pax.slice(0, lim).forEach(function (p, i) { if (rd && p.s === rd.s) return; var w = put(v, SEAT[p.s]); drawPerson(rigOf(p.rig), w[0], w[1] + 0.4, w[2], v.a, sitQ(i + p.rig), { noShadow: 1, still: 1, sc: 0.86 }); });
-      var dr = v.driver, rg = dr === P ? RIGS[P.rig || 'cumhead'] : dr && dr.rig; if (rg && !(dr === P && FP213 && FP213())) { var Q = sitQ(3); Q.hy = 0; Q.sh[0] = [1.15, 0.12, 0]; Q.sh[1] = [1.15, 0.12, 0]; Q.el[0] = Q.el[1] = 0.6 + 0.1 * Math.sin((v.steer || 0) * 3); var w2 = put(v, [-0.75, LF + 0.5, 3.98]); drawPerson(rg, w2[0], w2[1], w2[2], v.a, Q, { noShadow: 1, still: 1, sc: 0.86 }); }
+    var lit = near || v === (P && P.veh) || B0.ride && B0.ride.v === v; if (lit) { R3.draw(part('in', inside), ATT, { m: M, tint: tn }); var pax = b ? b.pax : v.pax313 || [], rd = B0.ride && B0.ride.v === v ? B0.ride : null, lim = d2 < 30 * 30 || rd ? 12 : 4; pax.slice(0, lim).forEach(function (p, i) { if (rd && p.s === rd.s) return; var w = put(v, SEAT[p.s]); drawPerson(rigOf(p.rig), w[0], w[1] + 0.47, w[2], v.a, sitQ(i + p.rig), { noShadow: 1, still: 1, sc: 0.86 }); });
+      var dr = v.driver, rg = dr === P ? RIGS[P.rig || 'cumhead'] : dr && dr.rig; if (rg && !(dr === P && FP213 && FP213())) { var Q = sitQ(3); Q.hy = 0; Q.sh[0] = [1.15, 0.12, 0]; Q.sh[1] = [1.15, 0.12, 0]; Q.el[0] = Q.el[1] = 0.6 + 0.1 * Math.sin((v.steer || 0) * 3); var w2 = put(v, [-0.75, LF + 0.66, 4.0]); drawPerson(rg, w2[0], w2[1], w2[2], v.a, Q, { noShadow: 1, still: 1, sc: 0.86 }); }
       if (rd && rd.bell || v.bell313) { var bm = part('stp', function () { var m = new R3.Mesh(); pic(m, 0, UF - 0.28, 3.4, 0.7, 0.2, [0, 0, -1], 'stopping', 1.6, 1); pic(m, 0, 3.5, 4.9, 0.6, 0.17, [0, 0, -1], 'stopping', 1.6, 1); return m; }); R3.draw(bm, tex(), { m: M, lit: false }); } }
     else R3.draw(part('dark', function () { var m = new R3.Mesh(); boxC(m, -W + 0.12, 1.0, -HL + 0.12, W - 0.12, 3.6, HL - 0.12, '#0c0a0c'); return m; }), ATT, { m: M });
     var dq = b ? b.door : v.door313 || 0; [0, 1].forEach(function (k) { R3.draw(part('lf', leaf), ATT, { m: MM(M, MD(W - 0.03 + dq * 0.06, 0, k ? HL - 0.6 : HL - 1.75, k ? Math.PI + dq * 1.45 : -dq * 1.45, 0, 0)), tint: tn }); });
@@ -24357,14 +24370,20 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   function spawn(b) { var R = b.R, k = kOf(R, b.d), q = R.P[k], s = b.d - q.c, n1 = RN[q.back ? q.E.a : q.E.b], n0 = RN[q.back ? q.E.b : q.E.a]; if (s < railCut(q.E, n0) + 6 || s > q.E.len - railCut(q.E, n1) - 7) return; var pt = edgeAt(q.E, s, q.back, laneOf(q.E)), i; for (i = 0; i < VEH.length; i++) if (dist2(VEH[i].x, VEH[i].z, pt.x, pt.z) < 14 * 14) return;
     var v = makeVeh('bus', pt.x, pt.z, pt.a, { col: R.i }); v.ai = { E: q.E, s: s, back: q.back, lane: laneOf(q.E), want: 14, wait: 0, sp: 9 }; v.keep = 1; v.b313 = b; v.passRig = null; var dr = makePed({ x: v.x, z: v.z, kind: 'cit', rig: rigFor('cit') }); dr.inVeh = v; dr.keep = 1; v.driver = dr; b.v = v; b.k = k; if (b.dw > 0) { b.dw = 0; } nextOf(b); }
   function drop(b, gone) { var v = b.v; b.v = null; b.door = 0; if (!v) return; if (gone) { if (v.driver && v.driver !== P) { var i = PEDS.indexOf(v.driver); if (i >= 0) PEDS.splice(i, 1); } i = VEH.indexOf(v); if (i >= 0) VEH.splice(i, 1); } else { v.keep = 0; v.r313 = b.R.i; v.ad313 = b.ad; v.pax313 = b.pax; v.b313 = null; if (v.ai) v.ai.lane = v.ai.E ? laneOf(v.ai.E) : v.ai.lane; b.d = (b.d + b.R.len * 0.5) % b.R.len; b.dw = 0; nextOf(b); fillPax(b); } }
-  var sg = window.SIGSTOP273; window.SIGSTOP273 = function (v, A) { var r = sg ? sg.apply(this, arguments) : 99, b = v.b313; if (!b) return r; if (b.dw > 0) return 0; var q = b.R.S[b.n]; if (q.k === b.k && !A.turn) { var ds = q.st.s - 3.2 - A.s; if (ds > -2) r = Math.min(r, Math.max(0, ds) + 2.2); } return r; };
+  var sg = window.SIGSTOP273; window.SIGSTOP273 = function (v, A) { var r = sg ? sg.apply(this, arguments) : 99, b = v.b313; if (!b) return r; if (r < 90) { r -= XL; if (r < -1.5) r = 99; } /* update 313: its nose stops at the line, not its middle; already over it, it carries on */ if (b.dw > 0) return 0; var q = b.R.S[b.n]; if (q.k === b.k && !A.turn) { var ds = q.st.s - 3.2 - A.s; if (ds > -2) r = Math.min(r, Math.max(0, ds) + 2.2); } return r; };
+  var XL = VT.bus.len / 2 - 2.3; /* how much further its nose is than a car's */
+  /* update 313 (his ask: "there should be a option to hijack the bus"): from your seat, straight into the driver's */
+  function hijack() { var R = B0.ride; if (!R) return; var b = R.b, v = R.v, o = v.driver; B0.ride = null; if (B0.myfp && window.FP213 && FP213()) FPTOG213(); B0.myfp = 0; if (b.v === v) { var px = b.pax.splice(0, 6); drop(b); v.pax313 = v.pax313 || []; flee(v, px.concat(v.pax313)); v.pax313.length = Math.min(v.pax313.length, 2); }
+    v.ai = null; v.keep = 0; v.driver = null; if (o) { o.inVeh = null; o.keep = 0; } takeSeat(v, 1); v.sp = v.vx = v.vz = 0; if (o) { var D = doorPos(v); o.x = D[0] + Math.cos(v.a) * 0.6; o.z = D[2] - Math.sin(v.a) * 0.6; o.y = standY(o.x, o.z, v.y + 1.2); o.a = v.a + Math.PI / 2; o.downT = 1.2; o.fear = 9; say(o, pick(['Get off me!', 'My bus!', 'I am on a schedule!', 'Take it, take it!', 'I only do this part time!'])); }
+    v.mine = 1; crime('jack', v.x, v.z, 1); sfx.play('punch'); CAM.yaw = v.a; CAM.snap = 1; bigText('BUS HIJACKED', 'Everybody off', '#c4121c', 2.4); }
+  B0.hijack = hijack;
   function near(s) { return P && !G.interior && dist2(s.x, s.z, P.x, P.z) < 9 * 9; }
   function stepBus(b, dt) { var R = b.R, v = b.v;
     if (!v) { if (b.dw > 0) { b.dw -= dt; if (b.dw <= 0) b.n = (b.n + 1) % R.S.length; } else { var to = ahead(b, R.S[b.n].d); if (to < 11 * dt + 0.5 || to > R.len - 30) { b.d = R.S[b.n].d; b.dw = 6; } else b.d = (b.d + 11 * dt) % R.len; } var k = kOf(R, b.d), q = R.P[k], pt = edgeAt(q.E, b.d - q.c, q.back, 0), d = dist2(pt.x, pt.z, P.x, P.z); if (d < 235 * 235 && d > 95 * 95 && !G.interior && !G.noTraffic && (b.try = (b.try || 0) - dt) < 0) { b.try = 0.4; spawn(b); } return; }
     if (VEH.indexOf(v) < 0) { b.v = null; return; } if (v.driver === P || v.dead || !v.driver || v.driver.dead || !v.ai) { if (B0.ride && B0.ride.v === v) getOff(1); if (v.driver === P) flee(v, b.pax); drop(b); return; }
     var A = v.ai; if (A.phys) { b.lost = (b.lost || 0) + dt; if (b.lost > 25 && dist2(v.x, v.z, P.x, P.z) > 90 * 90) drop(b, 1); return; } b.lost = 0;
     if (A.E !== R.P[b.k].E || A.back !== R.P[b.k].back) { var n = (b.k + 1) % R.P.length; if (R.P[n].E === A.E && R.P[n].back === A.back) b.k = n; else { var f = -1, i; for (i = 0; i < R.P.length; i++) if (R.P[i].E === A.E && R.P[i].back === A.back) { f = i; break; } if (f < 0) { if (!(B0.ride && B0.ride.v === v)) drop(b); return; } b.k = f; b.d = R.P[f].c + A.s; nextOf(b); } A.want = A.E.w > 11 ? 16 : 12.5; }
-    if (!A.turn) b.d = R.P[b.k].c + A.s; A.wait = 0; var S = R.S[b.n], here = S.k === b.k && !A.turn, to2 = here ? S.st.s - 3.2 - A.s : 99, base = laneOf(A.E), kerb = -(A.E.w / 2 - W - 0.3), off = b.dw > 0 || to2 < 2 ? 1 : to2 < 34 && here ? clamp(1 - (to2 - 4) / 28, 0, 1) : clamp(1 - (A.s - (b.left || -99)) / 20, 0, 1); off = off * off * (3 - 2 * off); var L1 = base + (kerb - base) * off, dl = L1 - A.lane; if (!A.turn) { A.lane += clamp(dl, -2.4 * dt, 2.4 * dt); }
+    if (A.why === 'carStopped') A.ovW = 0; /* update 313: a bus waits its turn, it doesn't squeeze round a queue */ if (!A.turn) b.d = R.P[b.k].c + A.s; A.wait = 0; var S = R.S[b.n], here = S.k === b.k && !A.turn, to2 = here ? S.st.s - 3.2 - A.s : 99, base = laneOf(A.E), kerb = -(A.E.w / 2 - W - 0.3), off = b.dw > 0 || to2 < 2 ? 1 : to2 < 34 && here ? clamp(1 - (to2 - 4) / 28, 0, 1) : clamp(1 - (A.s - (b.left || -99)) / 20, 0, 1); off = off * off * (3 - 2 * off); var L1 = base + (kerb - base) * off, dl = L1 - A.lane; if (!A.turn) { A.lane += clamp(dl, -2.4 * dt, 2.4 * dt); }
     if (b.dw > 0) { b.dw -= dt; b.door = Math.min(1, b.door + dt * 1.6); swap(b, S.st, dt); if (b.dw < 1.0) b.door = Math.max(0, b.door - dt * 3.2); if (b.dw <= 0) { b.door = 0; b.n = (b.n + 1) % R.S.length; b.left = A.s; if (near(S.st) || B0.ride && B0.ride.b === b) sfx.play('busdoor'); } }
     else if (here && to2 < 0.7 && A.sp < 0.5) { A.sp = 0; b.dw = near(S.st) || B0.ride && B0.ride.b === b ? 12 : 7; b.sw = 0; b.off = Math.min(Math.max(0, b.pax.length - 4), Math.floor(Math.random() * 4)); if (dist2(v.x, v.z, P.x, P.z) < 40 * 40) sfx.play('busdoor'); if (B0.ride && B0.ride.b === b && B0.ride.bell) B0.ride.go = 1; }
     if (!B0.ride || B0.ride.b !== b) { if (dist2(v.x, v.z, P.x, P.z) > 285 * 285) drop(b, 1); } }
@@ -24386,11 +24405,11 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   function openHere() { if (!P || G.interior || P.state !== 'foot') return null; for (var i = 0; i < B0.buses.length; i++) { var b = B0.buses[i]; if (!b.v || b.dw < 1.1 || b.door < 0.5) continue; var D = doorPos(b.v), r = G.seat ? 9 : 4.2; if (dist2(D[0], D[2], P.x, P.z) < r * r) return b; } return null; }
   function getOn(b) { if (G.seat) G.seat = null; if (b.pax.some(function (p) { return p.s === HOME; })) b.pax = b.pax.filter(function (p) { return p.s !== HOME; }); B0.ride = { b: b, v: b.v, s: HOME, bell: 0, yaw: 0, pit: -0.06, t: 0 }; P.state = 'bus'; P.vx = P.vz = P.vy = 0; P.sp = 0; P.aim = 0; CAM.snap = 1; CAM.yaw = b.v.a; b.dw = Math.max(b.dw, 2.5); sfx.play('door'); if (window.FP213 && !FP213() && !B0.told) { FPTOG213(); B0.myfp = 1; } if (!B0.told) { B0.told = 1; toast('Sit back. The camera button swaps between your seat and outside the bus.', 5); } sit(0); }
   function getOff(force) { var R = B0.ride; if (!R) return; B0.ride = null; var v = R.v, D = doorPos(v), st = R.b.R.S[R.b.n].st; P.state = 'foot'; P.x = D[0] + Math.cos(v.a) * 0.5; P.z = D[2] - Math.sin(v.a) * 0.5; P.y = standY(P.x, P.z, v.y + 1.2); P.a = v.a + Math.PI / 2; P.vx = P.vz = P.vy = 0; CAM.yaw = v.a + 0.35; CAM.snap = 1; sfx.play('door'); if (B0.myfp && window.FP213 && FP213()) FPTOG213(); B0.myfp = 0; if (force) P.ragT = 0.4; else toast(st.n, 2.5); }
-  B0.getOff = getOff;
+  B0.getOff = getOff; B0.getOn = getOn;
   function sit(dt) { var R = B0.ride, v = R.v, w = put(v, SEAT[R.s]); P.x = w[0]; P.y = w[1]; P.z = w[2]; P.a = v.a; P.sp = 0; P.vx = v.vx; P.vz = v.vz; P.ground = 1; }
   function press(k, i) { return (KIT.pressedRaw && KIT.gamepad ? KIT.pressedRaw(k) : KIT.pressed(k)) || (typeof gpPressed === 'function' && i !== undefined && gpPressed(i)); }
   function stepRide(dt) { var R = B0.ride; if (!R) return; R.t += dt; if (P.state === 'dead' || P.hp <= 0) { B0.ride = null; return; } if (P.state !== 'bus' || !R.b.v) { if (P.state === 'bus') getOff(1); else B0.ride = null; return; } sit(dt); if (R.go && R.b.door > 0.85) { getOff(); return; }
-    if (G.cut || KIT.menuOpen && KIT.menuOpen()) return; if (R.t > 0.5 && press('y', 3)) { if (R.b.dw > 1.3 && R.b.door > 0.6) { getOff(); return; } if (!R.bell) { R.bell = 1; BELL(); } } if (R.t > 0.5 && (press('x', 2) || KIT.pressed('use'))) { var n = R.s, i; for (i = 0; i < SEAT.length; i++) { n = (n + (i ? 1 : 3)) % SEAT.length; if (!R.b.pax.some(function (p) { return p.s === n; })) break; } R.s = n; CAM.snap = 1; sfx.play('select'); } }
+    if (G.cut || KIT.menuOpen && KIT.menuOpen()) return; if (R.t > 0.5 && press('y', 3)) { if (R.b.dw > 1.3 && R.b.door > 0.6) { getOff(); return; } if (!R.bell) { R.bell = 1; BELL(); } } if (R.t > 0.8 && (press('b', 1) || KIT.pressed('run'))) { hijack(); return; } if (R.t > 0.5 && (press('x', 2) || KIT.pressed('use'))) { var n = R.s, i; for (i = 0; i < SEAT.length; i++) { n = (n + (i ? 1 : 3)) % SEAT.length; if (!R.b.pax.some(function (p) { return p.s === n; })) break; } R.s = n; CAM.snap = 1; sfx.play('select'); } }
   var sc = stepCamera; stepCamera = function (dt) { var R = B0.ride; if (!R || P.state !== 'bus' || G.cut) { var r = sc.apply(this, arguments); if (P && P.state === 'car' && P.veh && P.veh.type === 'bus' && window.FP213 && FP213() && !G.cut && CAM.at) { var e = put(P.veh, [-0.75, 1.92, 4.05]), dx = CAM.at[0] - CAM.x, dy = CAM.at[1] - CAM.y, dz = CAM.at[2] - CAM.z; CAM.x = e[0]; CAM.y = e[1]; CAM.z = e[2]; CAM.at = [e[0] + dx, e[1] + dy, e[2] + dz]; } return r; }
     var v = R.v, st = KIT.stick(1), fp = window.FP213 && FP213(), va = v.a; if (R.la !== undefined) CAM.yaw += angDiff(R.la, va); R.la = va; if (st.on) { CAM.yaw -= st.x * dt * 2.4; CAM.pit = clamp(CAM.pit - st.y * dt * 1.6, -1.1, 0.8); }
     if (R.fp !== fp) { R.fp = fp; CAM.yaw = va; CAM.pit = fp ? -0.05 : -0.18; } var cp = Math.cos(CAM.pit), f = [Math.sin(CAM.yaw) * cp, Math.sin(CAM.pit), Math.cos(CAM.yaw) * cp];
@@ -24398,14 +24417,14 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
     else { var D = 15, t = [v.x, v.y + 2.6, v.z], o = [t[0] - f[0] * D, t[1] - f[1] * D + 1.2, t[2] - f[2] * D], k = rayBlock(t[0], t[1] + 2, t[2], o[0], o[1], o[2]); if (k < 1) { k = Math.max(0.35, k - 0.05); o = [t[0] + (o[0] - t[0]) * k, t[1] + (o[1] - t[1]) * k + (1 - k) * 2.5, t[2] + (o[2] - t[2]) * k]; } var gy = groundY(o[0], o[2]) + 0.5; CAM.x = o[0]; CAM.y = Math.max(gy, o[1]); CAM.z = o[2]; }
     CAM.at = [CAM.x + f[0] * 10, CAM.y + f[1] * 10, CAM.z + f[2] * 10]; CAM.free = 0; CAM.snap = 0; };
   var wl = worldLook; worldLook = function () { var L = wl.apply(this, arguments); if (P && (P.state === 'bus' || P.state === 'car' && P.veh && P.veh.type === 'bus') && window.FP213 && FP213()) window.GLNEAR = 0.1; return L; };
-  var dp = drawPlayer; drawPlayer = function () { if (P && P.state === 'bus') { if (!(window.FP213 && FP213())) { var Q = sitQ(1); Q.hy = clamp(angDiff(P.a, CAM.yaw), -1, 1) * 0.6; drawPerson(RIGS[P.rig || 'cumhead'], P.x, P.y + 0.4, P.z, P.a, Q, { noShadow: 1, still: 1, sc: 0.86 }); } return; } return dp.apply(this, arguments); };
+  var dp = drawPlayer; drawPlayer = function () { if (P && P.state === 'bus') { if (!(window.FP213 && FP213())) { var Q = sitQ(1); Q.hy = clamp(angDiff(P.a, CAM.yaw), -1, 1) * 0.6; drawPerson(RIGS[P.rig || 'cumhead'], P.x, P.y + 0.47, P.z, P.a, Q, { noShadow: 1, still: 1, sc: 0.86 }); } return; } return dp.apply(this, arguments); };
   if (typeof hurtPlayer === 'function') { var hp = hurtPlayer; hurtPlayer = function () { if (P && P.state === 'bus') return; return hp.apply(this, arguments); }; }
   var vp = vehPush; vehPush = function (o) { if (o === P && P.state === 'bus') return; return vp.apply(this, arguments); };
   if (typeof respawn === 'function') { var rs = respawn; respawn = function () { B0.ride = null; if (P && P.state === 'bus') P.state = 'foot'; return rs.apply(this, arguments); }; }
   /* triangle at an open door gets you on (before anything else it would do); a bench at a stop is a seat like any other */
   var sf1 = stepFoot; stepFoot = function (dt) { if (READY && !G.cut && !G.talk) { var b = openHere(); if (b && press('y', 3)) { getOn(b); return; } } return sf1.apply(this, arguments); };
   var dh = drawHud; drawHud = function () { var b = B0.live && P && P.state === 'foot' && !G.cut && G.mode === 'play' ? openHere() : null, s0 = G.seat, ps = P && P.state; if (b) { G.seat = null; P.state = 'busprompt'; } try { dh.apply(this, arguments); } finally { if (b) { P.state = ps; G.seat = s0; } } if (G.mode !== 'play' || !P || G.cut || G.interior || !B0.live) return; var ctx = KIT.ctx, Wd = KIT.W, Hd = KIT.H, up = Hd > Wd, t = null;
-    if (b) t = BTN280('car') + '  GET ON THE ' + b.R.no; else if (P.state === 'bus') { var R = B0.ride, S = R.b.R.S[R.b.n].st; t = R.b.dw > 1.3 && R.b.door > 0.6 ? BTN280('car') + '  GET OFF HERE' : R.bell ? 'STOPPING AT ' + S.n.toUpperCase() : BTN280('car') + '  RING THE BELL   ' + BTN280('use') + '  CHANGE SEAT'; pill313(ctx, R.b.R.no + (R.b.dw > 0 ? '   THIS STOP: ' : '   NEXT STOP: ') + S.n.toUpperCase(), R.b.R.c, Wd, Hd); }
+    if (b) t = BTN280('car') + '  GET ON THE ' + b.R.no; else if (P.state === 'bus') { var R = B0.ride, S = R.b.R.S[R.b.n].st; t = R.b.dw > 1.3 && R.b.door > 0.6 ? BTN280('car') + '  GET OFF HERE   ' + BTN280('run') + '  HIJACK' : R.bell ? 'STOPPING AT ' + S.n.toUpperCase() + '   ' + BTN280('run') + '  HIJACK' : BTN280('car') + '  RING THE BELL   ' + BTN280('use') + '  CHANGE SEAT   ' + BTN280('run') + '  HIJACK'; pill313(ctx, R.b.R.no + (R.b.dw > 0 ? '   THIS STOP: ' : '   NEXT STOP: ') + S.n.toUpperCase(), R.b.R.c, Wd, Hd); }
     if (t) pill291(ctx, t, Wd, Hd, up); };
   function pill313(ctx, t, col, Wd, Hd) { ctx.save(); var fs = Math.max(11, Math.round(Math.min(Wd, Hd) * 0.032)); ctx.font = '700 ' + fs + 'px "Archivo Narrow", sans-serif'; var w = ctx.measureText(t).width + fs * 1.6, x = Wd / 2 - w / 2, y = Hd * 0.12; ctx.fillStyle = 'rgba(8,4,6,0.78)'; ctx.fillRect(x, y, w, fs * 1.9); ctx.fillStyle = col; ctx.fillRect(x, y, fs * 0.35, fs * 1.9); ctx.fillStyle = '#ffb040'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, Wd / 2 + fs * 0.15, y + fs * 1.0); ctx.restore(); } B0.pill = pill313;
   /* the raised kerb at a stop is something you stand on */
@@ -24721,6 +24740,741 @@ function flee(v, pax) { pax.splice(0, 5).forEach(function (p, i) { var q = aligh
   window.UNIT313 = { D: D, goIn: goIn, doorAt: doorAt, start: start, BASE: BASE, FX: FX, cross: cross, ST: ST, laptop: laptop, uses: uses, mg: function () { return mg; }, carry: function (c) { if (c !== undefined) carry = c; return carry; }, on: function (o) { if (o) ON = o; return ON; }, ts: function () { return TS; }, sc: function () { return SCP; }, buyers: function () { return BUY; }, sell: sell };
 })();
 /* ==== unit313 end ==== */
+/* ==== scn314 begin ==== */
+window.SCENE314 = {
+"lab1":["You kept the lights on, then. Some of them.","The bus driver called it something else on the way in."],
+"lab2":["I got your message. It was written on a paper bag. Why was it warm?","Most families teach you to fix a tap."],
+"r3":["Sheriff, there is a robot outside polishing your doorstep.","Then why are you holding it by the trigger?","That end is for them, Mister Mayor. I checked. I checked twice, on the shed."],
+"lab_s1":["You have the hat on. This is official, isn't it?","A hundred and ten? Down my boulevard? I only allow ninety."],
+"lab_s2":["You only pour two drinks when something has gone wrong.","Whose socks? Actually, don't tell me."],
+"lab_s3":["I was told there would be a simple job today.","One of TB's? How do you handcuff a man who enjoys it?"],
+"lab_s4":["Why are the seagulls outside walking backwards?","Six bags. And how many gulls have we lost already?"],
+"lab_s5":["You are stretching. Why are you stretching?","You lost an argument with yourself and I have to drive."],
+"lab_s6":["I could hear shouting all the way from the park.","People will burn a city down over a queue, won't they?"],
+"lab_s7":["Tell me this one has nothing to do with bags.","A whole van? What does a man do with that much leather?","Squeak, Mister Mayor. He squeaks all the way to the border unless you stop him."],
+"lab_s8":["It is midnight, Sheriff. This had better be good.","They are digging up regulars? Has Beeb been told?"],
+"lab_s9":["You are taking the hat off. You never take the hat off.","What do I do if I actually find a crime?","Look disappointed at it. That is most of the job, Mister Mayor."],
+"lab_hook":["You have drawn a map. On a beer mat.","And what does a thing with that name do, exactly?"],
+"cz_lab":["Sheriff, there is a policeman eating a bin out there.","You haven't washed that hat since this started, have you?"],
+"cr_lab":["I counted nine mops coming down the street.","Resistance to what? Hoovering?"],
+"cb_lab":["Why are you sweeping the steps with a shotgun?","How many of them are there?","Enough that they have started a rota. A rota, Mister Mayor. On my steps."],
+"cz_lab2":["Is that your sofa in the middle of the road?","Have you tried a bigger sign?","I tried a stop sign. One of them is wearing it now."],
+"cz_lab3":["There is a queue of people out there with suitcases.","Have you ever seen a bus in this city, Sheriff?"],
+"cz_lab4":["You look like you have seen a ghost. A specific one.","What has he been writing tickets for?"],
+"cz_lab5":["You have nailed the windows shut. From the inside. With us in it.","Everyone is in here? Even the ones who owe me money?"],
+"cr_lab2":["You have pen on your face, Sheriff.","What did you draw on them?","What I always draw, Mister Mayor. But with a little mop."],
+"cr_lab3":["The streets are very quiet. I don't like quiet.","They arrested people for mess? In this city? How big is that cell?","Standing room only. They have alphabetised them."],
+"cr_lab4":["Why is Pulsar's aerial sticking out of your coat?","A pirate station. In a hangar. With you as the presenter?","I have prepared some material. It is mostly shouting. It is all we need."],
+"cr_lab5":["This is a lot of maps for a man who gets lost in his own bar.","What does everyone bring to a thing like that?","Joff is bringing pineapple. Beeb is bringing a stool leg. I am bringing you."],
+"cb_lab2":["There are three men tied to your bar stools. Is it one of those nights?","Have you tried asking them nicely?"],
+"cb_lab3":["Something purple just winked at me from the gutter.","Riding it? Like surfers?","Like very bad surfers. They fall off, it picks them up. It is almost sweet, Mister Mayor."],
+"cb_lab4":["That is a very purple dressing gown, Sheriff.","It has somebody's name sewn in it.","Kevin. If anyone asks, you are Kevin, and you are very excited about eggs."],
+"cb_lab5":["You are polishing the badge. It must be bad.","Too many legs? How many is too many?","More than two and fewer than you can count while running. I counted."],
+"shotz":["I just got overtaken by a hearse. Nobody living was driving it.","That is your first question? The licences?"],
+"greebo1":["I could hear you crying from the end of the street, Greebo.","You had a whole van of it? What if it had leaked?"],
+"b1":["Greebo, why is that pie breathing?","How much of his goo is in there now?","More than the pastry. One of them asked me for my name, Mister Mayor."],
+"greebo2":["The door was open and nobody shouted at me about crumbs. What has happened?","Taken? He weighs as much as a small car."],
+"greebo_s1":["Smells good in here. Should I be worried?","I ask every time and every time I regret it."],
+"greebo_s2":["There is a clown outside licking his own shoulder.","Mostly?","There is a small private market. It is none of my business and it pays very well."],
+"greebo_s3":["Sir Johnathan is sitting in the till again.","He turned down my tuna? That was good tuna.","He did not turn it down. He looked at it, looked at you, and left. It was worse."],
+"greebo_s4":["You are wearing the good apron. The one with no stains.","Three minutes? Why is it still here and not there?","I was writing its name in icing. A pie must have a name, Mister Mayor."],
+"cz_greebo":["You have barricaded the shop with pie tins.","Five houses, Greebo. And what is the van made of?"],
+"cr_greebo":["There is a sticker on your door with a skull on it.","What did they actually find in the kitchen?"],
+"cb_greebo":["Your baguettes are humming.","What are they whispering?"],
+"cz_greebo2":["What is that smell? No. Don't tell me. Open a window.","You have a whole menu now that I am not allowed to ask about."],
+"cz_greebo3":["You have gone very pale, Greebo. Paler than the flour.","What do you mean, they seem to know?","They were queueing. In an orderly line. With plates, Mister Mayor."],
+"cz_greebo4":["How long have you been baking? The oven is crying.","Ten drops, and every dead nose in the city following me.","Drive with the windows up. If one gets in, give it a custard tart and jump."],
+"cz_greebo5":["You have packed a bag. Are you moving out?","They are eating the stalactites?"],
+"cr_greebo2":["Why is there a curtain across the pies?","What do I say if they stop me?","Say it is a hat. If they ask why it is steaming, say it is a warm hat."],
+"cr_greebo3":["You have two buckets there. Which one is lunch?","What does it do to an engine?","The same thing it does to a mayor. It just stops, and sighs, and leaks."],
+"cr_greebo4":["I had to crawl through a drain to get this invite.","How did they find you down there?","I put a sign up. It said Secret Bakery. In hindsight, Mister Mayor, it was the sign."],
+"cr_greebo5":["There is a flag up. It has a pie on it.","Whose van is it?","Theirs! It says Hygiene on the side. I have never been so ashamed or so happy."],
+"cb_greebo2":["A man just tried to sell me a glowing pasty.","How do people tell them from yours?","Mine do not blink. That is the main thing. I should put it on the sign."],
+"cb_greebo3":["You are holding a rolling pin like you mean it.","How big are these eggs?","Bigger than a melon. Smaller than a priest. I did not like measuring them."],
+"cb_greebo4":["Every house I passed had its curtains nailed shut.","Do they know it is us knocking?","Knock, then say custard. No goon can say custard without smiling. It is the test."],
+"cb_greebo5":["I have never heard this kitchen so quiet.","You put holy cream in a pie. Does Spermaid know?","She cried. Then she asked for a slice. It was the best review I ever had."],
+"amy1":["My eyes are watering and I am still on the pavement.","You could have warned me before I leaned on the counter."],
+"amy_s1":["There is a hole in your doorstep, Amy. It is still smoking.","Mild. It is always mild. I have a city to run."],
+"amy_s2":["No smoke today. Something is wrong.","You think he ate one? On purpose?","A brave man eats one. A stupid man eats two. We will know by the crater."],
+"amy_s3":["You are sharpening that ladle.","How do you steal something that size?","Two men and a wheelbarrow. They will be crying by now. It fights back."],
+"amy_s4":["Is the pot meant to glow like that?","You are entering yourself? With your own chilli?","I have no rivals. Only survivors."],
+"cz_amy":["I walked in and nothing followed me. It must be the smell.","Can they even taste it?"],
+"cr_amy":["A robot came past the window and its paint peeled.","If I say mild, do I still have to carry it?"],
+"cb_amy":["The goo stops dead at your doorstep. I noticed that.","There is only one answer, isn't there?"],
+"cz_amy2":["Why are you wearing a welding mask?","You have never once wanted me to say mild."],
+"cz_amy3":["You have ten pots on. You only have four rings.","And if one of them gets into the car?","Take the lid off. Look away. Count to three. Then clean the seats."],
+"cz_amy4":["You have the big coat on. We are going to the farm, aren't we?","On fire and still chewing. That is the best advert you have ever had.","I want one on the poster. After you have put it out."],
+"cz_amy5":["You have still got the bunting up. In all this.","Please tell me that was a figure of speech.","It was. Mostly. Bring the pot and do not read the back of the entry form."],
+"cr_amy2":["What is in the jam jars, Amy? They are ticking.","You put it in a grenade. Of course you did."],
+"cr_amy3":["A drone just told me my breath was a warning.","You are a smuggler now. How does it feel?","Warm. Hide a bottle down your trousers. If it leaks, run to water."],
+"cr_amy4":["You have a blueprint. It has chilli on it.","I will guess. It isn't mild."],
+"cr_amy5":["Is it me or has somebody turned the sun down?","How big is the biggest in history?","You will see it from the Isles. You will taste it from the Isles."],
+"cb_amy2":["That pot is bigger than my car.","I would like to say hot, just once, and see what happens."],
+"cb_amy3":["There are scorch marks all the way up the road. Yours?","Will it hold?","Nothing walks through my dynamite. I have watched a pigeon try. Nice pigeon. Was."],
+"cb_amy4":["You look angry. Angrier than the chilli.","Oh, let me think. Dynamite?"],
+"cb_amy5":["You have locked the pot. With a chain.","Those are the only two options?","There is a third. I do not like the third. Bring me the chillies."],
+"saba1":["You have moved the shotguns to where the crisps were.","I am looking. It is mostly holes, Saba."],
+"z3":["You have boarded up everything but the till.","You want no hits. In this. Have you looked outside?"],
+"saba_s1":["You are very calm for a man with a rocket launcher in his window.","I have looked. I have been hit nine times since breakfast."],
+"saba_s2":["New boxes. You always smile when there are new boxes.","Targets that shoot back? That isn't a range, that is a fight.","A range is a fight where you learn something, my friend."],
+"saba_s3":["It smells like a very relaxed farm in here.","Tired. Is he tired or is he tired?","He is lying in the third row looking at a cloud. He is fine. He has named it."],
+"saba_s4":["You have a stopwatch out. I hate the stopwatch.","You want me to be wanted before I set off?","It is no fun if nobody is trying to stop you, my friend."],
+"cz_saba":["You are not even wearing a coat. There are zombies out there.","There is a whole horde and the plan is, don't get touched.","It is a very good plan, my friend. It has only ever failed because of people."],
+"cr_saba":["I had to dodge four lasers to get to your door.","So where should I be when they shoot?"],
+"cb_saba":["You have cleared the shelves. All of them.","You said the last one was the last one.","I say it every time. One day I will be right, my friend. Load up."],
+"cz_saba2":["You have a map of the graveyard behind the till. Should I ask?","In rows? They are queueing to get out?","Very polite. Very hungry. Start at the back row, my friend, they never look behind."],
+"cz_saba3":["Why is there a camera pointing at me?","What are they saying?","They are saying the mayor is slow, my friend. I would not stand for that."],
+"cz_saba4":["You have packed me a lunch. This is a long one.","You just don't want to know?","If I do not see it, my friend, it is still a perfect run."],
+"cz_saba5":["You have brought out the case from under the case.","What did it use to be?","A bouncer, my friend. He never let anybody in. Now he cannot tell anybody apart."],
+"cr_saba2":["You moved a poster by one millimetre as I walked in.","How do I out-aim a calculator?","It expects you to be clever, my friend. Be yourself. It will never recover."],
+"cr_saba3":["That car is shiny. I don't like it when you give me shiny.","Wreck four vans and don't scratch it. With what? Harsh words?","With the corner of the bumper, my friend. The bumper is not the car. I checked the rules."],
+"cr_saba4":["You have turned the counter into a trench.","How many of them?","All of them, my friend. They heard I give discounts."],
+"cr_saba5":["The ground keeps shaking. Is that you or is that it?","It is making more of itself? Who taught it that?","You leave the blueprints in the photocopier once, my friend. Once."],
+"cb_saba2":["You are whispering. There is nobody else in here.","What sort of ceremony?","Candles, chanting, a buffet. I would have let it go, my friend, but they burned a hoodie."],
+"cb_saba3":["Your window is on the pavement, Saba.","They stole from you? You? And they are still breathing?","They hit nobody and nobody hit them, my friend. It was a clean run. That is what hurts."],
+"cb_saba4":["You have a drawing on the wall. Is that thing to scale?","Where do I shoot it?","Where it glows, my friend. It is always where it glows. Have you never played a game?"],
+"cb_saba5":["You have your shoes on. I have never seen you in shoes.","Every goon in the city, in a line, all the way to the castle.","It is the longest level, my friend. No saves. I would not send anybody else."],
+"shot1":["Your till is upside down and you are putting gloves on.","You drive? I have never seen you drive."],
+"kaya1":["There is a seagull outside with very wide eyes.","How many beans are we talking about?"],
+"kaya_s1":["It is six in the morning, Kaya. How are you like this?","I know. It says so on the sign. And the mugs. And Elden."],
+"kaya_s2":["I came for a flat white. Why is it dark?","You cooked through a whole bottle since Tuesday?","I cooked one steak. Properly."],
+"kaya_s3":["You are smiling, but your eye is twitching.","What did he write?","He said the coffee was too friendly! Too friendly! What does that even mean!"],
+"kaya_s4":["There is a grill on the back of that truck. It is lit.","He is going to cook on a moving truck?","He says it makes the heat more even! Elden says a lot of things when he is excited! He said four!"],
+"cz_kaya":["You have a chair against the door and a smile on your face.","When did you last sleep, Kaya?"],
+"cr_kaya":["I got scanned twice on your doorstep. It said I was a spillage.","What do they want with your customers?"],
+"cb_kaya":["Half the street is asleep standing up.","I nodded off on the way here. Was that it? Was that the goo?"],
+"cz_kaya2":["There is an arm through your letterbox. It is waving.","Did you try locking it?","I gave it a loyalty card! It has two stamps already! Please make it go!"],
+"cz_kaya3":["You are making a latte with a very worried face.","What happens if one bites the milk?","It goes lumpy! Lumpy and angry! Elden had to hit a yoghurt!"],
+"cz_kaya4":["You have ten cups lined up and one of them is shaking.","They have been up for three days?","Four! One of them is guarding a post box! He thinks it is his wife!"],
+"cz_kaya5":["Why is there a microphone where the cake was?","You invited people to make noise. In an apocalypse.","It is only an acoustic set! I did a poster! It says please moan quietly!"],
+"cr_kaya2":["The sign says closed. You have never been closed.","You want me to hide a coffee machine that size?","Put a wig on it! Elden tried one! It suits it!"],
+"cr_kaya3":["You have a flask in each hand, like a gunslinger.","You are throwing away coffee? You?","Only the decaf! It was never really alive!"],
+"cr_kaya4":["You are drinking hot water, Kaya. This is an emergency.","What does a robot want with coffee beans?","They are counting them! One by one! It is the saddest thing I have ever seen!"],
+"cr_kaya5":["You have drawn a beard on that cup.","You are going to win a war with lattes.","And biscuits! Every army runs on biscuits! Elden says that is a real quote!"],
+"cb_kaya2":["That man by the window has been stirring since I came in.","What if they are already asleep when I get there?","Hold it under their nose and shout refill! It has never failed! Not once!"],
+"cb_kaya3":["Elden has both cleavers out. Kaya, what is happening?","Why Elden?","He does not dream! He told me! They cannot get in his head because there is just a steak in there!"],
+"cb_kaya4":["You are chewing the menu.","So there is no coffee left anywhere?","One bean! I have it in a little box! I look at it when I am sad!"],
+"cb_kaya5":["You have unscrewed the tables.","You are bringing the actual cafe. To the actual castle.","The counter comes apart! The till has wheels! Even the sofa is coming, it wanted to!"],
+"joff1":["Why are there people chanting about cheese on your doorstep?","I only came in for a slice. I didn't know there was a vote."],
+"joff_s1":["It smells like a holiday in here. A bad one.","I fought you about this last week. You won."],
+"joff_s2":["You have one pineapple left. It is in a glass case.","You drew a face on a crate and now it is yours?","It is a good likeness. The docks said the moustache was wrong. The docks do not know me."],
+"joff_s3":["There is a banner across the road. It has spelled your name wrong.","What does it say on the van?","It says No Fruit. On a van full of tomatoes. That is who we are dealing with."],
+"joff_s4":["Where has the oven gone? There is just a warm square on the floor.","It is a car crusher, Joff.","It was a car crusher. Now it has a purpose."],
+"cz_joff":["You are still open. Of course you are still open.","What do they pay with now?"],
+"cr_joff":["A robot looked in the window and went and lay down.","A rule? Somebody programmed them to hate it?"],
+"cb_joff":["Is that a purple pizza in the bin?","How do you know it is goo-free?"],
+"cz_joff2":["You are humming. You never hum. Who ordered?","You are calling it medicine.","It is one of your five a day. On bread. In a box. I should have been a doctor."],
+"cz_joff3":["You have built a wall out of tins. I am impressed and worried.","You tested pineapple on a zombie. How?"],
+"cz_joff4":["It is pitch black, and there are things moaning out there.","How are the tips better?","A man gave me a clarinet. He said he would not be needing it. I am learning."],
+"cz_joff5":["You have flour in your ears. How long have you been at this?","Two hundred. All with the same topping?"],
+"cr_joff2":["One of those drones just delivered me a cube.","What did the cube taste of?","I will tell you. It tasted of being told to sit up straight."],
+"cr_joff3":["You are holding a burnt leaf. Do you want to talk about it?","Why don't they just wash them?","You cannot wash sweetness out of a thing. I put that on a poster. They burned the poster."],
+"cr_joff4":["Your shoes are stuck to the floor. So are mine now.","You have actually compared the two?","Side by side. I have a chart. She was very gracious about it."],
+"cr_joff5":["You have put a bow on that box.","Which part is the pizza?","The crust. And the base. And some of the wires are olives. Do not eat the olives."],
+"cb_joff2":["You are wearing a lab coat. It says Joff's Dad's on it.","Have you got any proof?","A goon ate a slice on Tuesday. He said, what am I doing with my life. That is proof."],
+"cb_joff3":["Something in your fridge just said my name.","What does cheese whisper about?","Regret, mostly. The mozzarella is the worst. It knows things about my school days."],
+"cb_joff4":["You look like you have been out in it already.","How terrible are the tips?","One man tipped me a finger. It was not even his. I put it in the jar with the others."],
+"cb_joff5":["You have run out of boxes. I have never seen that before.","You are feeding an army before a war.","If it is their last meal it will have fruit on it. That is more than Blumhead's lot are getting."],
+"beeb1":["Evening, Beeb. Why are the curtains shut?","It is always warm, Beeb. They are all warm."],
+"beeb_s1":["You have the big book out. Who is in trouble?","I have been coming here for years and I have still never had a second."],
+"beeb_s2":["Forty people in here and nobody is talking. What have they done?","Who steals the answers to a pub quiz?","Folk who have lost nineteen years running, lad. It gets into a man."],
+"beeb_s3":["There is nothing in this glass, Beeb.","How long have we got?","I can stall them till noon with a story, lad. After that they start on the vinegar."],
+"beeb_s4":["You are not wiping that glass. You are strangling it.","Who would want this place?","They want to put in a cocktail menu, lad. With fruit. I would sooner burn it down."],
+"cz_beeb":["The city is ending and there is still a queue at the bar.","Is it safe to drink the tap?"],
+"cr_beeb":["My foot has stuck to your floor. I missed that.","Has one of them actually been in?"],
+"cb_beeb":["There is a robed fella out there trying to order a half.","What do they offer them?","Eternal peace, lad. My lot said is there a dartboard. There is not. That was that."],
+"cz_beeb2":["You are watering down the water, Beeb.","How many are left?","Half a barrel and a bottle of something green. The green one is older than you, lad."],
+"cz_beeb3":["There are three stools with nobody on them.","Could they have just stayed in?","Terry came in the day his house burned down, lad. He brought the kettle. They would not stay in."],
+"cz_beeb4":["You have written round one on the board. Tonight. Really.","What happens if one of them gets a question right?","Then he gets a point, lad. We are not savages."],
+"cz_beeb5":["I had to climb over nine people to get to the bar.","How long can we hold them?","I have never been any good at getting folk to leave, lad. Tonight it goes both ways."],
+"cr_beeb2":["There is steam coming up through the floorboards.","You are brewing under a robot patrol.","I told them it was a drain, lad. One of them had a sip. It has been singing since."],
+"cr_beeb3":["It is quiet in here. I don't trust it.","What do they do with the regulars?","They sit them in a bright room with a glass of water, lad. A clean glass. It is barbaric."],
+"cr_beeb4":["There is a man asleep on the wall. How is he staying up?","What is actually in this floor?","Beer, tears and half a wedding, lad. You mop that and the roof comes down."],
+"cr_beeb5":["You have given that old lady a crossbow.","Every regular. Even Maureen?","Maureen has been waiting for this since eighty-four, lad. I am more worried about the robots."],
+"cb_beeb2":["This pint looked at me.","You wouldn't serve it to TB? That is serious.","I served it to a plant, lad. The plant has a robe now."],
+"cb_beeb3":["You have three pints on the bar and nobody drinking them.","A pint cures it?","It is not the beer, lad. It is somebody saying your name and sliding it over."],
+"cb_beeb4":["What is that noise? Is it a match?","What if we just sing louder?","We tried, lad. Half of them joined in. Now I have got goons who know the harmonies."],
+"cb_beeb5":["You have taken the clock down.","You are not ringing the bell tonight?","I have rung it every night of my life, lad. Tonight that bell can mind its own business."],
+"tb1":["It is dark in here. Why is it wet?","I will take that as good evening. Shithead Laboozie, help me out."],
+"tb2":["TB, are you wearing a tambourine?","He is in a good mood, then. What is he saying?"],
+"b3":["Everybody has come. That is how I know it is bad.","Can somebody else translate? Quickly?"],
+"tb_s1":["You asked for me, TB. You asked for me eleven times.","I don't know what that means and I don't want to."],
+"tb_s2":["Who hung balloons in here? Those are not balloons.","That is not an invitation. Is that an invitation?"],
+"tb_s3":["I am not sitting down, TB. I sat down last time.","I came in one minute ago. I would like that minute back."],
+"tb_s4":["You have been crying. Or that is lotion.","Right. Is he sad? I can't tell what sad looks like on him."],
+"tb_s5":["Your stash cupboard is open, TB. And empty. And somebody has licked it.","Somebody here speak TB?"],
+"tb_s6":["There is a very strong smell of petrol. And something worse.","I hope that wasn't about me."],
+"tb_s7":["You have put a clean pair of pants on. On your head.","Beautiful. What does he want, Sheriff?"],
+"cz_tb":["One of your lads just bit my door handle, TB.","He seems fine. How does he seem fine?","He says this is a normal Tuesday. I checked the calendar. He is right, Mister Mayor."],
+"cr_tb":["You have never looked worse, TB. I mean that as praise.","I can hear squelching. Is that him or the floor?","It is both. They have become one, Mister Mayor. That is why they cannot clean it."],
+"cb_tb":["These pills are purple. They have always been wrong, but not purple.","He is furious. Or hungry. Which is it?"],
+"cz_tb2":["There are three empty hooks on that wall. I won't ask.","I am going to need that in English.","He gave me their names. All three are called Gary. Just shout Gary, Mister Mayor."],
+"cz_tb3":["I passed a zombie doing press-ups. Is that yours?","He is no use. Sheriff, what is going on?","One of them did the whole high street in nine seconds. Bring a shotgun and stand sideways."],
+"cz_tb4":["I can hear a music box. Why can I hear a music box?","I would rather hear it from you, Sheriff.","There is still ice cream in it. Do not eat it. I do not think it is ice cream, Mister Mayor."],
+"cz_tb5":["You are doing vocal warm-ups. You don't sing, TB.","Nobody has ever said that on a stage. Not on purpose."],
+"cr_tb2":["Why are you holding a balloon by the very end of the string?","Tell me those are full of water.","He made forty. In one night. We are not to ask how. I did not ask, Mister Mayor."],
+"cr_tb3":["Two robots just saluted a gimp. I saw it with my own eyes.","You have a plan. TB has an actual plan.","I know. I had to sit down. It is a good plan. That is what frightens me."],
+"cr_tb4":["There is a poster of you outside, TB. It is very flattering.","He is going to be unbearable about this, isn't he?"],
+"cr_tb5":["You are tuning a tambourine. I will let that go.","Is that a lyric? Please don't let it be a lyric.","It is the chorus. It is all chorus. The robots will leave on their own if we let him finish."],
+"cb_tb2":["You are a slightly different colour, TB.","Did he just say that to the wall?","The wall said it back. That is the goo, Mister Mayor. I am nearly sure that is the goo."],
+"cb_tb3":["Your lads walked past me in robes. In step.","I have never seen him hurt before. Is that hurt?","He made them all packed lunches. Nobody came to get them. It got to me, Mister Mayor."],
+"cb_tb4":["TB, have you oiled yourself for a fight?","That is your battle cry? We will work on it.","He has been shouting it at the moon since four. The moon went in, Mister Mayor."],
+"cb_tb5":["The band is in your bathroom. All of them. In the bath.","You are nervous. I didn't know you did nervous."],
+"pot1":["It is very quiet in here for a room full of games.","You say free. Your nephew charged me for the door."],
+"r1":["Your machines are all playing the same tune, Potbelly.","Spotless. Have they met this carpet?"],
+"potbelly_s1":["There is a small man on a scooter outside, jingling.","What does anybody want with an arcade token?"],
+"potbelly_s2":["You have a cape on. It is a big night, then.","How rowdy does a room of gamers get?","One of them stood up, kid. In the middle of a round. You could have heard a pin drop. It was a knife."],
+"potbelly_s3":["Why is there a crowd in your car park with scorecards?","Whose idea was five?","The belly wanted six, kid. I talked it down. You are welcome."],
+"cz_potbelly":["Everybody in here is playing and nobody is blinking.","You are not even charging them for the sweets?"],
+"cr_potbelly":["There are thirty clean rectangles on your carpet, Potbelly.","They took them all? Even the one that eats money?"],
+"cb_potbelly":["A man in a robe is measuring your ceiling.","What would they even do in here?","Pray to the claw machine, kid. I understand it. But they never put a coin in."],
+"cz_potbelly2":["Why is that kid blowing on a light bulb?","How long before it goes?","One bar on the sign, kid. When the sign goes, they start talking to each other. I cannot be here for that."],
+"cz_potbelly3":["You are wrapping them in blankets. You love these things.","Is this really what people need right now?","A man with a high score to beat does not give up, kid. I have seen it. I was him."],
+"cz_potbelly4":["You have drawn a health bar on the door.","What do I get at the end?","You get to put your initials in, kid. Three letters. Nobody can ever take them off you."],
+"cz_potbelly5":["You have pulled the shutter halfway down. That isn't like you.","What time do you close?","When the last kid runs out of lives. That is what is on the licence, and I meant it."],
+"cr_potbelly2":["You are whispering into a cocktail machine.","Where did you hide something that big?","One is a shed, kid. One is a horse. The third one I told nobody, and now I cannot remember."],
+"cr_potbelly3":["You are eating crisps and looking at a brick. What is the plan?","How many is enough at once?","When the music stutters, kid. Then hit it again. It is always one more than you think."],
+"cr_potbelly4":["Again? You have got to be joking.","Have you thought about a lock?","I had a lock, kid. They took it. They said it was dusty."],
+"cr_potbelly5":["They are playing in the dark. With the sound off.","How are they doing?","One kid has been on the same life for two days. If a robot unplugs him, I will not be responsible."],
+"cb_potbelly2":["There is a gap on your wall. You are staring at it.","What score did they give him?","All the nines, kid. All of them. You do not even get that by cheating. It is just rude."],
+"cb_potbelly3":["You have put a teddy on top of that one.","Does it actually keep the goo out?","The goo gets in when you are bored and sad, kid. I have been fighting those two my whole life."],
+"cb_potbelly4":["You are wearing a headband, Potbelly.","You are going to fight? With your knees?","The knees are for show, kid. It is all belly. It has a reach you would not believe."],
+"cb_potbelly5":["You have thirty people under that air hockey table.","What do you need me to do?","Be player one, kid. I will be right beside you, pressing the wrong buttons, like always."],
+"shotr":["This lorry has your face on the bonnet.","You drive with your belly on the wheel?"],
+"pulsar1":["My teeth are vibrating. Is it always this loud?","You say vibes and every time somebody ends up in hospital."],
+"r2":["Your lights are off, but the floor is still buzzing.","Is it going to hurt?","A little, friend. In the fillings. I have made you a hat out of foam. It is not a good hat."],
+"pulsar_s1":["You are playing one record. The same second of it. Over and over.","What does it cost when it isn't free?"],
+"pulsar_s2":["You have sand in the mixer already.","Will anybody complain?","Everybody will complain, friend. That is how you know it reached them."],
+"pulsar_s3":["I can only hear static. Is that the new single?","Which way is the right way?","Toward the people, friend. Somebody pointed it at a cow. She is very well informed now."],
+"cz_pulsar":["There was a dead man nodding along outside. In time.","You are going to play for the zombies?"],
+"cr_pulsar":["You have drawn yourself a curtain. Are you hiding?","You could have led with the sorry.","I could have, friend. But then you would have sat down, and there is no time."],
+"cb_pulsar":["You have not blinked since I came in, Pulsar.","What note is it?","Low. Lower than sad. When you feel it in your knees, friend, that is it starting to work."],
+"cz_pulsar2":["That speaker is wearing a seat belt.","And what are they going to do when I stop?","Dance or eat you, friend. It depends how you mix it."],
+"cz_pulsar3":["You have a bite mark on your fourth arm.","Which arm is the free one?","The one on the fader, friend. If they get the fader, everybody goes home. Or stops being able to."],
+"cz_pulsar4":["You are talking to nobody. Oh. It is on air. Sorry.","Is anybody listening?","One shelter sent me a drawing, friend. It was me with nine arms. I kept it. Someone is listening."],
+"cz_pulsar5":["You have built a wall of speakers in your own front room.","And what happens at the drop?","I do not know, friend. I have never been allowed to play it that loud. I think the ground claps."],
+"cr_pulsar2":["A robot walked into your door three times. I had to open it.","What does static do to them?","It is like being asked every question at once, friend. They just sit down in the road."],
+"cr_pulsar3":["You have wellies on. It is going to be that kind of gig.","A rave in a sewer. Who is coming?","Everyone who is not allowed to be anywhere, friend. The smell keeps out the rest."],
+"cr_pulsar4":["There is a telescope on your keyboard.","Shakes them apart? And what about me?","You are mostly liquid, friend. You will ripple. It is meant to be quite nice."],
+"cr_pulsar5":["You have wrapped all your hands in tape.","How long is as long as it takes?","One chord, friend. But I have to mean it with all eight arms. That takes a minute."],
+"cb_pulsar2":["You are humming. The walls are humming. Who started it?","What does its hum say?","It says lie down, friend. Mine says no thank you. It is a very polite argument."],
+"cb_pulsar3":["The water in your sink is dancing.","You are going to shake it out of the pipes?","All of it, friend. If a toilet anywhere in the city sings tonight, tell them it was me."],
+"cb_pulsar4":["You have the roof open. It is freezing, Pulsar.","What do you play to a moon?","Something slow, friend. It has only ever been howled at. I think it is tired."],
+"cb_pulsar5":["You have switched everything off. I can hear you breathing.","What if you miss a note?","Then it hatches, friend. So hold my cables, and do not let anybody ask for a request."],
+"sperm1":["I followed the wet footprints. I hoped they were yours.","You had me at sweetie. What do you need?"],
+"z2":["You have candles in every window. It looks lovely. It looks like a funeral.","Two drops? In the whole city?","There were more, sweetie. I washed my hair for the festival. We do not talk about it."],
+"b2":["You are holding that cross very tightly, Spermaid.","The size of a bus. Has anybody told him to stop?"],
+"spermaid_s1":["There are three boats parked in your garden.","How many times have they been bumped?"],
+"spermaid_s2":["You have a tape measure round you. Should I wait outside?","How important?","There is a sea wedding on Saturday, sweetie, and my cousin is wearing coconuts. I have to win."],
+"spermaid_s3":["Your water has gone a funny colour.","Goo. In the river. People swim in that.","People do a lot worse in it, sweetie. But this wriggles, and it does not say please."],
+"cz_spermaid":["I have never seen this many people keep this quiet.","How long will the sealing take?"],
+"cr_spermaid":["There is a machine outside trying to hoover up a wave.","Clean the sea? Have they seen the sea?"],
+"cb_spermaid":["The water in the font is shaking.","How does he know?"],
+"cz_spermaid2":["You only have one bottle left on the shelf.","Who puts holy cream in a lighthouse?","It is the only place my sisters will not look for it, sweetie. They put it on scones."],
+"cz_spermaid3":["Your sisters are in the bath. All of them. In shifts.","Hundreds. How are they getting there?","They walk along the bottom, sweetie. Very slowly. They bring starfish. It is not romantic."],
+"cz_spermaid4":["You have shells in your ears.","How bad can it be?","One of them is trying to do a solo, sweetie. He has no jaw. My sister cried, and not in the good way."],
+"cz_spermaid5":["You have braided your hair for battle. It suits you.","Am I ready? For every corpse in the city?","I will hold your hand until the door goes, sweetie. Then I will need it back for the harpoon."],
+"cr_spermaid2":["Why does it smell like low tide in here?","They will just stand there and rust?","They will try to dry themselves, sweetie. With each other. It is like watching the saddest dance."],
+"cr_spermaid3":["You are hugging a bucket of sand.","What do they do with it all?","They put it in boxes, sweetie. Labelled. I saw one marked Seaweed, Untidy. That was my aunt's garden."],
+"cr_spermaid4":["You are at the window again. How long have they been out there?","What if I just stay up there and hold the switch?","Would you? There is a rocking chair, sweetie. And a ghost, but he only counts boats."],
+"cr_spermaid5":["Every one of your sisters just winked at me. With weapons.","You are telling me it is a holy war over stickiness.","All the best ones are, sweetie. Put this on your forehead. No, do not wipe it."],
+"cb_spermaid2":["You have blessed the milk bottles.","Does it keep?","A week in the fridge, sweetie. Tell them it is for the doors. Somebody always puts it on a trifle."],
+"cb_spermaid3":["You have not been in the sea today. Your tail is dry.","Riding them? Again? Why do they always ride things?","Boys with nobody to hug, sweetie. Cut the tentacles off gently and tell them to ring home."],
+"cb_spermaid4":["There are two empty places at your table.","Will they know me?","Say their names, sweetie. Pearl, and the other Pearl. If they splash you, they remember."],
+"cb_spermaid5":["You have lit every candle you own.","What happens if the font goes?","Then there is nothing left in the world that can wash him off, sweetie. So kiss me on the forehead and pick up the bat."],
+"harold1":["Harold, there is a teapot on your chair. There is a chair on your teapot.","I will stand, thanks. I sat last time and it was Wednesday for a week."],
+"z1":["You are drinking coffee, Harold. You never drink coffee.","A little something. How little?"],
+"harold_s1":["The door handle just curtsied at me.","I have been trying to leave that seat since the last time."],
+"harold_s2":["You look shorter. What is different about you?","It is touring the city?","It has sent me a postcard! It is having a splendid time! I am trying not to take it personally."],
+"harold_s3":["You have a hose coming out of that van. It is steaming.","Who builds a teapot out of a van?","I started with the spout! One gets carried away! By the handle, usually! Splendid!"],
+"cz_harold":["You have hidden all the cups. This is about the tea.","You want me to ask a zombie for a sample?"],
+"cr_harold":["There is a spoon in there and it is dissolving.","What does it taste of?","Pennies and regret! I had two cups! I have not been able to feel my zip since! Splendid!"],
+"cb_harold":["That mug is glowing. And it is empty.","What do you mean, it may glow at me?","In a friendly way! If it glows in a rude way, put it back! It is not moss!"],
+"cz_harold2":["You have a white coat on. Over your other white coat.","What sort of notes?","Did they say thank you, or did they bite you! Either one is progress! Splendid!"],
+"cz_harold3":["You are watering an empty pot.","How do they know, then?","I asked you not to ask me! Very well! I told them! They had such lovely listening faces!"],
+"cz_harold4":["You are reading that upside down. It is a menu.","Why don't you remember what you put in it?"],
+"cz_harold5":["You are calm, Harold. I have never seen you calm.","How long is a long time?","Four minutes to brew and a hundred years to forgive me! Do keep them off the kettle!"],
+"cr_harold2":["There is a robot asleep in your sugar bowl.","How do I make a robot drink tea?","You throw it! It is not a polite tea! I have been saving it for impolite guests! Splendid!"],
+"cr_harold3":["You are melting down the good spoons.","What was wrong with the first tea?","It had no body! This one has a body! It has several! Mind the lid!"],
+"cr_harold4":["Your teabags are ticking.","How long are the fuses?","Milk in first, three seconds! Milk in last, one second! I could never settle which was right! Splendid!"],
+"cr_harold5":["You have a deckchair and a lightning rod. This is a big one.","The whole city is going to be rained on with tea?","A light drizzle! With a hint of lemon! It will ruin the robots and everybody's washing!"],
+"cb_harold2":["You have labelled a jar. It says Naughty.","What do you want it for?","One must know what the enemy takes in his tea! Do not let it sit in your lap! It gets ideas! Splendid!"],
+"cb_harold3":["There is a goon having a scone in the corner. Is he all right?","You think it works.","That one is called Philip! He was in accounts! Before the robes! He would like to go home! Splendid!"],
+"cb_harold4":["You have laid the table for the whole city.","How much tea is a lot of tea?","All of it! I counted! I own all of it! It is time somebody drank it!"],
+"cb_harold5":["You have your best hat on. The one with the little door.","And if it doesn't work?","Then everybody dies with a warm drink! One can do a great deal worse! Now drive like a madman!"],
+"t1":["It is late, T. You look wonderful. What is wrong?","I can hold a door, you know."],
+"t_s1":["Your slippers are on and your coat is on. Busy night?","You always say that, and I always walk into the second door."],
+"t_s2":["There are twelve men singing outside your window.","As Steve? All twelve of them, grinning?","All twelve, darling. In a row. The girls are used to a lot, and they have asked for the lights on."],
+"t_s3":["There is a very small, very empty cushion on that table.","He left it here. By accident?","Men leave all sorts here, darling. Watches. Wives' names. A diamond he will come back for."],
+"t_s4":["Is that dress new? I should have worn a tie.","My castle? There is a ball at my castle?","I sent out your invitations last week, darling. You are thrilled about it. There is a band."],
+"cz_t":["You have not lit the red lamp tonight.","Do they know I am coming?","I told them to look for a droplet in a limo, darling. If two turn up, take the better driver."],
+"cr_t":["You have a scarf over your face. It is a crime to cover that.","What do the robots do with a face?","They put a number on it, darling. My girls have spent years getting to choose their own names."],
+"cb_t":["There is music on upstairs. And laughing.","Dancing. Tonight. With all that out there.","What would you rather they did, darling? Dust? Hold the door for them and compliment the shoes."],
+"cz_t2":["You have made up a flask and a cosh.","They still want company? In all this?","They want somebody to tell them it will be all right, darling. The rest was always extra."],
+"cz_t3":["You keep looking at the clock.","She is walking? Through a graveyard?","She said she had never needed a lift from a man in her life, darling. So do not let her see you."],
+"cz_t4":["You are loading a very small gun, T.","How long can that door hold?","It has held against worse than the dead, darling. It has held against a rugby club."],
+"cz_t5":["You have changed your shoes. You only wear flats to a fight.","You want me at the front?","You are the mayor, darling. Go and be loved by a crowd."],
+"cr_t2":["You are blonde. You were not blonde yesterday.","Does a wig really fool them?","It fools husbands, darling. A robot is only a husband with worse conversation."],
+"cr_t3":["You have the engine running already.","What are they scared of being scanned for?","Two of them are judges, darling. One of them is your accountant. Do not look in the mirror."],
+"cr_t4":["I can smell bleach. Who has died?","How many rooms have they done?","They are on the second floor, darling. If they reach the honeymoon suite, we lose thirty years of history."],
+"cr_t5":["Somebody has been up a ladder out there with a spanner.","They want to switch off your street?","They said white light was healthier, darling. Nobody has ever been healthy under a white light."],
+"cb_t2":["One of your clients just bowed to the lamp post.","At the worst moment?","The very worst, darling. She had to finish the crossword on her own."],
+"cb_t3":["I saw the vacancy sign. It is dripping.","Is there anybody still in there?","Six girls on the roof with a hairdryer, darling. Go in loud. Bring them back quiet."],
+"cb_t4":["That is a lot of perfume and a lot of ammunition.","Whose idea was this?","They took a vote, darling. I voted against. I am very proud and I have packed sandwiches."],
+"cb_t5":["You left the door open for me. You never leave it open.","You sound very sure of me.","I have seen you with your trousers down in a hail of bullets, darling. You did not run then."],
+"shotb":["You have driving gloves on, T. They match the gun.","I didn't know you could drive."],
+"bonjo1":["Every mannequin in here is naked. Is that a look?","You always get the door. What is behind it this time?"],
+"bonjo_s1":["You have changed the lighting. I look expensive.","I could get one of these doors myself, you know."],
+"bonjo_s2":["There is a very nice sock on your roof. I thought you would want to know.","How do I tell a masterpiece from a rag?","You will feel underdressed next to it, sir. That is how one knows."],
+"bonjo_s3":["You have chalked a line on the floor. Am I meant to walk on it?","An actual runway? With planes?","The planes have been asked to wait, sir. They were told it was for the arts."],
+"bonjo_s4":["You are ironing. Angrily.","What do they sell?","Crocs, sir. In a window. With a light on them. I have not slept."],
+"cz_bonjo":["I would have knocked, but on what?","How do you steal a door? And why?"],
+"cr_bonjo":["You are standing in front of that jacket like it is your child.","What happens if they do?","It squeaks, sir. It gleams. A man in a gleaming jacket has never once been trusted."],
+"cb_bonjo":["You have a black armband on. In suede.","What ceremony needs that much leather?","The seating, sir. He is doing the whole hall. In my calfskin. With his bottom."],
+"cz_bonjo2":["You are measuring a man who is hiding under your table.","You tested that? With teeth?","One bit my satchel, sir. It has been hanging there since Tuesday. I am calling it a limited edition."],
+"cz_bonjo3":["Your phone is ringing and you are just looking at it.","Can they run in those shoes?","They cannot walk in those shoes, sir. But they can hold a pose for hours. It may have saved them."],
+"cz_bonjo4":["You have a new door. It is very small.","What did they take this time?","The hangers, sir. They left the clothes. In a pile. Whoever is doing this hates me personally."],
+"cz_bonjo5":["There is a red carpet going out of your back door. It doesn't stop.","You are putting on a show for the dead.","They stay to the end and they never check their phones, sir. I have had far worse from critics."],
+"cr_bonjo2":["It smells like a bonfire in a saddle shop.","They burned it? All that work?","One of them told me it was for my own safety, sir. I had to be held back by a coat stand."],
+"cr_bonjo3":["You have said a password to me. I don't know the answer.","What is this season's look?","Whatever they forgot to ban, sir. It is a lot of cardigans. We are being very brave about it."],
+"cr_bonjo4":["You are wearing sunglasses. Indoors. At night.","How shiny are we talking?","A gentleman saw his own face in his trousers, sir. He has gone away to think about his life."],
+"cr_bonjo5":["There are forty jackets here and they all have my face on the back.","It is a uniform.","It is a silhouette, sir. A uniform is what they wear. This has a waist."],
+"cb_bonjo2":["You have one of their robes on the table. You are using tongs.","How bad is the stitching?","It is glue, sir. I turned it inside out and I heard myself scream."],
+"cb_bonjo3":["There is a purple stain on that jacket. It is trying to get in and it can't.","How did you test it?","I wore it to the sewer, sir. For six hours. I have been asked to leave my own bath since."],
+"cb_bonjo4":["You are drawing something with a very wide neck.","He wants a dress. Blumhead. A dress.","With pockets, sir. And I will admit, privately, that the pockets were a good note."],
+"cb_bonjo5":["You are putting on the coat you never let anybody touch.","Will it stop a bullet?","No, sir. But whoever finds you will say, my goodness, who was that. That is the point of a coat."],
+"ali1":["I could taste your shop from the bus stop.","I will take the bread. What is it going to cost me?"],
+"ali_s1":["There is a queue outside and none of them are standing near each other.","I had some on Monday. My own reflection left."],
+"ali_s2":["You have a string of it round your neck. You are expecting somebody.","In the asylum. Of course it is in the asylum.","Where else would they go? It is dark, it is quiet, and nobody believes the patients."],
+"ali_s3":["You are sniffing the wind, Ali. Is it time?","How strong is this batch?","A cow looked at it and gave up milk. Keep a window open and do not cry on the bulbs."],
+"ali_s4":["Those nuggets are arranged like ammunition.","You two were friends last week.","He called them dry. In my shop. With his mouth full. There is no coming back from dry."],
+"cz_ali":["Nothing dead has come within ten feet of this door. I noticed.","Is that all you have left? One bulb?"],
+"cr_ali":["You are filling a watering can with oil. It is a lovely day for crime.","You have been waiting years to say that, haven't you?"],
+"cb_ali":["You have rubbed it on the windows. I can feel it in my eyes.","Does it hate it more than the vampires did?"],
+"cz_ali2":["It is warm in here. It is the only warm place left, I think.","You are giving it away? You?","I have written everybody's name down. When this is over they are getting a bill and a hug."],
+"cz_ali3":["You have a cape in the bin. Who is it?","You stocked up for something that isn't happening.","I was right once and nobody listened. I have been right in advance ever since."],
+"cz_ali4":["You are testing the wind with a chip.","How much are you burning?","Enough that the moon will need a mint. I am not joking. Close your mouth when it goes up."],
+"cz_ali5":["You have plans. With arrows. And a gate.","You are building a wall out of food.","The best walls are. You can sleep behind it and you can put it on toast. Name another wall like that."],
+"cr_ali2":["You have a gas mask on. I am starting to think I need one.","What is in it?","Garlic, and me breathing on it. I was up all night. I have been told I am a hazard."],
+"cr_ali3":["You are hiding bulbs inside a cushion.","What do I tell the scanner?","Tell it they are onions. It knows onions. It has a sad file about onions."],
+"cr_ali4":["You smell like a runway, Ali.","The last lot worked?","One landed, slid across the airport, over the fence and into the sea. It waved. I felt bad for one second."],
+"cr_ali5":["I can hear something fermenting. Should you be standing that close?","And if I open one a little bit?","Then your grandchildren will have it on their breath. Keep it shut and drive."],
+"cb_ali2":["You have a plant sprayer and a very serious face.","Does it work on people?","It works on dates, interviews and my brother. Goons are easy. They have never been told the truth before."],
+"cb_ali3":["You have two hundred bulbs down here. Who are you feeding?","How long have they been in there?","Nine days. The little girl says she likes it now. She has the gift. Bring her to me."],
+"cb_ali4":["There is a map here with little cloves on it.","You mined the road. With garlic.","I used to dream about it. Then I woke up and thought, why am I only dreaming."],
+"cb_ali5":["The shelves are bare. I have never seen the back wall.","That is everything you have. Your whole shop.","I started with one bulb and a bad idea. If I have to, I will start again with the bulb."],
+"natty1":["You are standing very still. I nearly hung my coat on you.","Is that about the sword or about me?"],
+"natty_s1":["I was told not to touch anything. Everything in here is sharp.","You say that to all your customers, I hope."],
+"natty_s2":["There are six names on your wall. Mine is under them.","Fists? You sell swords, Nattyboro.","A man who cannot stand without a blade is only a handle. Go and be more than a handle."],
+"natty_s3":["You have polished the bike. With a whetstone.","He lost. Why does he want another go?","He says the first time was hunger. I say a blade does not ask for a second swing. Yet here we are."],
+"natty_s4":["You have wrapped that one in silk. It must be special.","What happens when the moon hits it?","It remembers what it was before it was steel. Stand behind it, not in front. It wakes up angry."],
+"cz_natty":["There is a dead man sitting outside. In two chairs.","What do they want with a pile of rocks?","They lean on them. They have forgotten how to stand. It is an insult to the stone."],
+"cr_natty":["I heard hammering. That wasn't you?","New bodies. What is wrong with the old ones?","They keep meeting you. Take that as a compliment, and take the long blade."],
+"cb_natty":["You have an egg timer. You are not cooking, are you?","What hatches out of a practice egg?","A practice monster. It will practise on whoever is nearest. Let that not be a neighbour."],
+"cz_natty2":["You are testing the edge on a hair. Is that one mine?","Mine was fine this morning.","It has been through forty skulls since then. A blade gets tired of the same conversation."],
+"cz_natty3":["You have not looked up. Have I done something?","How will you know if I do well?","The birds will come back. They do not sing for butchers. They sing for quick, clean work."],
+"cz_natty4":["I passed a dead policeman guarding a cupboard.","What has the police got that you haven't?","A sword they took from me in ninety-six. They called it evidence. I have never stopped sulking."],
+"cz_natty5":["You have sharpened everything. Even the spoons.","How many does the night usually give?","The song says a thousand. The song was written by a man who left early."],
+"cr_natty2":["You are listening to that sword. What does it say?","You are dipping it in their blood?","A blade should know its enemy. So should you, but you may skip the drinking of it."],
+"cr_natty3":["You have a dent in your breastplate. A fist-shaped one.","What if mine breaks?","Then it was never yours. Come back and I will introduce you to one that is."],
+"cr_natty4":["My eyebrows have gone. How do you work in this heat?","Who builds a forge in a volcano?","A man who was told his shop was too warm. I wanted to see how warm was too warm."],
+"cr_natty5":["You are wearing your father's apron.","One blade. For all of them?","One for the one that thinks. The rest are only its fingers. Hold them back while I name it."],
+"cb_natty2":["There is a purple bloom on every sword in here.","You wash your swords in holy cream?","And my beard, on Sundays. Laugh if you like. Neither has ever gone dull."],
+"cb_natty3":["You are cracking walnuts with a katana. Are you all right?","How small is small?","The size of a sleeping dog. Do not wait for it to stop sleeping."],
+"cb_natty4":["That is the big one. I didn't know you ever took it down.","It is hugging a windmill?","It thinks the sails are another one waving. I am sorry for it. Cut it all the same."],
+"cb_natty5":["You are bowing to me. Please don't. It is worrying.","You are not sending me in with one of the good ones, are you?","I am sending you in with the first one I ever made. It is ugly and it has never once let go."],
+"fate1":["You had my tea poured before I knocked.","I didn't bring a deck. I brought a sandwich."],
+"fate_s1":["The candles went out when I came in. Was that me?","You said that last time, and then I got hit by a bus."],
+"fate_s2":["There is a space in your spread. You are frowning at it.","Why that card?","Because it is the only one that never knows it has been taken. He keeps the meter running."],
+"fate_s3":["There is wax on everything. Even the ceiling.","What happens at dawn?","Whoever lit them gets a wish. I have seen the handwriting on the wish. It is not a kind one."],
+"fate_s4":["You turned that one over very slowly.","Something falls. Like what?","The card shows lightning, a crown and two screaming men. I would wear a hat."],
+"cz_fate":["I don't like it when you are smiling and holding that card.","You always say it doesn't mean death. You say it means change."],
+"cr_fate":["You have turned every card face down.","You, frightened? What are they reading them for?","Everybody's birthday. When they have them all, nobody will ever be surprised again."],
+"cb_fate":["There is only one card on the table. There is usually a mess.","What are they praying for?","For the clock to stop at twelve. It has thought about it before. Do not let it be flattered."],
+"cz_fate2":["Your cards are standing up on their own.","What is at the top?","The hour hand. They think that if they hold it, it stays night. They may be right."],
+"cz_fate3":["You are looking at me with your head on one side.","Literally? How did he end up like that?","He asked me last week for a new way of seeing things. I did tell him to be specific."],
+"cz_fate4":["Something in here is squeaking. Slowly.","Are they enjoying it?","They are laughing. That is the part I would hurry about. The dead should not find a thing funny."],
+"cz_fate5":["You have shuffled and there is nothing left in your hand.","How can I be everywhere?","You cannot. But you can be next, over and over, until they run out of places. It feels the same."],
+"cr_fate2":["That card has nothing on it. Is it a joker?","Can they do that? Rub it out?","They cannot rub it out. They can make everybody forget to look. It comes to the same thing."],
+"cr_fate3":["You dealt that one before I sat down.","What does the future look like in the back of a van?","Boxes. Labelled. Yours is very light. I would want to know why, if I were you."],
+"cr_fate4":["You have a hole in your roof. You are looking through it.","Reprogramming them to say what?","Nothing. That is the horror of it. A sky with no opinion of you at all."],
+"cr_fate5":["You are holding that card over a candle.","The cards say it falls. So why do I have to go?","The card shows somebody pushing. I have been too kind to mention that he has your head."],
+"cb_fate2":["The moon is in your window. It is the wrong window.","What are they dancing for?","To make it come closer. It is shy, and they are very good. That is why it must be you, and badly."],
+"cb_fate3":["I can hear chains. Please tell me that is a wind chime.","Who are they?","People who said yes to something small. It is always loose, the chain. Nobody ever thinks to check."],
+"cb_fate4":["Not that one again.","Changing into what?","I turned the next card to see. It turned itself back. I have never had one be polite to me before."],
+"cb_fate5":["You have packed the deck away.","You are calling me a fool. After all this.","He is the only one in the deck who walks off a cliff and is still walking on the next card."],
+"judge1":["I feel like I should have brought a lawyer.","I never know which one to pick. Is one of them cheaper?"],
+"judge_s1":["You were staring at the door before I opened it.","What did I get charged last time?"],
+"judge_s2":["It is darker than usual. Have you not paid the electric?","What kind of miracles?","He sold a blind man a candle. He sold a dead man's wife a refund. I have weighed him. He is light."],
+"judge_s3":["You have three little cars on your scales.","Don't I get to hear their side?","I have heard it. It goes vroom. A mother crosses that street at ten past nine."],
+"judge_s4":["You are nearly smiling. I am nervous.","Both at once? Save them and shoot them?","Different people. I should have been clearer. The last man I sent was very confused."],
+"cz_judge":["Your scales are tilting on their own.","The asylum chose? Did it get a form?","It got a knock in the night, as everyone does. It opened the door. Go and close it."],
+"cr_judge":["I was given a ticket for casting a shadow.","Arrested for breathing. What is the sentence?","To stop. I have passed some hard ones in my time. I have never passed that one."],
+"cb_judge":["There is blood on the moon. You will have seen that.","He has chosen what?","To be the only one left to weigh anything. A judge with no one in the dock is just a tyrant with a chair."],
+"cz_judge2":["You have folded a clean sheet over your arm.","They are still in their beds?","Some still press the bell. That is what I hear at night. Be quick, and be gentle where you can."],
+"cz_judge3":["You have only lit one candle.","Something. You don't know what?","It was a hunter. He was patient and he was fair. Now he is only patient."],
+"cz_judge4":["Which one is it today? Light or shadow?","Why the graveyard first?","Those were buried with love. The asylum's were not. Do the ones who were loved, then do the ones who need it."],
+"cz_judge5":["You have put on the robe with the hood.","All of them? How do you judge a thousand at once?","The same as one. You look at them, and you do not look away, and you finish it."],
+"cr_judge2":["I can feel something watching us in here.","What are they looking for?","Everyone's worst minute. They have mistaken it for the truth. I made that mistake once. Put them out."],
+"cr_judge3":["It is bright in here. I can see all your dust.","You want me to set fire to a cleaning van?","I want you to give it the one thing it cannot tidy. Ash. There is a joke in it. I allowed it."],
+"cr_judge4":["You look offended. I didn't know you could.","Who is the judge down there?","A filing cabinet. It gave a child nine years for jam. I would like to see its appeal process. Be the appeal process."],
+"cr_judge5":["There are two shadows behind you and only one of you.","What did it do, their leader?","It meant well. I want you to remember that as you pull the trigger. The worst of them always did."],
+"cb_judge2":["You are sitting in the dark, Judgement. All the way in the dark.","What are they hunting?","Whoever goes to the cabin to be alone. There are more of those lately. Nobody should be found by that."],
+"cb_judge3":["You are wearing white. It doesn't suit you. No offence.","Where are they taking it?","To the wells. One spoonful each. He is not even greedy about it, and I find that the hardest to forgive."],
+"cb_judge4":["You have polished the bench. Somebody is getting a trial.","You are giving him a fair one?","That is why they are frightened. They were ready for a rope. Nobody is ready to be asked why."],
+"cb_judge5":["Your scales are gone. Where are they?","How do I judge a whole castle?","Ask each of them once. If they put the robe down, it goes in my book. The rest is yours to carry."],
+"steve1":["You are standing in the gate again, Steve. Exactly where I left you.","Good chat. Sheriff, what is he saying?"],
+"steve_s1":["Afternoon, Steve. You are not going to blink, are you?","He seems pleased. Is he pleased?"],
+"steve_s2":["You have a piece of string in your hand, Steve. And nothing on it.","I can hear him being upset. How can I hear that?"],
+"steve_s3":["There is a very small car parked behind you, Steve.","That grin has got wider. I don't like it wider."],
+"steve_s4":["Is that a sash? You look very smart, Steve.","I felt that one in my back."],
+"cz_steve":["Steve, there is somebody's hand on your shoulder. Just the hand.","He is still grinning. How is he still grinning?","He has only got the one face, Mister Mayor. He is doing his best with it."],
+"cr_steve":["The bins are moving, Steve. Why are the bins moving?","He is not grinning. Sheriff, he is not grinning.","I know. I covered the children's eyes. I covered my own eyes."],
+"cb_steve":["I got your note, Steve. It was just a drawing of your teeth.","Where is his voice coming from? He is in a log.","You can see the grin through the bark, Mister Mayor. It is holding the log together."],
+"cz_steve2":["I can hear an organ playing. Slowly. Backwards.","He is pointing. I didn't know he could point.","One of them is on the unicorn. That is Steve's unicorn. Nobody rides the unicorn, Mister Mayor."],
+"cz_steve3":["You are holding a ticket stub, Steve. It has a bite in it.","So how do I tell which ghosts are his?","His go woo. The dead ones go for your neck. Steve says his are union, too."],
+"cz_steve4":["I can hear screaming, and then a splash. Is that the ride?","How many times has he watched this?","He has bought the photo every time. He has four hundred, Mister Mayor. Not one of them is smiling."],
+"cz_steve5":["You have put a fresh coat of paint on the gate. Steve, I am moved.","What happens when they get to the front?","He stamped one on the hand. It is his first customer in weeks. He nearly let it in, Mister Mayor."],
+"cr_steve2":["I walked past a white thing. I thought it was a hospital.","I can feel him shaking. That is anger.","It took him nine years to pick that red. He dreamed it. I have seen the paint tin. It is just called Steve."],
+"cr_steve3":["Nobody is screaming in there, Steve. What have you done?","What is wrong with driving safely?","They indicate, Mister Mayor. In the dodgems. One of them let another one go first. Steve was sick in a hat."],
+"cr_steve4":["Steve, there are nine of you in that window.","He looks thoughtful. Or it is wind.","If you shoot one and it breaks, it was a mirror. If it says ouch, it was a customer. Aim carefully."],
+"cr_steve5":["There is a man-sized hole in that fence. In the shape of a grin.","What does an angry Steve do?","He stopped the music. All of it. In the whole park. I heard my own thoughts, Mister Mayor. Hurry."],
+"cb_steve2":["Steve, there is a purple elephant on that poster. Was it always purple?","What is a goo circus?","No lions, no jokes and a man on a trapeze made of himself. The children clapped. That is what hurt him."],
+"cb_steve3":["It is raining, Steve. It is only raining under the coaster.","What note is it meant to be?","Steve holds that coaster in the key of scream. They are doing it in the key of assembly."],
+"cb_steve4":["You have run all this way, Steve. You are not even out of breath.","Too many arms. How many?","He held up all his fingers. Then he held up mine. Then he hid behind you, Mister Mayor."],
+"cb_steve5":["You have locked the gate, Steve. With yourself.","He spoke? Steve spoke?","He opened his mouth and it was just more teeth. But I knew what he meant. We all knew what he meant."],
+"jess1":["You have saved me a chair. You always save me a chair.","I had a biscuit on the way over. Does that count?"],
+"jessiah_s1":["It smells like Sunday in here, and it is Thursday.","You say that like you can hear mine from over there."],
+"jessiah_s2":["You are fighting a pigeon with a spoon, Jessiah.","What did you do to the last lot of armour?","I filled the helmet with soup for a man with no bowl. It rusted. He ate. I would do it again."],
+"jessiah_s3":["Your shelves are empty. That is not like you.","Who robs a food bank?","Somebody hungry, or somebody who has never been. If it is the first, bring him too."],
+"jessiah_s4":["You are laying a table for a hundred. There are two of us.","Those three? In one car? They will kill each other.","Then drive quickly and pass them bread. No man has ever thrown a punch with a full mouth."],
+"cz_jessiah":["You are ladling with one hand and holding a sword in the other.","They are hungry too, Jessiah. The dead ones."],
+"cr_jessiah":["I was handed a cube on the way here. I don't think it is food.","What is actually in them?"],
+"cb_jessiah":["You have a loaf under each arm. Who are we feeding?","They have been fighting on nothing?","On crisps and on Shithead Laboozie's speeches. A man cannot stand on that. Take them bread, droplet."],
+"cz_jessiah2":["You are staring into an empty pot.","How long can people go without it?","Three days without water. One day without soup. I have seen what a man becomes on the second day."],
+"cz_jessiah3":["You have put your boots by the fire. Somebody is coming a long way.","They walked? Why here?","One of them had half a menu from my door. He could not read it. He said it smelled of somewhere."],
+"cz_jessiah4":["I thought I was in the queue. The man in front had no ears.","Have you served one of them?","One. He held the bowl very well. Then he remembered what he was. Keep them from the bread."],
+"cz_jessiah5":["You are writing on a napkin. You have crossed most of it out.","What are you going to say to them?","That we are still here, and there is stew. The rest was only me liking my own voice."],
+"cr_jessiah2":["You are trying to toast a cube.","Does it matter? Food is food.","Food is somebody getting up early for you. A cube is nobody. Bring me flour and I will show you."],
+"cr_jessiah3":["You are putting lids on very quietly.","How will I know which doors?","Leave it on the step and walk away. Hope is shy. It opens the door when the van has gone."],
+"cr_jessiah4":["There are people under every table in here. Hello.","You could close up. Let it pass.","A closed kitchen is a cupboard. I took down that door myself in the first winter. It stays down."],
+"cr_jessiah5":["It is not even morning and you have six ovens lit.","You want the robots to come?","I have set them places. If one of them asks what gravy is, droplet, then we have already won."],
+"cb_jessiah2":["That soup just tried to hold my spoon.","You could boil it.","I did. It thanked me. I have never been thanked so horribly. Fetch clean, and go with God."],
+"cb_jessiah3":["You have kept bowls warm for people who are not here.","What did he promise them?","That they would never be hungry again. It is a good promise. I only ever promised them lunch."],
+"cb_jessiah4":["You have a pan on your head, Jessiah. Is that the armour?","Against all of that? With ladles?","A ladle has turned back more armies than a sword. They come in shouting and they leave with seconds."],
+"cb_jessiah5":["You have your good robe on. It has gravy on it.","Can you give last rites to goo?","It was somebody's river once. It was somebody's garden. I will say something kind, and you will bring petrol."],
+"bates1":["It is very peaceful in here. What are you hiding?","Mine is mostly liquid. It doesn't clear so much as settle."],
+"bates_s1":["I have taken my shoes off. I don't know why. It just happened.","You say that every time, and I still don't know what I am proceeding to."],
+"bates_s2":["Your car keys are in a plant pot, Master Bates.","All the way to the windmill? On my feet?","One has two of them, and one never thinks to ask how they are. They will have things to say."],
+"bates_s3":["You have opened one eye. It must be serious.","How do you clear a man quietly?","One lays him down as one would a sleeping child. A large child. By the throat, if one must."],
+"bates_s4":["You are sitting on nothing. How are you doing that?","What am I looking for, up there?","One is not looking for a thing. One is noticing that it has been there the whole time, being a mess, and being yours."],
+"cz_bates":["There is a corpse in your doorway, cross-legged. Is it with you?","You want me to sit down. Outside. Now."],
+"cr_bates":["You have cushions tied round your head.","Can you smash something up in a calm way?"],
+"cb_bates":["You have cotton wool in, haven't you? You have not heard a word.","What does it whisper to you?"],
+"cz_bates2":["You are breathing very loudly.","What if they breathe back?","They do not. That is the whole difference, and one finds it oddly steadying to remember."],
+"cz_bates3":["You have a tiny rake. It is bent.","You are upset about gravel?","One raked that gravel for eleven years. They walked across it in one evening. One is... proceeding."],
+"cz_bates4":["The shop is empty. Where has everything gone?","You could just meditate indoors.","Anyone can be calm in a cupboard. One would like to know whether it was ever real."],
+"cz_bates5":["You are lacing up boots. You never leave this room.","Why the top of a mountain?","Less. One is very tired, and one has been told that there is less of everything up there."],
+"cr_bates2":["You are holding the wall. Is it talking to you?","It is only a hum.","So is a mosquito. So was my marriage. One learns not to wait and see."],
+"cr_bates3":["You have unplugged the kettle, the lamp and the door bell.","What do people do without the grid?","They look up. It is awkward for an hour or so. Then somebody finds a pack of cards."],
+"cr_bates4":["I have been in here a minute. Were you always in that chair?","You want me to protect a man who is doing nothing?","It is the hardest nothing in the world. Do try not to bleed on the mat."],
+"cr_bates5":["You have your fingers in your ears and a list in your lap.","All of them? That isn't very peaceful.","One has breathed. One has counted to ten. One has reached four thousand. One is out of numbers."],
+"cb_bates2":["You wrote no on the back of the door. A lot of times.","And if I do listen?","It will tell you that you are tired, and it will be right. That is how it does it. Agree, and stay sitting."],
+"cb_bates3":["You have a picnic blanket and a cricket bat.","What does one serve at a goo picnic?","Each other, mostly. In little triangles. One has seen the sandwiches. One asks you not to look."],
+"cb_bates4":["You are whispering. Or I have gone deaf.","You really think it can't reach up there?","One hopes so. One has run out of lower places to be frightened in. One might as well try the view."],
+"cb_bates5":["You are standing up. I have never seen you standing up.","What happened to breathing?","One breathed in for thirty years, Mister Mayor. One would now like to breathe out. On him."],
+"cz_elden":["There is a bell ringing and nobody is serving.","How many are we talking about?"],
+"cr_elden":["You are cooking on a hot plate. I didn't think I would live to see it.","You are taking this well."],
+"cb_elden":["You have the big pan out. The one that needs two men.","You look almost happy, Elden."],
+"cz_elden2":["The menu says nothing. It just says the word nothing.","How bad is it?"],
+"cz_elden3":["You are slicing bread with a ruler.","What would a dead man want with a boning knife?"],
+"cz_elden4":["You have a rucksack on. It is full of charcoal.","So the plan is that you are the bait."],
+"cz_elden5":["I have never seen that many plates.","All of it? Tonight? On your own?"],
+"cr_elden2":["You have the grill in pieces. On a clean sheet. Like surgery.","Can't you just buy them?"],
+"cr_elden3":["It smells of lemon in here. That can't be right.","What have they touched?"],
+"cr_elden4":["There is an arm on your chopping board. It is made of tin.","You are recommending it to me?"],
+"cr_elden5":["Every ring is lit. Even the one that doesn't work.","What are you giving them?"],
+"cb_elden2":["You have a jar of ink. You are looking at it with love.","How many did we get last time?"],
+"cb_elden3":["The fridge is chanting, Elden.","That is it? That is the whole briefing?"],
+"cb_elden4":["You have cleaned that thing nine times since I came in.","You want it back clean?"],
+"cb_elden5":["You are wearing the white hat. I didn't know you owned the hat.","You would go to a siege for a dinner service?"],
+"jizz1":["I followed the bass and the queue. What is this place?","Everybody talks about me? What do they say?"],
+"jizz2":["There is glitter on my shoes. I have been in here four seconds.","I am flattered to be second choice. What is it?"],
+"jizzelle_s1":["Your bar staff are dressed as curtains.","You are trusting me with silk?"],
+"jizzelle_s2":["There is a fire blanket on every table. It is a classy touch.","You let Amy into a room with a smoke machine?"],
+"jizzelle_s3":["You have changed the locks. Twice.","Three nights? And you only told me now?","I thought it was a fan, darling. Fans wave. This one only ever turned its lights off."],
+"cz_jizzelle":["There is a queue outside with no pulse.","How bad is it in there?","One of them did the worm, darling. It did not get back up. It is still doing it."],
+"cz_jizzelle2":["The doors are locked and the lights are on. Which is it?","You are turning it into a shelter.","It was always a shelter, darling. People just used to dress better for it."],
+"cz_jizzelle3":["You are pouring one for somebody who isn't here.","On the roof? In this weather?"],
+"cz_jizzelle4":["You have your aunt's shell on. The big one.","How many has she got in there?","Everyone who knocked, darling. She does not own a list. It drives me up the wall, and I love her."],
+"cz_jizzelle5":["I walked into a pole. I am going to say it was a pole.","You can't run it on candles?"],
+"cr_jizzelle":["I got asked for three forms of identity. I only have the one face.","What does it say you are?","It says I am a trip hazard, darling. In these heels, I cannot even argue."],
+"cr_jizzelle2":["What is this? It is just one beep. People are nodding.","Is it any good?","It is number one in the chart, darling. They own the chart. Go before I start liking it."],
+"cr_jizzelle3":["You are standing in an empty parking space.","What have they got against pink?","They said it was a distraction, darling. I said thank you. They said it was not a compliment."],
+"cr_jizzelle4":["Bonjo is in your cloakroom, and he is breathing into a glove.","Uniforms? What do they look like?","Grey, darling. With a flap. I have seen the drawings. I had to be walked round the block."],
+"cr_jizzelle5":["You are chalking my shoes. Why are you chalking my shoes?","I can't dance, Jizzelle.","I know, darling. I have seen you. It works out what you will do next, and you never have a clue either."],
+"cb_jizzelle":["There are men in robes out there arguing about the dress code.","You told them no?","I told them trainers were fine but cults were not, darling. It is on the sign now."],
+"cb_jizzelle2":["Amy is behind your bar and the ice has melted. All of it.","They are eating it? On purpose?","He told them pain is devotion, darling. By now they will be very, very devoted."],
+"cb_jizzelle3":["You have got a pen behind your ear. You are planning something.","Whose names are on it?"],
+"cb_jizzelle4":["There was a light on your ceiling. It was not one of yours.","Who are they looking for?","Everybody who ever danced here, darling. I turned my own lights off for them. I have never done that."],
+"cb_jizzelle5":["You have taken your heels off. I know what that means.","Close for good? You only just opened.","Then I would hate to waste the lights, darling. Stand next to me. Look expensive."],
+"wad1":["There is a big gap in your line of cars. And a smaller one in the fence.","How did they get past you?"],
+"wad2":["You have put the phone down very gently.","Harold is in a bar fight? Harold?"],
+"bigwad_s1":["That thing in the corner is leaking. Is it for sale?","How many times has he dropped it?"],
+"bigwad_s2":["You two have not moved since I came in. What are we listening to?","Does it say which car?"],
+"bigwad_s3":["You are undoing a bolt with your fingers.","What does an enchanted spanner do?"],
+"cz_bigwad":["There is a dead man in that hatchback. He has his seat belt on.","Do any of them want to buy one?","One did. No deposit."],
+"cz_bigwad2":["You have a rope over your shoulder.","Can't he just walk?"],
+"cz_bigwad3":["Harold is hiding in your tyres. I can see the hat.","How many came?","He laid twelve places. They ate the table. I am fond of him. Go."],
+"cz_bigwad4":["You have welded a frying pan to a van.","Will it stop a zombie?","It will stop a bus. It has stopped a bus. My fault. Go."],
+"cz_bigwad5":["You are pacing. The floor is bending.","How did he get up on the roof?"],
+"cr_bigwad":["A car just winked at me and pulled out on its own.","Where do they think they are going?","Away from me. I raised them better."],
+"cr_bigwad2":["Saba is out front counting his bullets.","What does he need from us?","He asked for help. He never asks. So I put my coat on."],
+"cr_bigwad3":["There is something small walking across your bonnet.","What happens if they get back to base?","They know what everybody sings in the car. Nobody should know that."],
+"cr_bigwad4":["She has read your cards on a car battery.","You are just going to stand there and wait for it?"],
+"cr_bigwad5":["You are wearing two different gloves.","A robot yard. How big?","Big enough that Natty smiled. Never seen his teeth before. Take the good jack."],
+"cb_bigwad":["A man in purple is sticking a label on your desk.","Did they have paperwork?","They had a pen. I ate it. Get them off my forecourt."],
+"cb_bigwad2":["Beeb is sitting in your waiting room with his coat on. Indoors.","The last one? What was in it?","He was saving it for his funeral. Get it back. He is not using it yet."],
+"cb_bigwad3":["You have a map on the floor. You are using cars as pins.","How armoured?","I built it. Sorry. The back left wheel is weak. I always leave one. Go."],
+"cb_bigwad4":["Harold has a tea cosy on. He looks lost.","What do goons want with hats?","One of them put it on and started laughing. They could not make him stop. So now they are scared of them."],
+"cb_bigwad5":["You have locked the showroom. You never lock the showroom.","You are coming with me, aren't you?"],
+"drib1":["There is a small explosion coming from under that car.","Dribbles? You had braces and a skateboard last time."],
+"drib2":["You are smiling with only your mouth.","What do you mean, sort of open?"],
+"dribbles_s1":["You are vibrating. Have you had one of Kaya's coffees?","Who told him no?"],
+"dribbles_s2":["You are punching a tyre. Has it done something?","What did they take?"],
+"dribbles_s3":["There are flashing lights out there and nobody looks worried.","Racing him isn't a punishment, Sheriff."],
+"cz_dribbles":["Your whole shop is glowing. I could see it from the hills.","Licking them? What does it taste of?","Batteries! I tried it! I wanted to see what the fuss was about! It is quite nice, cuz!"],
+"cz_dribbles2":["You have a fan strapped to the roof. Pointing backwards.","From the cemetery? What did you put in them?"],
+"cz_dribbles3":["You are eating very fast, Dribbles. Slow down.","What are they after?","They took the bread, cuz! They are just holding it! Like it is going to tell them something!"],
+"cz_dribbles4":["You have painted flames on the flames.","Fastest car wins what?","The lighthouse keeper! I did not think about the prize, cuz! I got excited at fastest car!"],
+"cz_dribbles5":["You are trying to sit still. It looks painful.","How did they get in?"],
+"cr_dribbles":["That car just apologised to me.","What have they done to it?","They took the noise off, cuz! They put it in a drawer! With a label! I found the drawer! I cried!"],
+"cr_dribbles2":["There is a very shiny man outside, on a lead. Who is holding the lead?","I actually think I followed that one. Did I?"],
+"cr_dribbles3":["You have a siren on your head. It is on.","What is it giving people tickets for?"],
+"cr_dribbles4":["You are sleeping in a pile of exhausts.","Can they do that? Build one out of car bits?","They made one out of my old hatchback, cuz! It still pulls to the left! I nearly waved!"],
+"cr_dribbles5":["You have brought a tin opener.","How big is the biggest?","I climbed up it to measure, cuz! It thought I was maintenance! I tightened something! I am sorry!"],
+"cb_dribbles":["There are nine purple cars in your bay and nobody has a wallet out.","What do they want done to them?","Purple! On the purple! With purple bits! I am an artist, cuz! I have got standards! I have got two!"],
+"cb_dribbles2":["I can hear Greebo swearing down that phone. I didn't know he knew those.","Nobody? Not even the police?","I had to have a carrot, cuz! For my breakfast! Like a horse! We have got to save him!"],
+"cb_dribbles3":["You have taken all the seats out. And the doors.","How many people?","All of them! They can sit on each other, cuz! It is a love van now! Do not call it that in front of Jessiah!"],
+"cb_dribbles4":["You are both looking at a drawing of a lorry. One of you is drooling.","How did he find that out?","He sat outside it for nine days and it forgot he was there, cuz! He is like a ninja! A sleepy one!"],
+"cb_dribbles5":["You have got your best goggles on. The gold ones.","Are you scared?","A bit, cuz! But I am scared at two hundred miles an hour, so it cannot keep up! Come on!"]
+};
+/* ==== scn314 end ==== */
+/* ==== cut314 begin ==== */
+/* ---------- update 314 (his ask: "missions need better cutscenes, like when you go to them maybe walking in to the
+   building and its got a awsome cutscene where theyre talking to each other") ----------
+   Taking a job plays a proper scene: the outside of the place with the job's name on it, you walk to the door and in,
+   whoever has the job is busy with something, turns round and meets you, and the two of you talk it over with real
+   camera work (wide shots, over the shoulder, close ups, reactions, slow pushes) and gestures that fit what is said.
+   The lines move on by themselves when the voice is done. A tap (or A / Space) goes to the next line, holding it skips the
+   scene. Later talks in a job get the same cameras and gestures where they happen. The extra lines are in SCENE314. ---------- */
+(function () {
+  if (!window.R3 || !R3.ok || typeof stepCut !== 'function') return;
+  var SC = window.SCENE314 || {}, D = null, wpnBack = null, S3 = window.CUT314 = { get on() { return D; } };
+  function rnd01(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 13) >>> 0) / 4294967296; }
+  function ez(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+
+  /* ================= what is in a room: a coarse block map made once, when the room is built ================= */
+  var KEEP = null, C0 = 0.2, up0 = R3.Mesh.prototype.upload;
+  R3.Mesh.prototype.upload = function () { if (KEEP && this.a && this.a.length) { try { KEEP.push(this.a.slice ? this.a.slice() : this.a); } catch (e) {} } return up0.apply(this, arguments); };
+  function occ(w, d, L) { var nx = Math.ceil(w / C0), nz = Math.ceil(d / C0), ny = 17, g = new Uint8Array(nx * ny * nz);
+    L.forEach(function (a) { for (var i = 0; i + 47 < a.length; i += 48) { var ax = a[i], ay = a[i + 1], az = a[i + 2], bx = a[i + 16] - ax, by = a[i + 17] - ay, bz = a[i + 18] - az, cx = a[i + 32] - ax, cy = a[i + 33] - ay, cz = a[i + 34] - az;
+      var lo = ay + Math.min(0, by, cy), hi = ay + Math.max(0, by, cy); if (hi < 0.12 || lo > 3.4) continue;
+      var n = Math.min(80, Math.ceil(Math.max(Math.hypot(bx, by, bz), Math.hypot(cx, cy, cz)) / 0.17) + 1);
+      for (var u = 0; u <= n; u++) for (var v = 0; v <= n - u; v++) { var s = u / n, t = v / n, y = ay + by * s + cy * t; if (y < 0.12 || y >= 3.4) continue; var ix = Math.floor((ax + bx * s + cx * t) / C0), iz = Math.floor((az + bz * s + cz * t) / C0); if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue; g[(iz * nx + ix) * ny + Math.floor(y / C0)] = 1; } } });
+    return { g: g, nx: nx, ny: ny, nz: nz }; }
+  if (typeof roomMesh === 'function') { var rm0 = roomMesh; roomMesh = function () { var was = KEEP, RM; KEEP = []; try { RM = rm0.apply(this, arguments); if (RM && RM.w && !RM.occ314) RM.occ314 = occ(RM.w, RM.d, KEEP); } finally { KEEP = was; } return RM; }; }
+
+  /* ================= where things can stand and what the camera can see ================= */
+  function roomEnv(RM) { var O = RM.occ314;
+    function solid(x, y, z) { if (x < 0.12 || z < 0.12 || x > RM.w - 0.12 || z > RM.d - 0.12) return true; if (!O || y >= 3.4) return false; var ix = Math.floor(x / C0), iz = Math.floor(z / C0); if (ix < 0 || iz < 0 || ix >= O.nx || iz >= O.nz) return true; return !!O.g[(iz * O.nx + ix) * O.ny + Math.max(0, Math.floor(y / C0))]; }
+    var E = { room: RM, y: function () { return 0; }, solid: solid,
+      free: function (x, z, r) { if (x < 0.55 || z < 0.55 || x > RM.w - 0.55 || z > RM.d - 0.55) return false; var c = interiorCollide(x, z, r); if (c.hit) return false; for (var k = 0; k < 9; k++) { var a = k * 0.785, q = k === 8 ? 0 : r; for (var y = 0.3; y < 1.8; y += 0.4) if (solid(x + Math.sin(a) * q, y, z + Math.cos(a) * q)) return false; } return true; },
+      eye: function (e) { return e[0] > 0.35 && e[2] > 0.35 && e[0] < RM.w - 0.35 && e[2] < RM.d - 0.35 && !solid(e[0], e[1], e[2]) && !solid(e[0] + 0.18, e[1], e[2]) && !solid(e[0] - 0.18, e[1], e[2]) && !solid(e[0], e[1], e[2] + 0.18) && !solid(e[0], e[1], e[2] - 0.18); },
+      see: function (a, b) { var l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(l / 0.1); for (var i = 1; i < n; i++) { if ((1 - i / n) * l < 0.35) break; var q = mix(a, b, i / n); if (solid(q[0], q[1], q[2])) return false; } return true; } };
+    return E; }
+  function cityEnv() { return { y: function (x, z) { return standY(x, z, P.y + 0.7); },
+    free: function (x, z, r) { var y = standY(x, z, P.y + 0.7); return Math.abs(y - P.y) < 0.6 && !collide(x, z, r, y, 1.7).hit; },
+    eye: function (e) { return e[1] > groundY(e[0], e[2]) + 0.3; },
+    see: function (a, b) { return rayBlock(b[0], b[1], b[2], a[0], a[1], a[2]) >= 1; } }; }
+
+  /* ================= the actors ================= */
+  function rigOb(p) { var r = p === P ? RIGS[P.rig || 'cumhead'] : typeof p.rig === 'string' ? RIGS[p.rig] : p.rig; return r || RIGS.cumhead; }
+  function headY(p) { var r = rigOb(p), g = r && r.D; if (r === RIGS.cumhead) return 1.16; var h = r && r.eyeY || (g ? g.lu + g.ll + g.tor + g.neck + 0.16 : 1.55); if (p !== P && bigH(p) > 1) h -= 0.14; return clamp(h * (p.sc || 1), 0.8, 2.6); }
+  var BIGK = null; function bigH(p) { if (!BIGK) { BIGK = [RIGS.cumhead, RIGS.steve]; ['spermaid', 'jizzelle', 'dribbles', 'bigwad'].forEach(function (w) { try { var g = rigOf(w); BIGK.push(typeof g === 'string' ? RIGS[g] : g); } catch (e) {} }); } return BIGK.indexOf(rigOb(p)) >= 0 ? 1.32 : 1; } /* the droplets have big heads: the camera stands further off */
+  function actor(who, p) { return { who: who, p: p, h: headY(p), sp: 0, ph: 0, path: null, face: null, g: 'rest', gt: 0, cur: null, seed: rnd01(who + (p.id || 0)) * 6 }; }
+  function headOf(a) { return [a.p.x, (a.p.y || 0) + a.h, a.p.z]; }
+  /* left arm, right arm: [forward, out, turned in], then the elbows, then lean, twist, roll, head down, head round, head tilt */
+  var GES = {
+    rest: function (t) { return [0.05, 0.1, 0, 0.02, 0.1, 0, 0.25, 0.3, 0, 0, 0, 0, 0, 0]; },
+    talk: function (t) { return [0.15, 0.12, 0, 0.75 + 0.16 * Math.sin(t * 5.1), 0.18, 0.1, 0.45, 1.25 + 0.3 * Math.sin(t * 5.1 + 0.7), 0.03, 0.05 * Math.sin(t * 2.1), 0, 0.02, 0.06 * Math.sin(t * 1.7), 0]; },
+    both: function (t) { var s = Math.sin(t * 4.3); return [0.7 + 0.12 * s, 0.32, 0, 0.7 + 0.12 * Math.sin(t * 4.3 + 0.5), 0.32, 0, 1.15 + 0.2 * s, 1.15 - 0.2 * s, 0.05, 0, 0, 0.02, 0, 0.03 * s]; },
+    point: function (t) { var k = 0.05 * Math.sin(t * 7); return [0.05, 0.12, 0, 1.35 + k, 0.02, 0, 0.3, 0.18, 0.1, -0.12, 0, 0, 0, 0]; },
+    away: function (t) { return [0.05, 0.12, 0, 1.25, 1.05 + 0.06 * Math.sin(t * 3), 0, 0.3, 0.12, 0, -0.18, 0, 0, t < 0.9 ? -0.6 : -0.1, 0]; },
+    shrug: function (t) { var k = t < 1.5 ? ez(t / 0.25) : Math.max(0.15, 1 - (t - 1.5)); return [0.4 * k, 0.12 + 0.5 * k, 0, 0.4 * k, 0.12 + 0.5 * k, 0, 0.3 + 1.2 * k, 0.3 + 1.2 * k, 0, 0, 0, 0.04, 0, 0.14 * k]; },
+    hips: function (t) { return [-0.35, 0.72, 0, -0.35, 0.72, 0, 1.5, 1.5, -0.03, 0.05 * Math.sin(t * 1.3), 0, 0, 0, 0]; },
+    cross: function (t) { return [0.5, 0.0, -0.55, 0.42, 0.0, 0.55, 1.5, 1.5, -0.02, 0, 0, 0.02, 0, 0.05 * Math.sin(t * 0.9)]; },
+    chin: function (t) { return [0.65, 0.0, -0.5, 1.0, 0.0, 0.3, 1.6, 2.2, 0.02, 0, 0, 0.12, 0, 0.1]; },
+    wave: function (t) { return [0.05, 0.12, 0, 2.5, 0.4 + 0.25 * Math.sin(t * 9), 0, 0.3, 0.5, 0, 0, 0, -0.03, 0, 0.08]; },
+    palm: function (t) { return [0.05, 0.12, 0, 1.5, 0.0, 0.45, 0.3, 2.35, 0.05, 0, 0, 0.42, 0, 0]; },
+    cheer: function (t) { var s = Math.abs(Math.sin(t * 6)); return [1.7 + 0.7 * s, 0.4, 0, 1.7 + 0.7 * s, 0.4, 0, 1.1 - 0.7 * s, 1.1 - 0.7 * s, -0.04, 0, 0, -0.08, 0, 0]; },
+    lean: function (t) { return [0.35, 0.2, 0, 0.9 + 0.1 * Math.sin(t * 4), 0.1, 0.1, 0.8, 1.0, 0.2, 0, 0, -0.1, 0, 0]; },
+    busy: function (t) { var s = Math.sin(t * 6); return [0.85 + 0.15 * s, 0.1, 0, 0.85 - 0.15 * s, 0.1, 0, 0.9, 0.9, 0.22, 0.04 * s, 0, 0.3, 0.05 * s, 0]; },
+    pour: function (t) { return [0.9, 0.1, -0.1, 1.1 + 0.1 * Math.sin(t * 2.2), 0.15, 0.3 * Math.sin(t * 2.2), 0.9, 1.0, 0.1, 0, 0, 0.32, 0, 0]; },
+    phone: function (t) { return [0.7, 0.0, -0.5, 1.25, 0.4, 1.1, 1.6, 2.4, 0, 0.1 * Math.sin(t * 0.8), 0, 0.05, 0.15, 0.1]; } };
+  var BUSY = ['busy', 'pour', 'phone', 'busy', 'chin', 'hips'];
+  function setG(a, g) { if (a.g !== g) { a.g = g; a.gt = 0; } }
+  function gestFor(who, s, k) { if (who === 'steve') return 'rest'; var q = /\?\s*$/.test(s), L = ['talk', 'both', 'lean', 'talk', 'hips', 'both'];
+    if (who === 'tb') return ['point', 'both', 'cheer', 'hips'][Math.floor(k * 4)];
+    if (/\b(three|four|five|six|ten|twelve|forty|hundred)\b/i.test(s) && k < 0.5) return 'talk';
+    if (/\b(outside|out there|docks|castle|factory|cemetery|isles|farm|street|road|hills|over there|drive|airport)\b/i.test(s) && k < 0.7) return 'away';
+    if (/\b(you|your)\b/i.test(s) && !q && k < 0.3) return 'point';
+    if (/\b(don't ask|tell me|worst|sorry|cried|crying|terrible|disaster|ashamed)\b/i.test(s) && k < 0.6) return 'palm';
+    if (q) return k < 0.45 ? 'shrug' : k < 0.7 ? 'chin' : 'both';
+    if (/!/.test(s)) return k < 0.4 ? 'cheer' : 'both';
+    return L[Math.floor(k * L.length) % L.length]; }
+  function listenG(a, k) { return a.who === 'steve' ? 'rest' : ['rest', 'cross', 'hips', 'rest', 'chin', 'cross'][Math.floor(k * 6) % 6]; }
+  function poseAct(a, Q) { if (a.sp > 0.25) { poseWalk(Q, a.ph, Math.min(1, a.sp / 1.5), false); return Q; }
+    var c = a.cur; if (!c) return Q; Q.sh[0] = [c[0], c[1], c[2]]; Q.sh[1] = [c[3], c[4], c[5]]; Q.el[0] = c[6]; Q.el[1] = c[7]; Q.lean = c[8]; Q.twist = c[9]; Q.roll = c[10]; Q.hp = c[11]; Q.hy = c[12]; Q.hr = c[13];
+    if (a.p === P) Q.p281 = 1; else Q.grip283 = 0; return Q; }
+  function stepAct(a, dt) { var p = a.p, L = a.path; a.gt += dt; a.ph += dt * a.sp * 2.4;
+    if (L && L.length) { var q = L[0], dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz), v = a.v || 1.8; if (d < v * dt + 0.03) { p.x = q[0]; p.z = q[1]; L.shift(); if (!L.length) { a.path = null; a.sp = 0; } } else { p.x += dx / d * v * dt; p.z += dz / d * v * dt; a.sp = v; p.a += angDiff(p.a, Math.atan2(dx, dz)) * Math.min(1, dt * 9); } }
+    else { a.sp = 0; if (a.face !== null) { var f = typeof a.face === 'number' ? a.face : Math.atan2(a.face.x - p.x, a.face.z - p.z); p.a += angDiff(p.a, f) * Math.min(1, dt * 6); } }
+    if (D && D.env) p.y = D.env.y(p.x, p.z); p.sp = a.sp; p.ph = a.ph; p.vx = p.vz = 0;
+    var T = GES[a.g](a.gt), t = G.t + a.seed, k = Math.min(1, dt * 7); if (!a.cur) a.cur = T.slice(); else for (var i = 0; i < T.length; i++) a.cur[i] += (T[i] - a.cur[i]) * k;
+    if (a.talk) { a.cur[11] += Math.sin(t * 11) * 0.035 * Math.min(1, dt * 30); a.cur[12] += Math.sin(t * 3.7) * 0.012; } else if (a.nod > 0) { a.nod -= dt; a.cur[11] += Math.sin(a.nod * 9) * 0.05; } }
+
+  /* ================= the shots ================= */
+  function shotList(sp, ls, side) { var hs = headOf(sp), hl = headOf(ls), dx = hl[0] - hs[0], dz = hl[2] - hs[2], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, nx = -uz * side, nz = ux * side, gy = sp.p.y || 0, mx = (hs[0] + hl[0]) / 2, mz = (hs[2] + hl[2]) / 2, my = (hs[1] + hl[1]) / 2;
+    function E(bx, by, bz, f, n) { return [bx + ux * f + nx * n, by, bz + uz * f + nz * n]; }
+    var at = [hs[0], hs[1] - 0.02, hs[2]], L = {};
+    var bg = bigH(ls.p), bs = bigH(sp.p); L.ots = { e: E(hl[0], hl[1] + 0.16 * bg, hl[2], 0.85 * bg, 0.62 * bg), e2: E(hl[0], hl[1] + 0.12 * bg, hl[2], 0.7 * bg, 0.68 * bg), at: at, f: 0.74 };
+    L.close = { e: E(hs[0], hs[1] + 0.05, hs[2], 1.2 * bs, 0.62), e2: E(hs[0], hs[1] + 0.03, hs[2], 0.98 * bs, 0.5), at: at, f: 0.66 };
+    L.mid = { e: E(hs[0], hs[1] - 0.12, hs[2], 1.45, 1.35), e2: E(hs[0], hs[1] - 0.12, hs[2], 1.6, 1.0), at: [hs[0], hs[1] - 0.24, hs[2]], f: 0.84 };
+    L.low = { e: E(hs[0], gy + 0.62, hs[2], 1.15, 0.85), e2: E(hs[0], gy + 0.72, hs[2], 1.0, 0.75), at: [hs[0], hs[1] - 0.05, hs[2]], f: 0.86 };
+    L.side = { e: E(hs[0], hs[1] - 0.02, hs[2], 0.85 * bs, 1.25), e2: E(hs[0], hs[1] - 0.02, hs[2], 1.1 * bs, 1.05), at: at, f: 0.68 };
+    L.two = { e: E(mx, my - 0.12, mz, -0.35, 2.3 + d * 0.3), e2: E(mx, my - 0.08, mz, 0.35, 2.2 + d * 0.3), at: [mx, my - 0.12, mz], f: 0.9 };
+    L.two2 = { e: E(mx, my + 0.55, mz, 1.0, 2.2), e2: E(mx, my + 0.45, mz, 1.3, 1.9), at: [mx, my - 0.22, mz], f: 0.9 };
+    L.high = { e: E(mx, gy + 2.75, mz, 1.5, 2.6), e2: E(mx, gy + 2.6, mz, 1.2, 2.4), at: [mx, my - 0.35, mz], f: 0.92 };
+    return L; }
+  function pedIn(e, at, skip) { var x0 = e[0], z0 = e[2], dx = at[0] - x0, dz = at[2] - z0, l = Math.hypot(dx, dz) || 1, id = D && D.inside || null; for (var i = 0; i < PEDS.length; i++) { var p = PEDS[i]; if ((p.inside || null) !== id || skip.indexOf(p) >= 0 || p.inVeh) continue; var t = ((p.x - x0) * dx + (p.z - z0) * dz) / l; if (t < 0 || t > l - 0.2) { if (Math.hypot(p.x - x0, p.z - z0) < 0.45) return true; continue; } if (Math.abs((p.x - x0) * dz - (p.z - z0) * dx) / l < 0.32) return true; } return false; }
+  function okShot(s, sp, ls, env) { var hs = headOf(sp); return env.eye(s.e) && env.eye(s.e2) && env.see(s.e, hs) && env.see(s.e2, hs) && !pedIn(s.e, hs, [sp.p, ls.p]) && Math.hypot(s.e[0] - ls.p.x, s.e[2] - ls.p.z) > 0.55 && Math.hypot(s.e2[0] - sp.p.x, s.e2[2] - sp.p.z) > 0.6; }
+  var ORDER = ['ots', 'close', 'mid', 'side', 'ots', 'low', 'two', 'close', 'mid', 'two2', 'side', 'ots', 'close', 'high'];
+  function cutTo(sp, ls, want) { if (!sp || !ls) return; var k, best = null, bs = D.side; for (var r = 0; r < 2 && !best; r++) { var sd = r ? -D.side : D.side, L = shotList(sp, ls, sd), names = want.concat(ORDER.slice(D.oi % ORDER.length), ORDER); for (var i = 0; i < names.length; i++) { k = names[i]; if (k === D.last && names.length > i + 1 && i < names.length - 2) continue; if (okShot(L[k], sp, ls, D.env)) { best = L[k]; bs = sd; break; } } }
+    D.oi++; S3.cuts = (S3.cuts || 0) + 1; if (!best) { S3.bad = (S3.bad || 0) + 1; var hs = headOf(sp), Lf = shotList(sp, ls, D.side); best = Lf.ots; if (D.env.room) { ['e', 'e2'].forEach(function (q) { best[q][0] = clamp(best[q][0], 0.4, D.env.room.w - 0.4); best[q][2] = clamp(best[q][2], 0.4, D.env.room.d - 0.4); }); } k = 'ots'; }
+    D.last = k; D.shot = { s: best, t: 0, d: 6, k: k, sp: sp, r: best.at[1] - headOf(sp)[1] }; }
+  function useShot(dt) { var S = D.shot; if (!S) return; S.t += dt; var k = Math.min(1, S.t / S.d), e = mix(S.s.e, S.s.e2, k * (2 - k)), t = G.t; CAM.x = e[0] + Math.sin(t * 0.9) * 0.008; CAM.y = e[1] + Math.sin(t * 1.3) * 0.008; CAM.z = e[2] + Math.cos(t * 0.8) * 0.008; CAM.at = S.s.at2 ? mix(S.s.at, S.s.at2, ez(k)) : S.s.at; CAM.snap = 1; D.fov = S.s.f2 ? S.s.f + (S.s.f2 - S.s.f) * k : S.s.f; }
+  var sc0 = R3.setCam; R3.setCam = function (e, at, f, u) { if (D && D.fov && G.cut && G.mode === 'play' && e && e[0] === CAM.x && e[2] === CAM.z) arguments[2] = f = D.fov; return sc0.apply(this, arguments); };
+  /* a warm lamp on the two of them and a red one behind, so nobody talks in the dark */
+  var sn0 = R3.scene; R3.scene = function (o) { if (D && D.env && D.env.room && D.key && G.cut && o) { var K = D.key, dark = o.amb[0] + o.amb[1] + o.amb[2] < 1.15; o = Object.assign({}, o, { lights: [{ x: K[0], y: 2.5, z: K[1], r: 5.5, c: [0.98, 0.96, 1], k: 0.95 }, { x: CAM.x, y: CAM.y + 0.5, z: CAM.z, r: 5, c: [1, 0.96, 0.93], k: dark ? 0.85 : 0.3 }, { x: K[2], y: 2.0, z: K[3], r: 4.5, c: [1, 0.25, 0.22], k: 0.7 }].concat(o.lights || []), amb: [o.amb[0] * 1.12 + 0.05, o.amb[1] * 1.12 + 0.05, o.amb[2] * 1.12 + 0.05] }); } return sn0.call(this, o); };
+
+  /* ================= the scene ================= */
+  function partner(who) { return D.act.filter(function (a) { return a.who === who; })[0]; }
+  function lineDur(who, s) { var k = typeof voiceKey === 'function' ? voiceKey(who, s) : '', d = !SV.voiceOff && window.CCNVOICE && CCNVOICE[k] && window.CCNVDUR && CCNVDUR[k]; if (s === '...') return 1.5; if (who === 'tb') return Math.max(3.2, s.length * 0.095); return d ? d + 0.3 : Math.max(2.1, s.length * 0.062 + 0.8); }
+  function onLine() { var C = G.cut, L = C.lines[C.i]; if (!L) return; D.i = C.i; D.lt = 0; D.ld = lineDur(L[0], L[1]); D.cut2 = 0; var me = D.act[0], sp = partner(L[0]) || (L[0] === 'cumhead' ? me : D.act[1]) || me, k = rnd01(D.id + C.i + L[1]);
+    D.sp = sp; var ls = sp === me ? partner(D.prev) || D.act[1] || me : me; if (ls === sp) ls = D.act[1] || me; D.ls = ls; if (L[0] !== 'cumhead') D.prev = L[0];
+    D.act.forEach(function (a, i) { a.talk = a === sp ? 1 : 0; if (a === sp) { a.g = '_'; setG(a, gestFor(L[0], L[1], k)); a.face = ls.p; } else { setG(a, listenG(a, rnd01(D.id + a.who + C.i))); a.face = sp.p; if (k > 0.45) a.nod = 0.9; } });
+    if (D.ph === 'talk') { var n = C.lines.length; cutTo(sp, ls, C.i === n - 1 && n > 2 ? ['low', 'close'] : L[1].length < 34 ? ['close', 'side'] : []); } }
+  function first() { var C = G.cut, L = C.lines[C.i = 0]; quiet(); subtitle(CAST[L[0]] ? CAST[L[0]].name : L[0], L[1], 99); C.who = L[0]; window.__press286 = true; try { voiceLine(L[0], L[1]); } finally { window.__press286 = false; } }
+  function quiet() { ['line', 'bark'].forEach(function (k) { if (VOX[k]) { try { VOX[k].pause(); } catch (e) {} VOX[k] = null; } }); }
+  function next() { if (VOX.line) { try { VOX.line.pause(); } catch (e) {} } var C = G.cut; if (C.d314 && C.i >= C.lines.length - 1) { bye(); return; } cutNext(); if (G.cut === C) onLine(); else if (D && !G.cut) drop(); }
+  function bye() { D.ph = 'bye'; D.t = 0; G.sub = null; D.act.forEach(function (a) { a.talk = 0; setG(a, 'rest'); a.nod = 0.8; }); var B = D.act[1]; if (B && B.p !== P) cutTo(B, D.act[0], ['two', 'two2', 'high', 'mid']); if (D.back) { D.act[0].v = 2.0; D.act[0].path = D.back.slice(); } }
+  function finish() { var X = D, C = G.cut; drop(); G.cut = null; G.sub = null; if (VOX.line) { try { VOX.line.pause(); } catch (e) {} VOX.line = null; } if (X.inside && G.interior) leaveShop(); if (X.gone) PEDS = PEDS.filter(function (p) { return X.gone.indexOf(p) < 0; }); CAM.snap = 1; CAM.pit = -0.16; if (C && C.done) C.done(); else if (MS) nextStepSoon(); }
+  function drop() { if (D) { D.act.forEach(function (a) { if (a.p === P) return; if (a.pose0 !== undefined) a.p.pose = a.pose0; }); if (D.away) D.away.forEach(function (p) { if (PEDS.indexOf(p) < 0) PEDS.push(p); }); } D = null; if (wpnBack !== null && P) { if (P.wpn === 'fists') P.wpn = wpnBack; wpnBack = null; } }
+  function hands() { if (P.wpn && P.wpn !== 'fists') { wpnBack = P.wpn; P.wpn = 'fists'; } P.aim = 0; P.target = null; }
+  function mine(a) { var p = a.p; if (p === P) return; a.pose0 = p.pose; p.pose = function (Q) { return poseAct(a, Q); }; }
+
+  /* the way across a room: squares of the floor, nearest way round the furniture */
+  function route(env, x0, z0, x1, z1) { var q = 0.3, RM = env.room, nx = Math.ceil(RM.w / q), nz = Math.ceil(RM.d / q), from = new Int32Array(nx * nz).fill(-1), ok = {}; function id(x, z) { return clamp(Math.floor(z / q), 0, nz - 1) * nx + clamp(Math.floor(x / q), 0, nx - 1); } function fr(i) { if (ok[i] === undefined) { var x = (i % nx + 0.5) * q, z = (Math.floor(i / nx) + 0.5) * q; ok[i] = z < 1.6 && Math.abs(x - RM.w / 2) < 0.7 || env.free(x, z, 0.24); } return ok[i]; }
+    var s = id(x0, z0), e = id(x1, z1), Q = [s], h = 0; from[s] = s; ok[e] = true; while (h < Q.length && from[e] < 0) { var c = Q[h++], cx = c % nx, cz = Math.floor(c / nx); for (var k = 0; k < 8; k++) { var ax = cx + [1, -1, 0, 0, 1, 1, -1, -1][k], az = cz + [0, 0, 1, -1, 1, -1, 1, -1][k]; if (ax < 0 || az < 0 || ax >= nx || az >= nz) continue; var n = az * nx + ax; if (from[n] >= 0 || !fr(n)) continue; if (k > 3 && (!fr(cz * nx + ax) || !fr(az * nx + cx))) continue; from[n] = c; Q.push(n); } }
+    if (from[e] < 0) return null; var L = [[x1, z1]], c2 = from[e]; while (c2 !== s && L.length < 400) { L.unshift([(c2 % nx + 0.5) * q, (Math.floor(c2 / nx) + 0.5) * q]); c2 = from[c2]; }
+    function clear(a, b) { var l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(l / 0.15); for (var i = 1; i < m; i++) if (!fr(id(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m))) return false; return true; }
+    var O = [], a = [x0, z0], i = 0; while (i < L.length) { var j = L.length - 1; while (j > i && !clear(a, L[j])) j--; O.push(L[j]); a = L[j]; i = j + 1; } return O; }
+  function len(L, x, z) { var s = 0; L.forEach(function (q) { s += Math.hypot(q[0] - x, q[1] - z); x = q[0]; z = q[1]; }); return s; }
+
+  /* where the two of them stand: at the counter if it's their counter, or out on the floor, wherever the cameras have room */
+  function staged(env, kp, id) { var RM = env.room, me = { p: { x: 0, z: 0, y: 0 }, h: headY(P) }, him = { p: { x: 0, z: 0, y: 0 }, h: headY(kp) }, out = [], h = rnd01(id), others = PEDS.filter(function (p) { return p.inside === D.inside && p !== kp; });
+    function busyAt(x, z) { return others.some(function (p) { return Math.hypot(p.x - x, p.z - z) < 0.95; }); }
+    function rate(ax, az, bx, bz) { me.p.x = ax; me.p.z = az; him.p.x = bx; him.p.z = bz; var n = 0, bestS = 1, bn = -1; [1, -1].forEach(function (sd) { var L1 = shotList(him, me, sd), L2 = shotList(me, him, -sd), c = 0; ['ots', 'close', 'mid', 'side', 'low', 'two', 'two2', 'high'].forEach(function (k) { if (okShot(L1[k], him, me, env)) c += 1; if (okShot(L2[k], me, him, env)) c += 1; }); if (c > bn) { bn = c; bestS = sd; } n = Math.max(n, c); }); return [n, bestS]; }
+    if (kp.keeper || kp.counter314) { for (var r = 1.7; r < 3.3; r += 0.2) for (var a = -5; a <= 5; a++) { var th = Math.atan2(RM.w / 2 - kp.x, RM.d / 2 - kp.z) + a * 0.18, x = kp.x + Math.sin(th) * r, z = kp.z + Math.cos(th) * r; if (!env.free(x, z, 0.3) || busyAt(x, z)) continue; var q = rate(x, z, kp.x, kp.z); if (q[0] >= 5) out.push({ s: q[0] + (h < 0.45 ? 4 : -2) - r * 1.5 - Math.abs(a) * 0.2, a: [x, z], b: [kp.x, kp.z], side: q[1], counter: 1 }); } out.sort(function (m, n) { return n.s - m.s; }); out = out.slice(0, 1); }
+    var pts = [], gx, gz; for (gx = 1; gx < RM.w - 0.8; gx += 0.6) for (gz = 1.8; gz < RM.d - 0.8; gz += 0.6) if (env.free(gx, gz, 0.3) && !busyAt(gx, gz)) pts.push([gx, gz]);
+    pts.sort(function (m, n) { return rnd01(id + m[0].toFixed(1) + m[1].toFixed(1)) - rnd01(id + n[0].toFixed(1) + n[1].toFixed(1)); }); var tried = 0;
+    for (var i = 0; i < pts.length && tried < 46; i++) { var A = pts[i]; for (var k = 0; k < 6; k++) { var t2 = k * 1.047 + h * 6, bx = A[0] + Math.sin(t2) * 1.65, bz = A[1] + Math.cos(t2) * 1.65; if (!env.free(bx, bz, 0.3) || busyAt(bx, bz) || !env.see([A[0], 1.4, A[1]], [bx, 1.4, bz])) continue; tried++; var q2 = rate(A[0], A[1], bx, bz); if (q2[0] < 5) continue; var dd = Math.hypot(A[0] - RM.w / 2, A[1] - 0.8), dk = Math.hypot(bx - kp.x, bz - kp.z); out.push({ s: q2[0] - Math.max(0, 2.6 - dd) * 1.6 - Math.max(0, dd - 7) * 0.5 - Math.min(4, dk * 0.25), a: A, b: [bx, bz], side: q2[1] }); break; } }
+    out.sort(function (m, n) { return n.s - m.s; }); return out[0] || null; }
+
+  function vehIn(e, at) { if (e[1] - P.y > 3.5) return false; var dx = at[0] - e[0], dz = at[2] - e[2], l = Math.hypot(dx, dz) || 1; return VEH.some(function (v) { if (v.dead && !v.x) return false; var t = ((v.x - e[0]) * dx + (v.z - e[2]) * dz) / l; if (t < -3 || t > l + 1) return false; return Math.abs((v.x - e[0]) * dz - (v.z - e[2]) * dx) / l < 2.6; }); }
+  /* outside: the building, the name of the job, and you going in */
+  function outside(m, b, then) { var d = doorOf(b), gy = groundY(d.x, d.z), n = [Math.sin(d.a), Math.cos(d.a)], s = [n[1], -n[0]], best = null, h = rnd01(m.id + 'o'), hop = Math.min(6, Math.max(3.2, (b.h || 8) * 0.45)); D.ph = 'out'; D.t = 0; D.then = then; D.away = PEDS.filter(function (p) { return !p.inside && p.who && !p.inVeh && !p.mission && D.who.indexOf(p.who) >= 0 && Math.hypot(p.x - d.x, p.z - d.z) < 60; }); PEDS = PEDS.filter(function (p) { return D.away.indexOf(p) < 0; });
+    var me = D.act[0], l = Math.hypot(P.x - d.x, P.z - d.z); me.v = clamp(l / 2.3, 1.5, 2.6); me.path = [[d.x + n[0] * 0.3, d.z + n[1] * 0.3], [d.x - n[0] * 0.5, d.z - n[1] * 0.5]]; me.face = d.a + Math.PI;
+    var T = [[11, 5, 1.0], [11, -5, 1.0], [9, 4, 2.6], [9, -4, 2.6], [8, 1.5, 1.3], [7, -2, 1.4], [6, 3, 1.6], [6, -3, 1.6], [5, 0, 2]]; if (h > 0.5) T.unshift([12, -3, 4.2], [12, 3, 4.2]); if (h > 0.25 && h < 0.75) T.reverse(), T.sort(function (a, c) { return c[0] - a[0]; });
+    for (var i = 0; i < T.length && !best; i++) { var q = T[i], e = [d.x + n[0] * q[0] + s[0] * q[1], 0, d.z + n[1] * q[0] + s[1] * q[1]]; e[1] = Math.max(gy, groundY(e[0], e[2])) + q[2]; if (rayBlock(d.x + n[0] * 0.4, gy + 1.6, d.z + n[1] * 0.4, e[0], e[1], e[2]) < 1 || rayBlock(P.x, P.y + 1.4, P.z, e[0], e[1], e[2]) < 1 || collide(e[0], e[2], 0.3, e[1] - 0.5, 1).hit || vehIn(e, [d.x, 0, d.z])) continue; best = e; }
+    if (!best) best = [d.x + n[0] * 6, gy + 2.2, d.z + n[1] * 6]; var e2 = mix(best, [d.x, best[1], d.z], 0.2); D.shot = { s: { e: best, e2: e2, at: [d.x, gy + hop, d.z], at2: [d.x, gy + 1.7, d.z], f: 0.95, f2: 0.8 }, t: 0, d: 3.2, k: 'out' }; D.card = { t: m.title, s: (CAST[m.who] ? CAST[m.who].name : '') + (D.place ? '  ·  ' + D.place : '') }; }
+  function inside(m, id, lines) { G.fade = 0; enterShop(id); G.fade = 1.0; try { sfx.play('door'); } catch (e) {} var RM = G.interior.RM, env = D.env = roomEnv(RM), me = D.act[0], giver = D.who[0]; D.inside = id; D.card2 = 0;
+    var kp = PEDS.filter(function (p) { return p.inside === id && (p.who === giver || p.cutWho === giver) && !p.dead; })[0]; if (!kp) { kp = makePed({ x: RM.w / 2, z: RM.d * 0.6, a: Math.PI, who: giver, rig: giver === 'steve' ? 'steve' : rigOf(giver), state: 'idle', keep: 1 }); kp.inside = id; }
+    kp.god = 1; kp.fixY = undefined; kp.pole253 = null; kp.y = 0; var ST = staged(env, kp, m.id); if (!ST) ST = { a: [RM.w / 2, Math.min(3.4, RM.d / 2)], b: [RM.w / 2, Math.min(5.1, RM.d / 2 + 1.7)], side: 1 }; D.side = ST.side; D.st = ST;
+    function takeOver(p, who) { var a = actor(who, p); p.cutWho = who; p.ctl = function () {}; p.state = 'idle'; D.act.push(a); mine(a); return a; }
+    /* he is somewhere near where you'll meet, with his back half turned, getting on with something */
+    var him = takeOver(kp, giver), bx = ST.b[0], bz = ST.b[1], k = rnd01(m.id + 'b'); if (!ST.counter) { var home = null; for (var i = 0; i < 40 && !home; i++) { var a2 = rnd01(m.id + 'h' + i) * 6.28, r2 = 1.0 + rnd01(m.id + 'r' + i) * 1.6, hx = bx + Math.sin(a2) * r2, hz = bz + Math.cos(a2) * r2; if (Math.hypot(hx - ST.a[0], hz - ST.a[1]) < 1.6 || !env.free(hx, hz, 0.3)) continue; var rt = route(env, hx, hz, bx, bz); if (rt && len(rt, hx, hz) < 4) home = [hx, hz, rt]; } if (home) { kp.x = home[0]; kp.z = home[1]; him.go = home[2]; } else { kp.x = bx; kp.z = bz; } }
+    kp.a = Math.atan2(RM.w / 2 - kp.x, 1 - kp.z) + (k < 0.5 ? 1.9 : -1.9); him.face = kp.a; setG(him, giver === 'steve' ? 'rest' : BUSY[Math.floor(rnd01(m.id + 'g') * BUSY.length)]);
+    D.who.slice(1).forEach(function (w, j) { var ex = PEDS.filter(function (p) { return p.inside === id && p.who === w && !p.dead && p !== kp; })[0], sp = null, dx = bx - ST.a[0], dz = bz - ST.a[1], l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; for (var i = 0; i < 26 && !sp; i++) { var sd = i % 2 ? D.side : -D.side, f = -0.2 - (i >> 2) * 0.22 * (i & 2 ? 1 : -1), o = 1.0 + (i >> 3) * 0.25 + j * 0.9, x = bx + dx * f - dz * o * sd, z = bz + dz * f + dx * o * sd; if (env.free(x, z, 0.26) && Math.hypot(x - ST.a[0], z - ST.a[1]) > 1.1) sp = [x, z]; } if (!sp) { for (var q = 0; q < 60 && !sp; q++) { var a3 = q * 0.7, r3 = 1.1 + q * 0.03, x3 = bx + Math.sin(a3) * r3, z3 = bz + Math.cos(a3) * r3; if (env.free(x3, z3, 0.26) && Math.hypot(x3 - ST.a[0], z3 - ST.a[1]) > 1.1) sp = [x3, z3]; } } sp = sp || [bx + 0.9, bz];
+      var p = ex; if (!p) { p = makePed({ x: sp[0], z: sp[1], who: w, rig: w === 'steve' ? 'steve' : rigOf(w), state: 'idle', keep: 1 }); p.inside = id; } p.god = 1; p.x = sp[0]; p.z = sp[1]; p.y = 0; p.fixY = undefined; var a = takeOver(p, w); a.face = kp; p.a = Math.atan2(kp.x - p.x, kp.z - p.z); setG(a, 'cross'); });
+    P.x = RM.w / 2; P.z = 0.75; P.y = 0; P.a = 0; me.path = route(env, P.x, P.z, ST.a[0], ST.a[1]) || [[ST.a[0], ST.a[1]]]; D.back = route(env, ST.a[0], ST.a[1], RM.w / 2, 0.9); var L = len(me.path, P.x, P.z); while (L > 8.5 && me.path.length > 1) { P.x = me.path[0][0]; P.z = me.path[0][1]; me.path.shift(); L = len(me.path, P.x, P.z); } if (L > 7) { var q0 = me.path[0], l0 = Math.hypot(q0[0] - P.x, q0[1] - P.z), c0 = Math.min(l0 - 0.5, L - 7); if (c0 > 0) { P.x += (q0[0] - P.x) / l0 * c0; P.z += (q0[1] - P.z) / l0 * c0; } } L = len(me.path, P.x, P.z); me.v = clamp(L / 2.7, 1.5, 2.5); me.face = kp; me.sp = 0; P.a = Math.atan2(me.path[0][0] - P.x, me.path[0][1] - P.z);
+    D.key = [(ST.a[0] + bx) / 2, (ST.a[1] + bz) / 2, bx + (bx - ST.a[0]) * 0.9, bz + (bz - ST.a[1]) * 0.9];
+    /* first shot inside: past him, to you coming through the door */
+    D.ph = 'in'; D.t = 0; D.started = 0; var best = null, bs = -1, hk = [kp.x, him.h, kp.z], hp = [P.x, me.h, P.z], ea = [ST.a[0], me.h, ST.a[1]]; for (var ci = 0; ci < 150; ci++) { var ex2 = 0.6 + rnd01(m.id + 'cx' + ci) * (RM.w - 1.2), ez2 = 0.8 + rnd01(m.id + 'cz' + ci) * (RM.d - 1.4), ey = [1.35, 1.7, 2.3, 2.75][ci % 4], e = [ex2, ey, ez2]; if (!env.eye(e)) continue; var d1 = Math.hypot(ex2 - hk[0], ez2 - hk[2]), d2 = Math.hypot(ex2 - ea[0], ez2 - ea[2]), d3 = Math.hypot(ex2 - hp[0], ez2 - hp[2]); if (d1 < 1.1 || d2 < 1.4 || d3 < 1.4) continue; var s2 = 0; if (env.see(e, hk)) s2 += 3; if (env.see(e, hp)) s2 += 3; if (env.see(e, ea)) s2 += 3; var a4 = Math.atan2(hk[0] - ex2, hk[2] - ez2), a5 = Math.atan2(hp[0] - ex2, hp[2] - ez2), sp2 = Math.abs(angDiff(a4, a5)); if (sp2 > 1.15) s2 -= (sp2 - 1.15) * 4; if (d3 > 5) s2 += 0.5; s2 -= Math.max(0, Math.max(d1, d3) - 8) * 0.4; if (pedIn(e, hk, [kp])) s2 -= 1.5; if (s2 > bs) { bs = s2; best = e; } }
+    if (!best) best = [RM.w / 2 + 1.5, 2.3, Math.min(RM.d - 1, 6)]; var am = mix(hk, hp, 0.5), am2 = mix(hk, ea, 0.5); D.shot = { s: { e: best, e2: mix(best, [am2[0], best[1], am2[2]], 0.1), at: [am[0], 1.15, am[2]], at2: [am2[0], 1.2, am2[2]], f: 1.05, f2: 0.92 }, t: 0, d: 3.4, k: 'in' }; }
+  /* somewhere with no room to go into (Steve at the gate): the same, out in the open */
+  function open(m) { var env = D.env = cityEnv(), me = D.act[0], a0 = P.a, best = null; for (var i = 0; i < 16 && !best; i++) { var a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, x = P.x + Math.sin(a) * 1.8, z = P.z + Math.cos(a) * 1.8, x0 = P.x - Math.sin(a) * 4, z0 = P.z - Math.cos(a) * 4; if (env.free(x, z, 0.35) && env.free(x0, z0, 0.35) && env.free((x0 + P.x) / 2, (z0 + P.z) / 2, 0.35)) best = [x, z, x0, z0, a]; } if (!best) best = [P.x + Math.sin(a0) * 1.8, P.z + Math.cos(a0) * 1.8, P.x, P.z, a0];
+    var B = [P.x, P.z]; D.gone = []; D.who.forEach(function (w, j) { var x = best[0], z = best[1]; if (j) { var c = Math.cos(best[4]), s = Math.sin(best[4]); x += c * 1.1 * j + s * 0.2; z += -s * 1.1 * j + c * 0.2; } var p = makePed({ x: x, z: z, who: w, rig: w === 'steve' ? 'steve' : rigOf(w), state: 'idle', keep: 1 }); p.cutWho = w; p.god = 1; p.ctl = function () {}; p.a = best[4] + Math.PI; D.gone.push(p); var ac = actor(w, p); ac.face = P; D.act.push(ac); mine(ac); });
+    P.x = best[2]; P.z = best[3]; me.path = [B]; me.v = 1.9; me.face = D.act[1].p; D.side = rnd01(m.id) < 0.5 ? 1 : -1; D.ph = 'in'; D.t = 0; D.started = 0; var h = [best[0], P.y + 1.4, best[1]], n = [Math.sin(best[4]), Math.cos(best[4])]; var e = null; [[3.2, 1.6, 0.7], [3.2, -1.6, 0.7], [2.2, 2.6, 1.5], [2.2, -2.6, 1.5], [0, 4, 1.8], [0, -4, 1.8]].some(function (q) { var v = [best[0] + n[0] * q[0] + n[1] * q[1], P.y + q[2], best[1] + n[1] * q[0] - n[0] * q[1]]; if (env.eye(v) && env.see(v, h)) { e = v; return true; } }); e = e || [best[0] + n[0] * 3, P.y + 2.4, best[1] + n[1] * 3];
+    D.shot = { s: { e: e, e2: mix(e, [h[0], e[1], h[2]], 0.12), at: [h[0], P.y + 1.3, h[2]], at2: [(h[0] + B[0]) / 2, P.y + 1.25, (h[2] + B[1]) / 2], f: 1.0, f2: 0.9 }, t: 0, d: 3.4, k: 'in' }; D.card = { t: m.title, s: CAST[m.who] ? CAST[m.who].name : '' }; }
+
+  /* the job's own lines with the new ones woven in */
+  function weave(m, L) { var X = SC[m.id], me = window.ONL && ONL.on && ONL.me && ONL.me.char; if (!X || me && me !== 'cumhead') return L; var out = [], g = 0, at = m.id === 'b3' ? 2 : 1, end = L.length; if (L[0][0] === 'cumhead') return L; if (L[end - 1][0] === 'cumhead') end--;
+    out.push(['cumhead', X[0]]); for (var i = 0; i < end; i++) { out.push(L[i]); if (L[i][0] !== 'cumhead') { g++; if (g === at) out.push(['cumhead', X[1]]); } } if (X[2]) out.push([m.who === 'tb' || m.who === 'steve' ? 'lab' : m.who, X[2]]); for (; end < L.length; end++) out.push(L[end]); return out; }
+  S3.weave = weave;
+  function begin(m, s) { if (P.state !== 'foot' || P.swim || G.guest || typeof coopLab === 'function' && coopLab() || window.DIR198 || SV.plainCuts) return false; var pl = placeOf(m.at); if (!pl || Math.hypot(pl.x - P.x, pl.z - P.z) > 16 || G.interior) return false;
+    var id = (m.at || '').split(':'), shop = id[0] === 'shop' && SHOPS[id[1]] && SHOPS[id[1]].b ? id[1] : null, lines = weave(m, s.lines.map(function (l) { return [l[0], typeof l[1] === 'function' ? l[1]() : l[1]]; })), who = []; lines.forEach(function (l) { if (l[0] !== 'cumhead' && who.indexOf(l[0]) < 0) who.push(l[0]); }); if (!who.length) return false; if (who.indexOf(m.who) > 0) { who.splice(who.indexOf(m.who), 1); who.unshift(m.who); }
+    hands(); quiet(); G.sub = null; G.big = null; G.seat = null; P.sp = 0; D = { id: m.id, m: m, act: [actor('cumhead', P)], who: who, side: 1, oi: Math.floor(rnd01(m.id + 's') * ORDER.length), last: null, ph: '', t: 0, prev: who[0], hold: 0, place: shop ? SHOPS[shop].name || SHOPS[shop].n || '' : '' }; G.cut = { lines: lines, i: -1, d314: 1 };
+    try { if (shop) { D.env = cityEnv(); if (m.party304) inside(m, shop, lines); else outside(m, SHOPS[shop].b, function () { inside(m, shop, lines); }); } else open(m); } catch (e) { if (window.console) console.warn('cut314', e); S3.err = String(e && e.stack || e); drop(); G.cut = null; if (G.interior) leaveShop(); return false; }
+    return true; }
+  var si0 = stepInit; stepInit = function (s) { if (s && s.t === 'talk' && MS && MS.i === 0 && s.lines && s.lines.length && begin(MS.m, s)) { G.objective = null; return; } return si0.apply(this, arguments); };
+
+  /* any other talk on foot: the same cameras and gestures, where they stand */
+  function lateStage(C) { if (C.old314) return false; if (P.state !== 'foot' || P.swim || window.DIR198 || G.guest || typeof coopLab === 'function' && coopLab() || SV.plainCuts) { C.old314 = 1; return false; } var L = [], id = G.interior ? G.interior.id : null; C.lines.forEach(function (l) { if (l[0] === 'cumhead' || L.some(function (q) { return q.cutWho === l[0]; })) return; var p = PEDS.filter(function (q) { return q.cutWho === l[0] && !q.dead && (q.inside || null) === id && Math.hypot(q.x - P.x, q.z - P.z) < 7; })[0]; if (p) L.push(p); }); if (!L.length) { C.old314 = 1; return false; }
+    hands(); D = { id: (G.mission ? G.mission.id : 'x') + C.lines[0][1], act: [actor('cumhead', P)], who: [], late: 1, side: rnd01(C.lines[0][1]) < 0.5 ? 1 : -1, oi: Math.floor(rnd01(C.lines[0][1] + 'o') * ORDER.length), ph: 'talk', t: 0, hold: 0, prev: L[0].cutWho, inside: null, env: G.interior ? roomEnv(G.interior.RM) : cityEnv() }; D.see = id; if (id) { D.key = [(P.x + L[0].x) / 2, (P.z + L[0].z) / 2, L[0].x, L[0].z]; } L.forEach(function (p) { var a = actor(p.cutWho, p); a.face = P; D.act.push(a); mine(a); }); D.act[0].face = L[0]; D.insideId = id; onLine(); D.inside = null; return true; }
+
+  var sc1 = stepCut; stepCut = function (dt) { var C = G.cut; if (!C) return;
+    if (D && !C.d314 && !D.late) drop(); if (!D && !C.d314 && !lateStage(C)) return oldCut(C, dt); if (!D) return sc1.apply(this, arguments);
+    D.t += dt; D.lt = (D.lt || 0) + dt; var dn = KIT.held('a') || KIT.held('x') || KIT.ptr && KIT.ptr.down, tap = (KIT.pressed('a') || KIT.pressed('x') || KIT.pressed('y') || KIT.ptr && KIT.ptr.tap) && D.lt > 0.25;
+    if (!dn) D.armed = 1; if (!D.armed) dn = tap = false; D.hold = dn ? D.hold + dt : 0; if (D.hold > 1.1 && !D.skip) { D.skip = 1; if (C.d314) { D.ph = 'end'; D.t = 0; G.fade = Math.max(G.fade, 0); } else { while (G.cut === C && C.i < C.lines.length) cutNext(); if (VOX.line) VOX.line.pause(); drop(); return; } }
+    D.act.forEach(function (a) { stepAct(a, dt); });
+    if (D.ph === 'out') { useShot(dt); var gone = !D.act[0].path; if (D.t > 2.5 || gone && D.t > 1.6 || tap) G.fade = Math.max(G.fade, Math.min(1, (D.out = (D.out || 0) + dt * (tap ? 9 : 3)))); if (D.out >= 1 || tap) { var f = D.then; D.then = null; D.out = 0; try { f(); } catch (e) { S3.err = String(e && e.stack || e); if (window.console) console.warn('cut314', e); D.inside = G.interior ? G.interior.id : null; D.ph = 'end'; D.t = 0; } } return; }
+    if (D.ph === 'in') { useShot(dt); var him = D.act[1]; if (!D.started && D.t > (D.back === undefined ? 0.7 : 0.9)) { D.started = 1; first(); onLine(); if (him) { him.face = him.p.a; } D.turn = D.t + 0.45; setG(D.act[0], 'rest'); }
+      if (D.turn && D.t > D.turn && him) { D.turn = 0; setG(him, rnd01(D.id + 'w') < 0.3 && him.who !== 'steve' ? 'wave' : 'rest'); if (him.go) { him.v = 1.5; him.path = him.go; him.go = null; } him.face = P; }
+      if (D.started && (!D.act[0].path && !(him && him.path) && D.t > 2.2 || D.t > 6 || tap)) { D.act.forEach(function (a) { if (a.path && a.path.length) { var q = a.path[a.path.length - 1]; a.p.x = q[0]; a.p.z = q[1]; a.path = null; a.sp = 0; } if (a.go) { var q2 = a.go[a.go.length - 1]; a.p.x = q2[0]; a.p.z = q2[1]; a.go = null; } }); D.act[0].p.a = Math.atan2(him.p.x - P.x, him.p.z - P.z); him.face = P; him.p.a = Math.atan2(P.x - him.p.x, P.z - him.p.z); D.ph = 'talk'; if (D.lt > D.ld - 0.5) next(); else cutTo(D.sp, D.ls, ['two', 'ots']); }
+      return; }
+    if (D.ph === 'talk') { useShot(dt); if (D.i !== C.i) { onLine(); } var v = VOX.line, going = v && !v.paused && !v.ended && v.currentTime > 0 && D.lt < D.ld + 3; if (!D.cut2 && D.ld > 4.4 && D.lt > D.ld * 0.52 && D.ls && D.ls !== D.sp) { D.cut2 = 1; if (D.ld > 5.6 && rnd01(D.id + 'r' + C.i) < 0.45) { cutTo(D.ls, D.sp, ['close', 'side']); D.reac = D.lt + 1.5; } else cutTo(D.sp, D.ls, []); } if (D.reac && D.lt > D.reac) { D.reac = 0; cutTo(D.sp, D.ls, ['close', 'mid']); }
+      if (tap || D.lt > D.ld && !going) next(); return; }
+    if (D.ph === 'bye') { useShot(dt); if (D.t > 0.9) G.fade = Math.max(G.fade, Math.min(1, (D.t - 0.9) * 2.2)); if (D.t > 1.4 || tap) finish(); return; }
+    if (D.ph === 'end') { useShot(0); G.fade = Math.min(1, D.t * 5); if (D.t > 0.22) finish(); } };
+  /* talks in the car keep their camera, but move on by themselves too */
+  function oldCut(C, dt) { if (C.i !== C.ai314) { C.ai314 = C.i; C.at314 = 0; } C.at314 += dt; var L = C.lines[C.i], v = VOX.line, r = sc1.call(window, dt); if (G.cut === C && L && C.i === C.ai314 && C.at314 > lineDur(L[0], L[1]) + 0.2 && !(v && !v.paused && !v.ended && v.currentTime > 0 && C.at314 < 14)) cutNext(); return r; }
+
+  var sf = stepFoot; stepFoot = function (dt) { if (D && G.cut) { P.vx = P.vz = 0; P.sp = D.act[0].sp; P.ground = 1; P.vy = 0; return; } return sf.apply(this, arguments); };
+  var po = poseOfPlayer; poseOfPlayer = function () { if (D && G.cut && P.state === 'foot') return poseAct(D.act[0], pose0()); return po.apply(this, arguments); };
+  /* if a job is cut off half way through its scene (failed, or the party's broken up), everything goes back as it was */
+  var shown = false; (function () { var st = document.createElement('style'); st.textContent = '.cut314 #pad{display:none!important}.cut314 #top{visibility:hidden}.cut314 .vstick{display:none!important}'; document.head.appendChild(st); })();
+  var up1 = stepFun; stepFun = function (dt) { var r = up1.apply(this, arguments), on = !!(D && G.cut); if (on !== shown) { shown = on; document.documentElement.classList.toggle('cut314', on); } if (D && !G.cut) { var X = D; drop(); if (X.inside && G.interior && G.interior.id === X.inside) leaveShop(); if (X.gone) PEDS = PEDS.filter(function (p) { return X.gone.indexOf(p) < 0; }); CAM.snap = 1; } return r; };
+
+  /* ================= the picture: bars that slide in, the job's name, the words ================= */
+  var barK = 0, dcb = drawCutBars; drawCutBars = function () { if (!G.cut) return dcb.apply(this, arguments); var c = KIT.ctx, W = KIT.W, H = KIT.H, h0 = H * 0.115; barK = D && D.ph === 'out' ? ez(D.t / 0.45) : 1; var h = h0 * barK; c.fillStyle = '#000'; c.fillRect(0, 0, W, h); c.fillRect(0, H - h, W, h + 1);
+    var K = D && D.card; if (K && (D.ph === 'out' || D.ph === 'in' && !D.inside && D.t < 3)) { var a = clamp((D.t - 0.35) / 0.45, 0, 1), sz = 24; while (sz > 12 && tw2(K.t, sz, 'title') > W * 0.8) sz--; c.save(); c.globalAlpha = a; var x = W * 0.06, y = H - h0 - sz - 24, w = tw2(K.t, sz, 'title'); tx(K.t, x + 1.2, y + 1.2, { col: '#000', size: sz, font: 'title' }); tx(K.t, x, y, { col: '#f1e7d0', size: sz, font: 'title' }); c.fillStyle = '#c4121c'; c.fillRect(x, y + sz + 4, w * ez((D.t - 0.5) / 0.7), 1.6); tx(K.s, x + 0.7, y + sz + 9.7, { col: '#000', size: 8 }); tx(K.s, x, y + sz + 9, { col: '#ffe36a', size: 8 }); c.restore(); }
+    if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', S = KIT.wrap(who + G.sub.s, W * 0.84, 9, 'body'), n = S.length, y0 = H - h0 + Math.max(2, (h0 - n * 10) / 2); if (n * 10 + 3 > h0) { c.fillStyle = '#000'; c.fillRect(0, H - n * 10 - 5, W, n * 10 + 5); y0 = H - n * 10 - 2; } S.forEach(function (l, i) { subLine(l, i === 0 ? who : '', W / 2 - tw2(l, 9) / 2, y0 + i * 10, 9); }); }
+    var tch = TOUCHUI() && !KIT.gamepad, b = tch ? 'TAP' : KIT.gamepad ? PADN280('A') : 'SPACE', s = b + ': NEXT   HOLD: SKIP', sw = tw2(s, 6), sx = W - sw - 10, sy = Math.max(3, h0 / 2 - 4); if (!D) { s = b + ': NEXT'; sw = tw2(s, 6); sx = W - sw - 10; } tx(s, sx, sy, { col: '#a6968f', size: 6 }); if (D && D.hold > 0.25) { c.fillStyle = '#3a1014'; c.fillRect(sx, sy + 9, sw, 1.6); c.fillStyle = '#ff2630'; c.fillRect(sx, sy + 9, sw * clamp((D.hold - 0.25) / 0.85, 0, 1), 1.6); } };
+})();
+/* ==== cut314 end ==== */
 
 
 

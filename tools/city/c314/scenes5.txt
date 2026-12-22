@@ -1,0 +1,60 @@
+jizz1|I followed the bass and the queue. What is this place?|Everybody talks about me? What do they say?
+jizz2|There is glitter on my shoes. I have been in here four seconds.|I am flattered to be second choice. What is it?
+jizzelle_s1|Your bar staff are dressed as curtains.|You are trusting me with silk?
+jizzelle_s2|There is a fire blanket on every table. It is a classy touch.|You let Amy into a room with a smoke machine?
+jizzelle_s3|You have changed the locks. Twice.|Three nights? And you only told me now?|I thought it was a fan, darling. Fans wave. This one only ever turned its lights off.
+cz_jizzelle|There is a queue outside with no pulse.|How bad is it in there?|One of them did the worm, darling. It did not get back up. It is still doing it.
+cz_jizzelle2|The doors are locked and the lights are on. Which is it?|You are turning it into a shelter.|It was always a shelter, darling. People just used to dress better for it.
+cz_jizzelle3|You are pouring one for somebody who isn't here.|On the roof? In this weather?
+cz_jizzelle4|You have your aunt's shell on. The big one.|How many has she got in there?|Everyone who knocked, darling. She does not own a list. It drives me up the wall, and I love her.
+cz_jizzelle5|I walked into a pole. I am going to say it was a pole.|You can't run it on candles?
+cr_jizzelle|I got asked for three forms of identity. I only have the one face.|What does it say you are?|It says I am a trip hazard, darling. In these heels, I cannot even argue.
+cr_jizzelle2|What is this? It is just one beep. People are nodding.|Is it any good?|It is number one in the chart, darling. They own the chart. Go before I start liking it.
+cr_jizzelle3|You are standing in an empty parking space.|What have they got against pink?|They said it was a distraction, darling. I said thank you. They said it was not a compliment.
+cr_jizzelle4|Bonjo is in your cloakroom, and he is breathing into a glove.|Uniforms? What do they look like?|Grey, darling. With a flap. I have seen the drawings. I had to be walked round the block.
+cr_jizzelle5|You are chalking my shoes. Why are you chalking my shoes?|I can't dance, Jizzelle.|I know, darling. I have seen you. It works out what you will do next, and you never have a clue either.
+cb_jizzelle|There are men in robes out there arguing about the dress code.|You told them no?|I told them trainers were fine but cults were not, darling. It is on the sign now.
+cb_jizzelle2|Amy is behind your bar and the ice has melted. All of it.|They are eating it? On purpose?|He told them pain is devotion, darling. By now they will be very, very devoted.
+cb_jizzelle3|You have got a pen behind your ear. You are planning something.|Whose names are on it?
+cb_jizzelle4|There was a light on your ceiling. It was not one of yours.|Who are they looking for?|Everybody who ever danced here, darling. I turned my own lights off for them. I have never done that.
+cb_jizzelle5|You have taken your heels off. I know what that means.|Close for good? You only just opened.|Then I would hate to waste the lights, darling. Stand next to me. Look expensive.
+wad1|There is a big gap in your line of cars. And a smaller one in the fence.|How did they get past you?
+wad2|You have put the phone down very gently.|Harold is in a bar fight? Harold?
+bigwad_s1|That thing in the corner is leaking. Is it for sale?|How many times has he dropped it?
+bigwad_s2|You two have not moved since I came in. What are we listening to?|Does it say which car?
+bigwad_s3|You are undoing a bolt with your fingers.|What does an enchanted spanner do?
+cz_bigwad|There is a dead man in that hatchback. He has his seat belt on.|Do any of them want to buy one?|One did. No deposit.
+cz_bigwad2|You have a rope over your shoulder.|Can't he just walk?
+cz_bigwad3|Harold is hiding in your tyres. I can see the hat.|How many came?|He laid twelve places. They ate the table. I am fond of him. Go.
+cz_bigwad4|You have welded a frying pan to a van.|Will it stop a zombie?|It will stop a bus. It has stopped a bus. My fault. Go.
+cz_bigwad5|You are pacing. The floor is bending.|How did he get up on the roof?
+cr_bigwad|A car just winked at me and pulled out on its own.|Where do they think they are going?|Away from me. I raised them better.
+cr_bigwad2|Saba is out front counting his bullets.|What does he need from us?|He asked for help. He never asks. So I put my coat on.
+cr_bigwad3|There is something small walking across your bonnet.|What happens if they get back to base?|They know what everybody sings in the car. Nobody should know that.
+cr_bigwad4|She has read your cards on a car battery.|You are just going to stand there and wait for it?
+cr_bigwad5|You are wearing two different gloves.|A robot yard. How big?|Big enough that Natty smiled. Never seen his teeth before. Take the good jack.
+cb_bigwad|A man in purple is sticking a label on your desk.|Did they have paperwork?|They had a pen. I ate it. Get them off my forecourt.
+cb_bigwad2|Beeb is sitting in your waiting room with his coat on. Indoors.|The last one? What was in it?|He was saving it for his funeral. Get it back. He is not using it yet.
+cb_bigwad3|You have a map on the floor. You are using cars as pins.|How armoured?|I built it. Sorry. The back left wheel is weak. I always leave one. Go.
+cb_bigwad4|Harold has a tea cosy on. He looks lost.|What do goons want with hats?|One of them put it on and started laughing. They could not make him stop. So now they are scared of them.
+cb_bigwad5|You have locked the showroom. You never lock the showroom.|You are coming with me, aren't you?
+drib1|There is a small explosion coming from under that car.|Dribbles? You had braces and a skateboard last time.
+drib2|You are smiling with only your mouth.|What do you mean, sort of open?
+dribbles_s1|You are vibrating. Have you had one of Kaya's coffees?|Who told him no?
+dribbles_s2|You are punching a tyre. Has it done something?|What did they take?
+dribbles_s3|There are flashing lights out there and nobody looks worried.|Racing him isn't a punishment, Sheriff.
+cz_dribbles|Your whole shop is glowing. I could see it from the hills.|Licking them? What does it taste of?|Batteries! I tried it! I wanted to see what the fuss was about! It is quite nice, cuz!
+cz_dribbles2|You have a fan strapped to the roof. Pointing backwards.|From the cemetery? What did you put in them?
+cz_dribbles3|You are eating very fast, Dribbles. Slow down.|What are they after?|They took the bread, cuz! They are just holding it! Like it is going to tell them something!
+cz_dribbles4|You have painted flames on the flames.|Fastest car wins what?|The lighthouse keeper! I did not think about the prize, cuz! I got excited at fastest car!
+cz_dribbles5|You are trying to sit still. It looks painful.|How did they get in?
+cr_dribbles|That car just apologised to me.|What have they done to it?|They took the noise off, cuz! They put it in a drawer! With a label! I found the drawer! I cried!
+cr_dribbles2|There is a very shiny man outside, on a lead. Who is holding the lead?|I actually think I followed that one. Did I?
+cr_dribbles3|You have a siren on your head. It is on.|What is it giving people tickets for?
+cr_dribbles4|You are sleeping in a pile of exhausts.|Can they do that? Build one out of car bits?|They made one out of my old hatchback, cuz! It still pulls to the left! I nearly waved!
+cr_dribbles5|You have brought a tin opener.|How big is the biggest?|I climbed up it to measure, cuz! It thought I was maintenance! I tightened something! I am sorry!
+cb_dribbles|There are nine purple cars in your bay and nobody has a wallet out.|What do they want done to them?|Purple! On the purple! With purple bits! I am an artist, cuz! I have got standards! I have got two!
+cb_dribbles2|I can hear Greebo swearing down that phone. I didn't know he knew those.|Nobody? Not even the police?|I had to have a carrot, cuz! For my breakfast! Like a horse! We have got to save him!
+cb_dribbles3|You have taken all the seats out. And the doors.|How many people?|All of them! They can sit on each other, cuz! It is a love van now! Do not call it that in front of Jessiah!
+cb_dribbles4|You are both looking at a drawing of a lorry. One of you is drooling.|How did he find that out?|He sat outside it for nine days and it forgot he was there, cuz! He is like a ninja! A sleepy one!
+cb_dribbles5|You have got your best goggles on. The gold ones.|Are you scared?|A bit, cuz! But I am scared at two hundred miles an hour, so it cannot keep up! Come on!
