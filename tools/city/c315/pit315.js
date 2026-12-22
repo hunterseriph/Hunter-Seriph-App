@@ -38,7 +38,7 @@
   var di = drawInterior; drawInterior = function () { var P0 = I315.club, r; if (P0 && I315.on() && P0.under()) { P0.drawRoom(); return; } r = di.apply(this, arguments); if (I315.on()) { var W = G.interior.RM && G.interior.RM.way315; if (W) { R3.draw(W.m, ATT); R3.draw(W.g, ATT, { lit: false }); R3.draw(W.s, sign()); } if (P0) P0.drawStairs(); } return r; };
 
   /* ---- fetching the rest ---- */
-  var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'fight', 'snd', 'room', 'club', 'net'], ST = 0, WAIT = [];
+  var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'hard', 'fight', 'snd', 'room', 'club', 'net'], ST = 0, WAIT = [];
   I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
   /* you cannot walk through the arch until what is behind it has been fetched */
   var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
