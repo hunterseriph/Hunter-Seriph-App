@@ -29,7 +29,7 @@
         { wind: 0.26, act: 0.15, rec: 0.36, dmg: 1.2, reach: 2.3, lunge: 1.8, pose: 'swingR' }],
       heavy: [{ wind: 0.44, act: 0.1, rec: 0.6, dmg: 2.1, reach: 2.4, lunge: 0.8, pose: 'over', kd: 1, ring: 2.8 }, { wind: 0.36, act: 0.26, rec: 0.55, dmg: 1.8, reach: 2.4, lunge: 1.2, pose: 'sweep', kd: 1, ring: 2.6 }],
       run: { wind: 0.18, act: 0.16, rec: 0.48, dmg: 1.3, reach: 2.4, lunge: 6, pose: 'swingR', kd: 1 }, runH: { wind: 0.24, act: 0.14, rec: 0.6, dmg: 2.4, reach: 2.4, lunge: 6.5, pose: 'over', kd: 1, hop: 1, ring: 2.8 } } };
-  window.MOVES281 = MV;
+  window.MOVES281 = MV; window.POSE281 = { move: function (Q, M) { return poseMove(Q, M); }, block: function (Q, W0) { return poseBlock(Q, W0); }, setOf: setOf };
   function setOf(w) { return MV[w] || (WPN[w] && WPN[w].swing ? MV.bat : MV.fists); }
   function startMove(w, heavy, i, run) { var S = setOf(w), L = heavy ? S.heavy : S.light, m = run ? (heavy ? S.runH : S.run) : L[i % L.length];
     P.mv280 = { w: w, heavy: heavy, i: run ? -1 : i % L.length, m: m, t: 0, hit: 0, buf: null, run: run }; P.atkT = m.wind + m.act + m.rec; P.cool = 0; TR.length = 0; }
@@ -50,16 +50,28 @@
     else if (kbLight) light = true;
     return { light: light, heavy: heavy, lock: lock }; }
   /* ---- lock on ---- */
-  function lockable(p) { return p && !p.dead && !p.inVeh && p !== P && !(p.ctl && p.noLock) && dist2(p.x, p.z, P.x, P.z) < 22 * 22; }
+  function lockable(p) { var R = (p && p.lockR) || 22; return p && !p.dead && !p.inVeh && p !== P && !(p.ctl && p.noLock) && dist2(p.x, p.z, P.x, P.z) < R * R; }
+  function lockList() { var L = PEDS.filter(function (p) { return G.interior ? p.inside : !p.inside; }); return window.LOCKS315 ? L.concat(LOCKS315()) : L; } // update 314: bosses and the people you are fighting too
   function findLock() { var best = null, bs = -1e9, f = [Math.sin(CAM.yaw), Math.cos(CAM.yaw)];
-    PEDS.forEach(function (p) { if (!lockable(p) || (G.interior ? !p.inside : p.inside)) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > 15 || d < 0.3) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.2) return;
+    lockList().forEach(function (p) { if (!lockable(p)) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > (p.lockR || 15) || d < 0.3) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.2) return;
       var s = dot * 2 - d / 15 + (p.hostile || p.angry || p.state === 'fight' ? 1 : 0); if (s > bs) { bs = s; best = p; } }); return best; }
+  /* update 314 (his ask): flick the right stick to lock on to the next one that way (a swipe on a touch screen, a flick of
+     the mouse with the mouse option on). The stick has to come back to the middle before it can flick again. */
+  var FL = window.FLICK315 = { armed: 0, mx: 0, my: 0, cool: 0 };
+  window.addEventListener('mousemove', function (e) { if (!P || !P.lock280 || !document.pointerLockElement || G.mode !== 'play') return; e.stopImmediatePropagation(); FL.mx += e.movementX || 0; FL.my += e.movementY || 0; }, true);
+  function swapLock(dt) { var s = KIT.stick(1), m = s.on ? Math.hypot(s.x, s.y) : 0, dx = 0, dy = 0, L = P.lock280; FL.cool = Math.max(0, FL.cool - dt);
+    if (m < 0.35) FL.armed = 1; else if (m > 0.6 && FL.armed) { FL.armed = 0; dx = s.x / m; dy = s.y / m; }
+    var k = Math.exp(-dt * 9), mm2; FL.mx *= k; FL.my *= k; mm2 = Math.hypot(FL.mx, FL.my); if (!dx && !dy && mm2 > 70 && FL.cool <= 0) { dx = FL.mx / mm2; dy = FL.my / mm2; FL.mx = FL.my = 0; FL.cool = 0.35; }
+    if (!dx && !dy) return; var aL = Math.atan2(L.x - CAM.x, L.z - CAM.z), dL = Math.hypot(L.x - CAM.x, L.z - CAM.z), best = null, bs = 1e9;
+    lockList().forEach(function (p) { if (p === L || !lockable(p)) return; var vx = -angDiff(aL, Math.atan2(p.x - CAM.x, p.z - CAM.z)), vy = -(Math.hypot(p.x - CAM.x, p.z - CAM.z) - dL) * 0.05, l = Math.hypot(vx, vy) || 1e-6, c = (vx * dx + vy * dy) / l; if (c < 0.25) return; // left and right as you see them, up is further away
+      var sc2 = l * (1.6 - c) + (p.hostile || p.angry || p.state === 'fight' || p.boss315 ? 0 : 0.35); if (sc2 < bs) { bs = sc2; best = p; } });
+    if (best) { P.lock280 = best; sfx.play('tick'); } }
   /* ---- melee goes here ---- */
   var sw = stepWeapon; stepWeapon = function (dt, mi) { var W0 = WPN[P.wpn], E = P.er279, B = readBtns(dt);
     if (P.lock280 && (!lockable(P.lock280) || P.state !== 'foot' || !W0 || !W0.melee)) P.lock280 = null;
     if (!W0 || !W0.melee || P.swim) { P.mv280 = null; P.block280 = 0; return sw.apply(this, arguments); }
     var free = !G.cut && !G.talk && P.state === 'foot';
-    if (B.lock && free) { if (P.lock280) { P.lock280 = null; sfx.play('back'); } else { P.lock280 = findLock(); if (P.lock280) sfx.play('tick'); } }
+    if (B.lock && free) { if (P.lock280) { P.lock280 = null; sfx.play('back'); } else { P.lock280 = findLock(); FL.armed = 0; FL.mx = FL.my = 0; if (P.lock280) sfx.play('tick'); } } else if (P.lock280 && free) swapLock(dt);
     P.cool -= dt; P.kick = Math.max(0, P.kick - dt * 6); P.aim = 0; P.target = null;
     var rolling = E && (E.st === 'roll' || E.st === 'back'), want = free ? (B.heavy ? 'h' : B.light ? 'l' : null) : null;
     P.block280 = free && !P.mv280 && !rolling && P.ground && (KIT.held('lb') || gpHeld(6)) ? 1 : 0;
@@ -67,10 +79,10 @@
     if (M) { M.t += dt; var m = M.m, T = m.wind + m.act + m.rec; P.atkT = Math.max(0.001, T - M.t);
       if (want && M.t > m.wind * 0.5) M.buf = want;
       if (!M.hit && M.t >= m.wind) { M.hit = 1; strike(M); }
-      if (M.buf && M.t >= m.wind + m.act + m.rec * 0.4) { var hv = M.buf === 'h', ni = M.run ? (hv ? 0 : 1) : hv === M.heavy ? M.i + 1 : (hv ? 0 : 1); startMove(M.w, hv, ni, false); } // the next hit of the combo
+      if (M.buf && M.t >= m.wind + m.act + m.rec * 0.4 && !(window.STAM315 && !STAM315(M.buf === 'h' ? 'heavy' : 'light'))) { var hv = M.buf === 'h', ni = M.run ? (hv ? 0 : 1) : hv === M.heavy ? M.i + 1 : (hv ? 0 : 1); startMove(M.w, hv, ni, false); } // the next hit of the combo
       else if (M.t >= T) { P.mv280 = null; P.atkT = 0; }
       if (rolling) { P.mv280 = null; P.atkT = 0; } }
-    else if (want && !P.block280) { var fast = (E && E.wasSprint) || (E && E.st === '' && E.lastRoll !== undefined && E.lastRoll > G.t - 0.35); startMove(P.wpn, want === 'h', 0, !!fast); }
+    else if (want && !P.block280 && !(window.STAM315 && !STAM315(want === 'h' ? 'heavy' : 'light'))) { var fast = (E && E.wasSprint) || (E && E.st === '' && E.lastRoll !== undefined && E.lastRoll > G.t - 0.35); startMove(P.wpn, want === 'h', 0, !!fast); }
     else P.atkT = 0;
     if (E && rolling) E.lastRoll = G.t; };
   /* ---- moving: locked on you circle them; while you swing a step into each hit; blocking walks ---- */
@@ -84,8 +96,9 @@
     else if (P.block280 && E && E.st === '') { var s = Math.hypot(P.vx, P.vz), cap = 1.5; if (s > cap) { P.vx *= cap / s; P.vz *= cap / s; E.spd = cap; } P.sp = Math.min(s, cap); }
     return r; };
   /* the camera keeps the one you are locked on to in view */
-  var sc = stepCamera; stepCamera = function (dt) { var L = P && P.lock280; if (L && P.state === 'foot' && !G.cut) { var la = Math.atan2(L.x - P.x, L.z - P.z); CAM.free = 0; CAM.yaw += angDiff(CAM.yaw, la) * Math.min(1, dt * 6); CAM.pit += (-0.22 - CAM.pit) * Math.min(1, dt * 3); } return sc.apply(this, arguments); };
-  var dh = drawHud; drawHud = function () { var r = dh.apply(this, arguments), L = P && P.lock280; if (L && G.mode === 'play') { var s = R3.project(L.x, (L.y || 0) + 1.25, L.z); if (s) { var c = KIT.ctx, k = 1 + Math.sin(G.t * 8) * 0.12; c.save(); c.translate(s.x, s.y); c.rotate(Math.PI / 4); c.strokeStyle = '#ff2630'; c.lineWidth = 1.5; c.strokeRect(-4 * k, -4 * k, 8 * k, 8 * k); c.fillStyle = '#ff2630'; c.fillRect(-1, -1, 2, 2); c.restore(); } } return r; };
+  var sc = stepCamera; stepCamera = function (dt) { var L = P && P.lock280; if (L && P.state === 'foot' && !G.cut) { var la = Math.atan2(L.x - P.x, L.z - P.z); CAM.free = dt + 0.05; CAM.yaw += angDiff(CAM.yaw, la) * Math.min(1, dt * 6); CAM.pit += (-0.22 - CAM.pit) * Math.min(1, dt * 3);
+      /* update 314: the view stays on them wherever you run, and the right stick only changes who you are locked on to */ var ks = KIT.stick; KIT.stick = function (i) { return i === 1 ? { x: 0, y: 0, on: false } : ks.apply(this, arguments); }; try { return sc.apply(this, arguments); } finally { KIT.stick = ks; } } return sc.apply(this, arguments); };
+  var dh = drawHud; drawHud = function () { var r = dh.apply(this, arguments), L = P && P.lock280; if (L && G.mode === 'play') { var s = R3.project(L.x, (L.y || 0) + (L.lockY || 1.25), L.z); if (s) { var c = KIT.ctx, k = 1 + Math.sin(G.t * 8) * 0.12; c.save(); c.translate(s.x, s.y); c.rotate(Math.PI / 4); c.strokeStyle = '#ff2630'; c.lineWidth = 1.5; c.strokeRect(-4 * k, -4 * k, 8 * k, 8 * k); c.fillStyle = '#ff2630'; c.fillRect(-1, -1, 2, 2); c.restore(); } } return r; };
   /* L2 blocks: hits from in front (fists, bats, claws, bites) do a tenth of the damage and only rock you; bullets still hurt */
   var sh0 = shoot; shoot = function () { G.shot280 = 1; try { return sh0.apply(this, arguments); } finally { G.shot280 = 0; } };
   var hp1 = hurtPlayer; hurtPlayer = function (dmg, by) { if (P && P.block280 && by && typeof by === 'object' && !G.shot280 && by.x !== undefined) { var a = Math.atan2(by.x - P.x, by.z - P.z);
@@ -131,7 +144,7 @@
     if (P.mv280) { poseMove(Q, P.mv280); Q.p281 = 1; } else if (P.block280) poseBlock(Q, WPN[P.wpn] || WPN.fists); return Q; };
   /* ---- the swish: where the hand (and the end of the weapon) went over the last tenth of a second ---- */
   var TR = [];
-  var dr0 = drawRig; drawRig = function (rig, x, y, z, yaw, Q) { var out = dr0.apply(this, arguments); if (Q && Q.p281 && out && out.hand && P.mv280) { var M = P.mv280, m = M.m;
+  var dr0 = drawRig; drawRig = function (rig, x, y, z, yaw, Q) { var out = dr0.apply(this, arguments); if (Q && Q.p281 && !Q.far315 && out && out.hand && P.mv280) { var M = P.mv280, m = M.m;
       if (M.t > m.wind * 0.85 && M.t < m.wind + m.act + m.rec * 0.3) { var h = out.hand, hx = h[12], hy = h[13], hz = h[14], cx = P.x, cy = P.y + 1.35, cz = P.z, dx = hx - cx, dy = hy - cy, dz = hz - cz, l = Math.hypot(dx, dy, dz) || 1, W0 = WPN[M.w] || {}, len = W0.mesh ? (W0.swing ? 0.95 : 0.35) : 0.12;
         TR.push({ a: [hx, hy, hz], b: [hx + dx / l * len, hy + dy / l * len, hz + dz / l * len], t: G.t, heavy: M.heavy }); } } return out; };
   var df = drawFx; drawFx = function () { var r = df.apply(this, arguments); while (TR.length && G.t - TR[0].t > 0.12) TR.shift(); if (TR.length < 2) return r;

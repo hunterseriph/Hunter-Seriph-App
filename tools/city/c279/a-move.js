@@ -18,14 +18,15 @@
   function ease(u) { return 1 - Math.pow(1 - u, 2.2); }
   function turn(a, b, k) { var d = angDiff(a, b); return a + Math.max(-k, Math.min(k, d)); }
   function aimYaw() { return P.target ? Math.atan2(P.target.x - P.x, P.target.z - P.z) : CAM.yaw; }
-  function dodge(E, wl, wa) { E.t = 0; E.buf = 0;
-    if (wl > 0.15) { var ra = wa, side = 0; if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ra = la + q * Math.PI / 2; side = Math.abs(q) === 1; P.a = la; } else P.a = wa;
-      E.st = 'roll'; E.R = ER.roll; E.d = side ? ER.roll.side : ER.roll.d; E.ra = ra; }
+  window.POSE279 = { roll: poseRoll, back: poseBack };
+  function dodge(E, wl, wa) { if (window.STAM315 && !STAM315('roll')) { E.buf = 0; return; } E.t = 0; E.buf = 0;
+    if (wl > 0.15) { P.a = wa; E.st = 'roll'; E.R = ER.roll; E.d = ER.roll.d; E.ra = wa; } /* update 314 (his ask): he turns the way the stick points and rolls that way, locked on or not (it was four ways round the enemy, always facing them) */
     else { E.st = 'back'; E.R = ER.bstep; E.d = ER.bstep.d; E.ra = P.a + Math.PI; }
     E.spd = 0; sfx.play('jump'); }
-  function jump(E, wl, wa, sprint, mul) { var sp = 0, ja = P.a;
+  function jump(E, wl, wa, sprint, mul) { var sp = 0, ja = P.a; E.runJ = 0;
     if (wl > 0.15) { var walking = wl < ER.walkT; sp = (sprint ? ER.sprint : walking ? ER.walk : ER.run) * mul; ja = wa;
-      if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ja = la + q * Math.PI / 2; if (!walking && Math.abs(q) === 2) sp = ER.back * mul; else if (!walking && q) sp = ER.side * mul; } else P.a = wa; }
+      if (P.aim && P.lock280) { /* update 314: locked on he jumps the way the stick points; out of a run he stays turned that way */ if (sprint) { P.a = wa; E.runJ = 1; } else if (!walking) { var rl = Math.cos(angDiff(aimYaw(), wa)); sp = (rl > 0.707 ? ER.run : rl < -0.707 ? ER.back : ER.side) * mul; } }
+      else if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ja = la + q * Math.PI / 2; if (!walking && Math.abs(q) === 2) sp = ER.back * mul; else if (!walking && q) sp = ER.side * mul; } else P.a = wa; }
     E.st = 'squat'; E.t = ER.squat; E.jvx = Math.sin(ja) * sp; E.jvz = Math.cos(ja) * sp; }
   function land(E, drop, wl) { var hard = 0;
     if (drop >= ER.die) { hurtPlayer(SV.maxHp * 3, 'fall'); hard = 1; }
@@ -36,7 +37,7 @@
     E.jump = 0; }
   /* on foot, out of the water: everything up to moving and colliding */
   window.ERFOOT279 = function (dt, mi, held, mul) {
-    var E = P.er279 || (P.er279 = { st: '', t: 0, spd: 0, hold: 0 }), wl = mi.m, wa = wl > 0.15 ? Math.atan2(mi.x, mi.z) : P.a, free = !G.cut && !G.talk && !(P.ragT > 0);
+    var E = P.er279 || (P.er279 = { st: '', t: 0, spd: 0, hold: 0 }), wl = mi.m, wa = wl > 0.15 ? Math.atan2(mi.x, mi.z) : P.a, free = !G.cut && !G.talk && !(P.ragT > 0), lk = !!(P.aim && P.lock280 && P.target === P.lock280);
     E.landT = Math.max(0, (E.landT || 0) - dt); P.erInv = 0;
     // the run button: tapped it dodges (when you let go), held it sprints
     if (held && !E.down) { E.down = 1; E.hold = 0; } if (held) E.hold += dt;
@@ -52,19 +53,20 @@
         else if (jumpP && P.ground) { E.st = ''; jump(E, wl, wa, false, mul); }
         else if (wl > 0.15) { E.st = ''; E.spd = was === 'back' ? 0 : ER.run * mul; }
         else if (E.t >= R.len) { E.st = ''; E.spd = 0; P.vx = P.vz = 0; } } }
-    else if (E.st === 'skid') { E.t -= dt; var sk = Math.max(0, E.v - 14 * (0.55 - E.t)); P.vx = Math.sin(P.a) * sk; P.vz = Math.cos(P.a) * sk; E.spd = sk;
+    else if (E.st === 'skid') { E.t -= dt; var sk = Math.max(0, E.v - 14 * (0.55 - E.t)); P.vx = Math.sin(lk ? E.mvA : P.a) * sk; P.vz = Math.cos(lk ? E.mvA : P.a) * sk; E.spd = sk;
       if (E.t < 0.25 && (wl > 0.15 || tap)) { E.st = ''; if (tap && free) dodge(E, wl, wa); } else if (E.t <= 0) { E.st = ''; E.spd = 0; } }
     else if (E.st === 'squat') { E.t -= dt; P.vx = E.jvx * 0.6; P.vz = E.jvz * 0.6;
       if (E.t <= 0) { E.st = ''; E.jump = 1; P.vy = ER.jumpV; P.ground = 0; E.top = P.y; P.vx = E.jvx; P.vz = E.jvz; sfx.play('jump'); } }
     else if (E.st === 'land') { E.t -= dt; P.vx = P.vz = 0; E.spd = 0; if (E.t <= 0 || (E.t < E.landLen * 0.4 && (wl > 0.15 || tap))) { E.st = ''; if (tap && free && P.ground) dodge(E, wl, wa); } }
     else if (!P.ground) { /* in the air: committed */ }
     else { // free on the ground
-      sprint = held && E.hold >= ER.tap && wl > 0.15 && !P.aim && free;
+      sprint = held && E.hold >= ER.tap && wl > 0.15 && (!P.aim || lk) && free && !(window.STAM315 && !STAM315('run', dt)); /* update 314 (his ask): he can run while locked on */
       var walking = wl < ER.walkT, rel = P.aim && wl > 0.15 ? Math.cos(angDiff(aimYaw(), wa)) : 1;
       var want = wl <= 0.15 || !free ? 0 : (sprint ? ER.sprint : walking ? ER.walk : P.aim ? (rel > 0.707 ? ER.run : rel < -0.707 ? ER.back : ER.side) : ER.run) * mul;
       if (E.landT > 0) want = Math.max(want, E.spd);
       E.spd += Math.max(-ER.dec * dt, Math.min(ER.acc * dt, want - E.spd));
-      if (P.aim) { P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming: move where the stick says, facing where you aim
+      if (P.aim && !(lk && sprint)) { if (!lk && !(E.turnT > 0)) P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming: move where the stick says, facing where you aim
+      else if (lk && free) { E.mvA = turn(E.mvA === undefined ? wa : E.mvA, wa, dt * ER.turnSprint); P.a = turn(P.a, E.mvA, dt * ER.turnRun); } // update 314: running while locked on he turns and runs where you point
       else if (wl > 0.15 && free) { P.a = turn(P.a, wa, dt * (sprint ? ER.turnSprint : ER.turnRun)); E.mvA = P.a; } // run where you face, steering toward the stick
       if (E.mvA === undefined) E.mvA = P.a;
       P.vx = Math.sin(E.mvA) * E.spd; P.vz = Math.cos(E.mvA) * E.spd;
@@ -72,7 +74,8 @@
       else if (tap && free) dodge(E, wl, wa);
       else if (jumpP) jump(E, wl, wa, E.wasSprint, mul); }
     E.wasSprint = sprint; P.sprint279 = sprint;
-    if (P.aim && E.st !== 'roll') P.a = aimYaw();
+    E.turnT = E.st === 'roll' ? 0.3 : Math.max(0, (E.turnT || 0) - dt); if (P.ground && E.st !== 'squat') E.runJ = 0;
+    if (P.aim && E.st !== 'roll' && !(lk && (sprint || E.st === 'skid' || E.runJ))) P.a = lk || E.turnT > 0 ? turn(P.a, aimYaw(), dt * 14) : aimYaw(); // update 314: out of a roll or a run he turns back to them instead of snapping round
     P.sp = Math.hypot(P.vx, P.vz);
     // gravity, falling, water, landing
     var g = standY(P.x, P.z, P.y), wy = waterY(P.x, P.z);

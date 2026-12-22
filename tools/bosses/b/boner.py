@@ -1,0 +1,39 @@
+from common import *
+def make():
+    s = 1.95; M = Model('boner'); q = biped(M, s=s, sh=.255, hip=.115, leg=.98, torso=.60, arm=.80, neck=.12, hunch=.7, spread_=40, armb=18); H = q['hips']; SP = q['spine']; CH = q['chest']; N = q['neck']; HD = q['head']; skirt_bones(M, H + V(0, .10, -.02) * s, .78 * s, .17 * s)
+    b = M.part('bone', rough=.55, cav=.75, pf=3, pc=.4, pf2=20, pc2=.2, tris=6200, res=.012, dirt=.75, dirtC='#2a180a', edge=.35, edgeC='#f4e8c8', blood=.35, bloodT=.36, inside=.015); b.noise('ridge', 18, .006); b.noise('cuts', 14, .006); b.noise('pits', 24, .005); b.noise('fbm', 7, .010, geo=True); b.col('#cfbd90', '#8f7848', [1, 1, .8, 1, 0])
+    # spine, pelvis, ribs
+    sp = curve([H + V(0, -.02, -.05) * s, SP + V(0, .0, -.05) * s, CH + V(0, .0, -.10) * s, N + V(0, -.02, -.05) * s, HD + V(0, .02, -.02) * s], 19)
+    for i, a in enumerate(sp): bn = nearbone(M, a, ['hips', 'spine', 'chest', 'neck']); d = nrm(sp[min(i + 1, 18)] - sp[max(i - 1, 0)]); b.limb(a - d * .016 * s, a + d * .016 * s, .036 * s, .036 * s, bone=bn, k=.008); u = nrm(np.cross(V(1, 0, 0), d)); b.limb(a, a - u * .085 * s - d * .03 * s, .016 * s, .008 * s, bone=bn, k=.01); b.limb(a - V(.055, 0, 0) * s, a + V(.055, 0, 0) * s, .012 * s, .012 * s, bone=bn, k=.01)
+    with b:
+        b.ball(H + V(.085, .02, -.035) * s, V(.090, .095, .035) * s, rot(-10, 30, 24), bone='hips', k=.02); b.limb(H + V(.13, -.04, -.0) * s, H + V(.02, -.10, .07) * s, .026 * s, .022 * s, bone='hips', k=.02); b.ball(H + V(.115, -.05, .0) * s, .045 * s, bone='hips', k=.02)
+        for i in range(8):
+            t = .985 - i * .066; o = CH + V(0, (.20 - i * .058), -.085 + .05 * (1 - abs(i - 3) / 5)) * s; w = (.120 + .022 * i if i < 4 else .205 - .013 * (i - 4)) * s; dp = (.15 + .012 * min(i, 4)) * s; bn = 'chest' if i < 6 else 'spine'; P = [o + V(.02 * s, 0, -.01 * s), o + V(w * .85, -.01 * s, .015 * s), o + V(w, -.045 * s, dp * .55), o + V(w * .62, -.085 * s, dp * 1.15), o + V(.030 * s if i < 5 else w * .45, -.085 * s, dp * 1.32)]; b.chain(P if i < 7 else P[:4], [.016 * s, .017 * s, .017 * s, .014 * s, .010 * s], bone=bn, n=14, k=.008)
+        A = q['armL']; b.limb(CH + V(.02, .185, .10) * s, A + V(-.01, .03, .02) * s, .019 * s, .022 * s, bone='chest', k=.01); b.tri(A + V(-.01, .02, -.04) * s, CH + V(.06, .12, -.14) * s, CH + V(.09, -.08, -.13) * s, .014 * s, bone='chest', k=.02)
+        def long(a, c, r, bn, k=.018): d = nrm(c - a); b.limb(a, c, r * .72, r * .66, bone=bn, k=k); b.ball(a, r * 1.3, bone=bn, k=k); b.ball(c + V(r * .7, 0, 0), r * 1.02, bone=bn, k=k); b.ball(c - V(r * .7, 0, 0), r * 1.02, bone=bn, k=k)
+        E = q['foreL']; W = q['handL']; G = q['legL']; K = q['shinL']; T = q['footL']; long(A, E, .034 * s, 'armL'); long(E + V(.0, 0, .015) * s, W + V(0, 0, .012) * s, .022 * s, 'foreL'); b.limb(E + V(.02, 0, -.02) * s, W + V(.018, 0, -.012) * s, .017 * s, .014 * s, bone='foreL', k=.008); long(G, K, .043 * s, 'legL'); long(K, T, .034 * s, 'shinL'); b.limb(K + V(.03, -.03, -.01) * s, T + V(.03, 0, -.01) * s, .013 * s, .015 * s, bone='shinL', k=.008); b.ball(K + V(0, .01, .04) * s, V(.032, .036, .02) * s, bone='shinL', k=.01); b.ball(V(T[0], .035 * s, -.05 * s), V(.035, .034, .05) * s, bone='footL', k=.02); b.ball(T + V(0, -.02, .02) * s, V(.038, .04, .05) * s, bone='footL', k=.02)
+        for i in range(4): x = T[0] + (i - 1.5) * .026 * s; b.chain([V(x * .6 + T[0] * .4, .05 * s, .0), V(x, .035 * s, .09 * s), V(x + (i - 1.5) * .006 * s, .020 * s, .17 * s), V(x + (i - 1.5) * .008 * s, .012 * s, .215 * s)], [.016 * s, .014 * s, .012 * s, .008 * s], bone='footL', n=9, k=.006)
+    b.limb(CH + V(0, .18, .115) * s, CH + V(0, -.10, .150) * s, .026 * s, .020 * s, (1.3, .6), bone='chest', k=.01)
+    for sd in 'LR': hand(b, q, s * 1.22, r=.0145, fist=sd == 'R', side=sd, splay=2.0, long=1.4, claw=.05, clawcol=('#3a2c1a', '#14100a'))
+    c = HD + V(0, .085, .04) * s; skull(b, c, s * 1.22, rot(6), col=('#d4c398', '#937c4c'), n=(1, 1, .8, 0, 0))
+    h = M.part('horns', rough=.4, coat=.3, cav=.6, tris=900, res=.010, inside=.01, edge=.3, edgeC='#6a5848', dirt=.3); h.noise('bands', 34, .008, ax=(.4, 1, 0)); h.noise('fbm', 12, .006); h.col('#1c1614', '#0c0808', [1, 1, 0, 0, 0])
+    with h: o = c + V(.060, .105, .0) * s; h.chain([o, o + V(.075, .055, .0) * s, o + V(.135, .15, .02) * s, o + V(.12, .27, .055) * s], [.036 * s, .029 * s, .019 * s, .002], bone='head', n=14, k=.01)
+    e = M.part('eyes', rough=.3, glow=4, glowT=.01, tris=160, res=.006, inside=0, cav=0); e.col('#ff2a10', '#ff1a08')
+    with e: e.ball(c + rot(6) @ V(.036, .008, .070) * s, .0165 * s, bone='head')
+    # the robe: open down the front so the ribs show, tall collar, long sleeves in rags
+    r = M.part('robe', rough=.84, cav=.6, pf=2.4, pc=.4, pf2=24, pc2=.16, tris=5200, res=.015, dirt=.6, dirtC='#140606', dirtY=.7, blood=.3, bloodT=.34, inside=.02, sheen=.55, edge=.25, edgeC='#a02c34'); r.noise('folds', 17, .012, geo=True, ax=(1, .12, .4), w=1.8); r.noise('weave', 170, .002); r.noise('fbm', 7, .014, geo=True); r.noise('cuts', 6, .012); r.col('#7a0f1c', '#3c070f', [1, 1, 1, 1, 0])
+    Rk = rot(0, 180, 0); r.skirt(H + V(0, .12, -.01) * s, .92 * s, .155 * s, .36 * s, folds=9, amp=.034 * s, th=.013 * s, rag=.12, arc=2.62, R=Rk, bone='hips'); r.skirt(CH + V(0, .20, -.01) * s, .46 * s, .20 * s, .165 * s, folds=5, amp=.012 * s, th=.013 * s, arc=2.35, R=Rk, bone='chest', k=.02)
+    r.skirt(N + V(0, .20, -.02) * s, .26 * s, .20 * s, .13 * s, folds=5, amp=.01 * s, th=.012 * s, arc=2.2, R=Rk, bone='chest', k=.03)
+    SKF = skirt_skin(M, H + V(0, .10, 0) * s, .86 * s); ix = M.names.index
+    with r:
+        r.ball(A + V(-.005, .02, -.01) * s, V(.095, .075, .10) * s, bone='armL', k=.04); r.limb(A, E, .070 * s, .085 * s, bone='armL', k=.03); r.limb(E, lerp(E, W, .82), .085 * s, .125 * s, bone='foreL', k=.03); r.cut('limb', lerp(E, W, .3), lerp(E, W, 1.2), .060 * s, .125 * s, bone='foreL', k=.008)
+        for i in range(6): a = i * 1.05; d = along(W - E) @ V(math.cos(a), 0, math.sin(a)); o = lerp(E, W, .80) + d * .12 * s; r.limb(o, o + d * .015 * s + V(0, -.16 - .06 * math.sin(i * 2.4), 0) * s, .042 * s, .006 * s, (1, .35), side=d, bone='foreL', k=.03)
+    def sk(v, base=[None]):
+        c_ = r.c_(); w = np.zeros((len(v), len(M.names)), F); L.weights(ctypes.byref(c_), len(v), fp(v), len(M.names), ctypes.c_float(.05), fp(w)); w /= w.sum(1, keepdims=True) + 1e-9; m = (v[:, 1] < H[1] + .10 * s) & (np.hypot(v[:, 0], v[:, 2]) < .55 * s) & (abs(v[:, 0]) < .47 * s); near = np.minimum(np.linalg.norm(v - q['handL'], axis=1), np.linalg.norm(v - q['handR'], axis=1)) < .34 * s; m &= ~near; w[m] = SKF(v[m]); return w
+    r.skin = sk
+    # the blade: one long curved bone, edge ground sharp, sinew round the grip
+    w = M.part('blade', rough=.42, cav=.7, coat=.2, tris=1500, res=.010, inside=.015, dirt=.5, dirtC='#2a160a', edge=.55, edgeC='#fff6dc', blood=.95, bloodT=.10, bloodF=1.7, bloodC='#6a060c'); w.noise('strand', 22, .006, s_=.12, ax=(0, 0, 1)); w.noise('cuts', 12, .005); w.noise('pits', 18, .006); w.col('#d8c9a0', '#9a8450', [1, 1, 1, 0, 0]); o = q['palmR']; w.limb(o - V(0, 0, .16) * s, o + V(0, 0, .14) * s, .024 * s, .026 * s, bone='wpn', k=.01); w.ball(o - V(0, .012, .18) * s, V(.034, .03, .03) * s, bone='wpn', k=.014); w.ball(o - V(0, -.014, .18) * s, V(.034, .03, .03) * s, bone='wpn', k=.014)
+    w.chain([o + V(0, 0, .12) * s, o + V(0, .06, .38) * s, o + V(0, .06, .72) * s, o + V(0, -.05, 1.05) * s, o + V(0, -.26, 1.30) * s], [.050 * s, .070 * s, .078 * s, .060 * s, .003], (.26, 1), bone='wpn', side=(0, 1, 0), n=20, k=.012)
+    for i in range(5): z = .30 + i * .13; w.limb(o + V(0, .115 - .012 * i * i * .4, z) * s, o + V(0, .185 - .02 * i * i * .4, z - .05) * s, .022 * s, .002, (.5, 1), side=(0, 1, 0), bone='wpn', k=.012)
+    for i in range(10): w.ring(o + V(0, 0, -.12 + i * .026) * s, .026 * s, .008 * s, axis=(.1, .14, 1), bone='wpn', k=.003, col=('#4a1a14', '#22100c'), n=Z5)
+    return M

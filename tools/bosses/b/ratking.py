@@ -1,0 +1,40 @@
+from common import *
+def make():
+    s = 1.55; M = Model('ratking'); q = quad(M, s=s, L_=1.15, h=.66, hh=.74, w=.24, neck=.36, nup=.12, tail=6, tl=1.5, tup=-.04, back=.16); HD = q['head']; CH = q['chest']; H = q['hips']; N = q['neck']
+    for nm, dx in (('tb', .22), ('tc', -.24)):
+        for i in range(4): M.bone('%s%d' % (nm, i + 1), 'hips' if i == 0 else '%s%d' % (nm, i), q['tail'][0] + V(dx * (.4 + i * .5), -.03 * i, -.28 * i) * s)
+    p = M.part('fur', rough=.92, cav=.6, pf=2, pc=.35, pf2=26, pc2=.35, dirt=.5, dirtC='#0a0705', tris=4600, res=.017, blood=.35, bloodT=.36, sheen=.3); p.noise('strand', 30, .012, s_=.18, ax=(0, .25, 1)); p.noise('strand', 8, .026, geo=True, s_=.3, ax=(0, .3, 1)); p.noise('fbm', 4, .03, geo=True); p.noise('warts', 16, .018, w=.4); p.noise('veins', 9, .01)
+    p.col('#3a3230', '#201a1a', [1, 1, .7, 0, 0]); qbody(p, q, m=1.05, belly=.45, waist=.27, chest=.30, neck=.19, thin=.72, paw=.07, claw=.09)
+    p.ball(CH + V(0, .12, -.12) * s, V(.26, .22, .34) * s, bone='chest', k=.12)
+    for i in range(5): # starved ribs on one torn side
+        z = CH[2] - .10 * s - i * .075 * s; p.chain([V(.10 * s, CH[1] + .16 * s, z), V(.31 * s, CH[1] + .02 * s, z + .02), V(.27 * s, CH[1] - .20 * s, z + .05)], [.018, .024, .014], bone='chest' if i < 3 else 'spine', k=.02, col=('#5a2a26', '#3a1614'), n=[.2, 0, .2, 0, .8])
+    # head: long snout, torn ears, whisker pads
+    f = nrm(V(0, -.30, 1)); up = nrm(V(0, 1, .3)); c = HD + V(0, .03, .03) * s; p.ball(c, V(.130, .125, .165) * s, rot(14), bone='head', k=.06); p.limb(c + f * .06 * s, c + f * .34 * s, .105 * s, .045 * s, (1, .95), side=up, bone='head', k=.06); p.ball(c + f * .30 * s - V(0, .012, 0), V(.066, .045, .06) * s, bone='head', k=.03)
+    with p:
+        p.ball(c + V(.075, .075, .07) * s, V(.035, .024, .065) * s, rot(24, 24, 0), bone='head', k=.02); p.cut('ball', c + V(.098, .030, .105) * s, .030 * s, bone='head', k=.014, kc=.014, col=('#180606', '#2a0808'), n=Z5)
+        e = c + V(.10, .11, -.05) * s; d = nrm(V(.75, .8, -.12)); Re = np.stack([np.cross(d, (.3, .1, 1)), d, V(.3, .1, 1)], 1); Re = along(d, (.45, -.1, 1)); p.ball(e + d * .10 * s, V(.10, .115, .018) * s, Re, bone='head', k=.02, col=('#8a5550', '#4a2826'), n=[.15, .1, .3, 0, 1]); p.cut('ball', e + d * .115 * s + V(.02, 0, .03) * s, V(.075, .085, .018) * s, Re, bone='head', k=.01, kc=.012, col=('#b06a66', '#6a3432'), n=[0, 0, .2, 0, 1]); p.cut('ball', e + d * .21 * s + V(.05, 0, 0) * s, V(.03, .05, .04) * s, Re, bone='head', k=.005)
+    p.ball(c + f * .355 * s + V(0, .012, 0), V(.030, .026, .024) * s, bone='head', k=.012, col=('#c86a72', '#8a3a42'), n=Z5)
+    jf = nrm(V(0, -.60, 1)); j = c + V(0, -.075, .02) * s; M.pos[M.names.index('jaw')] = tuple(j); p.limb(j, j + jf * .24 * s, .060 * s, .024 * s, (1.1, .7), side=up, bone='jaw', k=.03); p.cut('limb', c + f * .08 * s - V(0, .078, 0) * s, c + f * .34 * s - V(0, .062, 0) * s, .034 * s, .020 * s, (1.4, 1), side=up, bone='head', k=.014, kc=.014, col=('#5a0a10', '#2a0406'), n=[0, 0, .3, 0, .5])
+    p.col('#1c1616', '#0e0a0a', [1, .6, .2, 0, 0]); tufts(M, p, 200, V(-.42, .62, -.9), V(.42, 1.75, .62) , .17, .024, down=(0, .1, -1), lift=.35, seed=4, gap=.085, bones=['chest', 'spine', 'hips', 'neck'], keep=lambda a, g: g[1] > .35)
+    for nm, P, r in (('tail', q['tail'], .062), ('tb', [M.p('tb%d' % i) for i in (1, 2, 3, 4)] + [M.p('tb4') + V(.1, -.05, -.45)], .045), ('tc', [M.p('tc%d' % i) for i in (1, 2, 3, 4)] + [M.p('tc4') + V(-.1, -.05, -.45)], .045)):
+        t = M.parts[-1] if nm != 'tail' else M.part('tails', rough=.5, cav=.5, tris=1300, res=.012, pc2=.3, dirt=.5, coat=.2, inside=.04)
+        if nm == 'tail': t.noise('bands', 34, .008, ax=(0, 0, 1)); t.noise('fbm', 12, .008); t.noise('warts', 30, .005, w=.3); t.col('#b0686a', '#6a3436', [1, 1, 1, 0, 0])
+        t.chain(P, [r * s, r * .72 * s, r * .45 * s, .008], bones=['%s%d' % (nm, i + 1) for i in range(len(P) - 1)], n=26)
+    tt = M.part('teeth', rough=.35, coat=.5, tris=420, res=.006, inside=0, dirt=.7, dirtC='#5a3010', blood=.5, bloodT=.25, bloodF=8); tt.col('#d8b860', '#8a6420')
+    for g in (1, -1):
+        b = c + f * .325 * s + V(g * .013, -.036, 0) * s; tt.chain([b, b + V(0, -.05, .012) * s, b + V(0, -.105, -.012) * s], [.0125 * s, .012 * s, .006 * s], (1, .7), bone='head', k=.002); b = j + jf * .235 * s + V(g * .010, .012, 0) * s; tt.chain([b, b + V(0, .05, .016) * s, b + V(0, .085, .008) * s], [.010 * s, .009 * s, .004 * s], (1, .7), bone='jaw', k=.002)
+        for i in range(4): teeth(tt, [c + f * (.12 + .038 * i) * s + V(g * (.060 - .006 * i), -.066, 0) * s], .034 * s, .0075 * s, V(0, -1, .15), 'head', col=('#d8b860', '#8a6420'))
+    ey = M.part('eyes', rough=.1, glow=3.4, glowT=.03, tris=140, res=.006, inside=0, cav=0, coat=1); ey.col('#ff1a10', '#c00808')
+    with ey: ey.ball(c + V(.097, .030, .108) * s, .025 * s, bone='head')
+    # the crown, and the robe of the cult dragging over his back
+    g = M.part('gold', rough=.26, metal=.95, cav=.5, tris=1100, res=.008, inside=.03, edge=.5, edgeC='#fff0b0', dirt=.6, dirtC='#3a2006', pf=6, pc=.4); g.noise('dents', 24, .005); g.noise('cuts', 30, .003); g.col('#d8a020', '#8a5a0c', [1, 1, 0, 0, 0]); cr = c + V(0, .135, -.03) * s; ax = nrm(V(.10, 1, -.12)); Rc = along(ax); g.cyl(cr - ax * .035 * s, cr + ax * .045 * s, .100 * s, .115 * s, rd=.008, bone='head'); g.cut('cyl', cr - ax * .1 * s, cr + ax * .1 * s, .086 * s, .100 * s, bone='head', k=.003); g.ring(cr - ax * .032 * s, .102 * s, .010 * s, axis=ax, bone='head', k=.006); g.ring(cr + ax * .036 * s, .114 * s, .008 * s, axis=ax, bone='head', k=.006)
+    for i in range(7): a = 2 * math.pi * i / 7; d = Rc @ V(math.sin(a), 0, math.cos(a)); b = cr + ax * .040 * s + d * .108 * s; t_ = b + (ax * .095 + d * .022) * s; g.limb(b, t_, .026 * s, .006 * s, (1, .35), side=d, bone='head', k=.01); g.ball(t_, .013 * s, bone='head', k=.004); g.ball(cr + d * .110 * s, .015 * s, bone='head', k=.002, kc=.003, col=('#c01020', '#6a0410') if i % 2 else ('#2a9a50', '#0c4a24'), n=Z5)
+    w = M.part('robe', rough=.88, cav=.5, pf=3, pc=.35, pf2=40, pc2=.25, tris=1500, res=.014, dirt=.8, dirtC='#140c08', blood=.3, bloodT=.3, inside=.03, sheen=.4); w.noise('folds', 20, .012, geo=True, ax=(0, 0, 1), w=2.2); w.noise('weave', 160, .002); w.noise('fbm', 9, .014); w.noise('pits', 6, .05, geo=True); w.col('#5a0f1c', '#2c0710', [1, 1, 1, .5, 0])
+    P = [(-.62, .30), (-.40, .36), (-.12, .42), (.12, .44), (.30, .36)]
+    for z, r in P: w.ball(V(0, .93 + .17 * (1 - ((z + .12) / .6) ** 2), z) * s + V(0, .02, 0), V(r * .92, .23, .24) * s, bone=nearbone(M, V(0, 1, z) * s, ['hips', 'spine', 'chest']), k=.10)
+    w.cut('box', V(0, .40, -.2) * s, V(.8, .43, 1.4) * s, bone='spine', k=.05); w.cut('ball', V(.55, .86, -.02) * s, V(.30, .26, .26) * s, bone='chest', k=.06)
+    for i in range(11): z = -.80 + i * .115; w.limb(V(.34, .90, z) * s, V(.38 + .02 * math.sin(i * 3), .72 - .10 * abs(math.sin(i * 1.7)), z - .02) * s, .055 * s, .012 * s, (.3, 1), side=(0, 0, 1), bone=nearbone(M, V(.3, 1, z) * s, ['hips', 'spine', 'chest']), k=.04) if i not in (5, 6) else None; w.limb(V(-.34, .90, z) * s, V(-.38 - .02 * math.sin(i * 2), .70 - .12 * abs(math.sin(i * 2.1)), z - .02) * s, .055 * s, .012 * s, (.3, 1), side=(0, 0, 1), bone=nearbone(M, V(.3, 1, z) * s, ['hips', 'spine', 'chest']), k=.04)
+    x = M.part('wax', rough=.4, coat=.3, cav=.4, tris=900, res=.010, inside=.02, glow=3, glowT=.62, pc2=.1); x.noise('drips', 16, .012); x.col('#d8c8a0', '#a08a60', [1, 0, 0, 0, 0]) # candles stood in their own wax along his spine
+    for i, (X, z, l) in enumerate(((.06, -.52, .16), (-.09, -.36, .22), (.10, -.20, .12), (-.03, -.06, .25), (.12, .06, .15), (-.11, .12, .18))):
+        y = 1.075 * s + .06 * s * (1 - ((z + .1) / .6) ** 2); b = V(X, 0, z) * s + V(0, y, 0); bn = nearbone(M, b, ['hips', 'spine', 'chest']); x.ball(b, V(.075, .035, .075) * s, bone=bn, k=.02); x.limb(b, b + V(.01, l, 0) * s, .030 * s, .026 * s, bone=bn, k=.02); x.limb(b + V(.01, l + .012, 0) * s, b + V(.012, l + .075, 0) * s, .013 * s, .001, bone=bn, k=.002, kc=.003, col=('#ffd070', '#ffb040'), n=Z5)
+    return M

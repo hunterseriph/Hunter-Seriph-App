@@ -211,7 +211,7 @@
      lifting through the step, a toe-off, the hips turning and bobbing with each step, the chest turning against them, and the arms
      hanging by his sides swinging opposite the legs. ph is the step cycle, A how big the steps are. */
   var WK = null;
-  function walkL(ph, A, rn, jp) { rn = rn || 0; if (!WK) { var L0 = CH.clip('Idle', 0), M0 = fk(L0), G = {}; ['Hips', 'Chest'].concat(ARM[0], ARM[1], LEG[0], LEG[1]).forEach(function (n) { G[n] = qfrom(M0[NAME[n]]); }); WK = { L0: L0, G: G }; }
+  function walkL(ph, A, rn, jp, ly) { rn = rn || 0; ly = ly || 0; /* update 314: ly turns the hips and legs to the side he is stepping, the chest stays facing */ if (!WK) { var L0 = CH.clip('Idle', 0), M0 = fk(L0), G = {}; ['Hips', 'Chest'].concat(ARM[0], ARM[1], LEG[0], LEG[1]).forEach(function (n) { G[n] = qfrom(M0[NAME[n]]); }); WK = { L0: L0, G: G }; }
     var G = WK.G, L = WK.L0.map(function (l) { return { t: l.t.slice(), r: l.r.slice(), s: l.s.slice() }; }), X = [1, 0, 0], Y = [0, 1, 0], k = A / 0.42;
     function setG(n, q) { var i = NAME[n], p = nodes[i].p, M = fk(L); L[i].r = qmul(qinv(qfrom(M[p])), q); }
     var f = [Math.sin(ph), -Math.sin(ph)], c = [Math.cos(ph), -Math.cos(ph)], hy = -0.06 * k * f[0], cy = -hy * 1.8;
@@ -227,9 +227,9 @@
        a right angle swinging forwards and back (not across him), and only a small bounce. rn blends walk (0) to run (1). */
     var w = 1 - rn, bob = (0.012 * k) * w + 0.018 * rn, lean = 0.04 * w + 0.09 * rn;
     L[NAME.Root].t = [L[NAME.Root].t[0], L[NAME.Root].t[1] + bob * Math.cos(2 * ph) - 0.004 - 0.035 * rn, L[NAME.Root].t[2]];   // up as the legs pass, down on the step (a run sits a touch lower)
-    setG('Hips', qmul(qaa(Y, hy * (w + 0.6 * rn)), qmul(qaa([0, 0, 1], (0.025 * k * w + 0.015 * rn) * f[0]), qmul(qaa(X, 0.05 * rn), G.Hips))));
-    setG('Chest', qmul(qaa(Y, cy * (w + 0.5 * rn)), qmul(qaa(X, lean), G.Chest)));   // forward, and turning against the hips
-    [0, 1].forEach(function (s) { var Lg = LEG[s], Ar = ARM[s], RY = qaa(Y, hy * (w + 0.6 * rn)), F = f[s], Cc = c[s];
+    setG('Hips', qmul(qaa(Y, hy * (w + 0.6 * rn) + ly * 0.85), qmul(qaa([0, 0, 1], (0.025 * k * w + 0.015 * rn) * f[0]), qmul(qaa(X, 0.05 * rn), G.Hips))));
+    setG('Chest', qmul(qaa(Y, cy * (w + 0.5 * rn) + ly * 0.15), qmul(qaa(X, lean), G.Chest)));   // forward, and turning against the hips
+    [0, 1].forEach(function (s) { var Lg = LEG[s], Ar = ARM[s], RY = qaa(Y, hy * (w + 0.6 * rn) + ly), F = f[s], Cc = c[s];
       var thW = -A * F, knW = 0.06 + 1.0 * k * Math.pow(Math.max(0, Cc), 2), faW = 0.3 * k * Math.max(0, Cc) * Math.max(0, -F) - 0.12 * k * Math.max(0, F) * Math.max(0, -Cc);
       var thR = -0.58 * F - 0.24, knR = 0.28 + 0.2 * Math.max(0, -Cc) * Math.max(0, F) + 1.45 * Math.pow(Math.max(0, Math.cos(Math.atan2(F, Cc) + 0.55)), 1.6), faR = 0.35 * Math.max(0, Cc) * Math.max(0, -F) + 0.1 * Math.max(0, -Cc);
       var th = thW * w + thR * rn, kn = knW * w + knR * rn, fa = faW * w + (faR + 0.15 * (thR + knR)) * rn;
@@ -243,7 +243,9 @@
     /* how fast is this one moving (the same Cumhead drawn last frame nearest this spot) */
     var now = (window.performance || Date).now() / 1000, tr = null, bd = 2.5; TRACK.forEach(function (q) { var d = Math.hypot(q.x - x, q.z - z); if (d < bd && now - q.t < 0.5) { bd = d; tr = q; } });
     if (!tr) { tr = { x: x, z: z, t: now, v: 0, ph: 0, cl: 'Idle', pv: null, bl: 1, ct: 0 }; TRACK.push(tr); if (TRACK.length > 12) TRACK.shift(); }
-    var dt = Math.min(0.1, Math.max(0.001, now - tr.t)), v = Math.hypot(x - tr.x, z - tr.z) / dt; if (v > 30) v = 0; tr.v += (v - tr.v) * Math.min(1, dt * 8); tr.x = x; tr.z = z; tr.t = now;
+    var dt = Math.min(0.1, Math.max(0.001, now - tr.t)), v = Math.hypot(x - tr.x, z - tr.z) / dt; if (v > 30) v = 0; tr.v += (v - tr.v) * Math.min(1, dt * 8);
+    var lyT = 0; if (o.strafe && v > 0.5) { var rl = Math.atan2(x - tr.x, z - tr.z) - yaw; rl = Math.atan2(Math.sin(rl), Math.cos(rl)); var ca = Math.cos(rl); if (ca < -0.35) tr.bk = 1; else if (ca > -0.1) tr.bk = 0; lyT = tr.bk ? Math.atan2(Math.sin(rl + Math.PI), Math.cos(rl + Math.PI)) : rl; lyT = Math.max(-1.25, Math.min(1.25, lyT)); } else if (!o.strafe) tr.bk = 0; tr.ly = (tr.ly || 0) + (lyT - (tr.ly || 0)) * Math.min(1, dt * 10);
+    tr.x = x; tr.z = z; tr.t = now;
     /* his own clip: Idle, Walk or Run by speed, played at the speed his feet move */
     var sp = tr.v / (k * sc), moving = sp > 0.12, cl = tr.v > (env.runV || 5.0) ? 'Run' : moving ? 'Walk' : 'Idle', rate = cl === 'Run' ? Math.min(2.2, Math.max(0.7, sp / 1.37)) : cl === 'Walk' ? Math.min(2.2, Math.max(0.5, sp / 0.436)) : 1;
     /* update 290: the old rig's own walk and run swing its legs and arms a long way, and that was being read as a special pose,
@@ -257,8 +259,8 @@
     if (cl !== tr.cl) { tr.pv = { cl: tr.cl, ct: tr.ct }; tr.cl = cl; tr.bl = 0; tr.ct = cl === 'Idle' ? tr.ct : 0; } tr.bl = Math.min(1, tr.bl + dt / 0.2); tr.ct += dt * rate;
     var isRun = cl === 'Run', WA = isRun ? 0.58 : Math.max(0.3, Math.min(0.58, 0.28 + sp * 0.12)), cad = isRun ? Math.min(1.45, Math.max(sp, 0.25) / (WA * 2.3)) : Math.min(1.75, Math.max(sp, 0.25) / (WA * 1.8));
     tr.rn = (tr.rn || 0) + ((isRun ? 1 : 0) - (tr.rn || 0)) * Math.min(1, dt * 6);
-    if (cl === 'Walk' || cl === 'Run' || (tr.pv && (tr.pv.cl === 'Walk' || tr.pv.cl === 'Run') && tr.bl < 1)) tr.ph = ((tr.ph || 0) + dt * 6.2832 * cad) % 6.2832;   // update 291/292: steps matched to his speed
-    function samp(c2, t2) { return c2 === 'Walk' || c2 === 'Run' ? walkL(tr.ph, WA, tr.rn) : c2 === 'Jump' ? walkL(0, 0.42, 0, 1) : CH.clip(c2, t2, c2 !== 'Wave'); }
+    if (cl === 'Walk' || cl === 'Run' || (tr.pv && (tr.pv.cl === 'Walk' || tr.pv.cl === 'Run') && tr.bl < 1)) tr.ph = ((tr.ph || 0) + dt * 6.2832 * cad * (tr.bk ? -1 : 1) + 6.2832) % 6.2832;   // update 291/292: steps matched to his speed
+    function samp(c2, t2) { return c2 === 'Walk' || c2 === 'Run' ? walkL(tr.ph, WA, tr.rn, 0, tr.ly) : c2 === 'Jump' ? walkL(0, 0.42, 0, 1) : CH.clip(c2, t2, c2 !== 'Wave'); }
     var L = samp(cl, tr.ct); if (tr.pv && tr.bl < 1) L = CH.blend(samp(tr.pv.cl, tr.pv.ct), L, tr.bl);
     var S = chain(D, P, MD, MM), W = {};
     function put(b) { W[NAME[b]] = qmul(qfrom(S[SEG[b]]), C.off[b]); }

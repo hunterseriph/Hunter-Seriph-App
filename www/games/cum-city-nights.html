@@ -14319,7 +14319,7 @@ var DRIVE198 = {
     if (m.t === 'snap') { var seen = {}; m.p.forEach(function (q) { if (q.id === O.me.id) return; seen[q.id] = 1; var p = O.players[q.id] || (O.players[q.id] = { id: q.id }); p.char = q.char; p.name = q.name; took(p, q.s); }); for (var k in O.players) if (!seen[k]) delete O.players[k]; if (m.time !== undefined) { var dT = ((m.time - G.time) % 24 + 36) % 24 - 12; if (Math.abs(dT) > 0.05) G.time = (m.time % 24 + 24) % 24; G.weather = m.wx; } /* update 236 (his bug): the host's clock is only taken when it really differs, and never sends ours back round midnight over and over */ O.order = m.order || O.order; O.hostMe = m.host; }
     if (m.t === 'handover') { if (m.to === O.me.id) { O.role = 'joining'; O.wantHost = true; var h = O.host; O.host = null; if (h) h.close(); if (O.sig) { O.sig.close(); O.sig = null; } setTimeout(function () { if (O.on && O.role === 'joining') becomeHost(); }, 1500); } else { O.role = 'joining'; var h2 = O.host; O.host = null; if (h2) h2.close(); setTimeout(function () { if (O.on && O.role === 'joining') join(); }, 4500 + Math.random() * 1500); } } }
   /* my state */
-  function myState() { var v = P.state === 'car' && P.veh; return { x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), a: +P.a.toFixed(2), sp: +Math.hypot(P.vx || 0, P.vz || 0).toFixed(2), r: P.rig || 'cumhead', v: v ? { ty: v.type, c: v.col, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), a: +v.a.toFixed(3), p: +(v.pitch || 0).toFixed(2), ro: +(v.roll || 0).toFixed(2), cu: v.cust || null } : null, t: Math.round(performance.now()), in: G.interior ? (G.interior.home || G.interior.key) : 0, st: P.state === 'pass' ? 'pass' : 0, rd: P.state === 'pass' ? (G.onlRid || 0) : 0, ay: +(CAM.yaw || 0).toFixed(2), w: P.wpn || 0, aim: P.aim ? 1 : 0, seat: window.ONLSEAT224 ? ONLSEAT224() : 0, rad: window.RAD303 ? RAD303() : 0 }; } /* update 224: where you are (indoors), riding with someone, sat down */
+  function myState() { var v = P.state === 'car' && P.veh; return { x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), a: +P.a.toFixed(2), sp: +Math.hypot(P.vx || 0, P.vz || 0).toFixed(2), r: P.rig || 'cumhead', v: v ? { ty: v.type, c: v.col, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), a: +v.a.toFixed(3), p: +(v.pitch || 0).toFixed(2), ro: +(v.roll || 0).toFixed(2), cu: v.cust || null } : null, t: Math.round(performance.now()), in: G.interior ? (G.interior.home || G.interior.key) : 0, st: P.state === 'pass' ? 'pass' : 0, rd: P.state === 'pass' ? (G.onlRid || 0) : 0, ay: +(CAM.yaw || 0).toFixed(2), w: P.wpn || 0, aim: P.aim ? 1 : 0, seat: window.ONLSEAT224 ? ONLSEAT224() : 0, rad: window.RAD303 ? RAD303() : 0, pf: window.PITCLUB && PITCLUB.mine ? PITCLUB.mine() : 0 }; } /* update 224: where you are (indoors), riding with someone, sat down */
   var tick = 0, pingT = 0, handT = 0;
   setInterval(function () { if (!O.on || !P || G.mode !== 'play') return; tick++;
     if (O.role === 'client' && O.host && O.host.up) O.host.send({ t: 'st', s: myState() }, true);
@@ -21684,14 +21684,15 @@ window.TALK253 = window.TALK253 || {};
   function ease(u) { return 1 - Math.pow(1 - u, 2.2); }
   function turn(a, b, k) { var d = angDiff(a, b); return a + Math.max(-k, Math.min(k, d)); }
   function aimYaw() { return P.target ? Math.atan2(P.target.x - P.x, P.target.z - P.z) : CAM.yaw; }
-  function dodge(E, wl, wa) { E.t = 0; E.buf = 0;
-    if (wl > 0.15) { var ra = wa, side = 0; if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ra = la + q * Math.PI / 2; side = Math.abs(q) === 1; P.a = la; } else P.a = wa;
-      E.st = 'roll'; E.R = ER.roll; E.d = side ? ER.roll.side : ER.roll.d; E.ra = ra; }
+  window.POSE279 = { roll: poseRoll, back: poseBack };
+  function dodge(E, wl, wa) { if (window.STAM315 && !STAM315('roll')) { E.buf = 0; return; } E.t = 0; E.buf = 0;
+    if (wl > 0.15) { P.a = wa; E.st = 'roll'; E.R = ER.roll; E.d = ER.roll.d; E.ra = wa; } /* update 314 (his ask): he turns the way the stick points and rolls that way, locked on or not (it was four ways round the enemy, always facing them) */
     else { E.st = 'back'; E.R = ER.bstep; E.d = ER.bstep.d; E.ra = P.a + Math.PI; }
     E.spd = 0; sfx.play('jump'); }
-  function jump(E, wl, wa, sprint, mul) { var sp = 0, ja = P.a;
+  function jump(E, wl, wa, sprint, mul) { var sp = 0, ja = P.a; E.runJ = 0;
     if (wl > 0.15) { var walking = wl < ER.walkT; sp = (sprint ? ER.sprint : walking ? ER.walk : ER.run) * mul; ja = wa;
-      if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ja = la + q * Math.PI / 2; if (!walking && Math.abs(q) === 2) sp = ER.back * mul; else if (!walking && q) sp = ER.side * mul; } else P.a = wa; }
+      if (P.aim && P.lock280) { /* update 314: locked on he jumps the way the stick points; out of a run he stays turned that way */ if (sprint) { P.a = wa; E.runJ = 1; } else if (!walking) { var rl = Math.cos(angDiff(aimYaw(), wa)); sp = (rl > 0.707 ? ER.run : rl < -0.707 ? ER.back : ER.side) * mul; } }
+      else if (P.aim) { var la = aimYaw(), q = Math.round(angDiff(la, wa) / (Math.PI / 2)); ja = la + q * Math.PI / 2; if (!walking && Math.abs(q) === 2) sp = ER.back * mul; else if (!walking && q) sp = ER.side * mul; } else P.a = wa; }
     E.st = 'squat'; E.t = ER.squat; E.jvx = Math.sin(ja) * sp; E.jvz = Math.cos(ja) * sp; }
   function land(E, drop, wl) { var hard = 0;
     if (drop >= ER.die) { hurtPlayer(SV.maxHp * 3, 'fall'); hard = 1; }
@@ -21702,7 +21703,7 @@ window.TALK253 = window.TALK253 || {};
     E.jump = 0; }
   /* on foot, out of the water: everything up to moving and colliding */
   window.ERFOOT279 = function (dt, mi, held, mul) {
-    var E = P.er279 || (P.er279 = { st: '', t: 0, spd: 0, hold: 0 }), wl = mi.m, wa = wl > 0.15 ? Math.atan2(mi.x, mi.z) : P.a, free = !G.cut && !G.talk && !(P.ragT > 0);
+    var E = P.er279 || (P.er279 = { st: '', t: 0, spd: 0, hold: 0 }), wl = mi.m, wa = wl > 0.15 ? Math.atan2(mi.x, mi.z) : P.a, free = !G.cut && !G.talk && !(P.ragT > 0), lk = !!(P.aim && P.lock280 && P.target === P.lock280);
     E.landT = Math.max(0, (E.landT || 0) - dt); P.erInv = 0;
     // the run button: tapped it dodges (when you let go), held it sprints
     if (held && !E.down) { E.down = 1; E.hold = 0; } if (held) E.hold += dt;
@@ -21718,19 +21719,20 @@ window.TALK253 = window.TALK253 || {};
         else if (jumpP && P.ground) { E.st = ''; jump(E, wl, wa, false, mul); }
         else if (wl > 0.15) { E.st = ''; E.spd = was === 'back' ? 0 : ER.run * mul; }
         else if (E.t >= R.len) { E.st = ''; E.spd = 0; P.vx = P.vz = 0; } } }
-    else if (E.st === 'skid') { E.t -= dt; var sk = Math.max(0, E.v - 14 * (0.55 - E.t)); P.vx = Math.sin(P.a) * sk; P.vz = Math.cos(P.a) * sk; E.spd = sk;
+    else if (E.st === 'skid') { E.t -= dt; var sk = Math.max(0, E.v - 14 * (0.55 - E.t)); P.vx = Math.sin(lk ? E.mvA : P.a) * sk; P.vz = Math.cos(lk ? E.mvA : P.a) * sk; E.spd = sk;
       if (E.t < 0.25 && (wl > 0.15 || tap)) { E.st = ''; if (tap && free) dodge(E, wl, wa); } else if (E.t <= 0) { E.st = ''; E.spd = 0; } }
     else if (E.st === 'squat') { E.t -= dt; P.vx = E.jvx * 0.6; P.vz = E.jvz * 0.6;
       if (E.t <= 0) { E.st = ''; E.jump = 1; P.vy = ER.jumpV; P.ground = 0; E.top = P.y; P.vx = E.jvx; P.vz = E.jvz; sfx.play('jump'); } }
     else if (E.st === 'land') { E.t -= dt; P.vx = P.vz = 0; E.spd = 0; if (E.t <= 0 || (E.t < E.landLen * 0.4 && (wl > 0.15 || tap))) { E.st = ''; if (tap && free && P.ground) dodge(E, wl, wa); } }
     else if (!P.ground) { /* in the air: committed */ }
     else { // free on the ground
-      sprint = held && E.hold >= ER.tap && wl > 0.15 && !P.aim && free;
+      sprint = held && E.hold >= ER.tap && wl > 0.15 && (!P.aim || lk) && free && !(window.STAM315 && !STAM315('run', dt)); /* update 314 (his ask): he can run while locked on */
       var fp286 = !P.aim && window.FP213 && FP213(), am286 = P.aim || fp286, walking = wl < ER.walkT, rel = am286 && wl > 0.15 ? Math.cos(angDiff(aimYaw(), wa)) : 1; if (fp286 && rel < 0.7) sprint = false;
       var want = wl <= 0.15 || !free ? 0 : (sprint ? ER.sprint : walking ? ER.walk : am286 ? (rel > 0.707 ? ER.run : rel < -0.707 ? ER.back : ER.side) : ER.run) * mul;
       if (E.landT > 0) want = Math.max(want, E.spd);
       E.spd += Math.max(-ER.dec * dt, Math.min(ER.acc * dt, want - E.spd));
-      if (am286) { P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming (and first person): move where the stick says, facing where you aim
+      if (am286 && !(lk && sprint)) { if (!lk && !(P.aim && E.turnT > 0)) P.a = aimYaw(); if (wl > 0.15) E.mvA = wa; } // aiming (and first person): move where the stick says, facing where you aim
+      else if (lk && free) { E.mvA = turn(E.mvA === undefined ? wa : E.mvA, wa, dt * ER.turnSprint); P.a = turn(P.a, E.mvA, dt * ER.turnRun); } // update 314: running while locked on he turns and runs where you point
       else if (wl > 0.15 && free) { P.a = turn(P.a, wa, dt * (sprint ? ER.turnSprint : ER.turnRun)); E.mvA = P.a; } // run where you face, steering toward the stick
       if (E.mvA === undefined) E.mvA = P.a;
       P.vx = Math.sin(E.mvA) * E.spd; P.vz = Math.cos(E.mvA) * E.spd;
@@ -21738,7 +21740,8 @@ window.TALK253 = window.TALK253 || {};
       else if (tap && free) dodge(E, wl, wa);
       else if (jumpP) jump(E, wl, wa, E.wasSprint, mul); }
     E.wasSprint = sprint; P.sprint279 = sprint;
-    if (P.aim && E.st !== 'roll') P.a = aimYaw();
+    E.turnT = E.st === 'roll' ? 0.3 : Math.max(0, (E.turnT || 0) - dt); if (P.ground && E.st !== 'squat') E.runJ = 0;
+    if (P.aim && E.st !== 'roll' && !(lk && (sprint || E.st === 'skid' || E.runJ))) P.a = lk || E.turnT > 0 ? turn(P.a, aimYaw(), dt * 14) : aimYaw(); // update 314: out of a roll or a run he turns back to them instead of snapping round
     P.sp = Math.hypot(P.vx, P.vz);
     // gravity, falling, water, landing
     var g = standY(P.x, P.z, P.y), wy = waterY(P.x, P.z);
@@ -21931,7 +21934,7 @@ window.TALK253 = window.TALK253 || {};
         { wind: 0.26, act: 0.15, rec: 0.36, dmg: 1.2, reach: 2.3, lunge: 1.8, pose: 'swingR' }],
       heavy: [{ wind: 0.44, act: 0.1, rec: 0.6, dmg: 2.1, reach: 2.4, lunge: 0.8, pose: 'over', kd: 1, ring: 2.8 }, { wind: 0.36, act: 0.26, rec: 0.55, dmg: 1.8, reach: 2.4, lunge: 1.2, pose: 'sweep', kd: 1, ring: 2.6 }],
       run: { wind: 0.18, act: 0.16, rec: 0.48, dmg: 1.3, reach: 2.4, lunge: 6, pose: 'swingR', kd: 1 }, runH: { wind: 0.24, act: 0.14, rec: 0.6, dmg: 2.4, reach: 2.4, lunge: 6.5, pose: 'over', kd: 1, hop: 1, ring: 2.8 } } };
-  window.MOVES281 = MV;
+  window.MOVES281 = MV; window.POSE281 = { move: function (Q, M) { return poseMove(Q, M); }, block: function (Q, W0) { return poseBlock(Q, W0); }, setOf: setOf };
   function setOf(w) { return MV[w] || (WPN[w] && WPN[w].swing ? MV.bat : MV.fists); }
   function startMove(w, heavy, i, run) { var S = setOf(w), L = heavy ? S.heavy : S.light, m = run ? (heavy ? S.runH : S.run) : L[i % L.length];
     P.mv280 = { w: w, heavy: heavy, i: run ? -1 : i % L.length, m: m, t: 0, hit: 0, buf: null, run: run }; P.atkT = m.wind + m.act + m.rec; P.cool = 0; TR.length = 0; }
@@ -21952,16 +21955,28 @@ window.TALK253 = window.TALK253 || {};
     else if (kbLight) light = true;
     return { light: light, heavy: heavy, lock: lock }; }
   /* ---- lock on ---- */
-  function lockable(p) { return p && !p.dead && !p.inVeh && p !== P && !(p.ctl && p.noLock) && dist2(p.x, p.z, P.x, P.z) < 22 * 22; }
+  function lockable(p) { var R = (p && p.lockR) || 22; return p && !p.dead && !p.inVeh && p !== P && !(p.ctl && p.noLock) && dist2(p.x, p.z, P.x, P.z) < R * R; }
+  function lockList() { var L = PEDS.filter(function (p) { return G.interior ? p.inside : !p.inside; }); return window.LOCKS315 ? L.concat(LOCKS315()) : L; } // update 314: bosses and the people you are fighting too
   function findLock() { var best = null, bs = -1e9, f = [Math.sin(CAM.yaw), Math.cos(CAM.yaw)];
-    PEDS.forEach(function (p) { if (!lockable(p) || (G.interior ? !p.inside : p.inside)) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > 15 || d < 0.3) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.2) return;
+    lockList().forEach(function (p) { if (!lockable(p)) return; var dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > (p.lockR || 15) || d < 0.3) return; var dot = (dx * f[0] + dz * f[1]) / d; if (dot < 0.2) return;
       var s = dot * 2 - d / 15 + (p.hostile || p.angry || p.state === 'fight' ? 1 : 0); if (s > bs) { bs = s; best = p; } }); return best; }
+  /* update 314 (his ask): flick the right stick to lock on to the next one that way (a swipe on a touch screen, a flick of
+     the mouse with the mouse option on). The stick has to come back to the middle before it can flick again. */
+  var FL = window.FLICK315 = { armed: 0, mx: 0, my: 0, cool: 0 };
+  window.addEventListener('mousemove', function (e) { if (!P || !P.lock280 || !document.pointerLockElement || G.mode !== 'play') return; e.stopImmediatePropagation(); FL.mx += e.movementX || 0; FL.my += e.movementY || 0; }, true);
+  function swapLock(dt) { var s = KIT.stick(1), m = s.on ? Math.hypot(s.x, s.y) : 0, dx = 0, dy = 0, L = P.lock280; FL.cool = Math.max(0, FL.cool - dt);
+    if (m < 0.35) FL.armed = 1; else if (m > 0.6 && FL.armed) { FL.armed = 0; dx = s.x / m; dy = s.y / m; }
+    var k = Math.exp(-dt * 9), mm2; FL.mx *= k; FL.my *= k; mm2 = Math.hypot(FL.mx, FL.my); if (!dx && !dy && mm2 > 70 && FL.cool <= 0) { dx = FL.mx / mm2; dy = FL.my / mm2; FL.mx = FL.my = 0; FL.cool = 0.35; }
+    if (!dx && !dy) return; var aL = Math.atan2(L.x - CAM.x, L.z - CAM.z), dL = Math.hypot(L.x - CAM.x, L.z - CAM.z), best = null, bs = 1e9;
+    lockList().forEach(function (p) { if (p === L || !lockable(p)) return; var vx = -angDiff(aL, Math.atan2(p.x - CAM.x, p.z - CAM.z)), vy = -(Math.hypot(p.x - CAM.x, p.z - CAM.z) - dL) * 0.05, l = Math.hypot(vx, vy) || 1e-6, c = (vx * dx + vy * dy) / l; if (c < 0.25) return; // left and right as you see them, up is further away
+      var sc2 = l * (1.6 - c) + (p.hostile || p.angry || p.state === 'fight' || p.boss315 ? 0 : 0.35); if (sc2 < bs) { bs = sc2; best = p; } });
+    if (best) { P.lock280 = best; sfx.play('tick'); } }
   /* ---- melee goes here ---- */
   var sw = stepWeapon; stepWeapon = function (dt, mi) { var W0 = WPN[P.wpn], E = P.er279, B = readBtns(dt);
     if (P.lock280 && (!lockable(P.lock280) || P.state !== 'foot' || !W0 || !W0.melee)) P.lock280 = null;
     if (!W0 || !W0.melee || P.swim) { P.mv280 = null; P.block280 = 0; return sw.apply(this, arguments); }
     var free = !G.cut && !G.talk && P.state === 'foot';
-    if (B.lock && free) { if (P.lock280) { P.lock280 = null; sfx.play('back'); } else { P.lock280 = findLock(); if (P.lock280) sfx.play('tick'); } }
+    if (B.lock && free) { if (P.lock280) { P.lock280 = null; sfx.play('back'); } else { P.lock280 = findLock(); FL.armed = 0; FL.mx = FL.my = 0; if (P.lock280) sfx.play('tick'); } } else if (P.lock280 && free) swapLock(dt);
     P.cool -= dt; P.kick = Math.max(0, P.kick - dt * 6); P.aim = 0; P.target = null;
     var rolling = E && (E.st === 'roll' || E.st === 'back'), want = free ? (B.heavy ? 'h' : B.light ? 'l' : null) : null;
     P.block280 = free && !P.mv280 && !rolling && P.ground && (KIT.held('lb') || gpHeld(6)) ? 1 : 0;
@@ -21969,10 +21984,10 @@ window.TALK253 = window.TALK253 || {};
     if (M) { M.t += dt; var m = M.m, T = m.wind + m.act + m.rec; P.atkT = Math.max(0.001, T - M.t);
       if (want && M.t > m.wind * 0.5) M.buf = want;
       if (!M.hit && M.t >= m.wind) { M.hit = 1; strike(M); }
-      if (M.buf && M.t >= m.wind + m.act + m.rec * 0.4) { var hv = M.buf === 'h', ni = M.run ? (hv ? 0 : 1) : hv === M.heavy ? M.i + 1 : (hv ? 0 : 1); startMove(M.w, hv, ni, false); } // the next hit of the combo
+      if (M.buf && M.t >= m.wind + m.act + m.rec * 0.4 && !(window.STAM315 && !STAM315(M.buf === 'h' ? 'heavy' : 'light'))) { var hv = M.buf === 'h', ni = M.run ? (hv ? 0 : 1) : hv === M.heavy ? M.i + 1 : (hv ? 0 : 1); startMove(M.w, hv, ni, false); } // the next hit of the combo
       else if (M.t >= T) { P.mv280 = null; P.atkT = 0; }
       if (rolling) { P.mv280 = null; P.atkT = 0; } }
-    else if (want && !P.block280) { var fast = (E && E.wasSprint) || (E && E.st === '' && E.lastRoll !== undefined && E.lastRoll > G.t - 0.35); startMove(P.wpn, want === 'h', 0, !!fast); }
+    else if (want && !P.block280 && !(window.STAM315 && !STAM315(want === 'h' ? 'heavy' : 'light'))) { var fast = (E && E.wasSprint) || (E && E.st === '' && E.lastRoll !== undefined && E.lastRoll > G.t - 0.35); startMove(P.wpn, want === 'h', 0, !!fast); }
     else P.atkT = 0;
     if (E && rolling) E.lastRoll = G.t; };
   /* ---- moving: locked on you circle them; while you swing a step into each hit; blocking walks ---- */
@@ -21986,8 +22001,9 @@ window.TALK253 = window.TALK253 || {};
     else if (P.block280 && E && E.st === '') { var s = Math.hypot(P.vx, P.vz), cap = 1.5; if (s > cap) { P.vx *= cap / s; P.vz *= cap / s; E.spd = cap; } P.sp = Math.min(s, cap); }
     return r; };
   /* the camera keeps the one you are locked on to in view */
-  var sc = stepCamera; stepCamera = function (dt) { var L = P && P.lock280; if (L && P.state === 'foot' && !G.cut) { var la = Math.atan2(L.x - P.x, L.z - P.z); CAM.free = 0; CAM.yaw += angDiff(CAM.yaw, la) * Math.min(1, dt * 6); CAM.pit += (-0.22 - CAM.pit) * Math.min(1, dt * 3); } return sc.apply(this, arguments); };
-  var dh = drawHud; drawHud = function () { var r = dh.apply(this, arguments), L = P && P.lock280; if (L && G.mode === 'play') { var s = R3.project(L.x, (L.y || 0) + 1.25, L.z); if (s) { var c = KIT.ctx, k = 1 + Math.sin(G.t * 8) * 0.12; c.save(); c.translate(s.x, s.y); c.rotate(Math.PI / 4); c.strokeStyle = '#ff2630'; c.lineWidth = 1.5; c.strokeRect(-4 * k, -4 * k, 8 * k, 8 * k); c.fillStyle = '#ff2630'; c.fillRect(-1, -1, 2, 2); c.restore(); } } return r; };
+  var sc = stepCamera; stepCamera = function (dt) { var L = P && P.lock280; if (L && P.state === 'foot' && !G.cut) { var la = Math.atan2(L.x - P.x, L.z - P.z); CAM.free = dt + 0.05; CAM.yaw += angDiff(CAM.yaw, la) * Math.min(1, dt * 6); CAM.pit += (-0.22 - CAM.pit) * Math.min(1, dt * 3);
+      /* update 314: the view stays on them wherever you run, and the right stick only changes who you are locked on to */ var ks = KIT.stick; KIT.stick = function (i) { return i === 1 ? { x: 0, y: 0, on: false } : ks.apply(this, arguments); }; try { return sc.apply(this, arguments); } finally { KIT.stick = ks; } } return sc.apply(this, arguments); };
+  var dh = drawHud; drawHud = function () { var r = dh.apply(this, arguments), L = P && P.lock280; if (L && G.mode === 'play') { var s = R3.project(L.x, (L.y || 0) + (L.lockY || 1.25), L.z); if (s) { var c = KIT.ctx, k = 1 + Math.sin(G.t * 8) * 0.12; c.save(); c.translate(s.x, s.y); c.rotate(Math.PI / 4); c.strokeStyle = '#ff2630'; c.lineWidth = 1.5; c.strokeRect(-4 * k, -4 * k, 8 * k, 8 * k); c.fillStyle = '#ff2630'; c.fillRect(-1, -1, 2, 2); c.restore(); } } return r; };
   /* L2 blocks: hits from in front (fists, bats, claws, bites) do a tenth of the damage and only rock you; bullets still hurt */
   var sh0 = shoot; shoot = function () { G.shot280 = 1; try { return sh0.apply(this, arguments); } finally { G.shot280 = 0; } };
   var hp1 = hurtPlayer; hurtPlayer = function (dmg, by) { if (P && P.block280 && by && typeof by === 'object' && !G.shot280 && by.x !== undefined) { var a = Math.atan2(by.x - P.x, by.z - P.z);
@@ -22033,7 +22049,7 @@ window.TALK253 = window.TALK253 || {};
     if (P.mv280) { poseMove(Q, P.mv280); Q.p281 = 1; } else if (P.block280) poseBlock(Q, WPN[P.wpn] || WPN.fists); return Q; };
   /* ---- the swish: where the hand (and the end of the weapon) went over the last tenth of a second ---- */
   var TR = [];
-  var dr0 = drawRig; drawRig = function (rig, x, y, z, yaw, Q) { var out = dr0.apply(this, arguments); if (Q && Q.p281 && out && out.hand && P.mv280) { var M = P.mv280, m = M.m;
+  var dr0 = drawRig; drawRig = function (rig, x, y, z, yaw, Q) { var out = dr0.apply(this, arguments); if (Q && Q.p281 && !Q.far315 && out && out.hand && P.mv280) { var M = P.mv280, m = M.m;
       if (M.t > m.wind * 0.85 && M.t < m.wind + m.act + m.rec * 0.3) { var h = out.hand, hx = h[12], hy = h[13], hz = h[14], cx = P.x, cy = P.y + 1.35, cz = P.z, dx = hx - cx, dy = hy - cy, dz = hz - cz, l = Math.hypot(dx, dy, dz) || 1, W0 = WPN[M.w] || {}, len = W0.mesh ? (W0.swing ? 0.95 : 0.35) : 0.12;
         TR.push({ a: [hx, hy, hz], b: [hx + dx / l * len, hy + dy / l * len, hz + dz / l * len], t: G.t, heavy: M.heavy }); } } return out; };
   var df = drawFx; drawFx = function () { var r = df.apply(this, arguments); while (TR.length && G.t - TR[0].t > 0.12) TR.shift(); if (TR.length < 2) return r;
@@ -25475,6 +25491,58 @@ window.SCENE314 = {
     var tch = TOUCHUI() && !KIT.gamepad, b = tch ? 'TAP' : KIT.gamepad ? PADN280('A') : 'SPACE', s = b + ': NEXT   HOLD: SKIP', sw = tw2(s, 6), sx = W - sw - 10, sy = Math.max(3, h0 / 2 - 4); if (!D) { s = b + ': NEXT'; sw = tw2(s, 6); sx = W - sw - 10; } tx(s, sx, sy, { col: '#a6968f', size: 6 }); if (D && D.hold > 0.25) { c.fillStyle = '#3a1014'; c.fillRect(sx, sy + 9, sw, 1.6); c.fillStyle = '#ff2630'; c.fillRect(sx, sy + 9, sw * clamp((D.hold - 0.25) / 0.85, 0, 1), 1.6); } };
 })();
 /* ==== cut314 end ==== */
+/* ==== pit315 begin ==== */
+/* ---------- update 314 (his ask: "we need an underground fightclub, run by jessiah, you can do melee PVP and you can fight
+   bosses single player or up to 4 players. theres 30 bosses all unique ..."): THE PIT.
+   This block is only the way in: an arch cut through the back wall of Jessiah's kitchen with real stairs behind it, the
+   Pit Blade, the message handler for friends who call you down, and the loader. Everything else is in games/pit/*.js and
+   is only fetched when somebody goes into the kitchen or is called to a fight. ---------- */
+(function () {
+  if (!window.R3 || !R3.ok || typeof roomMesh !== 'function' || !window.ROOMS || !ROOMS.jessiah) return;
+  var KD = 12, X0 = 11.3, X1 = 12.9, CX = 12.1, HW = 0.8, SP = 1.85, KK = 0.72, PI = Math.PI;
+  var I315 = window.PIT315 = { X0: X0, X1: X1, KD: KD, on: function () { var I = G.interior; return !!(I && I.id === 'jessiah' && !I.home && !I.flat); } };
+  ROOMS.jessiah.keepOut = [[X0 - 0.7, KD - 2, X1 + 0.7, KD]];
+  function arch(u) { var R0 = HW * 2 * KK, c = R0 - HW; return SP + Math.sqrt(Math.max(0, R0 * R0 - Math.pow(Math.abs(u) + c, 2))); }
+
+  /* ---- the Pit Blade: Jessiah lends it, and it has a moveset of its own ---- */
+  WPN.pitblade = { n: 'Pit Blade', melee: 1, dmg: 30, rate: 0.5, range: 2.25, mesh: 'pitbladeM', swing: 1, cost: 0 }; if (WORDER.indexOf('pitblade') < 0) WORDER.splice(WORDER.indexOf('bat') + 1, 0, 'pitblade');
+  if (window.MOVES281) MOVES281.pitblade = { light: [{ wind: 0.16, act: 0.1, rec: 0.26, dmg: 1.0, reach: 2.25, lunge: 1.9, pose: 'slashR' }, { wind: 0.15, act: 0.1, rec: 0.27, dmg: 1.0, reach: 2.25, lunge: 1.9, pose: 'slashL' }, { wind: 0.17, act: 0.1, rec: 0.32, dmg: 1.25, reach: 2.5, lunge: 3.2, pose: 'stab' }],
+    heavy: [{ wind: 0.36, act: 0.1, rec: 0.5, dmg: 2.1, reach: 2.4, lunge: 2.2, pose: 'over', kd: 1, ring: 1.5 }, { wind: 0.34, act: 0.12, rec: 0.52, dmg: 2.2, reach: 2.7, lunge: 6.5, pose: 'thrust', kd: 1 }],
+    run: { wind: 0.14, act: 0.14, rec: 0.4, dmg: 1.45, reach: 2.4, lunge: 7, pose: 'swingR', kd: 1 }, runH: { wind: 0.2, act: 0.14, rec: 0.55, dmg: 2.4, reach: 2.5, lunge: 7.5, pose: 'over', kd: 1, hop: 1, ring: 1.7 } };
+  function bladeMesh() { var m = new R3.Mesh(), S = [[0.10, 0.034], [0.30, 0.031], [0.72, 0.026], [0.86, 0.019], [0.96, 0.001]], steel = '#c9ccd2~polished', dark = '#7e828a~polished', T = [-1, -1, -1, MAT312.id('polished')];
+    for (var i = 0; i < S.length - 1; i++) [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (s) { var a = S[i], b = S[i + 1], n = [s[1] * 0.97, s[0] * 0.25, 0], q = [[0.006 * s[1], 0, a[0]], [0, a[1] * s[0], a[0]], [0, b[1] * s[0], b[0]], [0.006 * s[1] * (i === 3 ? 0.2 : 1), 0, b[0]]]; m.quad(q[0], q[1], q[2], q[3], [0, a[0], 0.03, a[0], 0.03, b[0], 0, b[0]], T, litc(s[0] > 0 ? '#c9ccd2' : '#9a9ea6', n), n, 0); });
+    tub(m, [0, -0.115, 0.095], [0, 0.115, 0.095], 0.014, 0.014, '#6e4f1c~polished', 10); [-1, 1].forEach(function (s) { ell(m, 0, s * 0.12, 0.10, 0.02, 0.026, 0.02, '#8a6a2a~polished', 9, 6); }); boxC(m, -0.016, -0.04, 0.078, 0.016, 0.04, 0.112, '#6e4f1c~polished'); tub(m, [0, 0, -0.09], [0, 0, 0.08], 0.0155, 0.0165, '#3a1214~leather', 10); [-0.05, -0.01, 0.03].forEach(function (z) { tub(m, [0, 0, z], [0, 0, z + 0.006], 0.0185, 0.0185, '#8a6a2a~polished', 10); }); ell(m, 0, 0, -0.115, 0.024, 0.024, 0.03, '#efe2bd~enamel', 12, 8); return m.upload(); }
+  Object.defineProperty(RIGS, 'pitbladeM', { configurable: true, enumerable: false, get: function () { var m = bladeMesh(); Object.defineProperty(RIGS, 'pitbladeM', { value: m, writable: true, configurable: true, enumerable: true }); return m; } }); // made the first time it is seen (there is no paint sheet yet while the game is loading)
+
+  if (typeof wIcon === 'function') { var wi = wIcon; wIcon = function (ctx, id, x, y, s) { if (id !== 'pitblade') return wi.apply(this, arguments); var k = s / 16; ctx.save(); ctx.translate(x + 8 * k, y + 8 * k); ctx.rotate(Math.PI / 4); ctx.scale(k, k); ctx.fillStyle = '#dfe2e8'; ctx.beginPath(); ctx.moveTo(0, -9.4); ctx.lineTo(1.35, -7.2); ctx.lineTo(1.35, 3); ctx.lineTo(-1.35, 3); ctx.lineTo(-1.35, -7.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#9a9ea8'; ctx.fillRect(0, -8.6, 1.35, 11.6); ctx.fillStyle = '#c89a3c'; ctx.fillRect(-3.6, 3, 7.2, 1.3); ctx.fillStyle = '#7a1218'; ctx.fillRect(-0.8, 4.3, 1.6, 3.6); ctx.fillStyle = '#efe2bd'; ctx.beginPath(); ctx.arc(0, 8.7, 1.25, 0, 6.283); ctx.fill(); ctx.restore(); }; }
+
+  /* ---- the back wall: the same stones, with an arch through them ---- */
+  var SIGN = null; function sign() { if (SIGN) return SIGN; var c = document.createElement('canvas'); c.width = 512; c.height = 256; var g = c.getContext('2d'); g.fillStyle = '#2a1a10'; g.fillRect(0, 0, 512, 256); for (var i = 0; i < 70; i++) { g.strokeStyle = 'rgba(' + (i % 2 ? '10,5,2' : '120,80,50') + ',' + (0.05 + Math.random() * 0.12) + ')'; g.lineWidth = 1 + Math.random() * 2; var y = Math.random() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(170, y + 6, 340, y - 6, 512, y + 3); g.stroke(); }
+    g.fillStyle = '#e8d8ac'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 118px "Metal Mania", "UnifrakturCook", "Pirata One", serif'; g.fillText('THE PIT', 256, 100); g.font = '700 34px "Archivo Narrow", sans-serif'; g.fillStyle = '#c4121c'; g.fillText('DOWNSTAIRS. NO GUNS.', 256, 196); g.globalCompositeOperation = 'destination-out'; g.globalCompositeOperation = 'source-over'; for (i = 0; i < 260; i++) { g.fillStyle = 'rgba(42,26,16,' + Math.random() * 0.5 + ')'; g.fillRect(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 5, 1 + Math.random() * 3); } SIGN = R3.texture(c, true); return SIGN; }
+  function way(RM) { var m = new R3.Mesh(), g = new R3.Mesh(), s = new R3.Mesh(), Z = KD, i; /* cut stones round the arch */
+    var cols = ['#7a6f66', '#6e645c', '#857a70', '#746a61']; for (i = 0; i < 4; i++) [-1, 1].forEach(function (e, k) { var w = 0.26 + (i % 2) * 0.09, h0 = i * SP / 4, h1 = (i + 1) * SP / 4 - 0.012, x = e < 0 ? X0 : X1; boxC(m, e < 0 ? x - w : x, h0, Z - 0.17, e < 0 ? x : x + w, h1, Z + 0.02, cols[(i + k) % 4] + '~concrete'); });
+    var R0 = HW * 2 * KK, c = R0 - HW, top = Math.acos(c / R0), N = 6, T = 0.30, D = 0.17; [-1, 1].forEach(function (e, k) { for (i = 0; i < N; i++) { var a0 = top * i / N, a1 = top * (i + 1) / N - 0.014, p = function (a, r, d) { return [CX + e * (Math.cos(a) * r - c), SP + Math.sin(a) * r, Z - d]; }, h = cols[(i * 3 + k) % 4], T2 = [-1, -1, -1, MAT312.id('concrete')], F = function (q, n, hx) { var L1 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]), L2 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]), o = i * 0.7 + k; m.quad(q[0], q[1], q[2], q[3], [o, 0, o + L1, 0, o + L1, L2, o, L2], T2, litc(hx, n), n, 0); }; F([p(a0, R0, D), p(a0, R0 + T, D), p(a1, R0 + T, D), p(a1, R0, D)], [0, 0, -1], h); F([p(a0, R0, D), p(a1, R0, D), p(a1, R0, -0.02), p(a0, R0, -0.02)], [-e * 0.7, -0.7, 0], '#4a423e'); F([p(a0, R0 + T, D), p(a1, R0 + T, D), p(a1, R0 + T, 0), p(a0, R0 + T, 0)], [e * 0.6, 0.8, 0], h); } }); boxC(m, CX - 0.15, arch(0) - 0.03, Z - 0.24, CX + 0.15, arch(0) + 0.40, Z, '#8a7d72~concrete');
+    boxC(m, X0, 0, Z - 0.2, X1, 0.16, Z + 0.06, '#6e645c~concrete');
+    /* the painted board over it, on two chains, and a torch each side */ var by = 3.36, bh = 0.24; boxC(m, 8.86, 2.05, Z - 0.09, 10.10, 2.72, Z - 0.03, '#3a2416~wood'); s.quad([10.07, 2.08, Z - 0.093], [8.89, 2.08, Z - 0.093], [8.89, 2.69, Z - 0.093], [10.07, 2.69, Z - 0.093], [0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1], [0.62, 0.62, 0.62], [0, 0, -1]); [8.96, 10.00].forEach(function (x) { tub(m, [x, 2.72, Z - 0.06], [x, 2.98, Z - 0.02], 0.012, 0.012, '#2a2626~powder', 6); ell(m, x, 2.99, Z - 0.03, 0.03, 0.03, 0.03, '#2a2626~powder', 8, 5); });
+    I315.torch = []; [X0 - 0.62, X1 + 0.62].forEach(function (x) { boxC(m, x - 0.05, 1.52, Z - 0.03, x + 0.05, 1.84, Z, '#241f1f~powder'); tub(m, [x, 1.62, Z], [x, 1.70, Z - 0.17], 0.016, 0.016, '#241f1f~powder', 6); tub(m, [x, 1.60, Z - 0.17], [x, 1.86, Z - 0.17], 0.028, 0.056, '#241f1f~powder', 9, { cap: 1 }); tub(m, [x, 1.36, Z - 0.17], [x, 1.62, Z - 0.17], 0.02, 0.028, '#4a3020~wood', 7); I315.torch.push([x, 1.88, Z - 0.17, 0.2, 2]); ell(g, x, 1.93, Z - 0.17, 0.035, 0.07, 0.035, '#ff9a30', 7, 5); });
+    RM.way315 = { m: m.upload(), g: g.upload(), s: s.upload() }; }
+  var rm = roomMesh; roomMesh = function (id) { if (id !== 'jessiah') return rm.apply(this, arguments); var MP = R3.Mesh.prototype, q0 = MP.quad, own = MP.hasOwnProperty('quad'), done = 0, RM;
+    MP.quad = function (a, b, c, d, uv, T, col, n, g) { if (!done && n && n[2] === -1 && a[2] === KD && b[2] === KD && Math.abs(b[0] - a[0]) > 13.9 && Math.abs(c[1] - b[1]) > 3) { done = 1; var me = this, H = Math.max(a[1], c[1]), put = function (x0, x1, y0, y1, z0, z1) { q0.call(me, [x0, y0, KD], [x1, z0 === undefined ? y0 : z0, KD], [x1, y1, KD], [x0, y1, KD], [x0 / 3, y0 / 3, x1 / 3, (z0 === undefined ? y0 : z0) / 3, x1 / 3, y1 / 3, x0 / 3, y1 / 3], T, col, n, g); }; put(0, X0, 0, H); put(X1, 14, 0, H); for (var i = 0; i < 12; i++) { var u0 = -HW + HW * 2 * i / 12, u1 = -HW + HW * 2 * (i + 1) / 12; put(CX + u0, CX + u1, arch(u0), H, arch(u1)); } return; } return q0.apply(this, arguments); };
+    try { RM = rm.apply(this, arguments); } finally { MP.quad = q0; } try { if (RM && !RM.way315) way(RM); } catch (e) { if (window.console) console.warn('pit', e); } return RM; };
+  var di = drawInterior; drawInterior = function () { var P0 = I315.club, r; if (P0 && I315.on() && P0.under()) { P0.drawRoom(); return; } r = di.apply(this, arguments); if (I315.on()) { var W = G.interior.RM && G.interior.RM.way315; if (W) { R3.draw(W.m, ATT); R3.draw(W.g, ATT, { lit: false }); R3.draw(W.s, sign()); } if (P0) P0.drawStairs(); } return r; };
+
+  /* ---- fetching the rest ---- */
+  var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'fight', 'snd', 'room', 'club', 'net'], ST = 0, WAIT = [];
+  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
+  /* you cannot walk through the arch until what is behind it has been fetched */
+  var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
+  if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); if (id === 'jessiah' && G.interior && !G.interior.home) I315.load(function (C) { if (I315.on()) C.enter(); }); return r; }; }
+  window.ONLMSG = window.ONLMSG || {}; ONLMSG.p315 = function (m) { I315.load(function (C) { C.net(m); }); };
+  /* the word gets round: one message, the first time you are out on the street with this update */
+  var su = typeof stepMission === 'function' ? stepMission : null, tm = 0; if (su) stepMission = function (dt) { var r = su.apply(this, arguments); try { if (!SV.pit315told && G.mode === 'play' && P && P.state === 'foot' && !G.cut && !G.mission && !G.interior && !(G.fade > 0)) { tm += dt; if (tm > 25) { SV.pit315told = 1; subtitle('Jessiah', I315.SAY.told, 7); if (typeof voiceLine === 'function') voiceLine('jessiah', I315.SAY.told); toast('THE PIT is open under Jessiah\'s kitchen, downtown.', 7); persist(); } } } catch (e) {} return r; };
+  I315.SAY = { told: 'Droplet. There is a door at the back of my kitchen now. It goes down. Come hungry, leave bruised.' };
+})();
+/* ==== pit315 end ==== */
 
 
 
@@ -25494,7 +25562,7 @@ if (window.CH3D && R3.ok) {
   window.CHRIG = function (rig, x, y, z, yaw, P, o) { o = o || {}; if (!CH3D.ok()) return null; var o2 = {}; for (var k in o) o2[k] = o[k]; if (o.head) o2.hideHead = 1;
     var PL = window.P; if (PL && (PL.veh || PL.passV) && Math.hypot(x - PL.x, z - PL.z) < 4) o2.full = 1;   // update 290: in a car he's sat, whatever the speed
     /* update 292 (his ask: in a jump only the jump, no walk or run under it): off the ground on foot for more than a moment */
-    if (PL && PL.state === 'foot' && Math.hypot(x - PL.x, z - PL.z) < 1.5) { var tn = (window.performance || Date).now(); if (PL.ground || PL.swim || PL.ragT > 0 || G.seat) PL.air292 = 0; else if (!PL.air292) PL.air292 = tn; if (PL.air292 && tn - PL.air292 > 120) o2.air = 1; }
+    if (PL && PL.state === 'foot' && Math.hypot(x - PL.x, z - PL.z) < 1.5) { var tn = (window.performance || Date).now(); if (PL.ground || PL.swim || PL.ragT > 0 || G.seat) PL.air292 = 0; else if (!PL.air292) PL.air292 = tn; if (PL.air292 && tn - PL.air292 > 120) o2.air = 1; if (PL.lock280) o2.strafe = 1; /* update 314 */ }
     var out = CH3D.rig(rig, x, y, z, yaw, P, o2, { MD: MD, MM: MM, pose0: pose0, ground: G.interior ? null : function (gx, gz, gy) { return standY(gx, gz, gy); } });   // update 293: feet on what's under them if (!out) return null;
     var fl = o.flash, tint = o.tint, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK;
     if (o.held && out.hand) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: tint, alpha: al, warp: 0, rim: rim });
