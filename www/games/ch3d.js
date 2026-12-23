@@ -70,7 +70,7 @@
     'varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vTw; varying vec2 vU; varying vec3 vC; varying float vF;',
     'uniform vec3 uE; uniform float uRough, uMetal, uSpec, uCoat, uCoatR, uNrmS; uniform vec3 uSh; uniform float uShR; uniform float uHasB, uHasN; uniform sampler2D uBase, uNrm;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uAmb; uniform vec4 uLP[8]; uniform vec3 uLC[8]; uniform vec3 uTP; uniform vec3 uTD; uniform vec3 uTC;',
-    'uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uTint; uniform vec3 uAdd; uniform float uAlpha; uniform float uGain;',
+    'uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uTint; uniform vec3 uAdd; uniform float uAlpha; uniform float uGain; uniform vec4 uSt;',
     'float ggx(float nh, float a) { float a2 = a * a * a * a; float d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * max(d * d, 1e-6)); }',
     'vec3 env(vec3 r, float ro) { float y = r.y; vec3 c = mix(uFog * 0.6 + uAmb * 0.4, uAmb * 2.2 + uSunC * 0.25, smoothstep(-0.3, 0.7, y));',
     '  c += (uAmb * 3.0 + uSunC * 0.6 + vec3(0.08)) * smoothstep(0.75 - ro * 0.6, 0.97, dot(r, normalize(vec3(-0.4, 0.6, 0.65)))) * (1.0 - ro * 0.6); return c; }',
@@ -79,7 +79,7 @@
     'vec3 wl(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.2); }', /* update 289: the room's colour only tints him a little, so his cream stays cream */
     'void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 AM = wl(uAmb) * 0.85, SC = wl(uSunC) * 1.7;',
     '  if (uHasN > 0.5) { vec3 t = normalize(vT - n * dot(n, vT)), b = cross(n, t) * vTw; vec3 m = texture2D(uNrm, vU).xyz * 2.0 - 1.0; m.xy *= uNrmS; n = normalize(t * m.x + b * m.y + n * m.z); }',
-    '  vec3 base = vC; if (uHasB > 0.5) base *= pow(texture2D(uBase, vU).rgb, vec3(2.2));',
+    '  vec3 base = vC; if (uHasB > 0.5) base *= pow(texture2D(uBase, vU).rgb, vec3(2.2)); if (uSt.a > 0.0) base = uSt.rgb * (0.16 + 0.84 * smoothstep(0.0, 0.22, dot(base, vec3(0.3, 0.59, 0.11))));', /* update 317: a statue of him: one metal, darker where he is dark */
     '  vec3 v = normalize(uE - vW), r = reflect(-v, n); float nv = clamp(dot(n, v), 0.001, 1.0), fr = pow(max(1.0 - nv, 0.0), 5.0);',
     '  vec3 f0 = mix(vec3(0.08 * uSpec), base, uMetal), dif = base * (1.0 - uMetal) * 0.6, spc = vec3(0.0);',
     '  vec3 col = base * (1.0 - uMetal) * (AM * 0.75 + AM * 0.5 * max(n.y, 0.0));', /* ambient, a little more from above */
@@ -101,10 +101,17 @@
       else { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, keep); res(t); };
     img.onerror = function () { res(null); }; img.src = URL.createObjectURL(new Blob([new Uint8Array(BIN, bv.byteOffset || 0, bv.byteLength)], { type: im.mimeType })); }); }
+  /* update 317: far off, he is drawn from a shorter list. Corners that share a small cube of space (and a bone, and a part of the
+     picture) become one, and the triangles that closes up are left out. The cubes are about a dot of the screen across at the
+     distance where it takes over. Only where the game asks for it (CH3D.lite) */
+  var TALL = 0; function fewer() { var lo = 1e9, hi = -1e9, D = PRIMS.map(function (p) { var A = p.src.attributes, V = acc(A.POSITION); for (var i = 1; i < V.length; i += 3) { if (V[i] < lo) lo = V[i]; if (V[i] > hi) hi = V[i]; } return { V: V, X: acc(p.src.indices), T: A.TEXCOORD_0 === undefined ? null : acc(A.TEXCOORD_0), J: acc(A.JOINTS_0), W: acc(A.WEIGHTS_0) }; }), a0 = [1e9, 1e9, 1e9], a1 = [-1e9, -1e9, -1e9];
+    D.forEach(function (d) { for (var i = 0; i < d.V.length; i++) { var k = i % 3; if (d.V[i] < a0[k]) a0[k] = d.V[i]; if (d.V[i] > a1[k]) a1[k] = d.V[i]; } }); TALL = Math.max(a1[1] - a0[1], a1[2] - a0[2]); var c = TALL / 110;
+    PRIMS.forEach(function (p, n) { var d = D[n], N = d.V.length / 3, R1 = new Uint32Array(N), M = new Map(), X = d.X, o = new X.constructor(X.length), w = 0, i, j; for (i = 0; i < N; i++) { var b = 0; for (j = 1; j < 4; j++) if (d.W[i * 4 + j] > d.W[i * 4 + b]) b = j; var u = d.T ? Math.floor((d.T[i * 2] % 1 + 1) % 1 * 6) * 8 + Math.floor((d.T[i * 2 + 1] % 1 + 1) % 1 * 6) : 0, key = (((u * 64 + d.J[i * 4 + b]) * 256 + Math.floor((d.V[i * 3] - a0[0]) / c)) * 256 + Math.floor((d.V[i * 3 + 1] - a0[1]) / c)) * 256 + Math.floor((d.V[i * 3 + 2] - a0[2]) / c), r = M.get(key); if (r === undefined) M.set(key, r = i); R1[i] = r; }
+      for (i = 0; i + 2 < X.length; i += 3) { var e = R1[X[i]], f = R1[X[i + 1]], g = R1[X[i + 2]]; if (e === f || f === g || e === g) continue; o[w++] = e; o[w++] = f; o[w++] = g; } p.eb2 = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.eb2); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, o.subarray(0, w), gl.STATIC_DRAW); p.n2 = w; p.src = null; }); }
   function build() { try {
       PR = gl.createProgram(); gl.attachShader(PR, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(PR, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(PR); if (!gl.getProgramParameter(PR, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(PR));
       ['aP', 'aN', 'aT', 'aU', 'aC', 'aJ', 'aW'].forEach(function (a) { A[a] = gl.getAttribLocation(PR, a); });
-      ['uB', 'uVP', 'uM', 'uE', 'uRough', 'uMetal', 'uSpec', 'uCoat', 'uCoatR', 'uNrmS', 'uSh', 'uShR', 'uHasB', 'uHasN', 'uBase', 'uNrm', 'uFog', 'uFogR', 'uAmb', 'uLP', 'uLC', 'uTP', 'uTD', 'uTC', 'uSunD', 'uSunC', 'uTint', 'uAdd', 'uAlpha', 'uGain'].forEach(function (u) { U[u] = gl.getUniformLocation(PR, u); });
+      ['uB', 'uVP', 'uM', 'uE', 'uRough', 'uMetal', 'uSpec', 'uCoat', 'uCoatR', 'uNrmS', 'uSh', 'uShR', 'uHasB', 'uHasN', 'uBase', 'uNrm', 'uFog', 'uFogR', 'uAmb', 'uLP', 'uLC', 'uTP', 'uTD', 'uTC', 'uSunD', 'uSunC', 'uTint', 'uAdd', 'uAlpha', 'uGain', 'uSt'].forEach(function (u) { U[u] = gl.getUniformLocation(PR, u); });
       var keepAB = gl.getParameter(gl.ARRAY_BUFFER_BINDING), keepEB = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), T = {}, waits = [];
       J.materials.forEach(function (m) { var pb = m.pbrMetallicRoughness || {}; [m.normalTexture, pb.baseColorTexture].forEach(function (x) { if (x && T[x.index] === undefined) { T[x.index] = null; waits.push(tex(x.index).then(function (t) { T[x.index] = t; })); } }); });
       J.meshes[0].primitives.forEach(function (p) { var At = p.attributes, b = {};
@@ -112,9 +119,9 @@
           b[k] = { buf: gl.createBuffer(), n: { VEC4: 4, VEC3: 3, VEC2: 2 }[ac.type], ty: d instanceof Uint8Array ? gl.UNSIGNED_BYTE : d instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.FLOAT, nz: !!ac.normalized }; gl.bindBuffer(gl.ARRAY_BUFFER, b[k].buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); });
         var ix = acc(p.indices), eb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
         var m = J.materials[p.material], pb = m.pbrMetallicRoughness || {}, ex = m.extensions || {}, cc = ex.KHR_materials_clearcoat || {}, sp = ex.KHR_materials_specular || {}, sn = ex.KHR_materials_sheen || {};
-        PRIMS.push({ b: b, eb: eb, n: ix.length, it: ix instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, ro: pb.roughnessFactor === undefined ? 1 : pb.roughnessFactor, me: pb.metallicFactor === undefined ? 1 : pb.metallicFactor, sp: sp.specularFactor === undefined ? 1 : sp.specularFactor,
+        PRIMS.push({ b: b, eb: eb, src: CH.lite ? p : null, n: ix.length, it: ix instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, ro: pb.roughnessFactor === undefined ? 1 : pb.roughnessFactor, me: pb.metallicFactor === undefined ? 1 : pb.metallicFactor, sp: sp.specularFactor === undefined ? 1 : sp.specularFactor,
           cc: cc.clearcoatFactor || 0, ccr: cc.clearcoatRoughnessFactor || 0, bt: pb.baseColorTexture ? pb.baseColorTexture.index : -1, nt: m.normalTexture ? m.normalTexture.index : -1, ns: m.normalTexture && m.normalTexture.scale !== undefined ? m.normalTexture.scale : 1, sh: sn.sheenColorFactor || [0, 0, 0], shr: sn.sheenRoughnessFactor || 0 }); });
-      gl.bindBuffer(gl.ARRAY_BUFFER, keepAB); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, keepEB);
+      if (CH.lite) fewer(); gl.bindBuffer(gl.ARRAY_BUFFER, keepAB); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, keepEB);
       GPU = { T: T }; Promise.all(waits).then(function () { CH.ready = true; if (CH.onready) CH.onready(); });
     } catch (e) { CH.err = e; CH.ready = false; if (window.console) console.warn('CH3D build', e); } }
   CH.init = function (r3) { if (!r3 || !r3.ok || !r3.gl) return CH; R = r3; gl = r3.gl; CH.R3 = r3;
@@ -155,9 +162,10 @@
   CH.node = function (n) { return NAME[n]; };
 
   /* ---------------- drawing ---------------- */
-  var BONES = new Float32Array(141 * 4);
-  CH.draw = function (L, W, Mw, o) { if (!CH.ready || !PR) return null; o = o || {}; var M = fk(L, W);
-    for (var k = 0; k < joints.length; k++) { var s = mul(M[joints[k]], ibm[k]); for (var r = 0; r < 3; r++) { BONES[(k * 3 + r) * 4] = s[r]; BONES[(k * 3 + r) * 4 + 1] = s[4 + r]; BONES[(k * 3 + r) * 4 + 2] = s[8 + r]; BONES[(k * 3 + r) * 4 + 3] = s[12 + r]; } }
+  var BONES0 = new Float32Array(141 * 4);
+  CH.draw = function (L, W, Mw, o) { if (!CH.ready || !PR) return null; o = o || {}; var KP = o.keep, had = KP && KP.B, M = had ? KP.M : fk(L, W), BONES = had ? KP.B : BONES0; if (window.DRY316) return M; // update 317: only where the bones are was asked for (his hands being fitted to a steering wheel drew him thousands of times: the freeze on getting into a car)
+    if (!had) for (var k = 0; k < joints.length; k++) { var s = mul(M[joints[k]], ibm[k]); for (var r = 0; r < 3; r++) { BONES[(k * 3 + r) * 4] = s[r]; BONES[(k * 3 + r) * 4 + 1] = s[4 + r]; BONES[(k * 3 + r) * 4 + 2] = s[8 + r]; BONES[(k * 3 + r) * 4 + 3] = s[12 + r]; } }
+    if (KP && !had) { KP.B = new Float32Array(BONES); KP.M = M; KP.Mw = new Float32Array(Mw); }
     var cam = R.cam, S = CH.scene, fog = S ? S.fog : CH.fogK ? CH.fogK[0] : [0, 0, 0], fogR = S ? S.fogR : CH.fogK ? CH.fogK[1] : [1e4, 2e4];
     /* the GL state the game had, put back after */
     var keep = { pr: gl.getParameter(gl.CURRENT_PROGRAM), ab: gl.getParameter(gl.ARRAY_BUFFER_BINDING), eb: gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), at: gl.getParameter(gl.ACTIVE_TEXTURE), cull: gl.isEnabled(gl.CULL_FACE), blend: gl.isEnabled(gl.BLEND), dm: gl.getParameter(gl.DEPTH_WRITEMASK), dt: gl.isEnabled(gl.DEPTH_TEST), en: [] };
@@ -167,15 +175,15 @@
     gl.uniform3fv(U.uFog, fog); gl.uniform2fv(U.uFogR, fogR); var amb = o.amb || (S && S.amb) || [0.32, 0.3, 0.3]; gl.uniform3fv(U.uAmb, amb);
     var lp = new Float32Array(32), lc = new Float32Array(24); if (S && S.lights) S.lights.slice(0, 8).forEach(function (Lg, i) { lp[i * 4] = Lg.x; lp[i * 4 + 1] = Lg.y; lp[i * 4 + 2] = Lg.z; lp[i * 4 + 3] = Lg.r; lc[i * 3] = Lg.c[0] * Lg.k; lc[i * 3 + 1] = Lg.c[1] * Lg.k; lc[i * 3 + 2] = Lg.c[2] * Lg.k; });
     gl.uniform4fv(U.uLP, lp); gl.uniform3fv(U.uLC, lc); var T = S && S.torch; gl.uniform3fv(U.uTP, T ? T.p : [0, -999, 0]); gl.uniform3fv(U.uTD, T ? T.d : [0, -1, 0]); gl.uniform3fv(U.uTC, T ? T.c : [0, 0, 0]);
-    gl.uniform3fv(U.uSunD, o.sunD || [-0.4, 0.8, 0.45]); gl.uniform3fv(U.uSunC, o.sunC || [amb[0] * 2.4, amb[1] * 2.4, amb[2] * 2.4]); gl.uniform3fv(U.uTint, o.tint || [1, 1, 1]); gl.uniform3fv(U.uAdd, o.flash || [0, 0, 0]); gl.uniform1f(U.uAlpha, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(U.uGain, o.gain || 1);
+    gl.uniform3fv(U.uSunD, o.sunD || [-0.4, 0.8, 0.45]); gl.uniform3fv(U.uSunC, o.sunC || [amb[0] * 2.4, amb[1] * 2.4, amb[2] * 2.4]); gl.uniform3fv(U.uTint, o.tint || [1, 1, 1]); gl.uniform3fv(U.uAdd, o.flash || [0, 0, 0]); gl.uniform1f(U.uAlpha, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(U.uGain, o.gain || 1); var ST = o.metal; gl.uniform4f(U.uSt, ST ? ST[0] : 0, ST ? ST[1] : 0, ST ? ST[2] : 0, ST ? 1 : 0);
     gl.uniform1i(U.uBase, 1); gl.uniform1i(U.uNrm, 2); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST);
     if (o.alpha !== undefined && o.alpha < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
-    var MAP = { aP: 'POSITION', aN: 'NORMAL', aT: 'TANGENT', aU: 'TEXCOORD_0', aC: 'COLOR_0', aJ: 'JOINTS_0', aW: 'WEIGHTS_0' };
+    var far = TALL && Math.hypot(Mw[12] - e[0], Mw[13] - e[1], Mw[14] - e[2]) > 7 * TALL * Math.hypot(Mw[0], Mw[1], Mw[2]), MAP = { aP: 'POSITION', aN: 'NORMAL', aT: 'TANGENT', aU: 'TEXCOORD_0', aC: 'COLOR_0', aJ: 'JOINTS_0', aW: 'WEIGHTS_0' };
     PRIMS.forEach(function (p) { for (var a in MAP) { var Lc = A[a]; if (Lc < 0) continue; var b = p.b[MAP[a]]; if (!b) { gl.disableVertexAttribArray(Lc); gl.vertexAttrib4f(Lc, 1, 1, 1, 1); continue; } gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.enableVertexAttribArray(Lc); gl.vertexAttribPointer(Lc, b.n, b.ty, b.nz, 0, 0); }
-      gl.uniform1f(U.uRough, p.ro); gl.uniform1f(U.uMetal, p.me); gl.uniform1f(U.uSpec, p.sp); gl.uniform1f(U.uCoat, p.cc); gl.uniform1f(U.uCoatR, p.ccr); gl.uniform1f(U.uNrmS, p.ns); gl.uniform3fv(U.uSh, p.sh); gl.uniform1f(U.uShR, p.shr);
+      gl.uniform1f(U.uRough, ST ? ST[3] : p.ro); gl.uniform1f(U.uMetal, ST ? ST[4] : p.me); gl.uniform1f(U.uSpec, p.sp); gl.uniform1f(U.uCoat, ST ? 0 : p.cc); gl.uniform1f(U.uCoatR, p.ccr); gl.uniform1f(U.uNrmS, p.ns); gl.uniform3fv(U.uSh, ST ? [0, 0, 0] : p.sh); gl.uniform1f(U.uShR, p.shr);
       var bt = p.bt >= 0 ? GPU.T[p.bt] : null, nt = p.nt >= 0 ? GPU.T[p.nt] : null; gl.uniform1f(U.uHasB, bt ? 1 : 0); gl.uniform1f(U.uHasN, nt ? 1 : 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bt); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, nt);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.eb); gl.drawElements(gl.TRIANGLES, p.n, p.it, 0); });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, far ? p.eb2 : p.eb); gl.drawElements(gl.TRIANGLES, far ? p.n2 : p.n, p.it, 0); });
     for (a in A) if (A[a] >= 0 && !keep.en[A[a]]) gl.disableVertexAttribArray(A[a]);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, keep.t1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, keep.t2); gl.activeTexture(keep.at);
     gl.useProgram(keep.pr); gl.bindBuffer(gl.ARRAY_BUFFER, keep.ab); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, keep.eb);
@@ -267,7 +275,7 @@
     /* update 291 (his ask): sat down his arms hang by his sides; only an arm that's doing something (the joint up to his mouth) comes up */
     var restArms = full && seated && !P.grip283 && !o.armsFromPose, busy = function (s2) { var a2 = P.sh[s2]; return P.el[s2] > 1.0 || a2[0] > 1.1 || Math.abs(a2[2] || 0) > 0.6 || a2[0] < -0.4; };
     if (full) { for (var b in SEG) { var ai = ARM[0].indexOf(b) >= 0 ? 0 : ARM[1].indexOf(b) >= 0 ? 1 : -1; if (restArms && ai >= 0 && !busy(ai)) continue; put(b); } var rt = NAME.Root, r0 = L[rt].t; L[rt] = { t: [r0[0], r0[1] + (P.y || 0) / C.k, r0[2]], r: L[rt].r, s: L[rt].s }; }   // the root is in model space: down as the old hips came down
-    else { [0, 1].forEach(function (s) { var a = P.sh[s]; if (((cl !== 'Jump' || P.aim) && (moving ? Math.abs(a[0]) > 1.15 || Math.abs(a[2] || 0) > 0.9 : Math.abs(a[0]) > 0.55 || Math.abs(a[2] || 0) > 0.6 || P.el[s] > 1.0)) || o.armsFromPose) ARM[s].forEach(put); }); if (Math.abs(P.hy || 0) > 0.25 || Math.abs(P.hp || 0) > 0.25) { put('Neck'); put('Head'); } }
+    else { [0, 1].forEach(function (s) { var a = P.sh[s]; if (((cl !== 'Jump' || P.aim) && (moving ? Math.abs(a[0]) > 1.15 || Math.abs(a[2] || 0) > 0.9 : Math.abs(a[0]) > 0.55 || Math.abs(a[2] || 0) > 0.6 || P.el[s] > 1.0)) || o.armsFromPose || (P.arm317 && P.arm317[s] && cl !== 'Jump')) ARM[s].forEach(put); }); if (Math.abs(P.hy || 0) > 0.25 || Math.abs(P.hp || 0) > 0.25) { put('Neck'); put('Head'); } }
     /* hands on a wheel or bars: reach the very points the old hands reached */
     if (P.grip283) [0, 1].forEach(function (s) { var hp = pt(S['hand' + s], [0, 0, 0]), lp = pt(S['lo' + s], [0, 0, 0]), T = [hp[0] / k, hp[1] / k, hp[2] / k], pole = [lp[0] / k, lp[1] / k - 0.2, lp[2] / k - 0.3]; ik(L, W, NAME[ARM[s][0]], NAME[ARM[s][1]], NAME[ARM[s][2]], T, pole); });
     /* update 293 (his ask: the bent knee when he stands half on a kerb or a step was gone): standing still, each foot is put on
@@ -278,11 +286,13 @@
         for (var s4 = 0; s4 < 2; s4++) { var Lg2 = LEG[s4], T2 = [fp[s4][0], fp[s4][1] + dd[s4], fp[s4][2]], Mk = fk(L, W), kp = pt(Mk[NAME[Lg2[1]]], [0, 0, 0]);
           ik(L, W, NAME[Lg2[0]], NAME[Lg2[1]], NAME[Lg2[2]], T2, [kp[0], kp[1], kp[2] + 0.5]); W[NAME[Lg2[2]]] = tp[s4] ? qmul(qaa([1, 0, 0], -tp[s4]), fq[s4]) : fq[s4]; } } }
     if (o.hideHead) L[NAME.Head] = { t: L[NAME.Head].t, r: L[NAME.Head].r, s: [0.001, 0.001, 0.001] };   // first person: no head in front of the camera
-    var g = P.grip283 || 0; if (o.held) g |= 2; if (o.heldL) g |= 1; if (o.fists) g = 3; if (g & 1) grip(L, 'L', 1); if (g & 2) grip(L, 'R', 1);
-    var Mm = CH.draw(L, W, Mw, { tint: o.tint, flash: o.flash, alpha: o.alpha, amb: env.amb, sunD: env.sunD, sunC: env.sunC, gain: env.gain }); if (!Mm) return null;
+    var g = (P.grip283 || 0) | (P.grip317 || 0); if (o.held) g |= 2; if (o.heldL) g |= 1; if (o.fists) g = 3; if (g & 1) grip(L, 'L', 1); if (g & 2) grip(L, 'R', 1);
+    var Mm = CH.draw(L, W, Mw, { tint: o.tint, flash: o.flash, alpha: o.alpha, amb: env.amb, sunD: env.sunD, sunC: env.sunC, gain: env.gain, keep: o.keep, metal: o.metal }); if (!Mm) return null;
     /* what the games hang things on: the head, and both hands (as the old rig's hand frames, so held things sit right) */
     var out = {}; [0, 1].forEach(function (s) { var nm = s ? 'Hand.R' : 'Hand.L', hm = Mm[NAME[nm]], p = pt(hm, [0, 0.045, 0]), q = qmul(qfrom(hm), C.hand[s]); var m = trs([p[0] * k, p[1] * k, p[2] * k], q, [1, 1, 1]); out[s ? 'hand' : 'handL'] = mul(body, m); });
-    var hm2 = Mm[NAME.Head], hp2 = pt(hm2, [0, 0, 0]); out.head = mul(body, trs([hp2[0] * k, hp2[1] * k, hp2[2] * k], qmul(qfrom(hm2), C.hd), [1, 1, 1])); out.k = k; out.body = body; out.M = Mm; out.Mw = Mw;
+    var hm2 = Mm[NAME.Head], hp2 = pt(hm2, [0, 0, 0]); out.head = mul(body, trs([hp2[0] * k, hp2[1] * k, hp2[2] * k], qmul(qfrom(hm2), C.hd), [1, 1, 1])); out.k = k; out.body = body; out.M = Mm; out.Mw = Mw; out.hipY = pt(Mw, pt(Mm[NAME.Hips], [0, 0, 0]))[1];
     return out; };
+  /* a statue of him: K keeps his pose once it has been worked out, so all that is left each time is drawing it. o.metal: [r, g, b, how rough, how much of a metal] */
+  CH.still = function (K, rig, x, y, z, yaw, P, o, env) { if (!CH.ready || !PR) return false; if (K.B) { CH.draw(null, null, K.Mw, { keep: K, metal: o.metal, tint: o.tint, gain: env.gain, amb: env.amb, sunD: env.sunD, sunC: env.sunC }); return true; } o.keep = K; return !!CH.rig(rig, x, y, z, yaw, P, o, env); };
   CH.ok = function () { return CH.ready && !!PR; };
 })();
