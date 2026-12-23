@@ -64,6 +64,8 @@
   /* a board with writing: its middle, which way it faces, its size */
   function put(m, r, x, y, z, a, w, h, k) { var c = Math.cos(a), s = Math.sin(a), n = [s, 0, c], b = k || 0.5, l = lit(n)[0] * (b / 0.5) * 1.05; m.quad([x - c * w / 2, y - h / 2, z + s * w / 2], [x + c * w / 2, y - h / 2, z - s * w / 2], [x + c * w / 2, y + h / 2, z - s * w / 2], [x - c * w / 2, y + h / 2, z + s * w / 2], uv(r), WHOLE, [l, l, l], n); }
 
+  window.SHP317 = { lat: lat, edges: edges, letter: letter, arc: arc, hang: hang, drop: drop }; // update 318: the docks are made with these too
+
   /* ================= the floor ================= */
   function* floors() { var A = new R3.Mesh(), B = new R3.Mesh(), C = new R3.Mesh(), i, j, nx = 17, nz = 18, sx = (X1 - X0) / nx, sz = (Z1 - Z0) / nz, TONE = ['#a89d8f', '#a4998c', '#aca193', '#a1968a'];
     for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) { var x = X0 + i * sx, z = Z0 + j * sz, x1 = x + sx, z1 = z + sz; if (x >= NX - 0.1 && z >= NZ - 0.1) continue; if (x1 > NX && x < NX && z1 > NZ && z >= NZ - 0.1) x1 = NX; if (z1 > NZ && z < NZ - 0.1 && x >= NX - 0.1) z1 = NZ; if (x < NX - 0.1 && x1 > NX && z < NZ - 0.1 && z1 > NZ) { slab(A, [[x, z], [x, z1], [NX, z1], [NX, z]], TONE[1], 'tiles', 0.008); slab(A, [[NX, z], [NX, NZ], [x1, NZ], [x1, z]], TONE[1], 'tiles', 0.008); continue; } slab(A, [[x, z], [x, z1], [x1, z1], [x1, z]], TONE[Math.floor(rn(i, j) * 4)], 'tiles', 0.008); }
