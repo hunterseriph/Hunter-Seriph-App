@@ -24,6 +24,7 @@
     ["factory",2536,938,0,1,1,11.05,1,[1,-1]], ["club",2088,1408,0,1,1,13.05,1,[1,-1]], ["red",2467,1432,-1,0,-1,12.05,1,[1,-1]], ["isles",3193.21,1319.05,0.70711,0.70711,1,6.2,0,[1,-1]],
     ["docks",2536,1916,0,-1,-1,11.05,1,[1,-1]], ["beach",2576.47,2590.4,-1,0,-1,6.2,0,[-1]], ["cafe",2088,1911,0,-1,-1,13.05,1,[1,-1]], ["ejac",2055.19,2548.58,1,0,-1,6.2,0,[1,-1]],
     ["airport",1181.32,2604.04,0,1,-1,6.2,0,[1,-1]], ["hills",1374.15,1870,1,0,1,6.2,0,[1,-1]], ["bone",700.83,2353.36,-0.70711,-0.70711,1,6.2,0,[1,-1]], ["cemetery",673.71,1810.95,0,-1,1,6.2,0,[1,-1]]];
+  if (window.SQ320) STN.forEach(function (q) { var s = SQ320.st[q[0]]; if (s) for (var i = 0; i < s.length; i++) q[i + 1] = s[i]; }); /* update 320: the ones that were next to nothing are where c320/land.js puts them */
   var TW = 5.2, TH = 4.1, TTOP = 5.9, TRK = 2.3, SEG = 64, GRAD = 0.11;
   var STL = 36, STW = 9.4, PLH = 1.05, PLIN = 4.0, V0 = 3.6, V1 = 6.7; // the platforms: half length, half width, height, edge; the vault's springing and crown
   var PU = 7.4, PW = 1.7, PCH = 3.3, PSL = 0.56; // the passages between the platforms and the ticket hall
