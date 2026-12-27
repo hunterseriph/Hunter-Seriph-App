@@ -30,6 +30,7 @@
   function kind(e) { return TYPE[e.K.t] || TYPE.b; }
   /* update 320 (his report: the Sissifier picked him up "and my character froze in place"): somebody who is holding you and gets knocked
      out of it (by whoever is fighting next to you, or by losing his footing) went on to his next move and never put you down. Now he drops you */
+  /* whoever has hold of you puts you down */ F.free = function (id) { F.E.forEach(function (e) { if (e.held === id) letGo(e); }); };
   function letGo(e) { var id = e.held, me = mine().filter(function (q) { return q.id === id; })[0]; e.held = 0; if (me) (me.hold ? me : F.H).release(Math.sin(e.W.a) * 2.4, 1.8, Math.cos(e.W.a) * 2.4, 0); }
   F.holds = function (id) { return F.E.some(function (e) { return e.held === id && e.c && e.c.hold && !e.dead && !e.rm; }); };
   /* ---------------- starting a move ---------------- */

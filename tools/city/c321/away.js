@@ -17,7 +17,7 @@
     ST.NPC.forEach(function (g) { var d = ST.doorAt(g.row, ST.wants(g.row)); L.push({ label: prow('shops321', g.n.charAt(0) + g.n.slice(1).toLowerCase().replace(/& b/, '& B'), g.d), fn: function () { mark(d.x, d.z, g.n); } }); }); phoneSub('Shops', own ? '' : 'Food, and one with your name on it', L); }
   var km = KIT.menu; KIT.menu = function (o) { if (o && /(^| )phone( |$)/.test(o.cls || '') && /home/.test(o.cls || '') && o.items && !o.shops321 && window.PIC2) { o.shops321 = 1; o.items.splice(3, 0, { label: picon2('shops321') + 'Shops', cls: 'app', fn: app }); } return km.apply(this, arguments); };
   /* said once, a little while into the game */
-  var tT = 25; var sfn = stepFun; stepFun = function (dt) { var r = sfn.apply(this, arguments); if (tT > 0 && P && G.mode === 'play' && !G.cut && !G.interior && !G.mission) { tT -= dt; if (tT <= 0 && SV && !SV.told321 && !ST.guest()) { SV.told321 = 1; var S = SV.store321 && SV.store321[ST.me()]; if (!S || !S.own) toast('There is a shop for sale with your name on it. See Shops on your phone.', 6); } } return r; };
+  var tT = 25; var sfn = stepFun; stepFun = function (dt) { var r = sfn.apply(this, arguments); if (tT > 0 && P && G.mode === 'play' && !G.cut && !G.interior && !G.mission && !(window.N322 && N322.run)) { tT -= dt; if (tT <= 0 && SV && !SV.told321 && !ST.guest()) { SV.told321 = 1; var S = SV.store321 && SV.store321[ST.me()]; if (!S || !S.own) toast('There is a shop for sale with your name on it. See Shops on your phone.', 6); } } return r; };
   /* ================= online: other people's shops ================= */
   var ASK = null, IN = {};
   function pid(w) { var O = window.ONL; if (!O || !O.on) return null; for (var i in O.players) if (O.players[i].char === w) return i; return null; }

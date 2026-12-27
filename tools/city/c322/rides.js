@@ -1,6 +1,6 @@
 /* ---------- update 322, rides.js: the things to drive that the other games give you ----------
    Eight karts, four hover pods, the Spunky Ball and the Storm Truck. Each is a real vehicle in the city once you have won it: call it
-   from Potbelly's List and it turns up on the nearest road. The kart and pod races use the same models. They are here, and not with the
+   from The Word on your phone and it turns up on the nearest road. The kart and pod races use the same models. They are here, and not with the
    games, because you can be sat in one when the game is saved. ---------- */
 (function () {
   if (!R3.ok || !window.MAT312 || !window.GOODS321 || !window.SEAT283) return; var K = GOODS321.K, PI = Math.PI, TAU = PI * 2, R9 = window.RIDES322 = {}, MS = {};
