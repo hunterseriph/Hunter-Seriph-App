@@ -42,5 +42,5 @@
     return out; };
   /* aiming: the gun arm only */
   poseAim = function (Q, gun, kick) { kick = kick || 0; Q.sh[1] = [1.5 - kick * 0.25, -0.04, -0.1]; Q.el[1] = 0.06 + kick * 0.2; Q.sh[0] = [0.1, 0.1, 0.04]; Q.el[0] = 0.22; Q.twist = gun === 'handgun' ? -0.12 : -0.2; Q.lean = 0.04; };
-  window.HANDS284 = hands;
+  window.HANDS284 = hands; window.LOOF284 = loOf;
 })();

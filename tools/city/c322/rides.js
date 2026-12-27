@@ -61,7 +61,7 @@
   /* ================= in the city ================= */
   KT.forEach(function (k, i) { VT['kt' + i] = { n: k.n, cls: 'car', top: 33 + k.st[0] * 2.2, acc: 11 + k.st[2] * 1.4, grip: 7.5 + k.st[1] * 0.7, len: 2.2, wid: 1.4, hgt: 1.0, col: [k.c[0]], cost: 0, body: 'kart322', secret: 1, open322: 1, k322: i, eye: [0, 1.15, -0.1] }; if (k.tri) { VT['kt' + i].tri322 = 1; VT['kt' + i].offroad = 1; VT['kt' + i + 'b'] = Object.assign({}, VT['kt' + i], { cls: 'boat', top: 46, acc: 24, grip: 5, hgt: 1.2 }); VT['kt' + i + 'p'] = Object.assign({}, VT['kt' + i], { cam322: 5.0, cls: 'plane', top: 56, acc: 16, wid: 3.4, hgt: 1.3 }); } });
   PD.forEach(function (k, i) { VT['pod' + i] = { n: k.n, cls: 'car', top: 52 + k.st[0] * 4, acc: 13 + k.st[2] * 1.5, grip: 5 + k.st[1] * 0.8, len: 3.4, wid: 1.9, hgt: 1.7, col: [k.c[0]], cost: 0, body: 'pod322', secret: 1, open322: 1, p322: i, offroad: 1, eye: [0, 1.95, -0.2] }; });
-  VT.spball = { n: 'The Spunky Ball', cls: 'car', top: 27, acc: 10, grip: 3.2, len: 2.4, wid: 2.4, hgt: 2.6, col: ['#e8dcc0'], cost: 0, body: 'ball322', secret: 1, open322: 1, b322: 1, offroad: 1, eye: [0, 1.7, 0] };
+  VT.spball = { n: 'The Spunk Ball', cls: 'car', top: 27, acc: 10, grip: 3.2, len: 2.4, wid: 2.4, hgt: 2.6, col: ['#e8dcc0'], cost: 0, body: 'ball322', secret: 1, open322: 1, b322: 1, offroad: 1, eye: [0, 1.7, 0] };
   VT.storm = { n: 'The Storm Truck', cls: 'car', top: 41, acc: 9, grip: 7.6, len: 7.0, wid: 2.4, hgt: 2.9, col: ['#2a2e34'], cost: 0, body: 'storm322', secret: 1, heavy: 1, offroad: 1, s322: 1, eye: [-0.42, 2.35, 0.35] };
   var is = R9.is = function (v) { return !!(v && v.t && (v.t.k322 !== undefined || v.t.p322 !== undefined || v.t.b322 || v.t.s322)); };
   var I4 = function () { return MD(0, 0, 0, 0, 0, 0); };

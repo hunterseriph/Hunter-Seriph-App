@@ -8,25 +8,25 @@
 (function () {
   if (!R3.ok || !window.IS319 || !window.GOODS321) return;
   var PI = Math.PI, N = window.N322 = { run: null, solo: null, D: {}, ready: 0 }, K = GOODS321.K, PT = window.PAINT256;
-  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'quest', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'ways', 'ways2'];
+  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'shrine', 'deep', 'quest', 'bag', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'ways', 'ways2'];
   /* id, its name, its picture, its colour, and where it is (words) */
   var GM = N.GAMES = [
-    ['quest', 'Cumheads Quest', 'cq', '#ffd23a', "Down the old stairs in the Cum Dungeons"], ['legacy', 'Load Legacy', 'll', '#e8dcc0', "The family crypt at Blumhead's Castle"],
-    ['grind', 'The Grinding of Cumhead', 'gr', '#ff8a2a', 'The open cell in the Cum Dungeons'], ['stein', 'Cumstein 3D', 'c3', '#ff4a30', "The locked door at Blumhead's Castle"],
-    ['psycho', 'Psycho Nightmare', 'pn', '#d02a2a', "A drink with TB at the Suck n' Fuck"], ['fap', 'The Fap Rooms', 'fr', '#e8d060', 'The chair on the platform at Clubhouse Row'],
-    ['spuzz', 'Spuzzworld', 'sw', '#5ad04a', 'Behind the Blood Factory'], ['keeper', 'Gooning Cave Keeper', 'gk', '#ffb040', 'The cave at the Bone Pit'],
-    ['legend', 'The Legend of Cumhead', 'lc', '#4ad860', 'Five shrines round the island'], ['meat', 'Meatnado Escape', 'meat', '#ff5a3a', 'The storm siren by the Cum Caf\u00e9'],
-    ['surv', 'Spermaid Survivors', 'surv', '#ff6ab0', "Spermaid, on Seamen Beach"], ['bonk', 'Spermabonk', 'bonk', '#ff3a6a', "The high striker at Ejaculand"],
-    ['dark', 'Dark Loads', 'dk', '#c8c8d0', 'The candle at the cemetery'], ['defend', 'Load Defenders', 'ld', '#ffc83a', "Shithead Laboozie's map, Cum City Police"],
-    ['skeet', 'Skeet Fighter', 'sk', '#ffb02a', 'The ring in the Red Light District'], ['hog', 'Cumhead the Spermhog', 'hog', '#ffd84a', 'The scaffolding on Clubhouse Row'],
-    ['adv', 'Spermhog Adventure', 'sa', '#ffe06a', 'The table by the Homunculus Garden'], ['kart', 'Cumhead Kart', 'ck', '#ff3a30', "Big Wad's Kart Club, behind Cum Motors"],
-    ['battle', 'Battle Loads', 'bl', '#ff7ab0', 'The hatch on the platform at the Red Light District'], ['ball', 'Super Spunky Ball', 'sb', '#ff5ac0', 'Spunk Brain Labs'],
-    ['beats', "Pulsar's Octobeats", 'ob', '#a86aff', 'Pulsar, on the decks at The Drop'], ['willy', 'Willy Nilly', 'wn', '#ffc04a', 'An apron in any of the six restaurants'],
-    ['void', 'Journey to the Void', 'jv', '#9a6aff', 'The Crimson Moon Altar'], ['over', 'Arcade Overdrive', 'ao', '#ffd23a', "The fuse box at Potbelly's Arcade"]
+    ['quest', 'The Old Stairs', 'cq', '#ffd23a', "Down the old stairs in the Cum Dungeons"], ['legacy', 'The Family Crypt', 'll', '#e8dcc0', "The family crypt at Blumhead's Castle"],
+    ['grind', 'The Open Cell', 'gr', '#ff8a2a', 'The open cell in the Cum Dungeons'], ['stein', 'The Locked Door', 'c3', '#ff4a30', "The locked door at Blumhead's Castle"],
+    ['psycho', "TB's Basement", 'pn', '#d02a2a', "A drink with TB at the Suck n' Fuck"], ['fap', 'Behind the Subway Wall', 'fr', '#e8d060', 'The chair on the platform at Clubhouse Row'],
+    ['spuzz', 'The Blood Factory', 'sw', '#5ad04a', 'Behind the Blood Factory'], ['keeper', 'The Bone Pit Cave', 'gk', '#ffb040', 'The cave at the Bone Pit'],
+    ['legend', 'The Five Shrines', 'lc', '#4ad860', 'Five shrines round the island'], ['meat', 'The Meatnado', 'meat', '#ff5a3a', 'The storm siren by the Cum Caf\u00e9'],
+    ['surv', 'Until Dawn on Seamen Beach', 'surv', '#ff6ab0', "Spermaid, on Seamen Beach"], ['bonk', 'The High Striker', 'bonk', '#ff3a6a', "The high striker at Ejaculand"],
+    ['dark', 'The Cemetery Candle', 'dk', '#c8c8d0', 'Inside the cemetery chapel'], ['defend', 'Hold the Road', 'ld', '#ffc83a', "Shithead Laboozie's map, Cum City Police"],
+    ['skeet', 'Street Fights', 'sk', '#ffb02a', 'The ring in the Red Light District'], ['hog', 'Rooftop Runs', 'hog', '#ffd84a', 'The scaffolding on Clubhouse Row'],
+    ['adv', 'The Garden Table', 'sa', '#ffe06a', 'The table by the Homunculus Garden'], ['kart', "Big Wad's Kart Club", 'ck', '#ff3a30', 'Behind Cum Motors'],
+    ['battle', 'Tunnel Racing', 'bl', '#ff7ab0', 'The hatch on the platform at the Red Light District'], ['ball', 'Spunk Brain Labs', 'sb', '#ff5ac0', 'The labs, for research'],
+    ['beats', 'On the Decks', 'ob', '#a86aff', 'Pulsar, on the decks at The Drop'], ['willy', 'Kitchen Shifts', 'wn', '#ffc04a', 'An apron in any of the six restaurants'],
+    ['void', 'The Long Road', 'jv', '#9a6aff', 'The Crimson Moon Altar'], ['over', 'The Fuse Box', 'ao', '#ffd23a', "The fuse box at Potbelly's Arcade"]
   ].map(function (a) { return { id: a[0], n: a[1], c: a[2], k: a[3], p: a[4], at: null }; });
   var BY = N.BY = {}; GM.forEach(function (g) { BY[g.id] = g; });
   /* where it is on the map: a place, or the shop it is in (nights/ways.js and ways2.js put the thing itself there) */
-  var AT = { quest: [1324, 572], grind: [1324, 576], legacy: [2452.4, 494.2], stein: [2437.4, 492.4], psycho: 'tb', fap: [2088, 1409.5], spuzz: [2492, 836], keeper: [672, 2163.2], legend: [[1115, 1015.5], [656.5, 2187], [2024.8, 2740.6], [2434, 831.5], [2470.5, 520.5]], meat: [2137, 2038.4], surv: [2747, 2566], bonk: [2064.5, 2477.5], dark: [690.6, 1772.4], defend: 'cops', skeet: [2280, 1229.5], hog: [2237.6, 1244.9], adv: [1851.2, 1690.6], kart: [2307.5, 1885.2], battle: [2465.5, 1432], ball: [2021, 1002.4], beats: 'drop', willy: ['amy', 'cafe', 'greebo', 'beebs', 'ali', 'joff'], void: [1896.4, 325.6], over: 'arcade' };
+  var AT = { quest: [1324, 572], grind: [1324, 576], legacy: [2452.4, 494.2], stein: [2437.4, 492.4], psycho: 'tb', fap: [2088, 1409.5], spuzz: [2492, 836], keeper: [672, 2163.2], legend: [[1115, 1015.5], [656.5, 2187], [2024.8, 2740.6], [2434, 831.5], [2470.5, 520.5]], meat: [2137, 2038.4], surv: [2747, 2566], bonk: [2064.5, 2477.5], dark: [680, 1767.5], defend: 'cops', skeet: [2280, 1229.5], hog: [2237.6, 1244.9], adv: [1851.2, 1690.6], kart: [2307.5, 1885.2], battle: [2465.5, 1432], ball: [2021, 1002.4], beats: 'drop', willy: ['amy', 'cafe', 'greebo', 'beebs', 'ali', 'joff'], void: [1896.4, 325.6], over: 'arcade' };
   function spot(q) { if (typeof q !== 'string') return { x: q[0], z: q[1] }; var s = SHOPS[q], d = s && doorOf(s.b); return d ? { x: d.x + Math.sin(d.a) * 1.2, z: d.z + Math.cos(d.a) * 1.2, shop: q } : null; }
   function place(g) { if (g.spots) return; var q = AT[g.id]; try { g.spots = (Array.isArray(q) && typeof q[0] !== 'number' ? q : [q]).map(spot).filter(Boolean); } catch (e) { g.spots = null; return; } g.at = g.spots[0] || null; }
 
@@ -50,7 +50,7 @@
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=323';
+  var ST = 0, WAIT = [], V = '?v=324';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
