@@ -86,7 +86,7 @@
       var Pd = p.ped || (p.ped = { id: Math.random(), kind: 'cit' }); Pd.rig = RIGS[s.r] || RIGS.cumhead; Pd.x = p.dx; Pd.y = p.dy; Pd.z = p.dz; Pd.a = s.a; Pd.sp = s.sp; Pd.ph = (Pd.ph || 0) + s.sp * 0.06; Pd.state = 'walk'; drawPed(Pd); } };
   var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!O.on || G.mode !== 'play') return; var ctx = KIT.ctx;
     for (var k in O.players) { var p = O.players[k]; if (!p.s || p.dx === undefined || dist2(p.dx, p.dz, P.x, P.z) > 60 * 60) continue; var sp = R3.project(p.dx, p.dy + 2.3, p.dz); if (!sp) continue; var nm = p.name || '?'; ctx.fillStyle = 'rgba(7,4,5,0.6)'; ctx.fillRect(sp.x - tw2(nm, 6) / 2 - 3, sp.y - 8, tw2(nm, 6) + 6, 10); tx(nm, sp.x - tw2(nm, 6) / 2, sp.y - 7, { col: '#ffe36a', size: 6 }); }
-    var n = 1 + Object.keys(O.players).length, st = O.role === 'host' ? 'HOST' : O.role === 'client' ? Math.round(O.rtt) + ' MS' : 'CONNECTING', line = 'ONLINE ' + n + '/' + MAX + ' · ' + st; tx(line, KIT.W - tw2(line, 6) - 8, 40, { col: O.role === 'host' || O.role === 'client' ? '#7aff6a' : '#ffb030', size: 6 }); };
+    var n = 1 + Object.keys(O.players).length, st = O.role === 'host' ? 'HOST' : O.role === 'client' ? Math.round(O.rtt) + ' MS' : 'CONNECTING', line = 'ONLINE ' + n + '/' + MAX + ' · ' + st; if (!(window.N322 && N322.run)) tx(line, KIT.W - tw2(line, 6) - 8, 40, { col: O.role === 'host' || O.role === 'client' ? '#7aff6a' : '#ffb030', size: 6 }); };
   /* the online world is always chapter 1 */
   var sg = startGame; startGame = function () { var r = sg.apply(this, arguments); if (O.on) { G.chapter = SV.chapter = 'one'; } return r; };
   window.addEventListener('beforeunload', function () { if (O.on) netDown(); });

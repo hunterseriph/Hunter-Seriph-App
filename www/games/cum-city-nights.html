@@ -14320,7 +14320,7 @@ var DRIVE198 = {
     riders.forEach(function (p) { var s = p.s, v = null; if (s.rd === O.me.id) v = P.state === 'car' ? P.veh : null; else { var d = O.players[s.rd]; v = d && d.s && d.s.v && d.fv ? d.fv : null; } if (!v || typeof drawSeated !== 'function') return; if (v === P.veh) v.passRig = null; p.dx = v.x; p.dz = v.z; p.dy = v.y + 1; var W0 = WPN[s.w] || WPN.fists; try { drawSeated(s.r || 'cumhead', v, s.ay || v.a, s.aim, W0.mesh ? RIGS[W0.mesh] : null); } catch (e) {} }); };
   var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!O.on || G.mode !== 'play') return; var ctx = KIT.ctx;
     for (var k in O.players) { var p = O.players[k]; if (!p.s || p.dx === undefined || dist2(p.dx, p.dz, P.x, P.z) > 60 * 60) continue; var sp = R3.project(p.dx, p.dy + 2.3, p.dz); if (!sp) continue; var nm = p.name || '?'; ctx.fillStyle = 'rgba(7,4,5,0.6)'; ctx.fillRect(sp.x - tw2(nm, 6) / 2 - 3, sp.y - 8, tw2(nm, 6) + 6, 10); tx(nm, sp.x - tw2(nm, 6) / 2, sp.y - 7, { col: '#ffe36a', size: 6 }); }
-    var n = 1 + Object.keys(O.players).length, st = O.role === 'host' ? 'HOST' : O.role === 'client' ? Math.round(O.rtt) + ' MS' : 'CONNECTING', line = 'ONLINE ' + n + '/' + MAX + ' · ' + st; tx(line, KIT.W - tw2(line, 6) - 8, 40, { col: O.role === 'host' || O.role === 'client' ? '#7aff6a' : '#ffb030', size: 6 }); };
+    var n = 1 + Object.keys(O.players).length, st = O.role === 'host' ? 'HOST' : O.role === 'client' ? Math.round(O.rtt) + ' MS' : 'CONNECTING', line = 'ONLINE ' + n + '/' + MAX + ' · ' + st; if (!(window.N322 && N322.run)) tx(line, KIT.W - tw2(line, 6) - 8, 40, { col: O.role === 'host' || O.role === 'client' ? '#7aff6a' : '#ffb030', size: 6 }); };
   /* the online world is always chapter 1 */
   var sg = startGame; startGame = function () { var r = sg.apply(this, arguments); if (O.on) { G.chapter = SV.chapter = 'one'; } return r; };
   window.addEventListener('beforeunload', function () { if (O.on) netDown(); });
@@ -31249,7 +31249,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=329';
+  var ST = 0, WAIT = [], V = '?v=330';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
