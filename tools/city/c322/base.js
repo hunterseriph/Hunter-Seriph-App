@@ -8,7 +8,7 @@
 (function () {
   if (!R3.ok || !window.IS319 || !window.GOODS321) return;
   var PI = Math.PI, N = window.N322 = { run: null, solo: null, D: {}, ready: 0 }, K = GOODS321.K, PT = window.PAINT256;
-  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'shrine', 'deep', 'quest', 'bag', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'ways', 'ways2'];
+  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'shrine', 'deep', 'quest', 'bag', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'bike', 'ways', 'ways2', 'net'];
   /* id, its name, its picture, its colour, and where it is (words) */
   var GM = N.GAMES = [
     ['quest', 'The Old Stairs', 'cq', '#ffd23a', "Down the old stairs in the Cum Dungeons"], ['legacy', 'The Family Crypt', 'll', '#e8dcc0', "The family crypt at Blumhead's Castle"],
@@ -22,11 +22,11 @@
     ['adv', 'The Garden Table', 'sa', '#ffe06a', 'The table by the Homunculus Garden'], ['kart', "Big Wad's Kart Club", 'ck', '#ff3a30', 'Behind Cum Motors'],
     ['battle', 'Tunnel Racing', 'bl', '#ff7ab0', 'The hatch on the platform at the Red Light District'], ['ball', 'Spunk Brain Labs', 'sb', '#ff5ac0', 'The labs, for research'],
     ['beats', 'On the Decks', 'ob', '#a86aff', 'Pulsar, on the decks at The Drop'], ['willy', 'Kitchen Shifts', 'wn', '#ffc04a', 'An apron in any of the six restaurants'],
-    ['void', 'The Long Road', 'jv', '#9a6aff', 'The Crimson Moon Altar'], ['over', 'The Fuse Box', 'ao', '#ffd23a', "The fuse box at Potbelly's Arcade"]
+    ['void', 'The Long Road', 'jv', '#9a6aff', 'The Crimson Moon Altar'], ['over', 'The Fuse Box', 'ao', '#ffd23a', "The fuse box at Potbelly's Arcade"], ['bike', 'The Endless Highway', 'ck', '#ff4ad8', 'The bike outside Cum Motors']
   ].map(function (a) { return { id: a[0], n: a[1], c: a[2], k: a[3], p: a[4], at: null }; });
   var BY = N.BY = {}; GM.forEach(function (g) { BY[g.id] = g; });
   /* where it is on the map: a place, or the shop it is in (nights/ways.js and ways2.js put the thing itself there) */
-  var AT = { quest: [1324, 572], grind: [1324, 576], legacy: [2452.4, 494.2], stein: [2437.4, 492.4], psycho: 'tb', fap: [2088, 1409.5], spuzz: [2492, 836], keeper: [672, 2163.2], legend: [[1115, 1015.5], [656.5, 2187], [2024.8, 2740.6], [2434, 831.5], [2470.5, 520.5]], meat: [2137, 2038.4], surv: [2747, 2566], bonk: [2064.5, 2477.5], dark: [680, 1767.5], defend: 'cops', skeet: [2280, 1229.5], hog: [2237.6, 1244.9], adv: [1851.2, 1690.6], kart: [2307.5, 1885.2], battle: [2465.5, 1432], ball: [2021, 1002.4], beats: 'drop', willy: ['amy', 'cafe', 'greebo', 'beebs', 'ali', 'joff'], void: [1896.4, 325.6], over: 'arcade' };
+  var AT = { quest: [1324, 572], grind: [1324, 576], legacy: [2452.4, 494.2], stein: [2437.4, 492.4], psycho: 'tb', fap: [2088, 1409.5], spuzz: [2492, 836], keeper: [672, 2163.2], legend: [[1115, 1015.5], [656.5, 2187], [2024.8, 2740.6], [2434, 831.5], [2470.5, 520.5]], meat: [2137, 2038.4], surv: [2747, 2566], bonk: [2064.5, 2477.5], dark: [680, 1767.5], defend: 'cops', skeet: [2280, 1229.5], hog: [2237.6, 1244.9], adv: [1851.2, 1690.6], kart: [2307.5, 1885.2], battle: [2465.5, 1432], ball: [2021, 1002.4], beats: 'drop', willy: ['amy', 'cafe', 'greebo', 'beebs', 'ali', 'joff'], void: [1896.4, 325.6], over: 'arcade', bike: [2328, 1885] };
   function spot(q) { if (typeof q !== 'string') return { x: q[0], z: q[1] }; var s = SHOPS[q], d = s && doorOf(s.b); return d ? { x: d.x + Math.sin(d.a) * 1.2, z: d.z + Math.cos(d.a) * 1.2, shop: q } : null; }
   function place(g) { if (g.spots) return; var q = AT[g.id]; try { g.spots = (Array.isArray(q) && typeof q[0] !== 'number' ? q : [q]).map(spot).filter(Boolean); } catch (e) { g.spots = null; return; } g.at = g.spots[0] || null; }
 
@@ -37,7 +37,7 @@
   N.got = function (id, u) { var S = SV && SV.n322 && SV.n322[id]; return !!(S && S.u[u]); };
   N.on = function (id, u) { var S = SV && SV.n322 && SV.n322[id]; return !!(S && S.u[u] && S.x.eq && S.x.eq[u]); };
   N.S = function (id) { var A = SV.n322 || (SV.n322 = {}), g = A[id] || (A[id] = { s: [], b: [], u: {}, x: {} }); return g; };
-  N.count = { quest: 9, legacy: 6, grind: 6, stein: 8, psycho: 5, fap: 8, spuzz: 10, keeper: 10, legend: 5, meat: 5, surv: 8, bonk: 8, dark: 10, defend: 12, skeet: 16, hog: 9, adv: 12, kart: 32, battle: 25, ball: 30, beats: 27, willy: 60, void: 10, over: 8 };
+  N.count = { quest: 9, legacy: 6, grind: 6, stein: 8, psycho: 5, fap: 8, spuzz: 10, keeper: 10, legend: 5, meat: 5, surv: 8, bonk: 8, dark: 10, defend: 12, skeet: 16, hog: 9, adv: 12, kart: 32, battle: 25, ball: 30, beats: 27, willy: 60, void: 10, over: 8, bike: 3 };
   N.stars = function (id) { var S = SV && SV.n322 && SV.n322[id], n = 0; if (S) S.s.forEach(function (v) { n += v | 0; }); return n; };
   N.done = function (id) { var S = SV && SV.n322 && SV.n322[id], n = 0; if (!S) return 0; for (var i = 0; i < N.count[id]; i++) if (S.s[i] > 0) n++; return n; };
   N.beaten = function (id) { return N.done(id) >= N.count[id]; };
@@ -50,7 +50,7 @@
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=328';
+  var ST = 0, WAIT = [], V = '?v=329';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
