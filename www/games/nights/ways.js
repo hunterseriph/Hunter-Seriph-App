@@ -122,7 +122,7 @@
   function mallet(m) { T(m, [0, 0, 0], [0, 1.05, 0], 0.028, 0.024, '#8a6438~boards', 10, { cap0: 1 }); T(m, [-0.2, 1.1, 0], [0.2, 1.1, 0], 0.15, 0.15, '#a83a2a~boards', 20, { cap: 1, cap0: 1 }); [-0.17, 0.17].forEach(function (x) { T(m, [x - 0.02, 1.1, 0], [x + 0.02, 1.1, 0], 0.158, 0.158, '#e8b030~polished', 20); }); }
 
   /* ================= DARK LOADS: a candle at the cemetery ================= */
-  W({ id: 'dark', room: 'chapel_in', x: 6, z: 14.9, a: PI, label: 'SIT BY THE CANDLE', use: [0, 1.15, 1.4],
+  W({ id: 'dark', room: 'chapel_in', x: 8, z: 19.6, a: PI, label: 'SIT BY THE CANDLE', use: [0, 1.15, 1.4],
     line: 'The flames do not move. When you hold your hands out to them, the rest of the chapel goes dark.',
     story: 'Five places, none of them on any map. Candle to candle, and then through the great door. Everything that kills you leaves your loads lying where you fell.',
     box: [[-0.8, -0.8, 0.8, 0.8, 1.6]], lamp: [[0, 1.9, 0, 9, '#ffa858', 1.1, 0]], out: [0, 1.7, 0],

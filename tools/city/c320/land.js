@@ -37,6 +37,9 @@ var SQ320 = (function () { try {
   path('paver', 9.6, [[2444, 624], [2444, 548]], { sm: 0 }); path('paver', 9, [[2446, 580], [2456, 580]], { sm: 0 }); path('paver', 4.4, [[2440, 591], [2426, 591]], { sm: 0 }); square(at('blumc', 2406, 591, 1, 0, 1, null, { f: 13, b: 9 }));
   [S.cas.castle.park, S.cas.blumc.park].forEach(function (q) { S.paths.push({ m: 'pave', c: 1, sm: 0, p: [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]] }); tiles(q[0] - 3, q[1] - 3, q[2] + 3, q[3] + 3, function (t, X, Z) { CITY.clear.push([Math.floor(X / CT), Math.floor(Z / CT), Math.floor(X / CT) + 1, Math.floor(Z / CT) + 1]); }); });
   clear(1286, 534, 13);
+  /* the cemetery was a paved square: it is grass now, with paths, and nothing grows on it that c325/grave.js does not put there */
+  tiles(642, 1714, 718, 1797, function (t) { if (KM[t] === K_PAVE || KM[t] === K_GRAVE || KM[t] === K_YARD) KM[t] = K_GRAVE; }); CITY.clear.push([Math.floor(640 / CT), Math.floor(1713 / CT), Math.ceil(720 / CT), Math.ceil(1800 / CT)]);
+  path('paver', 5.4, [[680, 1800], [680, 1768]], { sm: 0 }); path('paver', 7.4, [[680, 1776.6], [680, 1783.4]], { sm: 0 }); path('paver', 3.2, [[652.6, 1780], [707.4, 1780]], { sm: 0 }); path('paver', 3.0, [[662, 1780], [662, 1730], [698, 1730], [698, 1780]], { sm: 0 }); path('paver', 3.4, [[680, 1731], [680, 1727]], { sm: 0 });
   /* the cemetery's was half on the avenue and half in the grass */ S.paths.push({ m: 'pave', c: 1, sm: 0, p: [[662.8, 1798.4], [684.6, 1798.4], [684.6, 1813.4], [662.8, 1813.4]] }); tiles(661, 1797, 687, 1813, function (t, X, Z) { CITY.clear.push([Math.floor(X / CT), Math.floor(Z / CT), Math.floor(X / CT) + 1, Math.floor(Z / CT) + 1]); });
   S.paths.forEach(function (p) { p.g320 = 1; });
   /* is this spot on one of them (no fences across the way in, no clinic on top of it) */

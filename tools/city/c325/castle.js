@@ -33,6 +33,8 @@
       if (!o.nob) { banner(m, function (p, q, r) { return F(-(u + p), 4.6 + q, -1.5 - r); }, 1.0, 5.4, C.b, C.g); if (i % 2 === 0) torch(m, g, function (p, q, r) { return F(u + 3 + p, 3.2 + q, -1.5 - r); }); } } }
   function F2(F, u, v, w) { return function (a, b, c) { return F(u + a, v + b, w + c); }; }
 
+  window.CAS325 = { on: on, lancet: lancet, quad: quad, two: two, torch: torch, lampP: function (o, x, z) { lampP(o, x, z); } };
+
   LMBUILD.castle = function (o, p) { var y = p.h, dark = p.dark, R = CASTLE_R, X = p.x, Z = p.z, m = o.m, g = o.glow, gate = 6, i, k, C = dark ? { w: '#3a2f42~blocks', tw: '#3a2f42~blocks', w2: '#2a2230~blocks', t: '#574a60~concrete', r: '#3e0f4a~roof', b: '#5a1a78', g: '#8a5ab0', l: '#d870ff' } : { w: '#68615a~blocks', tw: '#827b73~blocks', w2: '#5a534d~blocks', t: '#8c8376~concrete', r: '#8e1c20~roof', b: '#a01018', g: '#d8a83a', l: '#ffb850' };
     /* the curtain wall */ wall(m, g, X, Z - R, y, PI, 2 * R - 9, C); wall(m, g, X - R, Z, y, -HP, 2 * R - 9, C, { nob: 1 }); wall(m, g, X + R, Z, y, HP, 2 * R - 9, C, { nob: 1 }); two(function (s) { var a = gate + 7, b = R - 4.5; wall(m, g, X + s * (a + b) / 2, Z + R, y, 0, b - a, C, { nob: 1 }); });
     solidWall(X - R, Z - R, X + R, Z - R, y); solidWall(X - R, Z - R, X - R, Z + R, y); solidWall(X + R, Z - R, X + R, Z + R, y); solidWall(X + gate, Z + R, X + R, Z + R, y); solidWall(X - R, Z + R, X - gate, Z + R, y);
