@@ -30,6 +30,13 @@ var SQ320 = (function () { try {
   at('ejac', 2053, 2440, 1, 0, -1, null, { bare: 1, f: 10 });
   square(at('airport', 1020, 2718.4, -1, 0, 1, null, { f: 13 }));
   square(at('bone', 706, 2216, -K7, -K7, 1, null, { y: 1.35, f: 12 })); path('paver', 4.4, [[692.6, 2202.6], [684, 2196.5], [674, 2192.4]]);
+  /* update 325 (his words: "the subway station seems to be in the middle of the courtyard"): both castles have a road up to the gate, a car park beside it, the station outside, and the way down to the dungeons is off the road up. gaps: which side, from and to; park: x0, z0, x1, z1; road: where the drive leaves the road */
+  CITY.poi.forEach(function (p) { if (p.k === 'dungeon') { p.x = 1286 / CT; p.z = 540 / CT; } });
+  S.cas = { castle: { road: 604, gaps: [[1, 556, 566], [-1, 548, 558], [-1, 578, 592]], park: [1334, 544, 1386, 580] }, blumc: { road: 624, gaps: [[1, 575, 585], [-1, 584, 598]], park: [2454, 562, 2506, 598] } };
+  path('paver', 9.6, [[1324, 604], [1324, 520]], { sm: 0 }); path('paver', 9, [[1326, 561], [1336, 561]], { sm: 0 }); path('paver', 5, [[1322, 553], [1300, 553], [1286, 553], [1286, 543]], { sm: 0 }); path('paver', 4.4, [[1320, 585], [1306, 585]], { sm: 0 }); square(at('castle', 1286, 585, 1, 0, 1, null, { f: 13, b: 9 }));
+  path('paver', 9.6, [[2444, 624], [2444, 548]], { sm: 0 }); path('paver', 9, [[2446, 580], [2456, 580]], { sm: 0 }); path('paver', 4.4, [[2440, 591], [2426, 591]], { sm: 0 }); square(at('blumc', 2406, 591, 1, 0, 1, null, { f: 13, b: 9 }));
+  [S.cas.castle.park, S.cas.blumc.park].forEach(function (q) { S.paths.push({ m: 'pave', c: 1, sm: 0, p: [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]] }); tiles(q[0] - 3, q[1] - 3, q[2] + 3, q[3] + 3, function (t, X, Z) { CITY.clear.push([Math.floor(X / CT), Math.floor(Z / CT), Math.floor(X / CT) + 1, Math.floor(Z / CT) + 1]); }); });
+  clear(1286, 534, 13);
   /* the cemetery's was half on the avenue and half in the grass */ S.paths.push({ m: 'pave', c: 1, sm: 0, p: [[662.8, 1798.4], [684.6, 1798.4], [684.6, 1813.4], [662.8, 1813.4]] }); tiles(661, 1797, 687, 1813, function (t, X, Z) { CITY.clear.push([Math.floor(X / CT), Math.floor(Z / CT), Math.floor(X / CT) + 1, Math.floor(Z / CT) + 1]); });
   S.paths.forEach(function (p) { p.g320 = 1; });
   /* is this spot on one of them (no fences across the way in, no clinic on top of it) */

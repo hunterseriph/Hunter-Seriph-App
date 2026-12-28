@@ -8,7 +8,8 @@ SETS = [('unit313', 'c313', ['unit313']),
         ('c320', 'c320', ['fixes', 'stations', 'shift', 'deals']),
         ('c321', 'c321', [f for f in ['goods', 'kit', 'street', 'store', 'people', 'till', 'office', 'orders', 'grocer', 'away'] if os.path.exists(os.path.join(R, 'tools/city/c321', f + '.js'))]),
         ('c322', 'c322', ['arms', 'rides', 'base']),
-        ('c324', 'c324', [f for f in ['view', 'fall'] if os.path.exists(os.path.join(R, 'tools/city/c324', f + '.js'))])]
+        ('c324', 'c324', [f for f in ['view', 'fall'] if os.path.exists(os.path.join(R, 'tools/city/c324', f + '.js'))]),
+        ('c325', 'c325', [f for f in ['castle', 'grave'] if os.path.exists(os.path.join(R, 'tools/city/c325', f + '.js'))])]
 LAND = [('i319land', 'c319/isles_land.js'), ('i320land', 'c320/land.js')]
 s = open(F, encoding='utf-8').read()
 def rd(p):
