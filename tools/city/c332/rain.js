@@ -14,7 +14,7 @@
   function wx() { return G.weather === 'storm' ? 1 : G.weather === 'rain' ? 0.68 : 0; }
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
   var wind = [1.1, 0.5], gust = 0, wt = 0;
-  function under() { return !!(window.SUB && SUB.ug); }
+  function under() { return !!(window.SUB307 && SUB307.ug); }
   /* ================= what is over your head: the height of whatever would catch the rain, a square at a time ================= */
   var N = 64, CS = 0.75, HX = new Int32Array(N * N).fill(-1e9), HZ = new Int32Array(N * N), HH = new Float32Array(N * N), HB = new Uint8Array(N * N * 4), HT = null, hdirty = 1;
   function top(x, z) { var y; try { y = standY(x, z, 300); } catch (e) { y = 0; } return y; }

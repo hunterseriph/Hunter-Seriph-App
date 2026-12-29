@@ -1,0 +1,131 @@
+/* ---------- update 333 (his report: "we did a party mission, he died during the mission and it failed for him but i continued,
+   it needs to be compleatly joint so if he goes down then you should be able to revive him and if both of you go down then its
+   mission failed") ----------
+   One job for the whole party. The party leader's game runs it; everybody else is on that same one: the same people to fight
+   with the same health, the same cars, crates, clock, talks and result. Whoever gets there, gets in or picks it up, it counts for
+   all. The people you fight go for whoever is nearest.
+   GOING DOWN: you lie there until somebody picks you up (stand by them, press the button, stay close for a moment). When nobody
+   is left standing the job is failed, for everyone. */
+(function () {
+  var O = window.ONL, ME = window.ONLMSG; if (!O || !ME) return;
+  var C = null, DN = null, SW = null, PEND = 0, RV = null, NN = 0, SAFE = null, INV = 0, MP = {}, MV = {}, PK = {};
+  function r2(v) { return Math.round((v || 0) * 100) / 100; }
+  function party() { var t = window.TEXTS221 || {}; return O.on && O.me && t.party ? t.party : null; }
+  function memb() { var p = party(); return p ? Object.keys(p.m).filter(function (k) { return k !== O.me.id; }) : []; }
+  /* the others on this job; up: only those still on their feet */
+  function mates(up) { var L = []; if (!C || !O.on) return L; for (var k in O.players) { var p = O.players[k], c = p.s && p.s.cm; if (c && c.id === C.id && !(up && c.d)) L.push(p); } return L; }
+  function pos(p) { return p.s.v ? { x: p.s.v.x, y: p.s.v.y, z: p.s.v.z, car: 1 } : p.s.st === 'pass' && p.dx !== undefined ? { x: p.dx, y: p.dy, z: p.dz, car: 1 } : { x: p.s.x, y: p.s.y, z: p.s.z, car: 0 }; }
+  function nameOf(p) { return String(p && p.name || 'Your mate'); }
+  function step() { return MS && MS.m && MS.m.steps[MS.i]; }
+  window.JM333 = { me: function () { if (!C) return 0; var o = { id: C.id, d: DN ? 1 : 0, r: C.lead ? 0 : G.cut ? C.i - 1 : C.i }; if (C.mv) o.v = [C.mv.mis333, Math.round(C.mv.hp || 0), C.mv.dead ? 1 : 0]; return o; }, get job() { return C; }, get down() { return DN; }, mates: mates };
+
+  /* ================= starting and ending ================= */
+  var sm = startMission; startMission = function (m) { var r = sm.apply(this, arguments); try { var p = party(); if (m && G.mission && G.mission.id === m.id && !m.__party303 && p && p.lead === O.me.id && memb().length && !C) C = { id: m.id, lead: 1, q: 0, sT: 0, t: 0, out: {}, hold: 0 }; } catch (e) {} return r; };
+  var ps = ME.pm303s; ME.pm303s = function (msg) { if (G.mission) return ps.apply(this, arguments); C = { id: msg.id, lead: 0, from: msg.from, i: -1, q: -1, got: G.t, tk: {}, car: {} }; try { ps.apply(this, arguments); } finally { if (!G.mission || G.mission.id !== msg.id) C = null; } };
+  ME.pm303f = function (msg) { if (G.mission && G.mission.id === msg.id && G.party303 === msg.from) missionFail(msg.why || 'The party leader gave up on it.'); };
+  function wipe() { PEDS = PEDS.filter(function (p) { return !p.m333; }); VEH = VEH.filter(function (v) { return !v.m333; }); PICKUPS = PICKUPS.filter(function (q) { return !q.m333; }); MP = {}; MV = {}; PEDS.forEach(function (p) { p.co333 = 0; }); VEH.forEach(function (v) { v.co333 = 0; }); if (P && P.veh && P.veh.mis333) { P.veh.mis333 = 0; P.veh.mission = 0; } }
+  var cm = cleanupMission; cleanupMission = function () { var r = cm.apply(this, arguments); if (C) { C = null; RV = null; wipe(); } return r; };
+  var mp = missionPass; missionPass = function () { if (DN) getUp(1); return mp.apply(this, arguments); };
+  var mf = missionFail; missionFail = function () { var r = mf.apply(this, arguments); if (DN) gone(); return r; };
+  /* the leader's talk is over: wait for anybody still in theirs before the job moves on */
+  function late() { var s = step(); if (!s || s.t !== 'talk' || C.hold > 25) return null; return mates().filter(function (p) { return p.s.cm.r < MS.i; })[0] || null; }
+  var ns = nextStep; nextStep = function () { if (C && MS) { if (!C.lead) return; if (SW) { PEND = 1; return; } var w = G.cut ? null : late(); if (w) { if (MS.st) MS.st.done = 1; G.objective = 'Waiting for ' + nameOf(w) + '.'; return; } C.hold = 0; } return ns.apply(this, arguments); };
+
+  /* ================= the leader's side: the job itself ================= */
+  function under(q, car, dt, fn) { var S = { x: P.x, y: P.y, z: P.z, state: P.state, veh: P.veh }, pre = SW; SW = q; PEND = 0; P.x = q.x; P.y = q.y; P.z = q.z; P.state = car ? 'car' : 'foot'; P.veh = car || null; try { fn(dt); } finally { P.x = S.x; P.y = S.y; P.z = S.z; P.state = S.state; P.veh = S.veh; SW = pre; } if (PEND) { PEND = 0; if (G.mission && MS) nextStep(); } }
+  function outOf(v) { for (var k in C.out) if (C.out[k].v === v) return C.out[k]; return null; }
+  function near(L, to) { var b = null, d = 1e18; L.forEach(function (q) { var e = dist2(q.x, q.z, to.x, to.z); if (e < d) { d = e; b = q; } }); return b; }
+  function lead(dt, inner) { C.t += dt; MS.mini236 = 1; /* no bonus game on one screen while the others wait */ if (MS.st && MS.st.done && step() && step().t === 'talk' && !G.cut) C.hold += dt;
+    for (var k in C.out) { var o = C.out[k], p = O.players[o.by], c = p && p.s && p.s.cm; if (p && p.s && p.s.v && c && c.v && c.v[0] === k) { o.t = 0; o.v.x = p.s.v.x; o.v.y = p.s.v.y; o.v.z = p.s.v.z; o.v.a = p.s.v.a; o.v.sp = p.s.sp; o.v.hp = c.v[1]; if (c.v[2]) o.v.dead = 1; } else if ((o.t = (o.t || 0) + dt) > 4) back(k); }
+    if (DN && DN.t > 0.7) { if (!mates().length) { missionFail('You died.'); return; } if (!mates(1).length) { missionFail('Everyone went down.'); return; } }
+    if (G.cut) return inner(dt); var s = step(), st = MS.st, i0 = MS.i, m0 = MS; if (!s || st.done) return inner(dt); var up = mates(1).map(function (p) { var q = pos(p); q.p = p; return q; }); if (!up.length) return inner(dt);
+    var d = MS.veh && outOf(MS.veh), dq = d && O.players[d.by] && O.players[d.by].s ? pos(O.players[d.by]) : null;
+    if (s.t === 'getin' && st.v && outOf(st.v)) { inner(dt); if (MS === m0 && MS.i === i0) nextStep(); return; }
+    if ((s.t === 'go' || s.t === 'deliver') && s.car && dq) under(dq, MS.veh, dt, inner);
+    else if (s.t === 'chase' && st.v) { var L = up.slice(); if (!DN) L.push({ x: P.x, z: P.z, me: 1 }); var n = near(L, st.v); if (n.me) inner(dt); else under(n, null, dt, inner); }
+    else if (DN) under(up[0], null, dt, inner); else inner(dt);
+    if (!G.mission || MS !== m0 || MS.i !== i0 || !C) return;
+    if ((s.t === 'go' || s.t === 'deliver') && st.to && !(s.nowanted && SV.wanted > 0) && !(s.car && MS.veh)) { if (up.some(function (q) { return Math.hypot(q.x - st.to.x, q.z - st.to.z) < (s.r || 6) && (!s.car || q.car && Math.abs(q.p.s.sp) < 4) && !(s.foot && q.car); })) nextStep(); }
+    else if (s.t === 'trail') { var pt = st.pts[st.i]; if (pt && up.some(function (q) { return dist2(q.x, q.z, pt.x, pt.z) < 64; })) { st.i++; sfx.play('coin'); } }
+    else if (s.t === 'race' && st.to && up.some(function (q) { return q.car && Math.hypot(q.x - st.to.x, q.z - st.to.z) < 14; })) nextStep(); }
+  function back(k, m) { var o = C.out[k]; if (!o) return; delete C.out[k]; var v = o.v; if (m) { v.x = m.x; v.y = m.y; v.z = m.z; v.a = m.a; v.hp = m.hp; if (m.d) { v.dead = 1; v.hp = 0; } } v.vx = v.vz = 0; v.sp = 0; v.rest = 0; v.driver = null; if (VEH.indexOf(v) < 0) VEH.push(v); }
+  function mid(o) { return o.mid333 || (o.mid333 = 'm' + (++NN) + '_' + Math.floor(Math.random() * 1e6)); }
+  function mine() { PEDS.forEach(function (p) { if (p.mission && !p.cutWho && !p.pup) p.co333 = 1; }); VEH.forEach(function (v) { if (v.mission && !v.pup) v.co333 = 1; }); }
+  function send(dt) { if ((C.sT -= dt) > 0) return; C.sT = 0.12; mine(); var s = step(), st = MS && MS.st, mk = G.mission && G.mission.mark, ids = memb(), LP = PEDS.filter(function (p) { return p.co333 && !p.inVeh; }), LV = VEH.filter(function (v) { return v.co333 && v !== P.veh && !outOf(v); });
+    var base = { t: 'msn', id: C.id, i: MS.i, o: G.objective || 0, tm: G.timer === undefined || G.timer === null ? null : r2(G.timer), c: G.counter || 0, mk: mk && mk.x !== undefined ? [r2(mk.x), r2(mk.z)] : 0, b: (G.blips || []).slice(0, 30).map(function (b) { return [Math.round(b.x), Math.round(b.z), b.c, b.big || 0]; }), sb: G.sub && !G.cut ? [G.sub.who, G.sub.s] : 0,
+      pk: PICKUPS.filter(function (q) { return q.mission; }).slice(0, 24).map(function (q) { return [r2(q.x), r2(q.y), r2(q.z), q.tile, q.size, q.r || 0]; }), n: s && s.t === 'nodes' && st.list ? st.list.map(function (q) { return [r2(q.x), r2(q.y), r2(q.z), q.hp]; }) : 0 };
+    ids.forEach(function (id) { var pl = O.players[id]; if (!pl || !pl.s) return; var q = pos(pl), m = Object.assign({ q: ++C.q, fs: 1 }, base);
+      m.p = LP.filter(function (p) { return dist2(p.x, p.z, q.x, q.z) < 170 * 170; }).slice(0, 48).map(function (p) { var f = (p.dead ? 1 : 0) | (p.state === 'flee' ? 2 : 0) | (p.handsUp ? 4 : 0) | (p.cower ? 8 : 0) | (p.atkT > 0 ? 16 : 0) | (p.state === 'fight' ? 32 : 0) | (p.downT > 0 ? 64 : 0) | (p.hostile ? 512 : 0); return [mid(p), rigKey(p.rig), r2(p.x), r2(p.y), r2(p.z), r2(p.a), r2(p.sp || 0), f, p.wpn || 0, 0, p.sayT > 0 ? p.said : 0, p.who || 0, p.holding || 0, p.sc || 0, p.kind, p.name || 0]; });
+      m.v = LV.filter(function (v) { return dist2(v.x, v.z, q.x, q.z) < 300 * 300; }).slice(0, 14).map(function (v) { return [mid(v), v.type, v.col, r2(v.x), r2(v.y), r2(v.z), r2(v.a), r2(v.pitch || 0), r2(v.roll || 0), r2(v.sp || 0), v.dead ? 1 : 0, v.driver && v.driver !== P && v.driver.rig ? rigKey(v.driver.rig) : 0, Math.round(v.hp || 0), r2(v.rotor || 0)]; });
+      O.sendTo(id, m); }); }
+  ME.mhit = function (m) { if (!C || !C.lead) return; var q = PEDS.filter(function (p) { return p.mid333 === m.id; })[0], pl = O.players[m.from]; if (!q || q.dead) return; hurtPed(q, m.d, { x: pl && pl.s ? pl.s.x : q.x, z: pl && pl.s ? pl.s.z : q.z, y: q.y, kind: 'cit', remote: 1 }, m.dir || null, m.car); };
+  ME.mvhit = function (m) { if (!C || !C.lead) return; var v = VEH.filter(function (q) { return q.mid333 === m.id; })[0]; if (v) hurtVeh(v, m.d, null, m.b); };
+  ME.mpk = function (m) { if (!C || !C.lead) return; for (var i = 0; i < PICKUPS.length; i++) { var q = PICKUPS[i]; if (q.mission && Math.abs(q.x - m.x) < 0.3 && Math.abs(q.z - m.z) < 0.3) { PICKUPS.splice(i, 1); if (q.fn) q.fn(q); return; } } };
+  ME.mnode = function (m) { var s = step(); if (!C || !C.lead || !s || s.t !== 'nodes') return; var q = MS.st.list[m.k]; if (q && q.hp > 0) q.hp -= m.d; };
+  ME.mst = function () { if (C && C.lead && MS) MS.stuntCount = (MS.stuntCount || 0) + 1; };
+  ME.mtake = function (m) { if (!C || !C.lead) return; var i = -1; VEH.forEach(function (v, j) { if (v.mid333 === m.id) i = j; }); var v = VEH[i]; if (!v || v === P.veh) { O.sendTo(m.from, { t: 'mnope', id: m.id }); return; } if (v.driver) { var d = v.driver; v.driver = null; d.inVeh = null; PEDS = PEDS.filter(function (p) { return p !== d; }); } VEH.splice(i, 1); C.out[m.id] = { v: v, by: m.from, t: 0 }; };
+  ME.mgive = function (m) { if (C && C.lead) back(m.id, m); };
+
+  /* the people you fight go for whoever is nearest, and hurt whoever they reach */
+  var HIT = null; function split(inner, self, args) { var up = mates(1); if (!C || !C.lead || !up.length) return inner.apply(self, args); var G0 = {}, rest = [], any = 0, meUp = !DN && P.state !== 'dead';
+    PEDS.forEach(function (p) { if (!p.mission || !p.hostile || p.dead || p.inVeh || p.cutWho) { rest.push(p); return; } var b = null, d = meUp ? dist2(P.x, P.z, p.x, p.z) : 1e18; up.forEach(function (q) { var o = pos(q), e = dist2(o.x, o.z, p.x, p.z); if (e < d) { d = e; b = q; } }); if (!b) { rest.push(p); return; } any = 1; (G0[b.id] = G0[b.id] || []).push(p); });
+    if (!any) return inner.apply(self, args); PEDS = rest; var r = inner.apply(self, args), out = PEDS;
+    for (var id in G0) { var q = O.players[id], o = pos(q), S = {}, K = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'state', 'veh', 'hp', 'sp', 'aim', 'a', 'ragT', 'hurtT', 'swim', 'ent'], I = G.interior; K.forEach(function (k) { S[k] = P[k]; }); P.x = o.x; P.y = o.y; P.z = o.z; P.vx = P.vy = P.vz = 0; P.hp = 100; P.sp = q.s.sp || 0; P.aim = 0; P.a = q.s.a; P.swim = 0; P.ent = null; P.state = q.s.v && q.fv ? 'car' : 'foot'; P.veh = q.s.v && q.fv ? q.fv : null; G.interior = null; HIT = id; PEDS = G0[id];
+      try { inner.apply(self, args); } finally { HIT = null; K.forEach(function (k) { P[k] = S[k]; }); G.interior = I; } out = out.concat(PEDS); } PEDS = out; return r; }
+  function hid(fn, sp) { return function () { var a = null, b = null, self = this, args = arguments; if (C && !C.lead) { a = PEDS.filter(function (p) { return p.m333; }); b = VEH.filter(function (v) { return v.m333; }); if (a.length) PEDS = PEDS.filter(function (p) { return !p.m333; }); if (b.length) VEH = VEH.filter(function (v) { return !v.m333; }); } try { return sp ? split(fn, self, args) : fn.apply(self, args); } finally { if (a && a.length) PEDS = PEDS.concat(a); if (b && b.length) VEH = VEH.concat(b); } }; }
+  stepPeds = hid(stepPeds, 1); stepTraffic = hid(stepTraffic); despawnFar = hid(despawnFar);
+  var hu = hurtPlayer; hurtPlayer = function (d, by) { if (HIT) { O.sendTo(HIT, { t: 'mhurt', d: d, x: by && by.x || 0, z: by && by.z || 0 }); return; } if (DN || INV > 0) return; return hu.apply(this, arguments); };
+  ME.mhurt = function (m) { if (!C || DN || !P) return; hurtPlayer(m.d, { x: m.x || P.x, z: m.z || P.z, y: P.y, kind: 'goon', remote: 1 }); };
+
+  /* ================= everybody else's side: the same job, as the leader's game has it ================= */
+  ME.msn = function (m) { if (!C || C.lead || m.id !== C.id || m.from !== C.from || m.q <= C.q) return; C.q = m.q; C.s = m; C.got = G.t; C.fresh = 1; };
+  function quietFn(s) { var f = String(s.fn); return /giveWeapon|garlic|pilled|radioSpecial/.test(f) && !/makeAlly|caged|catGone/.test(f) && f.indexOf('catCage') < 0; }
+  function mirror(dt) { if (!O.players[C.from] || G.t - C.got > 14) { missionFail('Lost the party leader.'); return; } var m = C.s; if (!m) { if (G.cut) stepCut(dt); return; }
+    if (m.i !== C.i && MS) { if (G.cut) { var n = 0; while (G.cut && n++ < 120) cutNext(); } for (var k = C.i + 1; k <= m.i; k++) { var q = MS.m.steps[k]; if (!q) continue; if (q.t === 'fn' && quietFn(q)) try { q.fn(); } catch (e) {} if (q.t === 'night' && dayLight(G.time) > 0.3) G.time = 22; } C.i = m.i; MS.i = m.i; MS.st = { t: 0 }; MS.stuntCount = 0; var s0 = MS.m.steps[m.i]; if (s0 && s0.t === 'talk') { try { stepInit(s0); } catch (e) { G.cut = null; } } else if (m.i > 0) sfx.play('select'); }
+    if (G.cut) { stepCut(dt); return; } var s = step(); if (MS && MS.st) MS.st.done = 0; if (!s) return;
+    G.objective = m.o || null; G.timer = m.tm; G.counter = m.c || null; G.mission.mark = m.mk ? { x: m.mk[0], z: m.mk[1] } : null; G.blips = m.b.map(function (b) { return { x: b[0], z: b[1], c: b[2], big: b[3] }; });
+    if (m.sb && m.sb[1] !== C.sb) { C.sb = m.sb[1]; G.sub = { who: m.sb[0], s: m.sb[1], t: 4 }; }
+    /* what there is to pick up */
+    if (C.fresh) { C.fresh = 0; var on = {}; m.pk.forEach(function (q) { var k = q[0] + '|' + q[2]; on[k] = 1; if (PK[k] && PICKUPS.indexOf(PK[k]) >= 0 || C.tk[k] > G.t) return; var o = { k: 'mission', tile: q[3], size: q[4], o: q[3] === 'marker' ? { add: 1 } : null, x: q[0], y: q[1], z: q[2], r: q[5] || undefined, mission: 1, m333: 1, key: k, fn: function () { C && (C.tk[k] = G.t + 2.5); O.sendTo(C.from, { t: 'mpk', x: o.x, z: o.z }); sfx.play('coin'); } }; PK[k] = o; PICKUPS.push(o); }); PICKUPS = PICKUPS.filter(function (q) { return !q.m333 || on[q.key]; }); apply(m); }
+    if (!DN) PICKUPS = PICKUPS.filter(function (q) { if (!q.m333 || !q.r || dist2(P.x, P.z, q.x, q.z) > q.r * q.r || s.car && P.state !== 'car') return true; q.fn(); return false; });
+    if (s.t === 'nodes' && m.n) { MS.st.list = m.n.map(function (q) { return { x: q[0], y: q[1], z: q[2], hp: q[3] }; }); MS.st.list.forEach(function (q, k) { if (q.hp <= 0) return; FX.forEach(function (f) { if (f.k === 'rocket' && Math.hypot(f.x - q.x, f.z - q.z) < 6 && f.y > q.y - 8) { f.life = 0; boom(q.x, q.y, q.z, 8, P); O.sendTo(C.from, { t: 'mnode', k: k, d: 999 }); } }); if (P.state === 'foot' && dist2(P.x, P.z, q.x, q.z) < 36 && KIT.pressed('x') && (P.wpn === 'bag' || WPN[P.wpn].melee)) O.sendTo(C.from, { t: 'mnode', k: k, d: 40 }); }); }
+    if (MS.stuntCount > 0) { MS.stuntCount = 0; O.sendTo(C.from, { t: 'mst' }); } }
+  function apply(m) { var on = {}; m.p.forEach(function (q) { var id = q[0], p = MP[id]; on[id] = 1; if (!p || PEDS.indexOf(p) < 0) { p = makePed({ x: q[2], z: q[4], a: q[5], kind: q[14] || 'cit', rig: RIGS[q[1]] || q[1] || rigFor('cit'), keep: 1, mission: 1 }); if (PEDS.indexOf(p) < 0) PEDS.push(p); p.pup = 1; p.m333 = id; p.y = q[3]; p.passRig = null; MP[id] = p; }
+      p.t3 = q; var f = q[7]; if (f & 1 && !p.dead) { p.dead = 1; p.hp = 0; } else if (!(f & 1)) { p.dead = 0; p.hp = 1e5; } p.state = f & 2 ? 'flee' : f & 32 ? 'fight' : 'walk'; p.handsUp = !!(f & 4); p.cower = !!(f & 8); p.atkT = f & 16 ? 0.2 : 0; p.downT = f & 64 ? 0.5 : 0; p.hostile = !!(f & 512); p.wpn = q[8] || null; p.who = q[11] || null; p.holding = q[12] || null; p.sc = q[13] || undefined; if (q[15]) p.name = q[15]; if (q[10] && q[10] !== p.said) { p.said = q[10]; p.sayT = 3; } });
+    PEDS = PEDS.filter(function (p) { return !p.m333 || on[p.m333]; }); var ov = {}; m.v.forEach(function (q) { var id = q[0], v = MV[id]; ov[id] = 1; if (C.car[id] > G.t || !VT[q[1]]) return; if (!v || VEH.indexOf(v) < 0 || !v.m333) { v = makeVeh(q[1], q[3], q[5], q[6], { col: q[2], mission: 1 }); if (VEH.indexOf(v) < 0) VEH.push(v); v.pup = 1; v.m333 = id; v.y = q[4]; v.passRig = null; v.rest = 1; v.keep = 1; MV[id] = v; }
+      v.t3 = q; v.hp = q[12]; v.dead = q[10] ? 1 : 0; if (q[11]) { if (!v.driver) v.driver = { rig: RIGS[q[11]] || q[11], pupdrv: 1 }; } else v.driver = null; });
+    VEH = VEH.filter(function (v) { return !v.m333 || ov[v.m333]; }); }
+  function glide(dt) { var k = Math.min(1, dt * 10); PEDS.forEach(function (p) { var q = p.m333 && p.t3; if (!q) return; if (Math.abs(q[2] - p.x) + Math.abs(q[4] - p.z) > 12) { p.x = q[2]; p.y = q[3]; p.z = q[4]; } else { p.x += (q[2] - p.x) * k; p.y += (q[3] - p.y) * k; p.z += (q[4] - p.z) * k; } p.a += angDiff(p.a, q[5]) * k; p.sp = q[6]; p.ph = (p.ph || 0) + dt * p.sp * 2.6; p.sayT = Math.max(0, (p.sayT || 0) - dt); });
+    VEH.forEach(function (v) { var w = v.m333 && v.t3; if (!w) return; if (Math.abs(w[3] - v.x) + Math.abs(w[5] - v.z) > 20) { v.x = w[3]; v.y = w[4]; v.z = w[5]; } else { v.x += (w[3] - v.x) * k; v.y += (w[4] - v.y) * k; v.z += (w[5] - v.z) * k; } v.a += angDiff(v.a, w[6]) * k; v.pitch = w[7]; v.roll = w[8]; v.sp = w[9]; v.vx = Math.sin(v.a) * v.sp; v.vz = Math.cos(v.a) * v.sp; v.wheelA = (v.wheelA || 0) + v.sp * dt / 0.35; v.rotor = w[13]; if (v.driver) { v.driver.x = v.x; v.driver.y = v.y; v.driver.z = v.z; } }); }
+  var hp = hurtPed; hurtPed = function (p, d, by, dir, car) { if (!p || !p.m333) return hp.apply(this, arguments); if (by !== P || p.dead || !C) return; O.sendTo(C.from, { t: 'mhit', id: p.m333, d: r2(d), dir: dir ? [r2(dir[0]), r2(dir[1]), r2(dir[2])] : 0, car: car ? 1 : 0 }); p.hp = 1e5; var n = p.nid; p.nid = 0; p.pup = 0; try { return hp.call(this, p, Math.min(d, 40), by, dir, car); } catch (e) {} finally { p.nid = n; p.pup = 1; p.hp = 1e5; p.dead = 0; } };
+  var hv = hurtVeh; hurtVeh = function (v, d, by, b) { if (!v || !v.m333) return hv.apply(this, arguments); if (!C || by && by !== P) return; O.sendTo(C.from, { t: 'mvhit', id: v.m333, d: r2(d), b: b ? 1 : 0 }); v.flash = 0.1; };
+  /* driving the job's car: it is yours while you are in it */
+  function cars() { var v = P.state === 'enter' && P.ent ? P.ent.v : P.state === 'car' ? P.veh : null; if (v && v.m333 && C && !C.lead) { O.sendTo(C.from, { t: 'mtake', id: v.m333 }); C.car[v.m333] = 1e12; v.mis333 = v.m333; delete MV[v.m333]; v.m333 = 0; v.pup = 0; v.t3 = null; v.mission = 1; v.mine = 1; v.rest = 0; if (v.driver && v.driver !== P) v.driver = null; C.mv = v; }
+    if (C && C.mv && P.state !== 'enter' && P.veh !== C.mv) { var c = C.mv; C.mv = null; O.sendTo(C.from, { t: 'mgive', id: c.mis333, x: r2(c.x), y: r2(c.y), z: r2(c.z), a: r2(c.a), hp: Math.round(c.hp || 0), d: c.dead ? 1 : 0 }); C.car[c.mis333] = G.t + 0.4; VEH = VEH.filter(function (q) { return q !== c; }); } }
+  ME.mnope = function (m) { if (!C || !C.mv || C.mv.mis333 !== m.id) return; var c = C.mv; C.mv = null; if (P.veh === c) exitVehicle(true); P.ent = null; if (P.state === 'enter') P.state = 'foot'; VEH = VEH.filter(function (q) { return q !== c; }); C.car[m.id] = G.t + 0.4; toast('Somebody beat you to it.'); };
+  var sms = stepMission; stepMission = function (dt) { if (!C || !G.mission || !MS) return sms.apply(this, arguments); if (C.lead) { var self = this; return lead(dt, function (d) { return sms.call(self, d); }); } return mirror(dt); };
+
+  /* ================= going down, and being picked up ================= */
+  function down(how) { if (DN) return; if (P.veh) exitVehicle(true); if (P.ent) { if (P.ent.v) { P.ent.v.door = 0; if (P.ent.v.ai) P.ent.v.ai.hold = 0; } P.ent = null; } if (P.state === 'pass' && typeof leavePass === 'function') leavePass(); P.roofV = null; P.hookPull = 0; G.seat = null; if ((P.swim || P.drownT > 0) && SAFE) { P.x = SAFE[0]; P.y = SAFE[1]; P.z = SAFE[2]; } P.swim = 0; P.drownT = 0; P.state = 'dead'; P.hp = 0; P.vx = P.vz = 0; G.deadT = 0; G.windLife = 0; RV = null; DN = { t: 0 }; sfx.play('hurt'); SV.wanted = 0; SV.heat = 0; if (how) toast(how + '.'); }
+  function getUp(quiet) { DN = null; P.state = 'foot'; P.hp = Math.round(SV.maxHp * 0.5); P.ragT = 0; P.bust319 = 0; G.deadT = 0; G.windLife = 0; INV = 2.5; CAM.snap = 0; if (!quiet) sfx.play('coin'); }
+  function gone() { DN = null; G.deadT = 0.4; SV.stats.deaths++; G.respawnAt = 'hosp'; G.deathAt = { x: P.x, z: P.z, room: G.interior || null }; }
+  var wa = wasted; wasted = function () { if (DN) return; if (C && G.mission && mates().length) { down(); return; } return wa.apply(this, arguments); };
+  var bu = busted; busted = function () { if (G.swapP || DN) return; if (C && G.mission && mates().length) { down('Knocked down by the police'); return; } return bu.apply(this, arguments); };
+  function fallen() { if (!C || !P || P.state !== 'foot' || DN || G.cut) return null; var b = null, d = 2.6 * 2.6; mates().forEach(function (p) { if (!p.s.cm.d || p.dx === undefined || Math.abs(p.dy - P.y) > 2.2) return; var e = dist2(p.dx, p.dz, P.x, P.z); if (e < d) { d = e; b = p; } }); return b; }
+  var nu = nearestUse; nearestUse = function () { var p = fallen(); if (!p) return nu.apply(this, arguments); return RV ? null : { x: p.dx, z: p.dz, r: 2.6, label: 'PICK UP ' + nameOf(p).toUpperCase(), fn: function () { RV = { p: p, t: 0, x: P.x, z: P.z }; P.a = Math.atan2(p.dx - P.x, p.dz - P.z); sfx.play('select'); } }; };
+  ME.mup = function (m) { if (!DN) return; getUp(); toast(String(m.fromName || 'Your mate') + ' picked you up.'); };
+  var pop = poseOfPlayer; poseOfPlayer = function () { if (!RV || P.state !== 'foot') return pop.apply(this, arguments); var Q = pose0(), D = (RIGS[P.rig || 'cumhead'] || {}).D || { ll: 0.4 }, s = Math.sin(G.t * 9) * 0.12; Q.y = -D.ll + 0.07; Q.hip = [1.35, 0.02]; Q.kn = [1.35, 1.52]; Q.lean = 0.42; Q.sh[0] = [1.0 + s, 0.1, 0]; Q.sh[1] = [1.0 - s, 0.1, 0]; Q.el = [0.35, 0.35]; Q.hp = 0.3; return Q; };
+  var sfn = stepFun; stepFun = function (dt) { if (P && O.on) try { if (C) cars(); if (P.state === 'foot' && !P.swim && P.ground !== false && !(P.vy < -1) && (!SAFE || dist2(SAFE[0], SAFE[2], P.x, P.z) > 4) && !isWaterK(kAt(P.x, P.z))) SAFE = [P.x, P.y, P.z]; INV = Math.max(0, INV - dt); } catch (e) { err(e); }
+    var r = sfn.apply(this, arguments); try { if (C && !C.lead) glide(dt); if (C && C.lead && G.mission && MS) send(dt); if (DN) { DN.t += dt; G.deadT = 0; G.deadW = 0; P.hp = 0; P.state = 'dead'; if (!C) gone(); }
+      if (RV) { RV.t += dt; var c = RV.p.s && RV.p.s.cm; if (DN || P.state !== 'foot' || !c || !c.d || Math.hypot(P.x - RV.x, P.z - RV.z) > 0.9) RV = null; else if (RV.t > 2.6) { O.sendTo(RV.p.id, { t: 'mup' }); toast('You picked ' + nameOf(RV.p) + ' up.'); RV = null; } } } catch (e) { err(e); } return r; };
+  function err(e) { if (!window.__e333) { window.__e333 = 1; if (window.console) console.error('joint333', e); } }
+
+  /* ================= on the screen ================= */
+  function txt(c, s, x, y, z, col) { c.font = 'bold ' + z + 'px "Archivo Narrow", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(7,4,5,.85)'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+  var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!C || G.mode !== 'play' || G.cut || !P) return; var c = KIT.ctx, W = KIT.W, H = KIT.H; c.save(); try {
+      mates().forEach(function (p) { if (!p.s.cm.d || p.dx === undefined) return; var q = R3.project(p.dx, p.dy + 1.5, p.dz); if (q) txt(c, 'DOWN  ' + Math.round(Math.hypot(p.dx - P.x, p.dz - P.z)) + ' M', q.x, q.y - 16, 8, '#ff5a4a'); });
+      if (RV) { var k = Math.min(1, RV.t / 2.6); c.fillStyle = 'rgba(7,4,5,.8)'; c.fillRect(W / 2 - 62, H - 62, 124, 9); c.fillStyle = '#c4121c'; c.fillRect(W / 2 - 60, H - 60, 120 * k, 5); txt(c, 'PICKING ' + nameOf(RV.p).toUpperCase() + ' UP', W / 2, H - 67, 9, '#f1e7d0'); }
+      if (DN) { var g = c.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.62); g.addColorStop(0, 'rgba(60,0,4,0.10)'); g.addColorStop(1, 'rgba(60,0,4,0.72)'); c.fillStyle = g; c.fillRect(0, 0, W, H); var L = mates(1), n = null, d = 1e9; L.forEach(function (p) { var o = pos(p), e = Math.hypot(o.x - P.x, o.z - P.z); if (e < d) { d = e; n = p; } }); txt(c, "YOU'RE DOWN", W / 2, H * 0.40, 20, '#ff5a4a'); if (n) txt(c, nameOf(n) + ' can pick you up. ' + Math.round(d) + ' m away.', W / 2, H * 0.40 + 17, 10, '#f1e7d0'); }
+    } catch (e) { err(e); } c.restore(); };
+  var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); mates().forEach(function (p) { if (p.s.cm.d) { var o = pos(p); L.push({ x: o.x, z: o.z, c: '#ff5a4a', icon: '+', big: 1 }); } }); return L; };
+})();

@@ -58,6 +58,7 @@
       /* guns and what you throw */ var th = o.kind === 'thrown' ? Math.sin(cl(k, 0, 1) * PI) : 0, p = L3([0.19, -0.20, 0.44], o.long ? [0.035, -0.135 + (o.ay || 0), 0.42] : [0.02, -0.125, 0.52], a), d = nz([-0.05 * (1 - a), 0.02 + (o.kind === 'thrown' ? 0.35 : k * (o.long ? 0.10 : 0.16)), 1]); p = [p[0] - th * 0.1, p[1] + th * 0.22, p[2] - (o.kind === 'thrown' ? 0 : k * 0.07) + th * 0.2]; F = frame(mvp(p), d, [0, 1, 0]); W = MM(E, F); V.last = W; if (o.draw) o.draw(W); else if (o.mesh) dro(o.mesh, W); if (!o.own) { hand(E, F, -1, 0, o.kind === 'thrown' ? [0, -0.02, -0.02] : (o.grip || [0, -0.05, -0.01]).concat(1.25)); if (o.long) hand(E, F, 1, 0, o.fore || [0, -0.035, 0.22]); }
     } finally { g.depthRange(0, 1); } };
 
+  V.hand = hand; V.frame = frame;
   /* update 332: the hand he smokes with. The joint lies between the first two fingers, thumb under it, the last two curled away */
   function smokeHand(m) { var W = '#f4f0e8~powder', L = '#e2dacd~powder', i; function fin(a, b, c, r) { tub(m, a, b, r, r * 0.95, W, 11); tub(m, b, c, r * 0.95, r * 0.82, W, 11); ell(m, a[0], a[1], a[2], r * 1.06, r * 1.06, r * 1.06, W, 10, 7); ell(m, b[0], b[1], b[2], r, r, r, W, 10, 7); ell(m, c[0], c[1], c[2], r * 0.84, r * 0.84, r * 0.84, W, 10, 7); }
     fin([-0.078, -0.030, 0.020], [-0.040, 0.004, 0.026], [0.006, 0.003, 0.0165], 0.0118); fin([-0.080, -0.034, -0.006], [-0.042, 0.002, -0.008], [0.008, 0.001, -0.0145], 0.0122);
