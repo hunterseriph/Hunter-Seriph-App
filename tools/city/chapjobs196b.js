@@ -21,14 +21,14 @@
   function r(at) { return at.indexOf('dist:') === 0 ? 60 : 26; }
   function go(at) { return lazy({ t: 'go', to: at, r: r(at) }, function () { return 'Get to ' + nm(at) + '.'; }); }
   /* kill: n of the chapter's monsters at a place (o.hp and o.what for one big one) */
-  function K(n, at, o) { o = o || {}; var kind = KIND[CH], n2 = o.hp ? n : Math.round(n * LONG[CH]);
+  function K(n, at, o) { o = o || {}; var noun = NOUN[CH], kind = KIND[CH], n2 = o.hp ? n : Math.round(n * LONG[CH]);
     return [go(at), lazy({ t: 'kill', spawn: [{ kind: kind, n: n2, at: at, spread: at.indexOf('dist:') === 0 ? 30 : 20, wpn: kind === 'goon' ? 'pistol' : null, hp: o.hp || null }] },
-      function () { return o.what ? 'Take down ' + o.what + '.' : 'Clear the ' + NOUN[CH] + ' at ' + nm(at) + '.'; })]; }
-  function S(t, at) { return [go(at), lazy({ t: 'survive', time: Math.round(t * LONG[CH]), kind: KIND[CH], at: at }, function () { return 'Hold out against the ' + NOUN[CH] + ' at ' + nm(at) + '.'; })]; }
+      function () { return o.what ? 'Take down ' + o.what + '.' : 'Clear the ' + noun + ' at ' + nm(at) + '.'; })]; }
+  function S(t, at) { var noun = NOUN[CH]; return [go(at), lazy({ t: 'survive', time: Math.round(t * LONG[CH]), kind: KIND[CH], at: at }, function () { return 'Hold out against the ' + noun + ' at ' + nm(at) + '.'; })]; }
   function G(veh, at) { at = at || 'road:' + home(); return { t: 'getin', type: veh, at: at, msg: 'Get in the ' + (VN[veh] || 'car') + '.' }; }
   function D(n, around, what, veh) { var L = veh ? [G(veh)] : []; L.push(lazy({ t: 'drops', n: n, around: around, spread: around.indexOf('dist:') === 0 ? 150 : 110, car: 1 }, function () { return what + ' round ' + nm(around) + '.'; })); return L; }
-  function C(n, around, what) { var to = home(); return [lazy({ t: 'collect', n: n, around: around, spread: around.indexOf('dist:') === 0 ? 120 : 90, time: 200 + n * 30, tile: 'crate' }, function () { return 'Pick up ' + what + ' round ' + nm(around) + '.'; }),
-    lazy({ t: 'go', to: to }, function () { return 'Bring ' + what + ' back to ' + (CAST[WHO] ? CAST[WHO].name : 'them') + '.'; })]; }
+  function C(n, around, what) { var who = WHO, to = home(); /* update 335: whoever it is for, not whoever is last on the list */ return [lazy({ t: 'collect', n: n, around: around, spread: around.indexOf('dist:') === 0 ? 120 : 90, time: 200 + n * 30, tile: 'crate' }, function () { return 'Pick up ' + what + ' round ' + nm(around) + '.'; }),
+    lazy({ t: 'go', to: to }, function () { return 'Bring ' + what + ' back to ' + (CAST[who] ? CAST[who].name : 'them') + '.'; })]; }
   function X(n, type, around, what, sp) { return [lazy({ t: 'destroy', n: n, type: type, around: around, spread: sp || 90, moving: 1, robots: CH === 'robot' ? 1 : 0 }, function () { return 'Wreck ' + what + ' round ' + nm(around) + '.'; })]; }
   function CS(type, at, what, hp) { var s = { t: 'chase', type: type, at: at, hp: hp || 140, stall: 1, msg: 'Stop ' + what + '.' }; if (CH === 'blum') s.crew = 'goon'; return [s]; }
   function V(to, what) { return [lazy({ t: 'deliver', to: to, car: 1, time: 200 + Math.round(60 * LONG[CH]), minHp: 30, horde: KIND[CH] }, function () { return 'Get ' + what + ' to ' + nm(to) + '.'; })]; }

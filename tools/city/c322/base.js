@@ -37,7 +37,7 @@
   N.got = function (id, u) { var S = SV && SV.n322 && SV.n322[id]; return !!(S && S.u[u]); };
   N.on = function (id, u) { var S = SV && SV.n322 && SV.n322[id]; return !!(S && S.u[u] && S.x.eq && S.x.eq[u]); };
   N.S = function (id) { var A = SV.n322 || (SV.n322 = {}), g = A[id] || (A[id] = { s: [], b: [], u: {}, x: {} }); return g; };
-  N.count = { quest: 9, legacy: 6, grind: 6, stein: 8, psycho: 5, fap: 8, spuzz: 10, keeper: 10, legend: 5, meat: 5, surv: 8, bonk: 8, dark: 10, defend: 12, skeet: 16, hog: 9, adv: 12, kart: 32, battle: 25, ball: 30, beats: 27, willy: 60, void: 10, over: 8, bike: 3 };
+  N.count = { quest: 9, legacy: 6, grind: 6, stein: 8, psycho: 5, fap: 8, spuzz: 10, keeper: 10, legend: 5, meat: 5, surv: 8, bonk: 8, dark: 10, defend: 12, skeet: 16, hog: 9, adv: 12, kart: 32, battle: 25, ball: 30, beats: 64, willy: 60, void: 10, over: 8, bike: 15 };
   N.stars = function (id) { var S = SV && SV.n322 && SV.n322[id], n = 0; if (S) S.s.forEach(function (v) { n += v | 0; }); return n; };
   N.done = function (id) { var S = SV && SV.n322 && SV.n322[id], n = 0; if (!S) return 0; for (var i = 0; i < N.count[id]; i++) if (S.s[i] > 0) n++; return n; };
   N.beaten = function (id) { return N.done(id) >= N.count[id]; };
@@ -50,7 +50,7 @@
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=334';
+  var ST = 0, WAIT = [], V = '?v=335';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
