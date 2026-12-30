@@ -3149,7 +3149,7 @@ function stepTB(dt) {
     if (pd < TBK.grab) { catchPlayer(P); return; }
     var cs = TBK.chase * sp; if (see && pd < 4.5) steer(tb, (P.x - tb.x) / pd, (P.z - tb.z) / pd, cs, dt, 'tb');
     else { var tg = tb.lost > 0 && tb.last ? tb.last : P; followFlow(tb, tileFlow(tb, tileOf(tg.x), tileOf(tg.z)), cs, dt, 'tb'); }
-    if (tb.laughT <= 0) { tb.laughT = 4 + Math.random() * 4; sfx.play('tblaugh'); if (FLOORS[G.fi].kind === 'woods' && Math.random() < 0.4) subtitle('TB', TBWOODS); }
+    if (tb.laughT <= 0) { tb.laughT = 4 + Math.random() * 4; sfx.play('tbhunt'); if (FLOORS[G.fi].kind === 'woods' && Math.random() < 0.4) subtitle('TB', TBWOODS); }
   }
   tb.ph += tb.spd * dt * 2.6;
 }
@@ -3568,7 +3568,7 @@ function stepHench(f, dt) {
     if (mt > M.under + 0.6) f.mv = null; return; }
   if (kind === 'hands') { if (!m.hit) { m.hit = 1; sfx.play('scrape'); players().forEach(function (pl) { if (pl.dead) return; for (var h = 0; h < M.n; h++) { var a3 = Math.random() * 6.28, r3 = h ? 1 + Math.random() * 2.2 : 0; G.hazards.push({ x: pl.x + Math.cos(a3) * r3, z: pl.z + Math.sin(a3) * r3, r: M.r, t: M.delay + 0.9, delay: M.delay, k: 'hand', hit: M.dmg }); } }); } if (mt > 0.8) f.mv = null; return; }
   if (kind === 'grab') { var v3 = 8 * sp; if (mt < 0.35) { f.x += Math.sin(f.a) * v3 * dt; f.z += Math.cos(f.a) * v3 * dt; collide(f, d.rad || 0.5, 'foe'); f.spd = v3; }
-    if (!m.hit && mt > 0.3) { m.hit = 1; players().forEach(function (pl) { if (!pl.dead && dist2(f, pl) < M.reach && Math.abs(angDiff(Math.atan2(pl.x - f.x, pl.z - f.z), f.a)) < 1.1) { hurtPlayer(pl, M.dmg, f, M.dose); subtitle(d.n, 'Pretty, pretty, PRETTY!', 2); sfx.play('tblaugh'); } }); } if (mt > 0.9) f.mv = null; return; }
+    if (!m.hit && mt > 0.3) { m.hit = 1; players().forEach(function (pl) { if (!pl.dead && dist2(f, pl) < M.reach && Math.abs(angDiff(Math.atan2(pl.x - f.x, pl.z - f.z), f.a)) < 1.1) { hurtPlayer(pl, M.dmg, f, M.dose); subtitle(d.n, 'Pretty, pretty, PRETTY!', 2); sfx.play('sislaugh'); } }); } if (mt > 0.9) f.mv = null; return; }
   f.mv = null;
 }
 /* the floor: telegraphs (red rings that go off when they close), puke, perfume, fire, grave hands */
@@ -4088,7 +4088,8 @@ function hudBoss(name, k, col, x, y, w) {
   sfx.add('pickup', function () { T('square', 660, 990, 0.08, 0.05); }); sfx.add('key', function () { [784, 988, 1175, 1568].forEach(function (f, i) { T('triangle', f, f, 0.15, 0.06, i * 0.08); }); });
   sfx.add('eat', function () { N(0.08, 0.1, 1800); N(0.08, 0.1, 1500, 0.12); N(0.08, 0.1, 1700, 0.24); }); sfx.add('pill', function () { T('sine', 400, 1600, 0.6, 0.06); T('sine', 403, 1200, 0.8, 0.05, 0.1); N(0.3, 0.06, 4000); });
   sfx.add('rattle', function () { for (var i = 0; i < 4; i++) N(0.03, 0.08, 5000, i * 0.05); });
-  sfx.add('tblaugh', function () { for (var i = 0; i < 5; i++) { var f = 190 - i * 9 + Math.random() * 10; T('sawtooth', f * 1.2, f, 0.11, 0.07, i * 0.15); N(0.08, 0.05, 800, i * 0.15); } });
+  sfx.add('tblaugh', function () { tbNoise334(['laugh_1', 'laugh_2']); }); sfx.add('tbhunt', function () { tbNoise334(['laugh_1', 'laugh_2', 'hunt_1', 'hunt_2', 'hunt_3', 'hunt_4']); }); /* update 334: his real laughs */
+  sfx.add('sislaugh', function () { for (var i = 0; i < 5; i++) { var f = 190 - i * 9 + Math.random() * 10; T('sawtooth', f * 1.2, f, 0.11, 0.07, i * 0.15); N(0.08, 0.05, 800, i * 0.15); } });
   sfx.add('tbhurt', function () { T('sawtooth', 160, 220, 0.3, 0.08); for (var i = 0; i < 3; i++) T('sawtooth', 210, 180, 0.1, 0.05, 0.3 + i * 0.13); });
   sfx.add('hum', function () { [196, 220, 196, 174].forEach(function (f, i) { T('triangle', f, f, 0.3, 0.025, i * 0.32); }); });
   sfx.add('snore', function () { N(0.9, 0.06, 220); T('sawtooth', 70, 60, 0.9, 0.03); });
@@ -4405,10 +4406,18 @@ function voiceId(who, s) {
   for (var k in HENCH) { var H = HENCH[k]; if (FOES[k].n !== who) continue; if (s === H.wake) return k + '_wake'; if (s === H.p2) return k + '_p2'; if (s === H.die) return k + '_die'; if (k === 'sissifier' && /^Pretty/.test(s)) return 'sissifier_pretty'; }
   return null;
 }
-var VOICEAUD = null;
+var VOICEAUD = null, LAUGH334 = null, LAUGHN = '';
+/* update 334: TB's lines, laughs and hunting noises are his own recordings, in games/tb-voice */
+var TBV334 = /^(tb(0[1-9]|1\d|2[0-3])|tbend|tbwoods|tbkid)$/;
+function tbNoise334(L) {
+  if (sfx.muted) return; if (VOICEAUD && !VOICEAUD.paused && !VOICEAUD.ended) { var v = VOICEAUD; if (!v.lq) { v.lq = 1; v.addEventListener('ended', function () { if (VOICEAUD === v) tbNoise334(L); }); } return; } // he finishes what he is saying, then laughs
+  if (LAUGH334 && !LAUGH334.paused && !LAUGH334.ended) return;
+  L = L.filter(function (n) { return n !== LAUGHN; }); LAUGHN = L[Math.floor(Math.random() * L.length)];
+  try { LAUGH334 = new Audio('tb-voice/' + LAUGHN + '.mp3'); LAUGH334.volume = 0.85; var pr = LAUGH334.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+}
 function playRecorded(who, s) {
-  var id = voiceId(who, s), map = window.PNVOICE; if (!id || !map || !map[id] || sfx.muted) return false;
-  try { if (VOICEAUD) { VOICEAUD.pause(); } var a = VOICEAUD = new Audio(map[id]); a.volume = 1; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); return true; } catch (e) { return false; }
+  var id = voiceId(who, s), map = window.PNVOICE, src = id && (TBV334.test(id) ? 'tb-voice/' + id + '.mp3' : map && map[id]); if (!src || sfx.muted) return false;
+  try { if (VOICEAUD) { VOICEAUD.pause(); } if (LAUGH334) LAUGH334.pause(); var a = VOICEAUD = new Audio(src); a.volume = 1; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); return true; } catch (e) { return false; }
 }
 /* who says it decides how it sounds */
 function voice(who, s) {
@@ -4417,7 +4426,7 @@ function voice(who, s) {
   if (V.speech && m === 'spoken' && canSpeak() && speakLine(s)) { growl(s, V, 0.12); return; }
   growl(s, V, 0.55);
 }
-function voiceItem(back) { var m = voiceMode(), lab = { spoken: 'SPOKEN', growl: 'GROWL', off: 'OFF' }; return { label: "TB'S VOICE: " + lab[m], fn: function () { SV.voice = m === 'spoken' ? 'growl' : m === 'growl' ? 'off' : 'spoken'; persist(); voice('TB', 'who is ready for shithead pudding'); back(); } }; }
+function voiceItem(back) { var m = voiceMode(), lab = { spoken: 'SPOKEN', growl: 'GROWL', off: 'OFF' }; return { label: "TB'S VOICE: " + lab[m], fn: function () { SV.voice = m === 'spoken' ? 'growl' : m === 'growl' ? 'off' : 'spoken'; persist(); voice('TB', 'who\'s ready for shithead pudding'); back(); } }; }
 try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (e) {}
 
 /* =====================================================================================================

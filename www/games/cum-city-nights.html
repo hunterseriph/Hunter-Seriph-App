@@ -6760,7 +6760,11 @@ function radioNextSeg() {
 var stepRadio;
 /* the characters' lines in missions: TB's own recordings where they exist (Psycho Nightmare's), the browser's voices for the rest */
 var VOICE = { tb: { pitch: 0.4, rate: 0.85 }, lab: { pitch: 0.9, rate: 1.1 }, greebo: { pitch: 1.3, rate: 1.1 }, spermaid: { pitch: 1.5, rate: 1.05 }, amy: { pitch: 1.4, rate: 1.1 }, saba: { pitch: 0.7, rate: 0.9 }, harold: { pitch: 1.1, rate: 1.15 }, pulsar: { pitch: 1.6, rate: 1.0 }, bates: { pitch: 0.8, rate: 0.85 }, beeb: { pitch: 0.6, rate: 0.95 } };
-function pnFile212(id) { var m = window.PNVOICE; return m && !m.indexOf && typeof m[id] === 'string' ? m[id] : 'pn-voice/' + id + '.mp3'; } // update 212: the file named in pn-voice/voices.js (it may not be an .mp3)
+/* update 334: TB's own recordings, in games/tb-voice (tb01.. are TBQUOTES2 in order), and how long each one is in seconds */
+var TBV334 = { tb01: 1.3, tb02: 2.3, tb03: 3.0, tb04: 2.3, tb05: 2.0, tb06: 3.5, tb07: 2.5, tb08: 4.8, tb09: 3.6, tb10: 2.6, tb11: 6.3, tb12: 1.7, tb13: 2.1, tb14: 2.8, tb15: 2.1, tb16: 1.7, tb17: 3.0, tb18: 2.9, tb19: 4.3, tb20: 4.2, tb21: 5.4, tb22: 2.1, tb23: 2.3, tbend: 3.1, tbkid: 1.4, tbwoods: 4.0 };
+function tbId334(text) { var i = TBQUOTES2.indexOf(text); if (i >= 0) return 'tb' + (i < 9 ? '0' : '') + (i + 1); return /^take it easy bro/i.test(text) ? 'tbend' : text === 'make me your pretty vocaloid pig' ? 'tbwoods' : text === 'just kidding bro' ? 'tbkid' : null; }
+function tbFile334(text) { var id = tbId334(text); return id && TBV334[id] ? 'tb-voice/' + id + '.mp3' : null; }
+function pnFile212(id) { if (TBV334[id]) return 'tb-voice/' + id + '.mp3'; var m = window.PNVOICE; return m && !m.indexOf && typeof m[id] === 'string' ? m[id] : 'pn-voice/' + id + '.mp3'; } // update 212: the file named in pn-voice/voices.js (it may not be an .mp3)
 function voiceLine(who, text) {
   if (who === 'steve' || SV.voiceOff) return; if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   if (who === 'tb') { var i = TBQUOTES2.indexOf(text); if (i >= 0 && window.PNVOICE) { var id = 'tb' + (i < 9 ? '0' : '') + (i + 1); if (window.PNVOICE.indexOf ? window.PNVOICE.indexOf(id) >= 0 : window.PNVOICE[id]) { try { var a = new Audio(pnFile212(id)); a.play().catch(function () {}); return; } catch (e) {} } } if (i >= 0) return; } // update 212: TB's own lines are only ever his recordings, never a computer voice
@@ -6789,7 +6793,7 @@ var _radioNextV = radioNext; radioNext = function () { if (VOX.radio) { VOX.radi
 // mission and cutscene lines
 var _voiceLineV = voiceLine;
 voiceLine = function (who, text) { if (SV.voiceOff) return; if (VOX.line) { VOX.line.pause(); VOX.line = null; }
-  if (who !== 'tb' || TBQUOTES2.indexOf(text) < 0) { var f = voiceFile(who, text); if (f) { if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {} if (VOX.radio) VOX.radio.volume = 0.25; var a = playFile(f, 1, 'line'); if (a) a.onended = function () { if (VOX.radio) VOX.radio.volume = 0.95; }; return; } }
+  var t334 = who === 'tb' ? tbFile334(text) : null; if (t334 || who !== 'tb' || TBQUOTES2.indexOf(text) < 0) { var f = t334 || voiceFile(who, text); if (f) { if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {} if (VOX.radio) VOX.radio.volume = 0.25; var a = playFile(f, 1, 'line'); if (a) a.onended = function () { if (VOX.radio) VOX.radio.volume = 0.95; }; return; } }
   if (who === 'tb' && TBQUOTES2.indexOf(text) >= 0) return _voiceLineV(who, text); }; // update 184 (his ask: some characters had more than one voice): no browser voice standing in for a line with no recording
 // people in the street: a bubble near you is spoken too
 var _sayV = say;
@@ -10820,7 +10824,7 @@ var LIVE = {}, RADF = 1;
 (function () { var s = document.createElement('script'); s.src = 'ccn-voice/durs.js'; s.onerror = function () {}; document.head.appendChild(s); })();
 function liveNow() { return Date.now() / 1000; }
 function liveSongName(st, id) { return (music.songs && music.songs[id] && music.songs[id].name ? music.songs[id].name : ({ castle: 'Castle Gates', boss: 'Boss Door', roof: 'Over the Rooftops', town: 'Town Square Two-Step', park: 'Ejaculand Waltz' }[id] || id)) + ' · ' + ({ hs: 'Hunter Seriph', bl: 'Brothers Load', po: 'PulsarOctopus' }[st.id] || ''); }
-function liveLineDur(who, s) { var k = voiceKey(who, s), f = voiceFile(who, s); if (!f) return Math.max(3, s.length * 0.06); var d = window.CCNVDUR && CCNVDUR[k]; return (d || s.length * 0.08 + 0.6) + 0.5; }
+function liveLineDur(who, s) { var t334 = who === 'tb' && !SV.voiceOff && TBV334[tbId334(s)]; if (t334) return Math.max(2.6, t334 + 0.5); var k = voiceKey(who, s), f = voiceFile(who, s); if (!f) return Math.max(3, s.length * 0.06); var d = window.CCNVDUR && CCNVDUR[k]; return (d || s.length * 0.08 + 0.6) + 0.5; }
 // the next thing on a station (nothing is played here: this is only the schedule)
 function liveGen(L, st) { var real = radReal(st); if (real && st.songs && st.songs.length) st.songs = []; // his own songs only on his stations
   L.count = (L.count || 0) + 1;
@@ -25460,7 +25464,7 @@ window.SCENE314 = {
 
   /* ================= the scene ================= */
   function partner(who) { return D.act.filter(function (a) { return a.who === who; })[0]; }
-  function lineDur(who, s) { var k = typeof voiceKey === 'function' ? voiceKey(who, s) : '', d = !SV.voiceOff && window.CCNVOICE && CCNVOICE[k] && window.CCNVDUR && CCNVDUR[k]; if (s === '...') return 1.5; if (who === 'tb') return Math.max(3.2, s.length * 0.095); return d ? d + 0.3 : Math.max(2.1, s.length * 0.062 + 0.8); }
+  function lineDur(who, s) { var k = typeof voiceKey === 'function' ? voiceKey(who, s) : '', d = !SV.voiceOff && window.CCNVOICE && CCNVOICE[k] && window.CCNVDUR && CCNVDUR[k]; if (s === '...') return 1.5; if (who === 'tb') return Math.max(3.2, s.length * 0.095, (TBV334[tbId334(s)] || 0) + 0.4); return d ? d + 0.3 : Math.max(2.1, s.length * 0.062 + 0.8); }
   function onLine() { var C = G.cut, L = C.lines[C.i]; if (!L) return; D.i = C.i; D.lt = 0; D.ld = lineDur(L[0], L[1]); D.cut2 = 0; var me = D.act[0], sp = partner(L[0]) || (L[0] === 'cumhead' ? me : D.act[1]) || me, k = rnd01(D.id + C.i + L[1]);
     D.sp = sp; var ls = sp === me ? partner(D.prev) || D.act[1] || me : me; if (ls === sp) ls = D.act[1] || me; D.ls = ls; if (L[0] !== 'cumhead') D.prev = L[0];
     D.act.forEach(function (a, i) { a.talk = a === sp ? 1 : 0; if (a === sp) { a.g = '_'; setG(a, gestFor(L[0], L[1], k)); a.face = ls.p; } else { setG(a, listenG(a, rnd01(D.id + a.who + C.i))); a.face = sp.p; if (k > 0.45) a.nod = 0.9; } });
@@ -25606,7 +25610,7 @@ window.SCENE314 = {
 
   /* ---- fetching the rest ---- */
   var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'hard', 'fight', 'snd', 'room', 'club', 'net', 'arms', 'who', 'mate'], ST = 0, WAIT = [];
-  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=323'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
+  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=334'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
   /* you cannot walk through the arch until what is behind it has been fetched */
   var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); if (id === 'jessiah' && G.interior && !G.interior.home) I315.load(function (C) { if (I315.on()) C.enter(); }); return r; }; }
@@ -31273,7 +31277,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=333';
+  var ST = 0, WAIT = [], V = '?v=334';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
