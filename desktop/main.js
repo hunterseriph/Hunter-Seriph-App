@@ -48,14 +48,16 @@ function allowFeeds() {
 
 
 // ---------- in-app update ----------
-// The PC app is one portable exe. To update: download the new exe next to it, quit, and let a tiny
-// script swap the files and start the new one. Saves are in %APPDATA%\Hunter Seriph, so they carry over.
-const EXE = process.env.PORTABLE_EXECUTABLE_FILE || '';
-ipcMain.handle('update:can', () => !!EXE);
+// The PC app is installed (update 336): it is unpacked once, when it is installed, and opens straight from the drive after that.
+// It used to be one portable exe that unpacked the whole app every time it was opened, which took up to a minute.
+// To update: download the new installer, quit, and run it quietly. It puts the new one in place and starts it. Saves are in
+// %APPDATA%\Hunter Seriph, the same place as before, so they carry over.
+const CAN = process.platform === 'win32' && app.isPackaged;
+ipcMain.handle('update:can', () => CAN);
 ipcMain.handle('update:install', async (ev, url) => {
-  if (!EXE) { shell.openExternal(url); return 'browser'; }
+  if (!CAN) { shell.openExternal(url); return 'browser'; }
   if (!/^https:\/\/github\.com\/hunterseriph\//i.test(url)) throw new Error('bad url');
-  const dir = path.dirname(EXE), tmp = path.join(dir, 'Hunter-Seriph-PC.new.exe');
+  const tmp = path.join(os.tmpdir(), 'Hunter-Seriph-PC.exe');
   const res = await net.fetch(url);
   if (!res.ok) throw new Error('download failed (' + res.status + ')');
   const total = +res.headers.get('content-length') || 0;
@@ -70,13 +72,8 @@ ipcMain.handle('update:install', async (ev, url) => {
   }
   await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
   if (total && got < total) throw new Error('download incomplete');
-  const bat = path.join(os.tmpdir(), 'hunter-seriph-update.cmd');
-  fs.writeFileSync(bat, [
-    '@echo off', 'set n=0', ':wait', 'timeout /t 1 /nobreak >nul', 'set /a n+=1',
-    'move /y "' + tmp + '" "' + EXE + '" >nul 2>&1 || (if %n% lss 60 goto wait)',
-    'start "" "' + EXE + '"', 'del "%~f0"'
-  ].join('\r\n'));
-  spawn('cmd.exe', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  // it waits for this one to close, installs without asking anything, and opens the new one
+  spawn(tmp, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
   setTimeout(() => app.quit(), 300);
   return 'ok';
 });

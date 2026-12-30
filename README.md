@@ -10,7 +10,7 @@ This is my Android app. It's got my Twitch stream, my YouTube videos, my merch s
 
 ## PC version
 
-Every release also has **Hunter-Seriph-PC.exe** for Windows. Download it and double-click it, no install needed. To update, download the newer one and replace the old file. Your game saves carry over.
+Every release also has **Hunter-Seriph-PC.exe** for Windows. Download it and double-click it: it installs itself, puts a Hunter Seriph shortcut on the desktop and opens. After that, open it from the shortcut. It updates from inside the app. Your game saves carry over.
 
 Windows may say it protected your PC because the app isn't signed. Click **More info**, then **Run anyway**.
 

@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke",
-    "dist": "electron-builder --win portable --publish never"
+    "dist": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -18,9 +18,30 @@
   "build": {
     "appId": "com.hunterseriph.app",
     "productName": "Hunter Seriph",
-    "files": ["main.js", "preload.js", "icon.png", "www/**/*"],
-    "directories": { "output": "dist" },
-    "win": { "target": "portable", "icon": "icon.png" },
-    "portable": { "artifactName": "Hunter-Seriph-PC.exe" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "artifactName": "Hunter-Seriph-PC.exe",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hunter Seriph",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
   }
 }

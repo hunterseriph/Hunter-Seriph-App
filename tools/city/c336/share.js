@@ -1,0 +1,67 @@
+/* ---------- update 336, share.js (his report, online: "my friend got in the forklift truck, and tried to pick up the car with
+   me in it, it didnt work, i got out and it did work but i couldnt see him doing that, he then got out of the forklift and it
+   disapeared for me") ----------
+   The forklift, the crane, the bulldozer and the digger with other people in town.
+   - one machine is one machine: you see your friend's forks, arm, blade and boom move, and where he leaves it is where it is
+   - what it is carrying or pushing is carried and pushed for everybody: cars, girders, skips, earth
+   - a car can be lifted with somebody sat in it. They go up with it */
+(function () {
+  var PL = window.PLANT335; if (!PL || !window.ONLMSG) return;
+  var MACH = { forklift: 1, crane335: 1, dozer335: 1, digger335: 1 }, SH = window.SHARE336 = {}, OUT = {}, PK = {}, CL = [], HELD = [], AG = [], cur = null, seq = 0, liftT = 0, parkT = 0;
+  function on() { return window.ONL && ONL.on && ONL.me && P && G.mode === 'play'; } function now() { return performance.now(); }
+  function client() { return on() && ONL.role === 'client' && G.netSync; } SH.client = function () { return !!client(); };
+  function ours(v) { return !!(v && MACH[v.type] && !v.unit319 && !v.mission); } function r2(n) { return Math.round((n || 0) * 100) / 100; } function r3(n) { return Math.round((n || 0) * 1000) / 1000; }
+  function uid(v) { if (!v.u336) { var s = v.s331 || [v.x, v.z]; v.u336 = v.type + '@' + Math.round(s[0]) + ',' + Math.round(s[1]); } return v.u336; }
+  function all(m) { m.t = 'mx336'; for (var k in ONL.players) ONL.sendTo(k, Object.assign({}, m)); } function to(id, m, f) { m.t = 'mx336'; if (f) m.fs = 1; ONL.sendTo(id, m); }
+  SH.out = function (u) { var by = OUT[u]; return !!(by && on() && ONL.players[by]); };
+  var lo = window.LOC331; window.LOC331 = function (v) { return ours(v) || (lo ? lo(v) : false); };
+  /* ---- how it is standing: forks, arm, boom, blade ---- */
+  function pack(v) { if (v.type === 'forklift') { var f = FK319.state(v); return [r3(f.lift), r2(f.st), r2(f.roll % 6.283)]; } var s = PL.state(v); return [r3(s.sl), r2(s.r), r2(s.y), r2(s.cu), r2(s.lift), r2(s.bv), r2(s.out), s.work ? 1 : 0, r2(s.tl), r2(s.tr), r2(s.la), r2(v.sp)]; }
+  function pose(v, a, k) { if (!a) return; if (v.type === 'forklift') { var f = FK319.state(v); f.lift += (a[0] - f.lift) * k; f.st = a[1]; f.roll = a[2]; f.x = v.x; f.y = v.y; f.z = v.z; f.a = v.a; return; } var s = PL.state(v); s.sl += angDiff(s.sl, a[0]) * k; s.r += (a[1] - s.r) * k; s.y += (a[2] - s.y) * k; s.cu += (a[3] - s.cu) * k; s.lift += (a[4] - s.lift) * k; s.bv = a[5]; s.out += (a[6] - s.out) * k; s.work = a[7]; s.tl += (a[8] - s.tl) * k; s.tr += (a[9] - s.tr) * k; s.la = a[10]; s.act = 0; s.auto = null; }
+  function thing(o) { return o.p ? { i: PL.loads.indexOf(o), k: o.k, x: r2(o.x), y: r2(o.y), z: r2(o.z), a: r2(o.a) } : { ty: o.type, c: o.col, cu: o.cust || 0, x: r2(o.x), y: r2(o.y), z: r2(o.z), a: r2(o.a), p: r2(o.pitch), r: r2(o.roll) }; }
+  /* goes out with where I am, ten times a second */
+  SH.get = function (v) { if (!on() || !ours(v) && !CL.length) return 0; var b = [], h = v && (v.fk && v.fk.big || v.s335 && v.s335.load); if (h && !h.fv336 && (h.p || ours(h) || ONL.role === 'client')) b.push(thing(h)); CL.forEach(function (o) { if (o !== h && !o.gv336 && b.length < 5) b.push(thing(o)); }); return ours(v) ? { s: pack(v), b: b.length ? b : 0, h: h ? 1 : 0 } : b.length ? { b: b } : 0; };
+  /* somebody else's, drawn */
+  SH.put = function (V, sv, p) { var e = sv.ex; if (e && e.s && MACH[V.type]) { if (V.e336 !== V.type) { V.e336 = V.type; V.fk = V.s335 = null; pose(V, e.s, 1); } pose(V, e.s, 0.35); ghost(V, e, p); if (V.type !== 'forklift') PL.state(V).load = null; } };
+  SH.carry = function (p) { var e = p.s && p.s.v && p.s.v.ex, V = p.fv, L = p.ld336 = p.ld336 || []; if (!e || !e.b) { p.ld336 = null; return; } e.b.forEach(function (q, i) { var o; if (q.k) { o = PL.loads[q.i]; if (!o || o.k !== q.k || o.held335 && !o.held335.rem336) return; o.held335 = { rem336: 1 }; o.rm336 = now(); o.np336 = 1; o.fall = 0; if (Math.hypot(o.x - q.x, o.z - q.z) > 6) { o.x = q.x; o.y = q.y; o.z = q.z; o.a = q.a; } ease(o, q); if (V && V.s335 && i === 0 && e.h && V.type !== 'forklift') PL.state(V).load = o; return; }
+      if (!VT[q.ty]) return; o = L[i]; if (!o || o.type !== q.ty) o = L[i] = { type: q.ty, t: VT[q.ty], col: q.c, cust: q.cu || null, x: q.x, y: q.y, z: q.z, a: q.a, wheelA: 0, steer: 0, sp: 0, hp: 100, owned: 1, rest: 1, driver: null, passRig: null }; ease(o, q); o.pitch = q.p; o.roll = q.r; drawVeh(o); if (V && V.s335 && i === 0 && e.h && V.type !== 'forklift') PL.state(V).load = o; }); };
+  function ease(o, q) { o.x += (q.x - o.x) * 0.3; o.y += (q.y - o.y) * 0.3; o.z += (q.z - o.z) * 0.3; o.a += angDiff(o.a, q.a) * 0.3; }
+  /* the earth his blade and his bucket move is moved here too (the money is his) */
+  function ghost(V, e, p) { var t = now(), dt = Math.min(0.1, (t - (V.gt336 || t)) / 1000); V.gt336 = t; if (!dt || !PL.theirs) return; var s = PL.state ? V.s335 : null; if (!s) return; if (V.type === 'dozer335') PL.theirs(V, s, dt, e.s[11]); else if (V.type === 'digger335') { var b = e.s[5], was = V.bv336 || 0; if (b > 0.05 && was < 0.05 || b < 0.05 && was > 0.05) PL.theirs(V, s, dt, 0, b > 0.05 ? -b : was); V.bv336 = b; } }
+
+  /* ---- a car out of the host's town is mine while I shove it or carry it, and goes back when it stands still ---- */
+  SH.claim = function (o) { if (!o || o.p || !on()) return; if (o.cl336) { o.cl336 = G.t; return; } if (!client() || !o.pup) return; ONL.sendTo(ONL.hostMe, { t: 'atake', id: o.nid }); delete PUPV[o.nid]; o.pup = 0; o.tg = null; o.mine = 1; if (o.driver) o.driver.mine = 1; o.cl336 = G.t || 0.01; CL.push(o); };
+  function back() { CL = CL.filter(function (o) { if (VEH.indexOf(o) < 0) return false; if (o === P.veh) { o.cl336 = 0; o.gv336 = 0; return false; } if (o.gv336) { if (G.t - o.gv336 < 1.4 && !VEH.some(function (q) { return q !== o && q.pup && q.type === o.type && Math.abs(q.x - o.x) < 2 && Math.abs(q.z - o.z) < 2; })) return true; VEH.splice(VEH.indexOf(o), 1); return false; } if (o.held335 || o.fall || o.crush335 || G.t - o.cl336 < 1.2 || PL.inCrusher && PL.inCrusher(o)) return true; if (!client()) { o.cl336 = 0; return false; } ONL.sendTo(ONL.hostMe, { t: 'agive', k: o.type, c: o.col, x: r2(o.x), y: r2(o.y), z: r2(o.z), a: r2(o.a), d: o.dead ? 1 : 0, hp: Math.round(o.hp || 100) }); o.gv336 = G.t; return true; }); }
+  var ag = ONLMSG.agive; ONLMSG.agive = function (m) { var n = VEH.length, r = ag.apply(this, arguments), v = VEH[VEH.length - 1]; if (VEH.length > n && v && m.y > groundY(m.x, m.z) + 0.4) { v.y = m.y; v.fall = 1; } return r; };
+
+  /* ---- cars with other players in them can be lifted ---- */
+  SH.riders = function (x, z, r) { var L = []; if (on()) for (var k in ONL.players) { var p = ONL.players[k], V = p.fv; if (!V || !p.s || !p.s.v || p.s.st === 'pass' || p.s.in || V.x === undefined || V.held335 || !VT[p.s.v.ty] || MACH[V.type] || V.t.cls === 'plane' || V.t.cls === 'heli' || Math.abs(V.x - x) > r || Math.abs(V.z - z) > r) continue; V.fv336 = k; L.push(V); } return L; };
+  SH.live = function (V) { var p = on() && ONL.players[V.fv336]; return !!(p && p.fv === V && p.s && p.s.v && p.s.v.ty === V.type); };
+  SH.took = function (o, by) { if (!on()) return; if (o.fv336) { HELD.push({ o: o, by: by }); return; } if (ours(o)) { all({ k: 'take', u: uid(o) }); delete PK[uid(o)]; o.md336 = 1; } };
+  SH.dropped = function (o) { if (!o.fv336) return false; to(o.fv336, { k: 'let' }); HELD = HELD.filter(function (h) { return h.o !== o; }); o.held335 = null; o.fall = 0; return true; };
+  function lifting() { if (now() - liftT > 66) { liftT = now(); HELD.forEach(function (h) { var o = h.o; if (SH.live(o)) to(o.fv336, { k: 'lift', x: r2(o.x), y: r2(o.y), z: r2(o.z), a: r3(o.a), p: r2(o.pitch), r: r2(o.roll) }, 1); }); }
+    HELD = HELD.filter(function (h) { var o = h.o; if (o.held335 && SH.live(o)) return true; o.held335 = null; var F = h.by, s = F.s335; /* they got out: it is an ordinary car now, and still on the forks */ if (F.big === o || !F.type && F.lift !== undefined && !F.big) { F.big = null; AG.push({ F: F, ty: o.type, u: F.bu, w: F.bw, a: F.ba, y: F.by, x: o.x, z: o.z, t: G.t + 3 }); } else if (s && s.load === o) { s.load = null; AG.push({ s: s, v: F, ty: o.type, x: o.x, z: o.z, t: G.t + 3 }); } return false; });
+    AG = AG.filter(function (q) { if (G.t > q.t || q.F && q.F.big || q.s && q.s.load) return false; var c = VEH.filter(function (v) { return v !== P.veh && v.type === q.ty && !v.held335 && Math.hypot(v.x - q.x, v.z - q.z) < 3; })[0]; if (!c) return true; PL.take(c, q.F || q.v); if (q.F) { q.F.big = c; q.F.bu = q.u; q.F.bw = q.w; q.F.ba = q.a; q.F.by = q.y; } else q.s.load = c; return false; }); }
+  var sv = stepVehicle; stepVehicle = function (v, inp, dt) { var h = v && v.h336; if (h) { if (v === P.veh && now() - h.at < 1300) { var k = Math.min(1, dt * 14); v.x += (h.x - v.x) * k; v.y += (h.y - v.y) * k; v.z += (h.z - v.z) * k; v.a += angDiff(v.a, h.a) * k; v.pitch = h.p; v.roll = h.r; v.vx = v.vy = v.vz = v.sp = 0; v.air = 0; v.fall = 0; v.st335 = 0; return; } v.h336 = null; v.fall = 1; v.vy = 0; } return sv.apply(this, arguments); };
+
+  /* ---- messages ---- */
+  var ON = { take: function (m) { OUT[m.u] = m.from; delete PK[m.u]; VEH = VEH.filter(function (v) { if (!ours(v) || uid(v) !== m.u || v === P.veh || v.held335) return true; v.mine = 1; return false; }); },
+    park: function (m) { if (!VT[m.ty] || cur && uid(cur) === m.u) return; OUT[m.u] = m.from; delete PK[m.u]; var v = VEH.filter(function (q) { return ours(q) && uid(q) === m.u; })[0]; if (v && v.held335) return; if (!v) { v = makeVeh(m.ty, m.x, m.z, m.a, { col: m.c }); v.u336 = m.u; } v.keep = 1; v.mine = 1; v.plant335 = m.ty !== 'forklift' ? 1 : 0; if (v.q336 === m.q) return; v.q336 = m.q; v.x = m.x; v.z = m.z; v.y = m.y; v.a = m.a; v.vx = v.vz = v.sp = 0; v.rest = 1; pose(v, m.s, 1); if (PL.adopt) PL.adopt(m.u, v); },
+    lift: function (m) { var v = P.state === 'car' && P.veh; if (!v) return; if (!v.h336) toast((ONL.players[m.from] || {}).name + ' has picked you up', 2.5); m.at = now(); v.h336 = m; },
+    let: function () { var v = P.veh; if (v && v.h336) { v.h336 = null; v.fall = 1; v.vy = 0; } },
+    prop: function (m) { var o = PL.loads[m.i]; if (!o || o.k !== m.kk || o.held335 && !o.held335.rem336) return; o.held335 = null; o.np336 = 1; o.x = m.x; o.y = m.y; o.z = m.z; o.a = m.a; o.vy = 0; o.fall = 0; if (m.g) o.gone = 1; } };
+  /* the heaps are the same shape for everybody: whoever moved them last says how they lie */
+  var eSum = -1, eT = 0, KNOWN = {}; function eStr() { var E = PL.earth, s = '', i; for (i = 0; i < E.length; i++) s += String.fromCharCode(33 + Math.min(93, Math.round(E[i] / 0.045))); return s; }
+  ON.earth = function (m) { var E = PL.earth, i; if (cur && cur.type !== 'forklift' && cur.type !== 'crane335') return; if (!m.d || m.d.length !== E.length) return; for (i = 0; i < E.length; i++) E[i] = (m.d.charCodeAt(i) - 33) * 0.045; if (PL.redo) PL.redo(); eSum = PL.vol(); };
+  function earth9() { if (now() - eT < 1200) return; eT = now(); var dig = cur && (cur.type === 'dozer335' || cur.type === 'digger335') && Math.hypot(cur.x - 1390, cur.z - 1402) < 60, d = null; if (dig) { d = eStr(); if (d !== SH.ed) { SH.ed = d; all({ k: 'earth', d: d }); } } for (var k in ONL.players) if (!KNOWN[k]) { KNOWN[k] = 1; if (ONL.role === 'host') to(k, { k: 'earth', d: d || eStr() }); } }
+  ONLMSG.mx336 = function (m) { if (on() && ON[m.k]) ON[m.k](m); };
+  function parkMsg(v) { return { k: 'park', u: uid(v), ty: v.type, c: v.col, x: r2(v.x), y: r2(v.y), z: r2(v.z), a: r3(v.a), s: pack(v) }; }
+  function parked(v) { var q = parkMsg(v), k = JSON.stringify(q), o = PK[q.u]; if (!o || o.k !== k) PK[q.u] = o = { v: v, k: k, q: ONL.me.id + (++seq) }; q.q = o.q; all(q); }
+  var sf = stepFun; stepFun = function (dt) { var r = sf.apply(this, arguments); try { if (!on()) { cur = null; if (CL.length || HELD.length) { CL.forEach(function (o) { o.cl336 = o.gv336 = 0; }); CL = []; HELD = []; AG = []; } PK = {}; return r; }
+      var v = P.state === 'car' && ours(P.veh) ? P.veh : null; if (v !== cur) { if (cur && VEH.indexOf(cur) >= 0 && !cur.dead) { cur.rest = 1; parked(cur); parkT = now(); } if (v) { v.keep = 1; v.mine = 1; delete OUT[uid(v)]; delete PK[uid(v)]; all({ k: 'take', u: uid(v) }); } cur = v; }
+      if (now() - parkT > 3000) { parkT = now(); for (var u in PK) { var q = PK[u].v; if (VEH.indexOf(q) < 0 || q.dead) delete PK[u]; else if (!q.held335) parked(q); } }
+      VEH.forEach(function (q) { if (q.md336 && !q.held335 && !q.fall) { q.md336 = 0; parked(q); } if (q.h336 && q !== P.veh) { q.h336 = null; q.fall = 1; q.vy = 0; } });
+      PL.loads.forEach(function (o, i) { var h = o.held335; if (h && h.rem336) { if (now() - o.rm336 > 1200) { o.held335 = null; o.fall = 1; o.vy = 0; } } else if (h) o.md336 = 1; else if (o.md336 && !o.fall) { o.md336 = 0; var t = thing(o); all({ k: 'prop', i: i, kk: o.k, x: t.x, y: t.y, z: t.z, a: t.a, g: o.gone ? 1 : 0 }); } });
+      if (client()) VEH = VEH.filter(function (q) { return !q.scrap335 || q.pup || q.cl336 || q === P.veh || q.held335; });
+      lifting(); back(); earth9(); } catch (e) { if (!SH.err) { SH.err = e; console.error('share', e); } } return r; };
+})();

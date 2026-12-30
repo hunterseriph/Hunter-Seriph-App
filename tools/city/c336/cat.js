@@ -1,0 +1,15 @@
+/* ---------- update 336, cat.js (his report: "my friend picked greebo and he didnt have sir jonathan following him") ----------
+   Whoever is playing as Greebo has Sir Johnathan at his heels: you, or anybody in town with you, out in the street, indoors and
+   down in the dungeons. He walks where Greebo walked (so never through a wall), runs to catch up, and sits when he stops. */
+(function () {
+  if (!window.C3RIG || typeof drawCat !== 'function') return;
+  var L = [], c0 = window.C3RIG;
+  function player(x, z) { var k, o = window.ONL, S = window.N322 && N322.net && N322.net.S, q; if (P && P.rig === 'greebo' && P.state !== 'car' && P.state !== 'pass' && P.state !== 'dead' && Math.hypot(P.x - x, P.z - z) < 0.9) return 'me'; if (!o || !o.on) return null; for (k in o.players) { q = o.players[k]; if (q.s && q.s.r === 'greebo' && !q.s.v && q.dx !== undefined && Math.hypot(q.dx - x, q.dz - z) < 1.2) return k; q = S && S.st[k]; if (q && N322.net.char(k) === 'greebo' && q.x !== undefined && Math.hypot(q.x - x, q.z - z) < 3) return k; } return null; }
+  function follow(id, x, y, z, yaw) { var t = performance.now(), c = null, i; L = L.filter(function (q) { return t - q.t < 1500; }); for (i = 0; i < L.length; i++) if (L[i].id === id) c = L[i]; if (c && t - c.t < 4) return; if (c && Math.hypot(c.ox - x, c.oz - z) > 12) { L.splice(L.indexOf(c), 1); c = null; }
+    if (!c) { L.push(c = { id: id, x: x - Math.sin(yaw) * 0.9 + Math.cos(yaw) * 0.6, z: z - Math.cos(yaw) * 0.9 - Math.sin(yaw) * 0.6, y: y, a: yaw, sp: 0, ph: 0, tr: [], still: 0, t: t, ox: x, oz: z }); }
+    var dt = Math.min(0.1, (t - c.t) / 1000); c.t = t; c.ox = x; c.oz = z; var T = c.tr, e = T[T.length - 1]; if (!e || Math.hypot(e[0] - x, e[1] - z) > 0.35) T.push([x, z, y]); if (T.length > 60) T.shift();
+    var d = Math.hypot(x - c.x, z - c.z), want = d > 1.25 ? Math.min(15, (d - 1.05) * 3) : 0; c.sp += (want - c.sp) * Math.min(1, dt * 7); if (c.sp < 0.05 && !want) c.sp = 0; var go = c.sp * dt, n = 0; while (go > 0 && T.length && n++ < 20) { var q = T[0], r = Math.hypot(q[0] - c.x, q[1] - c.z); if (r < 0.12) { T.shift(); continue; } var s = Math.min(go, r), a = Math.atan2(q[0] - c.x, q[1] - c.z); c.x += Math.sin(a) * s; c.z += Math.cos(a) * s; c.a += angDiff(c.a, a) * Math.min(1, dt * 9); go -= s; if (Math.hypot(x - c.x, z - c.z) < 0.95) break; }
+    c.ph += c.sp * dt * 3; c.still = c.sp < 0.2 ? c.still + dt : 0; var g = y; try { g = Math.min(y + 0.3, standY(c.x, c.z, y + 0.4)); if (!(Math.abs(g - y) < 1.6)) g = y; } catch (e2) {} c.y += (g - c.y) * Math.min(1, dt * 12); drawCat(c.x, c.y, c.z, c.a, c.sp, c.ph, c.still > 0.6 ? 1 : 0); }
+  window.C3RIG = function (rig, x, y, z, yaw) { var r = c0.apply(this, arguments); if (rig === RIGS.greebo && !window.DRY316 && !G.catGone && !G.cut) { try { var id = player(x, z); if (id && !PEDS.some(function (p) { return p.cat && !p.dead && Math.hypot(p.x - x, p.z - z) < 0.5; })) follow(id, x, y, z, yaw); } catch (e) { if (!L.err) { L.err = 1; console.error('cat', e); } } } return r; };
+  window.CATS336 = function () { return L; };
+})();
