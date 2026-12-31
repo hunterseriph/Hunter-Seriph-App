@@ -2364,10 +2364,14 @@ function raySlab(x0, y0, z0, x1, y1, z1, ax, ay, az, dx, dy, dz, best) { var t0 
   if (Math.abs(dy) < 1e-6) { if (ay < y0 || ay > y1) return 1; } else { a = (y0 - ay) / dy; b = (y1 - ay) / dy; if (a > b) { q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 1; }
   if (Math.abs(dz) < 1e-6) { if (az < z0 || az > z1) return 1; } else { a = (z0 - az) / dz; b = (z1 - az) / dz; if (a > b) { q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 1; }
   return t0 > 0 ? t0 : 1; }
-function raySolid(b, ax, ay, az, dx, dy, dz, best, cam) { var o = b.o; if (o) { if (o.kp || o.kind) return 1; if (o.c253 && (o.y1 - o.y0 < 1.7 || !window.C253SKIP || C253SKIP(b))) return 1; } // things a car knocks over, and what another chapter left
+function raySolid(b, ax, ay, az, dx, dy, dz, best, cam) { var o = b.o; if (o && o.cap337) return 1; if (b.ramp && o && o.deck) return rayDeck(b, ax, ay, az, dx, dy, dz, best, cam); /* update 338: a sloping floor is where its slope is, not the whole box round it */ if (o) { if (o.kp || o.kind) return 1; if (o.c253 && (o.y1 - o.y0 < 1.7 || !window.C253SKIP || C253SKIP(b))) return 1; } // things a car knocks over, and what another chapter left
   if (b.post) { if (cam && b.r < 0.8) return 1; var ex = ax - b.x, ez = az - b.z, A = dx * dx + dz * dz, B = ex * dx + ez * dz, C = ex * ex + ez * ez - b.r * b.r; if (C <= 0) return 1; var D = B * B - A * C; if (A < 1e-9 || D < 0 || B > 0) return 1; var t = (-B - Math.sqrt(D)) / A, y = ay + dy * t; return t > 0 && t < best && y > b.y0 && y < b.y1 ? t : 1; }
   if (b.obb) { var P0 = obbLocal(b, ax, az), P1 = obbLocal(b, ax + dx, az + dz); if (cam && (b.hw < 0.12 || b.hd < 0.12) && b.hw + b.hd < 1.2) return 1; return raySlab(-b.hw, b.y0, -b.hd, b.hw, b.y1, b.hd, P0[0], ay, P0[1], P1[0] - P0[0], dy, P1[1] - P0[1], best); }
   if (cam && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 0.8) return 1; return raySlab(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, ax, ay, az, dx, dy, dz, best); }
+/* update 338 (his report: "the big bridge across the jizz river the one closest to the crimson peak still has a weird camera zoom"): a piece of bridge deck
+   stops a bullet where it goes through the road. It does not stop the camera: that is kept above the road instead (deckCam338) */
+function rayDeck(b, ax, ay, az, dx, dy, dz, best, cam) { if (cam) return 1; var t0 = 0, t1 = best, a, c, q; if (Math.abs(dx) < 1e-6) { if (ax < b.x0 || ax > b.x1) return 1; } else { a = (b.x0 - ax) / dx; c = (b.x1 - ax) / dx; if (a > c) { q = a; a = c; c = q; } t0 = Math.max(t0, a); t1 = Math.min(t1, c); } if (Math.abs(dz) < 1e-6) { if (az < b.z0 || az > b.z1) return 1; } else { a = (b.z0 - az) / dz; c = (b.z1 - az) / dz; if (a > c) { q = a; a = c; c = q; } t0 = Math.max(t0, a); t1 = Math.min(t1, c); } if (t0 >= t1) return 1;
+  var h0 = b.ramp(ax + dx * t0, az + dz * t0), h1 = b.ramp(ax + dx * t1, az + dz * t1), g0, g1; if (!(h0 > -50) || !(h1 > -50)) return 1; g0 = ay + dy * t0 - h0; g1 = ay + dy * t1 - h1; if (g0 === g1 || g0 > 0 === g1 > 0) return 1; return t0 + (t1 - t0) * g0 / (g0 - g1); }
 /* the same for the camera */
 function camBlock(ax, ay, az, bx, by, bz) { CAMRAY = 1; try { return rayBlock(ax, ay, az, bx, by, bz); } finally { CAMRAY = 0; } } var CAMRAY = 0;
 /* ---------- the road graph (the traffic and the people on the pavements follow it) ---------- */
@@ -4169,6 +4173,8 @@ function hurtPlayer(dmg, by) {
 /* ---------- the camera ---------- */
 /* update 335 (his ask: "i cant aim at helicopters cause it wont go high enough"): aiming, or looking out of your own eyes, you can look almost straight up */
 function UP335() { return P && (P.aim || window.FP213 && FP213() && P.state !== 'car') ? 1.4 : 0.6; }
+/* the bridge deck (or the hill over a tunnel) at x, z that somebody at height y is up on */
+function deckAt338(x, z, y) { var g = null, L = near(SOLID, x, z, 0.1); for (var k = 0; k < L.length; k++) { var b = L[k]; if (!b.ramp || !b.o || !b.o.deck || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || b.obb && !obbIn(b, x, z)) continue; var t = b.ramp(x, z); if (t > -50 && Math.abs(t - y) < 7 && (g === null || t > g)) g = t; } return g; }
 function stepCamera(dt) {
   if (G.cut && G.mode === 'play') return;
   var r = KIT.stick(1), tgt, dist, hgt, look = 0;
@@ -4188,6 +4194,7 @@ function stepCamera(dt) {
      a moment, so it sits still against a wall instead of popping in and out */
   var t = 1, rx = cy, rz = -sy; [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].forEach(function (q) { var tt = camBlock(tgt[0], tgt[1], tgt[2], ox + rx * q[0], oy + q[1], oz + rz * q[0]); if (tt < t) t = tt; });
   t = t < 1 ? Math.max(0.12, t - 0.08) : 1; if (CAM.snap || CAM.wallT === undefined) CAM.wallT = t; else if (t < CAM.wallT) { CAM.wallT = t; CAM.wallHold = 0.25; } else { CAM.wallHold = Math.max(0, (CAM.wallHold || 0) - dt); if (CAM.wallHold <= 0) CAM.wallT += (t - CAM.wallT) * Math.min(1, dt * 2.5); }
+  if (P.y > groundY(tgt[0], tgt[2]) + 1.2) { var dk8 = deckAt338(ox, oz, P.state === 'car' && P.veh ? P.veh.y : P.y); if (dk8 !== null && oy < dk8 + 0.7) oy = dk8 + 0.7; }
   var tw = CAM.wallT; ox = tgt[0] + (ox - tgt[0]) * tw; oy = tgt[1] + (oy - tgt[1]) * tw; oz = tgt[2] + (oz - tgt[2]) * tw;
   var gy = groundY(ox, oz) + 0.4; if (oy < gy) oy = gy; var wy = waterY(ox, oz); if (wy > -50 && oy < wy + 0.4) oy = wy + 0.4;
   var s = CAM.snap || tw < 0.999 ? 1 : Math.min(1, dt * 14); CAM.snap = 0; CAM.x += (ox - CAM.x) * s; CAM.y += (oy - CAM.y) * s; CAM.z += (oz - CAM.z) * s;
@@ -15601,7 +15608,7 @@ var DRIVE198 = {
   /* manual aim: from the gun to what the crosshair is on */
   var sh = shoot; shoot = function (who, W0) { if (who !== P || P.target || !R3.cam || !R3.cam.fwd || !R3.cam.eye) return sh.apply(this, arguments);
     var e = R3.cam.eye, f = R3.cam.fwd, R = (W0 && W0.range) || 60, far = [e[0] + f[0] * R * 1.5, e[1] + f[1] * R * 1.5, e[2] + f[2] * R * 1.5], wt = rayBlock(e[0], e[1], e[2], far[0], far[1], far[2]), hit = rayHit(e, f, R * 1.5 * wt, P), T = hit ? hit.t : R * 1.5 * wt;
-    if (T < 1.2) return sh.apply(this, arguments); var aim = [e[0] + f[0] * T, e[1] + f[1] * T, e[2] + f[2] * T], m = muzzle(P), d = [aim[0] - m[0], aim[1] - m[1] - 0.03 * Math.hypot(aim[0] - m[0], aim[2] - m[2]), aim[2] - m[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+    if (T < 1.2) return sh.apply(this, arguments); var aim = hit && hit.drone ? [hit.drone.x, hit.drone.y, hit.drone.z] : [e[0] + f[0] * T, e[1] + f[1] * T, e[2] + f[2] * T], m = muzzle(P), d = [aim[0] - m[0], aim[1] - m[1] - 0.03 * Math.hypot(aim[0] - m[0], aim[2] - m[2]), aim[2] - m[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
     var keep = R3.cam.fwd; R3.cam.fwd = [d[0] / l, d[1] / l, d[2] / l]; try { return sh.apply(this, arguments); } finally { R3.cam.fwd = keep; } };
   var km = KIT.menu; KIT.menu = function (o) { if (o && o.title === 'Options' && o.items && !o.items.some(function (it) { return it.aa221; })) { o.items.splice(Math.max(0, o.items.length - 1), 0, { aa221: 1, label: 'AIM ASSIST: ' + (AA ? 'ON' : 'OFF'), fn: function () { AA = !AA; try { localStorage.setItem('ccn-aimassist', AA ? '1' : '0'); } catch (e) {} if (!AA && P) P.target = null; optsMenu(); } }); } return km.apply(this, arguments); };
 })();
@@ -22520,7 +22527,7 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   window.HURTDRONE301 = hurtDrone;
   /* bullets: the drones are on the line of fire like anyone else */
   var rh0 = rayHit; rayHit = function (o, d, maxT, who) { var best = rh0.apply(this, arguments), bt = best ? best.t : maxT, hit = null;
-    DR.forEach(function (q) { if (q.fall) return; var rad = q.big ? 2.6 : 1.1, ox = q.x - o[0], oy = q.y - o[1], oz = q.z - o[2], t = ox * d[0] + oy * d[1] + oz * d[2]; if (t <= 0 || t >= bt) return; var px = o[0] + d[0] * t - q.x, py = o[1] + d[1] * t - q.y, pz = o[2] + d[2] * t - q.z; if (px * px + py * py + pz * pz < rad * rad) { bt = t; hit = q; } });
+    DR.forEach(function (q) { if (q.fall) return; var eye8 = R3.cam && o === R3.cam.eye, rad = q.big ? 2.6 : 1.1, ox = q.x - o[0], oy = q.y - o[1], oz = q.z - o[2], t = ox * d[0] + oy * d[1] + oz * d[2]; if (t <= 0 || t >= bt) return; if (eye8 && window.AA221 && AA221()) rad = Math.max(rad, t * 0.05); /* a little help: near enough on the crosshair will do */ var px = o[0] + d[0] * t - q.x, py = o[1] + d[1] * t - q.y, pz = o[2] + d[2] * t - q.z; if (px * px + py * py + pz * pz < rad * rad) { bt = t; hit = q; } });
     if (!hit) return best; if (who && who !== P && who.kind === 'robot') return best;   // robots don't shoot their own
     if (!(R3.cam && o === R3.cam.eye)) { var W0 = window.__shootW || WPN[(who && who.wpn) || 'pistol'] || { dmg: 12 }; hurtDrone(hit, (W0.dmg || 12) * (W0.pellets ? 0.6 : 1)); }
     return { drone: hit, t: bt }; };
@@ -24177,8 +24184,10 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
   /* the holes in the ground: the world's own fragments are thrown away inside these boxes while it is drawn (HOL311, read
      by the renderer): [centre x, z, direction x, z, half length, half width, bottom, top] */
   function holes(cam) { var best = null, bd = 80 * 80; R.ST.forEach(function (st) { st.E.forEach(function (E) { var d = dist2(E.x, E.z, cam[0], cam[2]); if (d < bd) { bd = d; best = st; } }); }); if (!best && SUB.ug && VM === 'mix') best = SUB.st; if (!best) { window.HOL311 = null; return null; }
-    if (!best.hol) { var st = best, H = []; st.E.forEach(function (E) { var c = P3(st, (st.op + st.B1) / 2 - 0.02, E.u, 0); H.push([c[0], c[2], st.A[0], st.A[1], OPN / 2 + 0.02, SW + 0.02, st.Yc - 60, E.G + 0.2]); }); var a0 = -STL, c2 = P3(st, (a0 + st.op) / 2, 0, 0); H.push([c2[0], c2[2], st.A[0], st.A[1], (st.op - a0) / 2, st.HW + 0.1, st.Yc - 60, st.Yc + CH]); var A = new Float32Array(12), B = new Float32Array(12); H.forEach(function (h, i) { for (var k = 0; k < 4; k++) { A[i * 4 + k] = h[k]; B[i * 4 + k] = h[k + 4]; } }); for (var i = H.length; i < 3; i++) B[i * 4] = -1; st.hol = { a: A, b: B, id: st.id }; }
-    window.HOL311 = best.hol; return best; }
+    if (!best.hol) { var st = best, H = []; st.E.forEach(function (E) { var c = P3(st, (st.op + st.B1) / 2 - 0.02, E.u, 0); H.push([c[0], c[2], st.A[0], st.A[1], OPN / 2 + 0.02, SW + 0.02, st.Yc - 60, E.G + 0.2]); }); var a0 = -STL, c2 = P3(st, (a0 + st.op) / 2, 0, 0); H.push([c2[0], c2[2], st.A[0], st.A[1], (st.op - a0) / 2, st.HW + 0.1, st.Yc - 60, st.Yc + CH]); var A = new Float32Array(12), B = new Float32Array(12); H.forEach(function (h, i) { for (var k = 0; k < 4; k++) { A[i * 4 + k] = h[k]; B[i * 4 + k] = h[k + 4]; } }); for (var i = H.length; i < 3; i++) B[i * 4] = -1; st.hol = { a: A, b: B, id: st.id };
+      /* update 338 (his report: the missing ground by Crimson Peak): that hall is high up inside the hill, and further down the slope the ground is lower than its ceiling, so the hall took 160 m of hillside away. Where it would come out of the ground it is only cut while you are down there */
+      st.out338 = 0; for (var s8 = a0; s8 <= st.op; s8 += 3) for (var w8 = -1; w8 < 2; w8++) { var q8 = P3(st, s8, w8 * st.HW, 0); if (groundY(q8[0], q8[2]) < st.Yc + CH + 0.3) st.out338++; } if (st.out338) { var B2 = B.slice(); B2[(H.length - 1) * 4] = -1; st.hol2 = { a: A, b: B2, id: st.id + 'up' }; } }
+    window.HOL311 = best.hol2 && !SUB.ug ? best.hol2 : best.hol; return best; }
   var dw = drawWorld; drawWorld = function (look) { if (G.interior || !R) { window.HOL311 = null; return dw.apply(this, arguments); } var cam = R3.cam.eye, r, st = null; built = 0; if (MAKING) { built = 1; make(MAKING, window.LOADING317 ? 30 : 2.5); }
     if (VM !== 'deep') { st = holes(cam); try { r = dw.apply(this, arguments); } finally { window.HOL311 = null; } }
     try { under(look, st, cam); } catch (e) { if (!SUB.err3) { SUB.err3 = 1; console.error(e); } } return r; };
@@ -28120,8 +28129,9 @@ if (window.CH3D && R3.ok) {
     return a < 0 ? b : b < 0 ? a : Math.min(a, b); }
   function cyl(o, d, x, y0, z, r, h) { var ox = o[0] - x, oz = o[2] - z, a = d[0] * d[0] + d[2] * d[2], b = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - r * r, D = b * b - 4 * a * c; if (D < 0 || a < 1e-6) return -1; D = Math.sqrt(D); var t = (-b - D) / (2 * a); if (t < 0) { if (c > 0) return -1; t = 0; } var y = o[1] + d[1] * t; if (y >= y0 && y <= y0 + h) return t; /* down on to the top of him, or up from under */ var tt = y > y0 + h ? (y0 + h - o[1]) / (d[1] || 1e-9) : (y0 - o[1]) / (d[1] || 1e-9), t2 = (-b + D) / (2 * a); return tt > t && tt < t2 ? tt : -1; }
   function shotPed(p, o, d) { var s = p.sc || 1; if (p.dead) return -1; if (p.downT > 0) return cyl(o, d, p.x, p.y, p.z, 0.75 * s, 0.6); if (p.state === 'sit' || p.sit) return cyl(o, d, p.x, p.y, p.z, 0.42 * s, 1.4 * s); return cyl(o, d, p.x, p.y, p.z, 0.40 * s, (p.cower ? 1.3 : 1.95) * s); }
+  var fly338 = rayHit; /* update 338 (his report: "shooting drones doesnt work"): this took the place of the old one, and the drones and the flying demons were hung on that. They are asked as well now, with nobody else in their way */
   rayHit = function (o, d, maxT, who) { var best = null, bt = maxT, i, t; for (i = 0; i < PEDS.length; i++) { var p = PEDS[i]; if (p.dead || p === who || p.inVeh) continue; t = shotPed(p, o, d); if (t > 0 && t < bt) { bt = t; best = { ped: p, t: t }; } } for (i = 0; i < VEH.length; i++) { var v = VEH[i]; if (v === who.veh) continue; t = shotVeh(v, o, d); if (t > 0 && t < bt) { bt = t; best = { veh: v, t: t }; } }
-    if (who !== P && P.state === 'foot') { t = cyl(o, d, P.x, P.y, P.z, 0.4, P.ragT > 0.2 ? 0.8 : 1.9); if (t > 0 && t < bt) { bt = t; best = { player: 1, t: t }; } } return best; };
+    if (who !== P && P.state === 'foot') { t = cyl(o, d, P.x, P.y, P.z, 0.4, P.ragT > 0.2 ? 0.8 : 1.9); if (t > 0 && t < bt) { bt = t; best = { player: 1, t: t }; } } if (who === P && !G.interior) { var P0 = PEDS, V0 = VEH, q8; PEDS = []; VEH = []; try { q8 = fly338(o, d, bt, who); } finally { PEDS = P0; VEH = V0; } if (q8) best = q8; } return best; };
 
   /* ---- containers on lorries, and pallets, stop shots and the camera ---- */
   var ro = rayOut; rayOut = function (ax, ay, az, bx, by, bz, cam) { var best = ro.apply(this, arguments), L = window.WH319 && WH319.solids, i; if (!L || !L.length || G.interior) return best; var dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dz), mx = (ax + bx) / 2, mz = (az + bz) / 2; for (i = 0; i < L.length; i++) { var b = L[i]; if (Math.hypot(b.x - mx, b.z - mz) > b.R + l / 2 + 0.5) continue; if (cam && b.pal && b.y1 - b.y0 < 1.0) continue; var c = Math.cos(b.a), s = Math.sin(b.a), ox = ax - b.x, oz = az - b.z, O = [ox * c - oz * s, ay, ox * s + oz * c], D = [dx * c - dz * s, dy, dx * s + dz * c]; if (Math.abs(O[0]) < b.hx && Math.abs(O[2]) < b.hz && ay > b.y0 && ay < b.y1) continue; /* already in it */ var t = slab(O, D, [-b.hx, b.y0, -b.hz, b.hx, b.y1, b.hz]); if (t >= 0 && t < best) best = t; } return best; };
@@ -31319,7 +31329,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=337';
+  var ST = 0, WAIT = [], V = '?v=338';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
