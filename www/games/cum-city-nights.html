@@ -473,22 +473,26 @@ var KIT = (function () {
   /* ---------- the loop ---------- */
   var acc = 0, last = 0, T = 0, shake = 0, flash = 0, frameN = 0;
   var OOPS = {}; function oops311(e) { var k = String(e && e.message); window.LASTERR311 = k + ' ' + String(e && e.stack).split('\n').slice(1, 3).join(' '); if (OOPS[k]) return; OOPS[k] = 1; if (window.console) console.error(e); } /* update 311: something going wrong is noted once and the game carries on */
+  window.FDT = 1 / 60; var nul = null; /* update 339: see smooth.js */
   function frame(t) {
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame); var F9 = window.FR339, L9 = window.LERP339; if (F9) { F9.tick(t); if (F9.cap && F9.cap < F9.hz - 3 && t - last < 1000 / F9.cap - 2.5) return; }
     var dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; acc += dt;
     var steps = 0;
     while (acc >= 1 / 60 && steps < 5) {
       acc -= 1 / 60; steps++; if (steps === 1) readPad(); snapEdges(); ptr.tap = !!ptr.tapQ && !menuOpen(); ptr.tapQ = false;
+      if (L9) L9.pre(); window.FDT = 1 / 60;
       if (!menuOpen() && cfg.update) { T += 1 / 60; try { cfg.update(1 / 60); } catch (e) { oops311(e); } } else if (cfg.update && window.KEEPRUN && KEEPRUN()) { T += 1 / 60; window.NOINPUT = 1; try { cfg.update(1 / 60); } catch (e) { oops311(e); } finally { window.NOINPUT = 0; } } /* update 221: online the world never stops for a menu or the phone */ else if (cfg.idleUpdate) cfg.idleUpdate(1 / 60);
       if (shake > 0) shake = Math.max(0, shake - 1 / 60 * 30); if (flash > 0) flash -= 1 / 60;
     }
+    if (acc > 1 / 60) acc = acc % (1 / 60); /* a long stop is not made up for afterwards in a rush */
     if ((frameN++ & 31) === 0) fit();
     if ((frameN & 7) === 0) ambient();
-    ctx = main; ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1;
+    ctx = main; if (!steps && L9 && L9.n && !menuOpen()) { /* nothing has stepped: the same words and maps are already on the screen */ if (!nul) { var c9 = document.createElement('canvas'); c9.width = c9.height = 1; nul = c9.getContext('2d'); } ctx = nul; } ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1;
     if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
-    if (cfg.draw && !(window.MINIHOLD && MINIHOLD())) try { cfg.draw(); } catch (e) { oops311(e); } /* update 236: a mini game covers the screen, so the world is not drawn */
+    window.FDT = dt; if (F9) F9.idle = !steps; if (L9) L9.on(acc * 60);
+    if (cfg.draw && !(window.MINIHOLD && MINIHOLD())) try { cfg.draw(); } catch (e) { oops311(e); } if (L9) L9.done(); window.FDT = 1 / 60; if (F9) F9.drawn(dt * 1000); /* update 236: a mini game covers the screen, so the world is not drawn */
     if (flash > 0) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.fillStyle = 'rgba(255,240,230,' + Math.min(0.7, flash * 3) + ')'; ctx.fillRect(0, 0, W, H); }
-    drawSticks();
+    drawSticks(); ctx = main;
   }
   function start(o) {
     cfg = o; W = o.w || 480; H = o.h || 270; S = 0; fit();
@@ -1124,7 +1128,7 @@ var R3 = (function () {
       gl.uniform1f(U.uTime, o.t); gl.uniform1f(U.uHue, o.hue || 0); gl.uniform1f(U.uMeat, o.meat || 0); gl.uniform1f(U.uNeg, o.neg || 0); warpNow = o.warp || 0;
       var wt = window.WET332; gl.uniform1f(U.uWet, wt && wt.live ? wt.k : 0); if (wt && wt.live && wt.k > 0.01) { gl.uniform1f(U.uRnT, wt.has ? wt.rain : -1); if (wt.has) gl.uniformMatrix4fv(U.uPV, false, wt.pv); }
     }
-    function lines() { if (GLRES === 'native') { var r = cv.getBoundingClientRect(); return Math.max(225, Math.min(1440, Math.round((Math.min(r.height, r.width) || 225) * (window.devicePixelRatio || 1)))); } return 225 * (+GLRES || 1); } // the short side
+    function lines() { var q = lines0(), F9 = window.FR339; return F9 && F9.k < 1 && q > 300 ? Math.round(q * F9.k / 2) * 2 : q; } function lines0() { if (GLRES === 'native') { var r = cv.getBoundingClientRect(); return Math.max(225, Math.min(1440, Math.round((Math.min(r.height, r.width) || 225) * (window.devicePixelRatio || 1)))); } return 225 * (+GLRES || 1); } // the short side
     function setRes(v) { GLRES = v; GLAUTO = false; try { localStorage.setItem('hs-gl', v); } catch (e) {} }
     function resItem(back) { return { label: '3D RESOLUTION: ' + GLRESNAME[GLRES], fn: function () { setRes(GLRESORDER[(GLRESORDER.indexOf(GLRES) + 1) % GLRESORDER.length]); if (back) back(); } }; }
     function begin(clear) { glAuto(); var sd = lines(), up = KIT.W < KIT.H, hh = up ? Math.round(sd * KIT.H / KIT.W) : sd, ww = up ? sd : Math.round(sd * KIT.W / KIT.H); if (ww !== GLW || hh !== GLH) { GLW = ww; GLH = hh; cv.width = GLW; cv.height = GLH; } gl.viewport(0, 0, GLW, GLH); gl.colorMask(true, true, true, true); gl.clearColor(clear[0], clear[1], clear[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.colorMask(true, true, true, false); }
@@ -2899,7 +2903,7 @@ function fillChunks(cx, cz, budget, slow) {
     if (!JOB317) { best = null; bd = 1e9; left = 0; for (var cj = cj0; cj <= cj1; cj++) for (var ci = ci0; ci <= ci1; ci++) { var x = (ci + 0.5) * CS, z = (cj + 0.5) * CS, d = Math.hypot(x - cx, z - cz); if (d >= R || CHUNKS[chunkKey(ci, cj)]) continue; left++; var s = d * 0.45 + Math.hypot(x - ax, z - az) * 0.55; if (d < 100) s -= 400; if (s < bd) { bd = s; best = [ci, cj]; } }
       if (!best) break; JOB317 = chunkJob(best[0], best[1]); }
     /* how long to spend this frame: a little when the gap is far off, more when it is close enough to be seen */
-    var ms = budget || 8; if (G.mode === 'play' && ms <= 8 && !slow) { var g = Math.hypot((JOB317.ci + 0.5) * CS - cx, (JOB317.cj + 0.5) * CS - cz); ms = g < 80 ? 30 : g < 150 ? 12 : g < 220 ? 6 : 3.5; } ms -= performance.now() - t1; if (ms <= 0) break;
+    var ms = budget || 8; if (G.mode === 'play' && ms <= 8 && !slow) { var g = Math.hypot((JOB317.ci + 0.5) * CS - cx, (JOB317.cj + 0.5) * CS - cz); ms = window.FR339 && !window.LOADING317 ? FR339.room(g < 150) : g < 80 ? 30 : g < 150 ? 12 : g < 220 ? 6 : 3.5; } ms -= performance.now() - t1; if (ms <= 0) break;
     var J = JOB317; if (!chunkWork(J, ms)) break; JOB317 = null; if (CHUNKS[J.k]) freeChunk(CHUNKS[J.k]); if (J.stale) { freeChunk(J.C); left++; } else CHUNKS[J.k] = J.C; left--; if (performance.now() - t1 > (budget || 8)) break; }
   if ((Q.n = (Q.n || 0) + 1) % 10 === 0 || budget > 40) for (var k2 in CHUNKS) { var C = CHUNKS[k2]; if (Math.hypot(C.x - cx, C.z - cz) > R + 60) { freeChunk(C); delete CHUNKS[k2]; } }
   return left;
@@ -6561,18 +6565,18 @@ function drawHud() {
   drawStatus(ctx);
   // drunk/high/pilled and the boost, the radio
   var st = []; if (G.drunk > 0.1) st.push('DRUNK'); if (G.high > 0.1 && !(G.stim > 0)) st.push('HIGH'); if (G.pilled > 0.1) st.push('PILLED'); if (st.length) tx(st.join(' · '), 10, 76, { col: '#c48aff', size: 7 });
-  if (G.radioName && G.radioT > 0) { G.radioT -= 1 / 60; var rn = G.radioName; ctx.globalAlpha = Math.min(1, G.radioT); tx(rn, Wd / 2 - tw2(rn, 10) / 2, 26, { col: '#ffe36a', size: 10 }); if (G.radioSong) tx(G.radioSong, Wd / 2 - tw2(G.radioSong, 6) / 2, 36, { col: '#f1e7d0', size: 6 }); ctx.globalAlpha = 1; }
+  if (G.radioName && G.radioT > 0) { G.radioT -= FDT; var rn = G.radioName; ctx.globalAlpha = Math.min(1, G.radioT); tx(rn, Wd / 2 - tw2(rn, 10) / 2, 26, { col: '#ffe36a', size: 10 }); if (G.radioSong) tx(G.radioSong, Wd / 2 - tw2(G.radioSong, 6) / 2, 36, { col: '#f1e7d0', size: 6 }); ctx.globalAlpha = 1; }
   if (G.radioLine && P.state === 'car' && !G.radioLine.spoken) { var rl = G.radioLine.who + ': ' + G.radioLine.s, L3 = KIT.wrap(rl, Wd * 0.62, 6, 'body'); L3.slice(0, 3).forEach(function (l, i) { tx(l, Wd / 2 - tw2(l, 6) / 2, 44 + i * 7, { col: '#ffe36a', size: 6 }); }); }
   // mission text and timers
   if (G.objective) { var ob = G.objective, lines = KIT.wrap ? KIT.wrap(ob, Wd * 0.7, 7, 'body') : [ob]; lines.forEach(function (l, i) { tx(l, Wd / 2 - tw2(l, 7) / 2, Hd * (up ? 0.12 : 0.16) + i * 9, { col: '#f1e7d0', size: 7, sh: 1 }); }); }
   if (G.timer !== undefined && G.timer !== null) { var tt = Math.max(0, G.timer), ts = Math.floor(tt / 60) + ':' + ('0' + Math.floor(tt % 60)).slice(-2); tx(ts, Wd / 2 - tw2(ts, 12) / 2, Hd * 0.1 - 6, { col: tt < 10 ? '#ff2630' : '#ffe36a', size: 12 }); }
   if (G.counter) tx(G.counter, Wd - 8 - tw2(G.counter, 7), 84, { col: '#ffe36a', size: 7 });
   // subtitles
-  if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', txt = who + G.sub.s, wl2 = KIT.wrap ? KIT.wrap(txt, Wd * 0.84, 10, 'body') : [txt]; ctx.fillStyle = 'rgba(7,4,5,0.8)'; ctx.fillRect(Wd * 0.06, Hd - 21 - (wl2.length - 1) * 13, Wd * 0.88, wl2.length * 13 + 5); /* update 318: behind the words, not above them */ wl2.forEach(function (l, i) { subLine(l, i === 0 ? who : '', Wd / 2 - tw2(l, 10) / 2, Hd - 17 - (wl2.length - 1 - i) * 13, 10); }); }
+  if (G.sub && G.sub.t > 0) { G.sub.t -= FDT; var who = G.sub.who ? G.sub.who + ': ' : '', txt = who + G.sub.s, wl2 = KIT.wrap ? KIT.wrap(txt, Wd * 0.84, 10, 'body') : [txt]; ctx.fillStyle = 'rgba(7,4,5,0.8)'; ctx.fillRect(Wd * 0.06, Hd - 21 - (wl2.length - 1) * 13, Wd * 0.88, wl2.length * 13 + 5); /* update 318: behind the words, not above them */ wl2.forEach(function (l, i) { subLine(l, i === 0 ? who : '', Wd / 2 - tw2(l, 10) / 2, Hd - 17 - (wl2.length - 1 - i) * 13, 10); }); }
   // toasts
-  if (G.toasts && G.toasts.length) { var T = G.toasts[0]; T.t -= 1 / 60; if (T.t <= 0) G.toasts.shift(); ctx.fillStyle = 'rgba(12,9,10,0.66)'; var tw = tw2(T.s, 7) + 16; rr291(ctx, 8, 86, tw, 15, 7.5); ctx.fill(); tx(T.s, 16, 90, { col: '#f4ede4', size: 7 }); }
+  if (G.toasts && G.toasts.length) { var T = G.toasts[0]; T.t -= FDT; if (T.t <= 0) G.toasts.shift(); ctx.fillStyle = 'rgba(12,9,10,0.66)'; var tw = tw2(T.s, 7) + 16; rr291(ctx, 8, 86, tw, 15, 7.5); ctx.fill(); tx(T.s, 16, 90, { col: '#f4ede4', size: 7 }); }
   // the big words
-  if (G.big && G.big.t > 0) { G.big.t -= 1 / 60; var bs = G.big.sz || 26, bw = tw2(G.big.s, bs, 'title'); tx(G.big.s, Wd / 2 - bw / 2, Hd * 0.38, { col: G.big.col || '#c4121c', size: bs, font: 'title', sh: 1 }); if (G.big.sub) tx(G.big.sub, Wd / 2 - tw2(G.big.sub, 8) / 2, Hd * 0.38 + bs + 4, { col: '#f1e7d0', size: 8 }); }
+  if (G.big && G.big.t > 0) { G.big.t -= FDT; var bs = G.big.sz || 26, bw = tw2(G.big.s, bs, 'title'); tx(G.big.s, Wd / 2 - bw / 2, Hd * 0.38, { col: G.big.col || '#c4121c', size: bs, font: 'title', sh: 1 }); if (G.big.sub) tx(G.big.sub, Wd / 2 - tw2(G.big.sub, 8) / 2, Hd * 0.38 + bs + 4, { col: '#f1e7d0', size: 8 }); }
   // the prompt for whatever is near
   var u = P.state === 'foot' ? nearestUse() : null, pr = u ? (u.label || 'USE') : null; if (!pr && P.state === 'foot' && !G.cut) { var nv = null; VEH.forEach(function (v) { if (!v.dead && Math.abs(P.y - v.y) < 2.5 && dist2(P.x, P.z, v.x, v.z) < Math.pow(v.t.len * 0.6 + 2, 2)) nv = v; }); if (nv) pr = (nv.driver ? 'STEAL ' : 'GET IN ') + nv.t.n.toUpperCase(); }
   if (P.state === 'car') pr = G.carUse ? G.carUse.label : null;
@@ -7279,7 +7283,7 @@ function drawFx() {
     else if (f.k === 'pill') bill(f.x, f.y, f.z, 0.5, 'i_pill');
     else if (f.k === 'confetti') bill(f.x, f.y, f.z, 0.25, 'spark', { tint: f.c || [1, 0.3, 0.6] });
     else if (f.k === 'note') bill(f.x, f.y, f.z, 0.5, 'star', { tint: [1, 0.9, 0.4], add: 1 });
-    else if (f.k === 'puff') { var age = (f.age = (f.age || 0) + 1 / 60), L0 = age + f.life, u = age / L0; bill(f.x, f.y, f.z, (f.s0 || 0.5) + age * (f.grow || 1), 'smoke', { tint: f.col || [0.6, 0.6, 0.6], alpha: (f.a0 || 0.5) * Math.min(1, age * 3) * (1 - u) }); }
+    else if (f.k === 'puff') { var age = (f.age = (f.age || 0) + FDT), L0 = age + f.life, u = age / L0; bill(f.x, f.y, f.z, (f.s0 || 0.5) + age * (f.grow || 1), 'smoke', { tint: f.col || [0.6, 0.6, 0.6], alpha: (f.a0 || 0.5) * Math.min(1, age * 3) * (1 - u) }); }
     else if (f.k === 'drop') bill(f.x, f.y, f.z, f.sz || 0.16, 'halo', { tint: f.tint || [0.85, 0.9, 1], alpha: 0.7, add: 1 });
     else if (f.k === 'paper') bill(f.x, f.y, f.z, 0.35, 'white', { tint: [0.8, 0.78, 0.7], soft: 0 });
     else if (f.k === 'ember') bill(f.x, f.y, f.z, 0.05, 'halo', { tint: [1, 0.4, 0.1], add: 1 });
@@ -7294,13 +7298,13 @@ function drawFx() {
 }
 /* ---------- drawing everything ---------- */
 /* update 317: things that take a moment to make the first time (a shop's front, a new sort of car) take turns, one a frame */
-var TURN317 = 0; function myTurn() { return TURN317 < 4; } function tookTurn(t0) { TURN317 += performance.now() - t0; }
+var TURN317 = 0; function myTurn() { return TURN317 < (window.FR339 ? FR339.room(1) * 0.6 : 4); } function tookTurn(t0) { TURN317 += performance.now() - t0; }
 function draw() {
   if (G.spray) return; var ctx = KIT.ctx; ctx.clearRect(0, 0, KIT.W, KIT.H);
   if (!R3.ok) { tx('This game needs WebGL, and this device has not got it.', 20, 40, { size: 10 }); return; }
   if (G.mode === 'title' || !P) { if (G.mode === 'title') drawTitleBack(); return; }
   if (G.mode === 'map') { drawMap(); return; }
-  TURN317 = 0; var look = worldLook(); updateChunks(CAM.x, CAM.z, G.mode === 'play' ? 6 : 14);
+  TURN317 = 0; var look = worldLook(), t339 = performance.now(); updateChunks(CAM.x, CAM.z, G.mode === 'play' ? 6 : 14); TURN317 += performance.now() - t339; /* update 339: streets, signs and new cars share one allowance */
   var pk = G.interior ? 0.85 : 1 - 0.34 * clamp(look.dl, 0, 1); G.ptint = [pk, pk, pk]; window.RIMK = G.interior ? 0.15 : 0.12 + 0.6 * (1 - clamp(look.dl, 0, 1)); if (window.__camFix) __camFix(); R3.begin([look.fog[0], look.fog[1], look.fog[2]]); R3.setCam([CAM.x, CAM.y, CAM.z], CAM.at || [P.x, P.y + 1.4, P.z], P.aim ? 0.85 : 1.05 + (P.veh ? clamp(Math.abs(P.veh.sp) / 60, 0, 0.25) : 0));
   if (G.interior) drawInterior(look); else { drawSky(look); drawWorld(look); if (window.__extra) window.__extra(); }
   // vehicles and people
@@ -7311,25 +7315,25 @@ function draw() {
   if (typeof drawWorldStuff === 'function') drawWorldStuff();
   if (!G.interior && typeof drawFun === 'function') drawFun();
   drawFx();
-  if (G.flashT > 0) { G.flashT -= 1 / 60; ctx.fillStyle = 'rgba(255,255,255,' + G.flashT * 4 + ')'; ctx.fillRect(0, 0, KIT.W, KIT.H); }
-  if (G.fade > 0) { if (G.mode !== 'play') G.fade -= 1 / 60; /* update 165: a fade never sticks when the game is not running (black screen) */ ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, G.fade) + ')'; ctx.fillRect(0, 0, KIT.W, KIT.H); }
+  if (G.flashT > 0) { G.flashT -= FDT; ctx.fillStyle = 'rgba(255,255,255,' + G.flashT * 4 + ')'; ctx.fillRect(0, 0, KIT.W, KIT.H); }
+  if (G.fade > 0) { if (G.mode !== 'play') G.fade -= FDT; /* update 165: a fade never sticks when the game is not running (black screen) */ ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, G.fade) + ')'; ctx.fillRect(0, 0, KIT.W, KIT.H); }
   if (G.cut) drawCutBars(); else { drawHud(); if (G.arcade) drawArcade(); }
 }
 function drawPed(p) {
   var Q = pose0();
   if (p.dead) poseDown(Q, 1, (p.id * 10) % 2 > 1);
   else if (p.downT > 0) poseDown(Q, Math.min(1, p.downT), 0);
-  else if (p.danceT > 0) { p.danceT -= 1 / 60; poseDance(Q, G.t, p.id * 10); }
+  else if (p.danceT > 0) { p.danceT -= FDT; poseDance(Q, G.t, p.id * 10); }
   else if (p.pose) p.pose(Q, p);
   else if (p.kind === 'zombie') poseZombie(Q, p.ph, Math.min(1, p.sp / 1.5));
   else { if (p.sp > 0.3) poseWalk(Q, p.ph, Math.min(1, p.sp / 1.5), p.sp > 3); if (p.state === 'flee' && !window.AN319) { Q.sh[0] = [2.4, 0.5, 0]; Q.sh[1] = [2.4, 0.5, 0]; } if (p.handsUp) poseHandsUp(Q); if (p.cower) poseCower(Q); }
   if (p.atkT > 0) { if (p.wpn) poseAim(Q, 'handgun', p.atkT); else posePunch(Q, 1 - p.atkT / (p.atkL || 0.35)); } else if (p.wpn && p.state === 'fight') poseAim(Q, 'handgun', 0); if (!p.wpn && (p.atkT > 0 || p.state === 'fight')) Q.grip283 = 3;
   if (p.who === 'tb' && typeof tbTwitch === 'function') tbTwitch(Q, p);
   drawPerson(p.rig, p.x, p.y, p.z, p.a, Q, { held: p.wpn ? RIGS[WPN[p.wpn].mesh] : p.holding ? RIGS[p.holding] : null, heldP: -Math.PI / 2, sc: p.sc, noShadow: dist2(p.x, p.z, CAM.x, CAM.z) > 625 });
-  p.flash = Math.max(0, (p.flash || 0) - 1 / 60);
+  p.flash = Math.max(0, (p.flash || 0) - FDT);
 }
 function drawCutBars() { var ctx = KIT.ctx, h = KIT.H * 0.1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, KIT.W, h); ctx.fillRect(0, KIT.H - h, KIT.W, h);
-  if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); }
+  if (G.sub && G.sub.t > 0) { G.sub.t -= FDT; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); }
   tx(TOUCHUI() ? 'TAP TO SKIP' : (KIT.gamepad ? PADN280('A') : 'SPACE') + ': NEXT', KIT.W - 60, 6, { col: '#a6968f', size: 6 }); }
 /* ---------- menus ---------- */
 function pauseMenu() { if (G.mode === 'map') { mapClose(); return; } if (G.phone) { phoneClose(); return; } if (G.mode !== 'play' || !P) return; persist(); KIT.menu({ cls: 'clear', title: 'Paused', sub: districtName(P.x, P.z) + ' · ' + SEASONS[season()] + ' · $' + Math.floor(SV.money).toLocaleString('en-GB'), items: [
@@ -7347,7 +7351,7 @@ function titleMenu() {
 }
 var TITLECAM = 0;
 function drawTitleBack() { // a slow flight over the city behind the menu
-  buildAtlas(); buildLandmarks(); TITLECAM += 1 / 60; var t = TITLECAM * 0.03, x = 2000 + Math.sin(t) * 300, z = 1450 + Math.cos(t * 0.8) * 260, y = 70;
+  buildAtlas(); buildLandmarks(); TITLECAM += FDT; var t = TITLECAM * 0.03, x = 2000 + Math.sin(t) * 300, z = 1450 + Math.cos(t * 0.8) * 260, y = 70;
   updateChunks(x, z, 8); G.time = 20.5; var look = worldLook(); R3.begin([look.fog[0], look.fog[1], look.fog[2]]); R3.setCam([x, y, z], [x + Math.cos(t) * 60, 30, z - Math.sin(t) * 60], 1.0); drawSky(look); drawWorld(look);
 }
 function flyStep(dt) { var s = KIT.stick(0), r = KIT.stick(1), c = G.fly; c.yaw -= r.x * dt * 1.6; c.pit = clamp(c.pit - r.y * dt * 1.2, -1.4, 1.2); var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sp = 60; c.x += (fx * -s.y - fz * s.x) * sp * dt; c.z += (fz * -s.y + fx * s.x) * sp * dt; CAM.x = c.x; CAM.y = c.y; CAM.z = c.z; CAM.at = [c.x + fx * Math.cos(c.pit), c.y + Math.sin(c.pit), c.z + fz * Math.cos(c.pit)]; }
@@ -7755,7 +7759,7 @@ lightJoint = function () { var S = G.seat; if (!S || S.lit) return; var m = same
   var dp = drawPlayer; drawPlayer = function () { dp(); var S = G.seat; if (S && holding(S) && !(S.passA > 0)) drawJoint(P.x, P.y, P.z, P.a, S.t); };
   // what the other player sees
   var pm = packMe; packMe = function () { var o = pm(), S = G.seat; o.in = G.interior ? (G.interior.home || G.interior.key) : null; if (S) o.seat = { k: seatKey(S.s), in: o.in || '', sd: r2(S.sd), lit: S.lit ? 1 : 0, hold: S.hold ? 1 : 0, h: holding(S) ? 1 : 0, kind: S.s.kind, t: r2(S.t), pa: S.passA > 0 ? 1 : 0 }; return o; };
-  window.drawMateSeated = function (R) { var T = R.tg, st = T.seat; if (!st) return false; var rig = RIGS[isGuest() ? 'cumhead' : 'laboozie']; R.seatT = (R.seatT || 0) + 1 / 60;
+  window.drawMateSeated = function (R) { var T = R.tg, st = T.seat; if (!st) return false; var rig = RIGS[isGuest() ? 'cumhead' : 'laboozie']; R.seatT = (R.seatT || 0) + FDT;
     var Q = sitPose(st.kind, st.h, R.seatT, st.pa ? 0.35 : 0, st.sd); drawPerson(rig, R.x, R.y, R.z, R.a, Q, {}); if (st.h && !st.pa) drawJoint(R.x, R.y, R.z, R.a, R.seatT); return true; };
   var base = typeof _dwsNet === 'function' ? _dwsNet : null, dw = drawWorldStuff; drawWorldStuff = function () { var R = G.coop && G.coop.other; if (base && R && R.tg && R.tg.seat && !R.pv && !G.interior) { base(); drawMateSeated(R); return; } dw(); };
 })();
@@ -8684,7 +8688,7 @@ function drawOneDemon(M, x, y, z, a, flap, sc, tint, roll) { var B = MD(x, y, z,
 function drawDemons() { var nk = nightK(); if (G.interior) return; var M = demonMesh();
   if (nk > 0.05) { var n = 0, tn = [0.55 * nk + 0.2, 0.5 * nk + 0.2, 0.5 * nk + 0.2]; demonFlocks().forEach(function (F) { for (var k = 0; k < F.n; k++) { if (DIVE && DIVE.flock === F.id && k === 0) continue; if (++n > 40) return; var s = demonAt(F, k); if (dist2(s.x, s.z, CAM.x, CAM.z) > 380 * 380) continue;
       var flap = Math.sin(G.t * 5 + k * 1.3) * 0.55; drawOneDemon(M, s.x, s.y, s.z, s.a, flap, 1.6, tn, 0.35); } }); }
-  if (DIVE) { var D = DIVE, fl = D.st === 'dive' ? Math.sin(G.t * 3) * 0.2 - 0.5 : Math.sin(G.t * 12) * 0.7, tt = D.hit > 0 ? [3, 3, 3] : D.st === 'tell' ? [1.6, 0.5, 0.5] : [1, 1, 1]; D.hit = Math.max(0, (D.hit || 0) - 1 / 60);
+  if (DIVE) { var D = DIVE, fl = D.st === 'dive' ? Math.sin(G.t * 3) * 0.2 - 0.5 : Math.sin(G.t * 12) * 0.7, tt = D.hit > 0 ? [3, 3, 3] : D.st === 'tell' ? [1.6, 0.5, 0.5] : [1, 1, 1]; D.hit = Math.max(0, (D.hit || 0) - FDT);
     drawOneDemon(M, D.x, D.y, D.z, D.a, fl, 1.4, tt, D.st === 'fall' ? D.spin : 0); if (D.st === 'tell') gbill(D.x, D.y + 0.3, D.z, 0.9 + 0.3 * Math.sin(G.t * 14), 'halo', { tint: [1, 0.1, 0.1], add: 1 }); } }
 /* bullets and the hook find a diving demon */
 (function () { var rh = rayHit; rayHit = function (o, d, maxT, who) { var best = rh.apply(this, arguments); var D = DIVE; if (!D || D.st === 'fall' || who !== P) return best;
@@ -9031,12 +9035,12 @@ stimMenu = function () { KIT.confirm({ title: 'A Joint from the Stash', sub: 'Hi
 G.smk = null;
 var startSmoke;
 var stepSmoke;
-(function () { var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || G.smk || G.seat || P.state !== 'foot' || G.interior || (SV.joints || 0) <= 0) return u; var sp = Math.hypot(P.vx || 0, P.vz || 0); if (sp > 0.4) { G.stillT = 0; return u; } G.stillT = (G.stillT || 0) + 1 / 60; if (G.stillT < 1.2) return u;
+(function () { var nu = nearestUse; nearestUse = function () { var u = nu(); if (u || G.smk || G.seat || P.state !== 'foot' || G.interior || (SV.joints || 0) <= 0) return u; var sp = Math.hypot(P.vx || 0, P.vz || 0); if (sp > 0.4) { G.stillT = 0; return u; } G.stillT = (G.stillT || 0) + FDT; if (G.stillT < 1.2) return u;
     return { x: P.x, z: P.z, r: 99, label: 'SPARK A JOINT (' + SV.joints + ')', fn: startSmoke }; };
   var pp = poseOfPlayer; poseOfPlayer = function () { var Q = pp(); if (G.smk && P.state === 'foot') smokeArm165(Q, G.smk.t, 0, 0); return Q; };
   var dpl = drawPlayer; drawPlayer = function () { dpl(); if (G.smk && P.state === 'foot') drawJoint(P.x, P.y, P.z, P.a, G.smk.t); };
   var sf = stepFun; stepFun = function (dt) { sf(dt); try { stepWorkers(dt); stepKidnap(dt); stepSmoke(dt); } catch (e) { if (!window.__u166err) { window.__u166err = 1; console.warn(e); } } };
-  var df = drawFun; drawFun = function () { df(); if (KID && !G.interior) { var K = KID, fl = K.st === 'dive' ? -0.5 : Math.sin(G.t * 12) * 0.7, tt = K.hit > 0 ? [3, 3, 3] : [1, 1, 1]; K.hit = Math.max(0, (K.hit || 0) - 1 / 60); drawOneDemon(demonMesh(), K.x, K.y, K.z, K.a, fl, 1.4, tt, 0); } }; })();
+  var df = drawFun; drawFun = function () { df(); if (KID && !G.interior) { var K = KID, fl = K.st === 'dive' ? -0.5 : Math.sin(G.t * 12) * 0.7, tt = K.hit > 0 ? [3, 3, 3] : [1, 1, 1]; K.hit = Math.max(0, (K.hit || 0) - FDT); drawOneDemon(demonMesh(), K.x, K.y, K.z, K.a, fl, 1.4, tt, 0); } }; })();
 
 /* ---------------- the Fapling Hook is earned: Shithead Laboozie's job at the docks, then claws from Saba ---------------- */
 MI({ id: 'lab_hook', who: 'lab', title: 'The Fapling Hook', at: 'shop:club', chap: 'one', req: ['lab2'], pay: 500, steps: [
@@ -10510,7 +10514,7 @@ function ejPaths() { if (EJPATHM) return EJPATHM; var m = new R3.Mesh(), gl = ne
 var EJSTAFF = [];
 function ejStaffPlaces() { var T = ejTurn(), C = ejCarPark(); return [{ x: T.booth[0], z: T.z, a: Math.PI }, { x: T.booth[1], z: T.z, a: Math.PI }, { x: C.booth[0] + 0.4, z: C.booth[1], a: C.boothA }].concat(window.EJRSTAFF ? EJRSTAFF() : []); }
 // each person is there while you are within 110 m of their spot (and put back if a doorway cleared the street)
-function ejStaffStep() { if (G.interior || (G.guest && G.netSync)) return; if ((G.ejsT = (G.ejsT || 0) - 1 / 60) > 0) return; G.ejsT = 0.5; var L = ejStaffPlaces();
+function ejStaffStep() { if (G.interior || (G.guest && G.netSync)) return; if ((G.ejsT = (G.ejsT || 0) - FDT) > 0) return; G.ejsT = 0.5; var L = ejStaffPlaces();
   L.forEach(function (q, i) { var p = EJSTAFF[i], d = Math.hypot(P.x - q.x, P.z - q.z); if (p && PEDS.indexOf(p) < 0) p = EJSTAFF[i] = null;
     if (!p && d < 110) { p = makePed({ x: q.x, z: q.z, a: q.a, kind: 'cit', rig: rigFor('cit'), state: 'idle', keep: 1 }); p.god = 1; p.staff = 1; p.y = groundY(q.x, q.z);
       p.ctl = function (pp) { pp.vx = pp.vz = 0; pp.x = q.x; pp.z = q.z; pp.a = q.a; pp.sp = 0; pp.y = groundY(q.x, q.z); }; EJSTAFF[i] = p; }
@@ -10642,8 +10646,8 @@ function ejTopIn(p) { if (EJIN['t' + p.x]) return EJIN['t' + p.x]; var m = new R
 var EJSHOW = null;
 function ejShow(on) { if (!on) { if (EJSHOW) PEDS = PEDS.filter(function (q) { return EJSHOW.indexOf(q) < 0; }); EJSHOW = null; return; }
   var p = poisOf('bigtop').filter(ejIn)[0]; if (!p || EJSHOW) return; EJSHOW = [0, 1, 2, 3].map(function (k) { var q = makePed({ x: p.x, z: p.z, kind: 'cit', rig: rigFor('cit'), state: 'idle', keep: 1 }); q.god = 1; q.show = 1;
-    q.ctl = function (pp) { var t = G.t; pp.vx = pp.vz = 0; if (k === 0) { var a = t * 0.9; pp.x = p.x + Math.cos(a) * 3.6; pp.z = p.z + Math.sin(a) * 3.6; pp.a = a + Math.PI; pp.sp = 3.5; pp.ph += 1 / 60 * 8; pp.y = p.h + Math.abs(Math.sin(t * 4)) * 0.5; }
-      else if (k === 1) { pp.x = p.x + Math.sin(t * 0.5) * 2.6; pp.z = p.z; pp.y = p.h + 4.55; pp.a = Math.PI / 2; pp.sp = 0.6; pp.ph += 1 / 60 * 2; }
+    q.ctl = function (pp) { var t = G.t; pp.vx = pp.vz = 0; if (k === 0) { var a = t * 0.9; pp.x = p.x + Math.cos(a) * 3.6; pp.z = p.z + Math.sin(a) * 3.6; pp.a = a + Math.PI; pp.sp = 3.5; pp.ph += FDT * 8; pp.y = p.h + Math.abs(Math.sin(t * 4)) * 0.5; }
+      else if (k === 1) { pp.x = p.x + Math.sin(t * 0.5) * 2.6; pp.z = p.z; pp.y = p.h + 4.55; pp.a = Math.PI / 2; pp.sp = 0.6; pp.ph += FDT * 2; }
       else { pp.x = p.x + (k - 2.5) * 2.2; pp.z = p.z + 1.4; pp.y = p.h + Math.abs(Math.sin(t * 3 + k)) * 0.9; pp.a = 0; pp.danceT = 0.5; } };
     return q; }); }
 function ejMirIn(p) { if (EJIN['m' + p.x]) return EJIN['m' + p.x]; var m = new R3.Mesh(), gl = new R3.Mesh(), y = p.h, w = 8, d = 6, P0 = [[0, 8], [0, 3], [-5, 3], [-5, -3], [5, -3], [5, 3], [2.4, 3], [2.4, 8]];
@@ -13192,7 +13196,7 @@ function hsQuickJoin(code) { KIT.menu({ title: 'Joining room ' + code + '...', i
     c.fillStyle = 'rgba(255,255,255,' + (0.03 + Math.random() * 0.04) + ')'; c.fillRect(x, y, w, h); }
   /* no HUD over the scenes */
   var dh = drawHud; drawHud = function () { if (!DIR198) return dh.apply(this, arguments); var ctx = KIT.ctx, h = KIT.H * 0.1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, KIT.W, h); ctx.fillRect(0, KIT.H - h, KIT.W, h);
-    if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); } };
+    if (G.sub && G.sub.t > 0) { G.sub.t -= FDT; var who = G.sub.who ? G.sub.who + ': ' : '', L = KIT.wrap(who + G.sub.s, KIT.W * 0.84, 9, 'body'); L.forEach(function (l, i) { subLine(l, i === 0 ? who : '', KIT.W / 2 - tw2(l, 9) / 2, KIT.H - h + 4 + i * 10, 9); }); } };
 })();
 
 /* ---- update 198 (his ask: "maybe some dialog while driving too, i want it to really tell a bit of background in to the
@@ -14378,7 +14382,7 @@ var DRIVE198 = {
   var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); if (!O.on) return; var myIn = ROOM9(), riders = []; for (var k in O.players) { var p = O.players[k], s = p.s; if (!s) continue; if ((s.in || 0) !== myIn) { p.dx = undefined; continue; } if (s.st === 'pass') { riders.push(p); continue; } /* update 224: indoors too when you are in the same place; riders are drawn in their seats below */
       poseAll(); if (p.dx === undefined) continue; if (dist2(p.dx, p.dz, CAM.x, CAM.z) > 200 * 200) continue; /* update 226: positions from poseAll */
       if (s.v && VT[s.v.ty]) { var V = p.fv; if (V && V.x !== undefined) { if (window.SHARE336) { SHARE336.put(V, s.v, p); SHARE336.carry(p); } drawVeh(V); } continue; }
-      var Pd = p.ped || (p.ped = { id: Math.random(), kind: 'cit' }); Pd.rig = RIGS[s.r] || RIGS.cumhead; Pd.x = p.dx; Pd.y = p.dy; Pd.z = p.dz; Pd.a = p.da !== undefined ? p.da : s.a; Pd.sp = p.dsp !== undefined ? p.dsp : s.sp; Pd.ph = (Pd.ph || 0) + Pd.sp * 0.06; Pd.state = 'walk'; Pd.dead = s.cm && s.cm.d ? 1 : 0; if (s.seat && window.sitPose) { p.seatT = (p.seatT || 0) + 1 / 60; drawPerson(Pd.rig, p.dx, p.dy, p.dz, Pd.a, sitPose(s.seat.kind, s.seat.h, p.seatT, s.seat.pa ? 0.35 : 0, s.seat.sd), {}); if (s.seat.h && !s.seat.pa && window.drawJoint) drawJoint(p.dx, p.dy, p.dz, Pd.a, p.seatT); continue; } if (window.M317) M317.other(Pd, s, k, p); drawPed(Pd); }
+      var Pd = p.ped || (p.ped = { id: Math.random(), kind: 'cit' }); Pd.rig = RIGS[s.r] || RIGS.cumhead; Pd.x = p.dx; Pd.y = p.dy; Pd.z = p.dz; Pd.a = p.da !== undefined ? p.da : s.a; Pd.sp = p.dsp !== undefined ? p.dsp : s.sp; Pd.ph = (Pd.ph || 0) + Pd.sp * 0.06; Pd.state = 'walk'; Pd.dead = s.cm && s.cm.d ? 1 : 0; if (s.seat && window.sitPose) { p.seatT = (p.seatT || 0) + FDT; drawPerson(Pd.rig, p.dx, p.dy, p.dz, Pd.a, sitPose(s.seat.kind, s.seat.h, p.seatT, s.seat.pa ? 0.35 : 0, s.seat.sd), {}); if (s.seat.h && !s.seat.pa && window.drawJoint) drawJoint(p.dx, p.dy, p.dz, Pd.a, p.seatT); continue; } if (window.M317) M317.other(Pd, s, k, p); drawPed(Pd); }
     riders.forEach(function (p) { var s = p.s, v = null; if (s.rd === O.me.id) v = P.state === 'car' ? P.veh : null; else { var d = O.players[s.rd]; v = d && d.s && d.s.v && d.fv ? d.fv : null; } if (!v || typeof drawSeated !== 'function') return; if (v === P.veh) v.passRig = null; p.dx = v.x; p.dz = v.z; p.dy = v.y + 1; var W0 = WPN[s.w] || WPN.fists; try { drawSeated(s.r || 'cumhead', v, s.ay || v.a, s.aim, W0.mesh ? RIGS[W0.mesh] : null); } catch (e) {} }); };
   var dh = drawHud; drawHud = function () { dh.apply(this, arguments); if (!O.on || G.mode !== 'play') return; var ctx = KIT.ctx;
     for (var k in O.players) { var p = O.players[k]; if (!p.s || p.dx === undefined || dist2(p.dx, p.dz, P.x, P.z) > 60 * 60) continue; var sp = R3.project(p.dx, p.dy + 2.3, p.dz); if (!sp) continue; var nm = p.name || '?'; ctx.fillStyle = 'rgba(7,4,5,0.6)'; ctx.fillRect(sp.x - tw2(nm, 6) / 2 - 3, sp.y - 8, tw2(nm, 6) + 6, 10); tx(nm, sp.x - tw2(nm, 6) / 2, sp.y - 7, { col: '#ffe36a', size: 6 }); }
@@ -14575,7 +14579,7 @@ var DRIVE198 = {
   /* the stage: the character outside their own place at night */
   var dtb = drawTitleBack; drawTitleBack = function () { if (!CS || !RIGS[(CAST[CS.k] && CAST[CS.k].rig) || CS.k]) { if (G.dynLights && G.dynLights.cs210) G.dynLights = []; return dtb.apply(this, arguments); }
     var sh = SHOPS[homeOf(CS.k)], d = doorOf(sh.b), ox = Math.sin(d.a), oz = Math.cos(d.a), sx = Math.cos(d.a), sz = -Math.sin(d.a), X = d.x + ox * 3, Z = d.z + oz * 3, Y = groundY(X, Z), port = KIT.H > KIT.W;
-    CS.t += 1 / 60; var cd = port ? 5.2 : 3.7, side = port ? 0 : 1.4, cx = X + ox * cd + sx * side, cz = Z + oz * cd + sz * side, ax = X + sx * side * 0.95, az = Z + sz * side * 0.95;
+    CS.t += FDT; var cd = port ? 5.2 : 3.7, side = port ? 0 : 1.4, cx = X + ox * cd + sx * side, cz = Z + oz * cd + sz * side, ax = X + sx * side * 0.95, az = Z + sz * side * 0.95;
     updateChunks(X, Z, 3); G.time = 21.5; var look = worldLook(); R3.begin([look.fog[0], look.fog[1], look.fog[2]]); R3.setCam([cx, Y + 1.55, cz], [ax, Y + (port ? 0.6 : 0.95), az], 1.0);
     G.dynLights = [{ x: X + ox * 2.2, y: Y + 2.6, z: Z + oz * 2.2, r: 7, c: [1, 0.85, 0.75], k: 1.4 }, { x: X - ox * 1.2 + sx * 1.6, y: Y + 2.2, z: Z - oz * 1.2 + sz * 1.6, r: 5, c: [1, 0.15, 0.2], k: 1.2 }]; G.dynLights.cs210 = 1;
     drawSky(look); drawWorld(look);
@@ -21167,7 +21171,7 @@ window.TALK253 = window.TALK253 || {};
   var JM = null; var dfx = drawFx; drawFx = function () { dfx.apply(this, arguments); var k = G.keeper, I = G.interior; if (!I || !k || !k.mode264 || hk() !== 'club') return; var s = k.mode264;
     if (s.act === 'joint') { if (!JM) { var m = new R3.Mesh(); tub(m, [0, 0, 0], [0, 0, 0.16], 0.014, 0.02, '#f1e7d0', 5, { cap: 1, cap0: 1 }); JM = m.upload(); } var a = k.a, c = (G.t % 2.2) / 2.2, up = c < 0.35 ? Math.sin(c / 0.35 * Math.PI) : 0, hx = k.x + Math.sin(a) * 0.28 + Math.cos(a) * -0.22, hz = k.z + Math.cos(a) * 0.28 - Math.sin(a) * -0.22, hy = k.y + 0.3 + up * 0.35;
       R3.draw(JM, ATT, { m: MD(hx, hy, hz, a, -0.3, 0) }); var tip = [hx + Math.sin(a) * 0.17, hy + 0.05, hz + Math.cos(a) * 0.17]; if (Math.random() < 0.08) addFx({ k: 'puff', x: tip[0], y: tip[1], z: tip[2], vy: 0.35, vx: 0, vz: 0, life: 1.6, s0: 0.06, grow: 0.25, col: [0.9, 0.9, 0.9], a0: 0.35 });
-      LAB.puffT -= 1 / 60; if (LAB.puffT <= 0) { LAB.puffT = 2.2; for (var q = 0; q < 4; q++) addFx({ k: 'puff', x: k.x + Math.sin(a) * 0.35, y: k.y + 0.75, z: k.z + Math.cos(a) * 0.35, vx: Math.sin(a) * 0.4 + rnd(-0.2, 0.2), vy: rnd(0.3, 0.6), vz: Math.cos(a) * 0.4 + rnd(-0.2, 0.2), life: 2.6 + q * 0.3, s0: 0.25, grow: 0.6, col: [0.85, 0.85, 0.82], a0: 0.3 }); } }
+      LAB.puffT -= FDT; if (LAB.puffT <= 0) { LAB.puffT = 2.2; for (var q = 0; q < 4; q++) addFx({ k: 'puff', x: k.x + Math.sin(a) * 0.35, y: k.y + 0.75, z: k.z + Math.cos(a) * 0.35, vx: Math.sin(a) * 0.4 + rnd(-0.2, 0.2), vy: rnd(0.3, 0.6), vz: Math.cos(a) * 0.4 + rnd(-0.2, 0.2), life: 2.6 + q * 0.3, s0: 0.25, grow: 0.6, col: [0.85, 0.85, 0.82], a0: 0.3 }); } }
     if (LAB.tv === 'crt' && I.RM.crt && window.CRTSCREEN223) { var sr = CRTSCREEN223(I.RM.crt); drawGame({ crt: sr }); } };
 
   /* ---- the game on the telly when he plays: a little game drawn live, in the style of the cartridge ---- */
@@ -22180,7 +22184,7 @@ window.TALK253 = window.TALK253 || {};
   var ds = drawStatus; drawStatus = function (ctx) { var r = ds.apply(this, arguments); try { var s = D(), mx = 10 + 34 + 8, y = 9 + 21 + 26, bw = 110, k = clamp(s.xp / need(s.lv), 0, 1), lt = 'LV ' + s.lv;
       tx(lt, mx, y, { col: '#ffe36a', size: 6 }); var lx = mx + tw2(lt, 6) + 5; bar291(ctx, lx, y + 1.75, bw - (lx - mx), 2.5, k, '#ffe36a');
       if (s.pts) { ctx.fillStyle = Math.floor(G.t * 2) % 2 ? '#ff2630' : '#c4121c'; ctx.beginPath(); ctx.arc(mx + bw + 6, y + 3, 2.5, 0, 6.283); ctx.fill(); }
-      var X = G.xp282; if (X && X.t > 0) { X.t -= 1 / 60; ctx.globalAlpha = Math.min(1, X.t * 2); tx('+' + n0(X.n) + ' XP' + (X.why ? '  ' + X.why.toUpperCase() : ''), mx, y + 8, { col: '#f1e7d0', size: 6 }); ctx.globalAlpha = 1; } } catch (e) {} return r; };
+      var X = G.xp282; if (X && X.t > 0) { X.t -= FDT; ctx.globalAlpha = Math.min(1, X.t * 2); tx('+' + n0(X.n) + ' XP' + (X.why ? '  ' + X.why.toUpperCase() : ''), mx, y + 8, { col: '#f1e7d0', size: 6 }); ctx.globalAlpha = 1; } } catch (e) {} return r; };
 
   /* ---- the LEVEL app (update 285: just your level and the perks; weapon and activity mastery are on the pause menu's STATS page) ---- */
   PIC2.level = ['#ffe36a', '#8a5a0a', '<path d="M30 10 l5.5 11.5 12.5 1.8 -9 8.8 2.1 12.4 -11.1-5.9 -11.1 5.9 2.1-12.4 -9-8.8 12.5-1.8z" fill="#12040a"/><text x="30" y="35" text-anchor="middle" font-family="Archivo Narrow,sans-serif" font-weight="700" font-size="11" fill="#ffe36a">LV</text>'];
@@ -22486,7 +22490,7 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
         if (/^MOUSE/.test(L) || /^PLANE STICK/.test(L) || /^AIM ASSIST/.test(L)) it.sec = 'CONTROLS'; else if (/^FIRST PERSON/.test(L)) it.sec = 'GAMEPLAY'; else if (/^RADIO:/.test(L)) it.sec = 'AUDIO'; });
       var at = items.length - 1;
       items.splice(at, 0,
-        { label: 'DETAIL', sub: 'Auto lowers the detail when the game is struggling. The others keep it fixed.', hso: { k: 'choice', n: 'DETAIL', sec: 'DISPLAY', opts: DN, get: function () { return DET; }, set: function (v) { DET = v; SS('ccn-detail', v); } } },
+        { label: 'DETAIL', sub: 'Auto lowers the detail when the game is struggling. The others keep it fixed.', hso: { k: 'choice', n: 'DETAIL', sec: 'DISPLAY', opts: DN, get: function () { return DET; }, set: function (v) { DET = v; SS('ccn-detail', v); } } }, ...(window.FR339 ? FR339.opts() : []),
         { label: 'LOADING SCREEN', sub: 'Gets the city ready before you play, so it doesn\u2019t stutter loading in.', hso: { k: 'toggle', n: 'LOADING SCREEN', sec: 'DISPLAY', get: function () { return LOADON; }, set: function (v) { LOADON = !!v; SS('ccn-loadscreen', LOADON); } } });
       var o2 = {}; for (var k in o) o2[k] = o[k]; o2.items = items; return km.call(this, o2); }
     return km.apply(this, arguments); };
@@ -22603,7 +22607,7 @@ window.HSO_TABS = 1;   // hs-options.js draws Options as sub menus for this game
       if (d.ch > 0) R3.draw(BOX, ATT, { m: seg([d.x, d.y - 0.6 * sc, d.z], [d.aimx, d.aimy, d.aimz], 0.05), lit: false, add: 1, alpha: 0.5, tint: [1, 0.1, 0.1] });   // the big drone's aiming line before it fires
       if (d.big && d.ch > 0) { G.dynLights = G.dynLights || []; G.dynLights.push({ x: d.x, y: d.y - 1, z: d.z, r: 8, c: [1, 0.1, 0.1], k: 1.6 * (1.2 - d.ch), life: 0.02 }); } });
     BOLTS.forEach(function (b) { var l = Math.hypot(b.vx, b.vy, b.vz) || 1, t = 0.9; R3.draw(BOX, ATT, { m: seg([b.x - b.vx / l * t, b.y - b.vy / l * t, b.z - b.vz / l * t], [b.x, b.y, b.z], 0.09), lit: false, add: 1, tint: [1.6, 0.15, 0.2] }); });
-    BEAMS.forEach(function (bm) { bm.life -= 1 / 60; R3.draw(BOX, ATT, { m: seg(bm.a, bm.b, 0.35 * Math.max(0.1, bm.life * 2)), lit: false, add: 1, tint: [1.8, 0.2, 0.2] }); R3.draw(BOX, ATT, { m: seg(bm.a, bm.b, 0.12), lit: false, add: 1, tint: [1.6, 1.4, 1.4] }); });
+    BEAMS.forEach(function (bm) { bm.life -= FDT; R3.draw(BOX, ATT, { m: seg(bm.a, bm.b, 0.35 * Math.max(0.1, bm.life * 2)), lit: false, add: 1, tint: [1.8, 0.2, 0.2] }); R3.draw(BOX, ATT, { m: seg(bm.a, bm.b, 0.12), lit: false, add: 1, tint: [1.6, 1.4, 1.4] }); });
     BEAMS = BEAMS.filter(function (bm) { return bm.life > 0; }); } catch (e) {} };
 
   /* ---- the wanted stars fit the chapter: skulls for the dead, gears for the machines, goo drops for Blumhead ---- */
@@ -24789,7 +24793,7 @@ function flee(v, pax) { pax.splice(0, 5).forEach(function (p, i) { var q = aligh
     return { x: P.x, z: P.z, label: 'BUY UNIT ' + n + ' ($' + BUYP.toLocaleString('en-GB') + ')', fn: function () { KIT.confirm({ title: 'Unit ' + n, sub: 'The whole warehouse. Room for as many tents as you can afford, a sink, a shelf, a laptop, and paint. Nobody asks.', price: BUYP, have: Math.floor(SV.money), unit: '$', yes: function () { if (SV.money < BUYP) { toast('Not enough money.'); return; } money(-BUYP); D().own = 1; close(); sfx.play('coin'); bigText('UNIT ' + n + ' IS YOURS', 'All of it', '#7aff6a', 3); save(); }, no: close }); } }; }
   var nu = nearestUse; nearestUse = function () { if (inU()) { var L = uses(), b = null, bd = 99, i; for (i = 0; i < L.length; i++) { var u = L[i], d = Math.sqrt(dist2(P.x, P.z, u.x, u.z)); if (d < u.r) { var fc = u.r > 5 ? 0.9 : d / u.r - 0.35 * Math.max(0, Math.cos(angDiff(P.a, Math.atan2(u.x - P.x, u.z - P.z)))); if (fc < bd) { bd = fc; b = u; } } } if (!b && carry && GEAR[carry.k] && GEAR[carry.k].f) b = { label: 'PUT THE ' + GEAR[carry.k].n.toUpperCase() + ' HERE', fn: putDown }; return b; }
     if (P && P.state === 'foot' && !G.interior && window.DK318 && P.x > 2280 && P.x < 2800 && P.z > 1440 && P.z < 2080) { for (var k = 0; k < DK318.UN.length; k++) { var U = DK318.UN[k], dz = P.z - U.z0; if (dz < -5 || dz > 0.4 || Math.abs(P.x - U.x) > 9.5) continue; var hw = U.x1 - U.x0 < 40 ? 4.4 : 5.4, u = P.x - U.x, q = SV.unit313 && SV.unit313[U.who]; if (Math.abs(u) < hw + 0.6 && dz > -3) return outUse(U, U.who === me(), q && q.own); if (U.who === me() && q && q.own && u > hw + 1.1 && u < hw + 3.6 && dz > -2.6) return { x: P.x, z: P.z, label: 'PAINT THE OUTSIDE', fn: function () { listMenu('out'); } }; } }
-    var r = nu.apply(this, arguments); if (!r && P && P.state === 'foot' && !G.smk && !G.seat && !G.interior && (SV.joints || 0) <= 0 && allJ().length) { if (Math.hypot(P.vx || 0, P.vz || 0) > 0.4) stl = 0; else if ((stl += 1 / 60) > 1.2) return { x: P.x, z: P.z, r: 99, label: 'SPARK A JOINT (' + sum(allJ(), undefined, 'n') + ')', fn: startSmoke }; } else stl = 0; if (r && /^SPARK A JOINT/.test(r.label || '')) r.label = 'SPARK A JOINT (' + JOINTS320() + ')'; return r; }; var stl = 0;
+    var r = nu.apply(this, arguments); if (!r && P && P.state === 'foot' && !G.smk && !G.seat && !G.interior && (SV.joints || 0) <= 0 && allJ().length) { if (Math.hypot(P.vx || 0, P.vz || 0) > 0.4) stl = 0; else if ((stl += FDT) > 1.2) return { x: P.x, z: P.z, r: 99, label: 'SPARK A JOINT (' + sum(allJ(), undefined, 'n') + ')', fn: startSmoke }; } else stl = 0; if (r && /^SPARK A JOINT/.test(r.label || '')) r.label = 'SPARK A JOINT (' + JOINTS320() + ')'; return r; }; var stl = 0;
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); try { var q = SV.unit313 && SV.unit313[me()], d = doorAt(); if (d) L.push({ x: d.x, z: d.z - 3, c: q && q.own ? '#7aff6a' : '#c8b890', icon: 'U' }); } catch (e) {} return L; };
   if (typeof sleepSave === 'function') { var sl = sleepSave; sleepSave = function () { growAll(110); return sl.apply(this, arguments); }; }
   var sfn = stepFun; stepFun = function (dt) { var r = sfn.apply(this, arguments); try { if (P && G.mode === 'play') { growAll(dt); stepLit(dt); stepFx(dt); for (var i = pend.length - 1; i >= 0; i--) { pend[i].t -= dt; if (pend[i].t <= 0) { D().bay.push(pend[i].k); pend.splice(i, 1); sfx.play('door'); save(); } } if (inU()) { if (mg) { P.vx = P.vz = 0; if (!(G.cut || KIT.menuOpen && KIT.menuOpen())) stepMg(dt); } else if (!(KIT.menuOpen && KIT.menuOpen()) && !G.cut) { if (carry && GEAR[carry.k] && GEAR[carry.k].f) { if (turnKey()) { carry.a += Math.PI / 2; sfx.play('select'); } } else if (!carry && (KIT.pressed('rb') || KIT.pressed('swap'))) { var ne = near320(); if (ne) lift(ne); } } } else { if (mg) { mg = null; if (P.state === 'unit') P.state = 'foot'; } if (carry && !G.interior) { var q = D(); if (carry.k === 'can') q.can = { w: carry.w }; else if (carry.k === 'spray') { } else if (carry.k === 'soil1') q.sup.soil++; else if (carry.k === 'food1') q.sup.food++; else if (carry.e) delete carry.e.up; else q.bay.push(carry.k); carry = null; } } } } catch (e) { window.LASTUNIT313 = e.message + e.stack; } return r; };
@@ -25615,7 +25619,7 @@ window.SCENE314 = {
   /* ================= the picture: bars that slide in, the job's name, the words ================= */
   var barK = 0, dcb = drawCutBars; drawCutBars = function () { if (!G.cut) return dcb.apply(this, arguments); var c = KIT.ctx, W = KIT.W, H = KIT.H, h0 = H * 0.115; barK = D && D.ph === 'out' ? ez(D.t / 0.45) : 1; var h = h0 * barK; c.fillStyle = '#000'; c.fillRect(0, 0, W, h); c.fillRect(0, H - h, W, h + 1);
     var K = D && D.card; if (K && (D.ph === 'out' || D.ph === 'in' && !D.inside && D.t < 3)) { var a = clamp((D.t - 0.35) / 0.45, 0, 1), sz = 24; while (sz > 12 && tw2(K.t, sz, 'title') > W * 0.8) sz--; c.save(); c.globalAlpha = a; var x = W * 0.06, y = H - h0 - sz - 24, w = tw2(K.t, sz, 'title'); tx(K.t, x + 1.2, y + 1.2, { col: '#000', size: sz, font: 'title' }); tx(K.t, x, y, { col: '#f1e7d0', size: sz, font: 'title' }); c.fillStyle = '#c4121c'; c.fillRect(x, y + sz + 4, w * ez((D.t - 0.5) / 0.7), 1.6); tx(K.s, x + 0.7, y + sz + 9.7, { col: '#000', size: 8 }); tx(K.s, x, y + sz + 9, { col: '#ffe36a', size: 8 }); c.restore(); }
-    if (G.sub && G.sub.t > 0) { G.sub.t -= 1 / 60; var who = G.sub.who ? G.sub.who + ': ' : '', S = KIT.wrap(who + G.sub.s, W * 0.84, 9, 'body'), n = S.length, y0 = H - h0 + Math.max(2, (h0 - n * 10) / 2); if (n * 10 + 3 > h0) { c.fillStyle = '#000'; c.fillRect(0, H - n * 10 - 5, W, n * 10 + 5); y0 = H - n * 10 - 2; } S.forEach(function (l, i) { subLine(l, i === 0 ? who : '', W / 2 - tw2(l, 9) / 2, y0 + i * 10, 9); }); }
+    if (G.sub && G.sub.t > 0) { G.sub.t -= FDT; var who = G.sub.who ? G.sub.who + ': ' : '', S = KIT.wrap(who + G.sub.s, W * 0.84, 9, 'body'), n = S.length, y0 = H - h0 + Math.max(2, (h0 - n * 10) / 2); if (n * 10 + 3 > h0) { c.fillStyle = '#000'; c.fillRect(0, H - n * 10 - 5, W, n * 10 + 5); y0 = H - n * 10 - 2; } S.forEach(function (l, i) { subLine(l, i === 0 ? who : '', W / 2 - tw2(l, 9) / 2, y0 + i * 10, 9); }); }
     var tch = TOUCHUI() && !KIT.gamepad, b = tch ? 'TAP' : KIT.gamepad ? PADN280('A') : 'SPACE', s = b + ': NEXT   HOLD: SKIP', sw = tw2(s, 6), sx = W - sw - 10, sy = Math.max(3, h0 / 2 - 4); if (!D) { s = b + ': NEXT'; sw = tw2(s, 6); sx = W - sw - 10; } tx(s, sx, sy, { col: '#a6968f', size: 6 }); if (D && D.hold > 0.25) { c.fillStyle = '#3a1014'; c.fillRect(sx, sy + 9, sw, 1.6); c.fillStyle = '#ff2630'; c.fillRect(sx, sy + 9, sw * clamp((D.hold - 0.25) / 0.85, 0, 1), 1.6); } };
 })();
 /* ==== cut314 end ==== */
@@ -26105,7 +26109,7 @@ if (window.CH3D && R3.ok) {
   var TR = A.TR = {}; function win(m) { if (m.win317) return m.win317; var L = [], a = 0; m.segs.forEach(function (s) { if (s[1] === 'i' || s[1] === 'l' && m.hits.some(function (h) { return h.t > a && h.t <= s[0]; })) L.push([a, s[0] + 0.05]); a = s[0]; }); return (m.win317 = L); }
   function where(M, t, rig, out) { var K = KIT5[M.w], st = at(M, t), D = dims(rig), kl = (D.lu + D.ll) / 0.66, k = (D.au + D.al) / 0.45, H = D.lu + D.ll + st[18] * kl, c = Math.cos(st[22]), s = Math.sin(st[22]), fl = st[23], cf = Math.cos(fl), sf = Math.sin(fl); function pt(g, d, l) { var x = -(g[0] * k + d[0] * l), y = H + D.tor * 0.86 + 0.02 + (g[1] - 0.364) * k + d[1] * l, z = g[2] * k + d[2] * l + st[21] * kl; if (fl) { var y1 = y - 0.72 * kl; y = 0.72 * kl + y1 * cf - z * sf; z = y1 * sf + z * cf; } return [x * c + z * s, y, -x * s + z * c]; }
     var g = [st[0], st[1], st[2]], d = [st[3], st[4], st[5]]; out.push(pt(g, d, K.base), pt(g, d, K.tip)); if (K.dual) { g = [st[6], st[7], st[8]]; d = [st[9], st[10], st[11]]; out.push(pt(g, d, K.base), pt(g, d, K.tip)); } return out; }
-  function trail(M, W, rig, who) { var m = M.m, q = TR[who] || (TR[who] = { L: [], m: null, t: 0 }), x = W.at[0], y = W.at[1], z = W.at[2], a = W.at[3], now = A.clock === undefined ? G.t : A.clock; if (q.m !== m || M.t < q.t - 0.001 || M.t - q.t > 0.25) { q.m = m; q.t = Math.max(0, M.t - 1 / 60); q.w0 = [x, y, z, a]; q.cut = 1; } var N = Math.min(24, Math.ceil((M.t - q.t) * 200)), w0 = q.w0, da = angDiff(w0[3], a); q.K = KIT5[M.w]; q.hv = M.heavy; q.ch = M.ch || 0; q.id = who;
+  function trail(M, W, rig, who) { var m = M.m, q = TR[who] || (TR[who] = { L: [], m: null, t: 0 }), x = W.at[0], y = W.at[1], z = W.at[2], a = W.at[3], now = A.clock === undefined ? G.t : A.clock; if (q.m !== m || M.t < q.t - 0.001 || M.t - q.t > 0.25) { q.m = m; q.t = Math.max(0, M.t - FDT); q.w0 = [x, y, z, a]; q.cut = 1; } var N = Math.min(24, Math.ceil((M.t - q.t) * 200)), w0 = q.w0, da = angDiff(w0[3], a); q.K = KIT5[M.w]; q.hv = M.heavy; q.ch = M.ch || 0; q.id = who;
     var act = m.k317 && win(m), off = null, P0 = where(M, M.t, rig, []); if (W.m1) { off = [W.m1[12] + W.m1[8] * q.K.base, W.m1[13] + W.m1[9] * q.K.base, W.m1[14] + W.m1[10] * q.K.base]; var c0 = Math.cos(a), s0 = Math.sin(a), b0 = P0[0]; off = [off[0] - (x + b0[0] * c0 + b0[2] * s0), off[1] - (y + b0[1]), off[2] - (z - b0[0] * s0 + b0[2] * c0)]; if (Math.hypot(off[0], off[1], off[2]) > 0.35) off = null; }
     for (var i = 1; i <= N; i++) { var u = i / N, t = q.t + (M.t - q.t) * u, on = act.some(function (w) { return t >= w[0] && t <= w[1]; }); if (!on) { q.cut = 1; continue; } var L = where(M, t, rig, []), yw = w0[3] + da * u, c = Math.cos(yw), s = Math.sin(yw), rx = w0[0] + (x - w0[0]) * u, ry = w0[1] + (y - w0[1]) * u, rz = w0[2] + (z - w0[2]) * u; q.L.push({ p: L.map(function (p) { return [rx + p[0] * c + p[2] * s + (off ? off[0] : 0), ry + p[1] + (off ? off[1] : 0), rz - p[0] * s + p[2] * c + (off ? off[2] : 0)]; }), t: now - (1 - u) * (M.t - q.t), cut: q.cut }); q.cut = 0; } q.t = M.t; q.w0 = [x, y, z, a]; }
   function ribbons() { var now = A.clock === undefined ? G.t : A.clock, mh = null, tex = TL('white'); for (var k in TR) { var q = TR[k], life = q.hv ? 0.20 : 0.15; while (q.L.length && now - q.L[0].t > life) q.L.shift(); if (!q.L.length) { if (now - (q.end || (q.end = now)) > 2) delete TR[k]; continue; } q.end = 0; var C = q.hv ? [1, 0.34, 0.26] : q.K.col, ch = q.ch; if (ch > 0.3) C = [1, 0.50, 0.18]; for (var i = 1; i < q.L.length; i++) { var a = q.L[i - 1], b = q.L[i]; if (b.cut) continue; var ka = Math.max(0, 1 - (now - a.t) / life), kb = Math.max(0, 1 - (now - b.t) / life); ka *= ka; kb *= kb; if (!mh) mh = new R3.Mesh(); for (var j = 0; j + 1 < a.p.length; j += 2) { var f = function (c, v) { return [C[0] * v, C[1] * v, C[2] * v]; }, mid = function (p) { var u = 0.42; return [p[j][0] + (p[j + 1][0] - p[j][0]) * u, p[j][1] + (p[j + 1][1] - p[j][1]) * u, p[j][2] + (p[j + 1][2] - p[j][2]) * u]; }, A0 = mid(a.p), B0 = mid(b.p), c4 = [f(0, 0), f(0, 0), f(0, kb), f(0, ka)]; mh.quad(A0, B0, b.p[j + 1], a.p[j + 1], UV1, tex, c4, [0, 1, 0]); mh.quad(a.p[j + 1], b.p[j + 1], B0, A0, UV1, tex, [c4[3], c4[2], c4[1], c4[0]], [0, 1, 0]); } } } if (mh) R3.draw(mh, ATT, { lit: false, add: 1, alpha: 0.24 }); } /* update 319: fainter (it was 0.42) */
@@ -31287,7 +31291,7 @@ if (window.CH3D && R3.ok) {
 (function () {
   if (!R3.ok || !window.IS319 || !window.GOODS321) return;
   var PI = Math.PI, N = window.N322 = { run: null, solo: null, D: {}, ready: 0 }, K = GOODS321.K, PT = window.PAINT256;
-  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'shrine', 'deep', 'quest', 'bag', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'bike', 'ways', 'ways2', 'net'];
+  N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'shrine', 'deep', 'quest', 'bag', 'legacy2', 'legacy', 'grind', 'stein', 'horror', 'psycho', 'fap', 'spuzz', 'keeper', 'legend', 'horde', 'meat', 'dark', 'defend', 'skeet', 'run', 'hog', 'adv', 'kart', 'battle', 'ball', 'beats', 'willy', 'void', 'over', 'garden', 'city', 'back', 'bike', 'ways', 'ways2', 'net'];
   /* id, its name, its picture, its colour, and where it is (words) */
   var GM = N.GAMES = [
     ['quest', 'The Old Stairs', 'cq', '#ffd23a', "Down the old stairs in the Cum Dungeons"], ['legacy', 'The Family Crypt', 'll', '#e8dcc0', "The family crypt at Blumhead's Castle"],
@@ -31329,7 +31333,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=338';
+  var ST = 0, WAIT = [], V = '?v=339';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
@@ -32172,12 +32176,13 @@ if (window.CH3D && R3.ok) {
   if (!R3.ok || typeof fillChunks !== 'function') return;
   var QG = {}, AIR = new R3.Mesh(), BADN = {}, n = 0, GR = window.GROUND335 = { q: QG, made: 0, healed: 0, failed: 0, ms: 0 };
   function kill(k) { var q = QG[k]; if (!q) return; ['m', 'nat', 'wat'].forEach(function (f) { if (q[f]) q[f].free(); }); delete QG[k]; }
-  function quick(ci, cj) { var t = performance.now(), M0 = new R3.Mesh(), NT = new R3.Mesh(), WT = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, j, q; M0.far317 = 1; AIR.clear(); for (j = cj * CTN; j < Math.min(MH, cj * CTN + CTN); j++) chunkRow(j, ci * CTN, Math.min(MW, ci * CTN + CTN), false, M0, NT, AIR, AIR, WT); for (q = 0; q < 4; q++) roadRibbons(M0, x0 + (q & 1) * CS / 2, z0 + (q >> 1) * CS / 2, CS / 2, false); AIR.clear(); QG[chunkKey(ci, cj)] = { x: x0 + CS / 2, z: z0 + CS / 2, r: 60, m: M0.n ? M0.upload() : null, nat: NT.n ? NT.upload() : null, wat: WT.n ? WT.upload() : null }; GR.made++; GR.ms = Math.max(GR.ms, performance.now() - t); }
+  function* quick(ci, cj) { var M0 = new R3.Mesh(), NT = new R3.Mesh(), WT = new R3.Mesh(), x0 = ci * CS, z0 = cj * CS, j, q; M0.far317 = 1; AIR.clear(); for (j = cj * CTN; j < Math.min(MH, cj * CTN + CTN); j++) chunkRow(j, ci * CTN, Math.min(MW, ci * CTN + CTN), false, M0, NT, AIR, AIR, WT), yield 1; for (q = 0; q < 4; q++) yield roadRibbons(M0, x0 + (q & 1) * CS / 2, z0 + (q >> 1) * CS / 2, CS / 2, false); AIR.clear(); QG[chunkKey(ci, cj)] = { x: x0 + CS / 2, z: z0 + CS / 2, r: 60, m: M0.n ? M0.upload() : null, nat: NT.n ? NT.upload() : null, wat: WT.n ? WT.upload() : null }; GR.made++; }
+  /* update 339: a bit of it a frame, in step with the screen (it was 29 thousandths of a second in one go) */ var QJ = null; function quickly(ci, cj, k) { if (!QJ || QJ.k !== k) QJ = { k: k, g: quick(ci, cj) }; var t = performance.now(), ms = window.FR339 && !window.LOADING317 ? FR339.room(1) : 30, d; do d = QJ.g.next().done; while (!d && performance.now() - t < ms); if (d) QJ = null; GR.ms = Math.max(GR.ms, performance.now() - t); }
   function land(C) { if (C.land335 === undefined) { var c = 0, i, j; for (j = C.cj * CTN; j < Math.min(MH, C.cj * CTN + CTN); j++) for (i = C.ci * CTN; i < Math.min(MW, C.ci * CTN + CTN); i++) if (!isWaterK(KM[j * MW + i])) c++; C.land335 = c; } return C.land335; }
   function sick(C) { return !C || C.m && !C.m.buf || C.nat && !C.nat.buf || !C.m && !C.nat && land(C) > 20; } GR.sick = sick;
   var fc = fillChunks; fillChunks = function (cx, cz, budget, slow) { var r = 0, near = null, nd = 175, ci, cj, k, d, S = window.STASH335, play = G.mode === 'play' && !(budget > 40);
     if (play) { for (cj = Math.max(0, Math.floor((cz - nd) / CS)); cj <= Math.min(CZN - 1, Math.floor((cz + 175) / CS)); cj++) for (ci = Math.max(0, Math.floor((cx - 175) / CS)); ci <= Math.min(CXN - 1, Math.floor((cx + 175) / CS)); ci++) { k = chunkKey(ci, cj); if (CHUNKS[k] || QG[k] || BADN[k] > 900) continue; var f = R3.cam && R3.cam.fwd, X = (ci + 0.5) * CS - cx, Z = (cj + 0.5) * CS - cz; d = Math.hypot(X, Z); if (f && d > 60 && X * f[0] + Z * f[2] < 0) d += 60; if (d < nd) { nd = d; near = [ci, cj, k]; } }
-      if (near) try { quick(near[0], near[1]); } catch (e) { BADN[near[2]] = 1000; if (window.console) console.warn('quick ground', near[2], e); }
+      if (near) try { quickly(near[0], near[1], near[2]); } catch (e) { BADN[near[2]] = 1000; if (window.console) console.warn('quick ground', near[2], e); }
       /* a near one goes first */ if (JOB317 && !S) { var jd = Math.hypot((JOB317.ci + 0.5) * CS - cx, (JOB317.cj + 0.5) * CS - cz); if (jd > 170) { var any = false; for (k in QG) { var q = QG[k]; if (!CHUNKS[k] && Math.hypot(q.x - cx, q.z - cz) < 115) { any = true; break; } } if (any) { window.STASH335 = JOB317; JOB317 = null; } } } else if (S && !JOB317) { JOB317 = CHUNKS[S.k] ? null : S; window.STASH335 = null; } }
     try { r = fc.apply(this, arguments); } catch (e) { var J = JOB317; JOB317 = null; GR.failed++; if (J) { BADN['f' + J.k] = (BADN['f' + J.k] || 0) + 1; if (window.console && BADN['f' + J.k] < 4) console.error('square', J.k, e); if (BADN['f' + J.k] > 5) { var x = QG[J.k]; delete QG[J.k]; CHUNKS[J.k] = { ci: J.ci, cj: J.cj, x: (J.ci + 0.5) * CS, z: (J.cj + 0.5) * CS, r: 60, lamps: [], kp: null, m: x && x.m, nat: x && x.nat, wat: x && x.wat, land335: 0 }; } } r = 1; }
     if (S && window.STASH335 === S && CHUNKS[S.k]) window.STASH335 = null; if ((n = (n + 1) % 20) === 0) { for (k in QG) if (CHUNKS[k] || Math.hypot(QG[k].x - cx, QG[k].z - cz) > 420) kill(k); for (k in CHUNKS) { var C = CHUNKS[k]; if (!C) { delete CHUNKS[k]; continue; } if (sick(C) && (BADN['h' + k] || 0) < 6) { BADN['h' + k] = (BADN['h' + k] || 0) + 1; GR.healed++; try { freeChunk(C); } catch (e) {} delete CHUNKS[k]; } } } return r; };
@@ -32899,5 +32904,60 @@ if (window.CH3D && R3.ok) {
   CL.dbg = function () { return { tool: tool, back: back, off: off, use: use, tgt: tgt, spot: spot, REM: REM, OLD: OLD, frac: G.job && G.job.S && frac(G.job.S) }; }; CL.find = find; CL.build = build;
 })();
 /* ==== c337 end ==== */
+/* ==== c339 begin ==== */
+/* ---------- update 339, smooth.js (his ask: "im still getting a small touch of lag ... it should support up to 120fps") ----------
+   1. The city moves on sixty times a second and always did, but it was also only DRAWN where those sixty steps left it. On a 120Hz screen every other
+      picture was the same one again, and on a 60Hz screen a frame now and then showed no step or two of them: the small touch of lag.
+      Now each picture is drawn between the last two steps, so it moves as often as the screen can show it. (LERP339; the loop is in the kit.)
+   2. Building the streets ahead has one allowance a frame that fits the screen's speed. It used to take up to 30 thousandths in one go when you drove fast.
+   3. KEEP IT SMOOTH: when the graphics chip can't keep up, the picture is made a little less sharp for a while, and sharp again when it can.
+   4. FRAME RATE and SHOW FPS in the display options. ---------- */
+(function () {
+  if (typeof KIT === 'undefined' || !window.R3 || !R3.ok) return;
+  var LS = function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, SS = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  /* ================= 1. between the steps ================= */
+  var POS = ['x', 'y', 'z'], ANG = ['a', 'yaw', 'pit', 'pitch', 'roll', 'yaw2', 'lean', 'rock'], LIN = ['ph', 'wheelA', 'steer', 's', 'd', 'sink', 'h', 'bank', 'rt', 'nS', 'pa', 'sP', 'rho', 'wh'], NF = POS.length + ANG.length + LIN.length, KEYS = POS.concat(ANG, LIN), PI2 = Math.PI * 2;
+  var O = [], PV = new Float64Array(NF * 512), SV0 = new Float64Array(NF * 512), SW = new Float64Array(NF * 512), seen = new Set(), n = 0, on = 0, atP = null, atS = null, good = 0;
+  var L = window.LERP339 = { off: 0, lists: [], n: 0 };
+  function add(o) { if (n >= 512 || !o || seen.has(o)) return; seen.add(o); O[n] = o; for (var i = n * NF, k = 0; k < NF; k++) { var v = o[KEYS[k]]; PV[i + k] = typeof v === 'number' ? v : NaN; } n++; }
+  var SKIP = { B: 1, T: 1, D: 1, L: 1, o: 1, sv: 1, box: 1, back: 1, M: 1, walls: 1 };
+  function scan(R) { for (var k in R) { if (SKIP[k]) continue; var v = R[k]; if (!v || typeof v !== 'object') continue; if (Array.isArray(v)) { var m = v.length; if (!m || m > 160 || typeof v[0] !== 'object' || !v[0]) continue; if ((typeof v[0].x !== 'number' || typeof v[0].z !== 'number') && typeof v[0].s !== 'number') continue; for (var i = 0; i < m; i++) add(v[i]); } else if (typeof v.x === 'number' && typeof v.z === 'number') add(v); } }
+  function can() { return !L.off && P && G.mode === 'play' && !G.cut && !G.ride && !G.spray && !(window.SUB307 && SUB307.ride) && P.state !== 'bus' && !(G.spz && G.spz.phase === 'ride'); }
+  /* before each step: where everything is now */
+  L.pre = function () { n = 0; seen.clear(); good = 0; if (!can()) return; good = 1; add(CAM); atP = CAM.at ? [CAM.at[0], CAM.at[1], CAM.at[2]] : null; add(P); var i, q, cx = CAM.x, cz = CAM.z; if (P.veh) add(P.veh);
+    for (i = 0; i < VEH.length; i++) { q = VEH[i]; if (Math.abs(q.x - cx) < 240 && Math.abs(q.z - cz) < 240) add(q); } for (i = 0; i < PEDS.length; i++) { q = PEDS[i]; if (Math.abs(q.x - cx) < 110 && Math.abs(q.z - cz) < 110) add(q); }
+    if (window.N322 && N322.run) { var R9 = N322.run; scan(R9); add(R9); if (R9.lp339) R9.lp339.forEach(function (l) { l.forEach(add); }); } /* what a game keeps by how far along the road it is (rt, nS, pa) goes with it */ if (G.job) scan(G.job); add(KID); add(DIVE); if (window.DRONES301) DRONES301.forEach(add); if (window.FLY322) FLY322.forEach(add); for (i = 0; i < FX.length && i < 120; i++) if (FX[i].vx !== undefined) add(FX[i]); for (i = 0; i < L.lists.length; i++) { q = L.lists[i](); if (q) q.forEach(add); } L.n = n; };
+  /* before the picture: a is how far it is from the last step but one (0) to the last (1) */
+  L.on = function (a) { on = 0; if (!good || !n || a >= 0.999 || !can()) return; on = 1; var c = O[0], far = Math.hypot(c.x - PV[0], c.y - PV[1], c.z - PV[2]) > 6; if (far) { on = 0; return; }
+    for (var j = 0; j < n; j++) { var o = O[j], i = j * NF, k, v, p, d, mv = true; for (k = 0; k < 3; k++) { v = o[KEYS[k]]; if (typeof v === 'number' && Math.abs(v - PV[i + k]) > 5) { mv = false; break; } }
+      for (k = 0; k < NF; k++) { p = PV[i + k]; SV0[i + k] = NaN; if (!mv || p !== p) continue; v = o[KEYS[k]]; if (typeof v !== 'number' || v === p) continue; d = v - p; if (k >= 3 && k < 3 + ANG.length) { if (d > Math.PI) d -= PI2 * Math.round(d / PI2); else if (d < -Math.PI) d += PI2 * Math.round(-d / PI2); if (Math.abs(d) > 1.2) continue; } else if (k >= 3 && Math.abs(d) > 3) continue; SV0[i + k] = v; SW[i + k] = o[KEYS[k]] = v - d * (1 - a); } }
+    atS = CAM.at; if (atS && atP) { var w = 1 - a; CAM.at = [atS[0] - (atS[0] - atP[0]) * w, atS[1] - (atS[1] - atP[1]) * w, atS[2] - (atS[2] - atP[2]) * w]; } };
+  /* after it: everything back where the step left it (and if drawing moved something, it stays moved) */
+  L.done = function () { if (!on) return; on = 0; for (var j = 0; j < n; j++) { var o = O[j], i = j * NF, k, v; for (k = 0; k < NF; k++) { v = SV0[i + k]; if (v !== v) continue; var w = o[KEYS[k]]; if (w === SW[i + k]) o[KEYS[k]] = v; else if (typeof w === 'number') o[KEYS[k]] = v + (w - SW[i + k]); } } if (atS && atP) CAM.at = atS; };
+
+  /* ================= 2. how long there is ================= */
+  var F = window.FR339 = { hz: 60, ms: 16.7, cap: LS('ccn-fps', 0), show: LS('ccn-showfps', false), smooth: LS('ccn-smooth', true), k: 1, fps: 60 };
+  if ([0, 120, 60, 30].indexOf(F.cap) < 0) F.cap = 0;
+  var D = [], dn = 0, lastT = 0, HZ = [60, 72, 75, 90, 100, 120, 144, 165, 240];
+  /* what the kit's loop tells us: the screen's own clock, every time it ticks */
+  F.tick = function (t) { var d = t - lastT; lastT = t; if (d > 2 && d < 100) { D[dn++ % 90] = d; if (dn % 45 === 0) { var S = D.slice().sort(function (a, b) { return a - b; }), q = S[Math.floor(S.length * 0.2)], h = 1000 / q, b = 60; HZ.forEach(function (z) { if (Math.abs(z - h) < Math.abs(b - h)) b = z; }); F.hz = h < 50 ? 60 : b; var c = F.cap ? Math.min(F.cap, F.hz) : F.hz; F.ms = 1000 / c; } } };
+  /* what there is for building things this frame, in thousandths of a second */
+  F.room = function (near) { var f = Math.min(F.ms, 17) * (F.ms > 11 ? 1 : F.idle ? 1.5 : 0.7); /* on a fast screen the pictures between two steps have the time to spare */ return near ? f * 0.34 : f * 0.16; };
+
+  /* ================= 3. keep it smooth ================= */
+  var STEP = [1, 0.85, 0.72, 0.6], lv = 0, acc = 0, cnt = 0, was = 0, hold = 0, okT = 0, tried = 0;
+  F.drawn = function (d) { /* after each picture: d thousandths since the last one */ if (d > 250) return; acc += d; cnt++; if (acc < 1400) return; var m = acc / cnt; F.fps = Math.round(1000 / m); acc = 0; cnt = 0; hold -= 1.4; if (!F.smooth) { if (lv) { lv = 0; F.k = 1; } return; } if (G.mode !== 'play' || KIT.menuOpen()) { tried = 0; return; }
+    if (tried) { /* did making it softer help? if not, it is not the graphics chip that is busy, so it goes back */ tried = 0; if (m > was * 0.95) { lv--; F.k = STEP[lv]; hold = 30; return; } }
+    if (m > F.ms * 1.22) { okT = 0; if (hold <= 0 && lv < STEP.length - 1) { was = m; lv++; F.k = STEP[lv]; tried = 1; } } else if (m < F.ms * 1.07) { okT += 1.4; if (okT > 12 && lv > 0 && hold <= 0) { lv--; F.k = STEP[lv]; okT = 0; hold = 10; } } else okT = 0; };
+  F.level = function () { return lv; };
+
+  /* ================= 4. the number in the corner ================= */
+  var el = null; setInterval(function () { if (!F.show) { if (el) { el.remove(); el = null; } return; } if (!el) { el = document.createElement('div'); el.id = 'fps339'; el.style.cssText = 'position:absolute;left:50%;top:calc(4px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9;font:700 12px "Archivo Narrow",sans-serif;color:#f1e7d0;background:rgba(18,4,10,.72);padding:2px 8px;border-radius:3px;pointer-events:none'; (document.getElementById('view') || document.body).appendChild(el); } el.textContent = F.fps + ' fps'; }, 500);
+  F.opts = function () { return [
+    { label: 'FRAME RATE', sub: 'Screen goes as fast as your screen can (120 on a 120Hz one). 60 or 30 saves battery.', hso: { k: 'choice', n: 'FRAME RATE', sec: 'DISPLAY', opts: ['SCREEN', '120', '60', '30'], get: function () { return F.cap ? String(F.cap) : 'SCREEN'; }, set: function (v) { F.cap = v === 'SCREEN' ? 0 : +v; SS('ccn-fps', F.cap); } } },
+    { label: 'KEEP IT SMOOTH', sub: 'Makes the picture a little less sharp for a while when the game is struggling.', hso: { k: 'toggle', n: 'KEEP IT SMOOTH', sec: 'DISPLAY', get: function () { return F.smooth; }, set: function (v) { F.smooth = !!v; SS('ccn-smooth', F.smooth); } } },
+    { label: 'SHOW FPS', sub: 'Puts the frame rate at the top of the screen.', hso: { k: 'toggle', n: 'SHOW FPS', sec: 'DISPLAY', get: function () { return F.show; }, set: function (v) { F.show = !!v; SS('ccn-showfps', F.show); } } }]; };
+})();
+/* ==== c339 end ==== */
 </script>
 </body></html>

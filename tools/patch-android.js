@@ -38,6 +38,7 @@ write(path.join(javaDir, 'MainActivity.java'), `package com.hunterseriph.app;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
 import android.os.Message;
@@ -63,6 +64,22 @@ public class MainActivity extends BridgeActivity {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
+        }
+        // update 339: a phone with a fast screen keeps an app at 60 pictures a second unless it asks for more. Same size, up to 120.
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                Display d = getWindowManager().getDefaultDisplay();
+                Display.Mode now = d.getMode(), best = now;
+                for (Display.Mode m : d.getSupportedModes()) {
+                    if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate() && m.getRefreshRate() < 121f) best = m;
+                }
+                if (best.getRefreshRate() > 61f) {
+                    WindowManager.LayoutParams fast = getWindow().getAttributes();
+                    fast.preferredDisplayModeId = best.getModeId();
+                    getWindow().setAttributes(fast);
+                }
+            } catch (Exception e) { /* it stays as it was */ }
         }
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, wi) -> {

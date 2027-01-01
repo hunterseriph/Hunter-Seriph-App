@@ -15,7 +15,7 @@ SETS = [('unit313', 'c313', ['unit313']),
         ('c333', 'c333', ['joint', 'trains']),
         ('c335', 'c335', ['ground', 'plant', 'wheel']),
         ('c336', 'c336', ['mach', 'share', 'cat']),
-        ('c337', 'c337', ['tunnel', 'clean'])]
+        ('c337', 'c337', ['tunnel', 'clean']), ('c339', 'c339', ['smooth'])]
 LAND = [('i319land', 'c319/isles_land.js'), ('i320land', 'c320/land.js'), ('i337land', 'c337/land.js')]
 s = open(F, encoding='utf-8').read()
 def rd(p):
