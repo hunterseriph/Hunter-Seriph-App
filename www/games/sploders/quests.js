@@ -9,9 +9,7 @@
     sew: { n: 'The Cream Sewers', lv: [9, 27], th: 'pipe', s: 'Everything that ever went down the pan', col: '#6fa8a0', tap: 'The Second Tap', need: 'for6' },
     cas: { n: "Cumhead's Castle", lv: [19, 38], th: 'hall', s: 'Nobody has dusted it since he left', col: '#d0303a', tap: 'The Third Tap', need: 'sew6' }
   };
-  S.AREAS = ['for', 'sew', 'cas'];
-  /* the seven that are still bricked up */
-  S.LATER = ['Cum City', 'Ejaculand', 'Cum Dungeons', 'Sperm Isles', 'Crimson Peak', "Blumhead's Castle", 'The Void'];
+  S.AREAS = [];
   S.KINDS = { st: ['Story', 'quill'], si: ['Side jobs', 'note'], hu: ['Hunts', 'skull'], pa: ['Party jobs', 'party'], se: ['Secrets', 'eye'] };
   var Q = {
     for: {
@@ -179,9 +177,10 @@
   };
   /* ================= made into one long list ================= */
   S.Q = []; S.QID = {}; var KO = ['st', 'si', 'hu', 'pa', 'se'];
-  S.AREAS.forEach(function (a) { var A = S.AREA[a], l0 = A.lv[0], l1 = A.lv[1]; KO.forEach(function (k) { Q[a][k].forEach(function (q, j) { var o = q[4] || {}, n = Q[a][k].length, u = n > 1 ? j / (n - 1) : 0, lv = o.lv || Math.round(k === 'st' ? l0 + (l1 - l0) * u : k === 'si' ? l0 + 1 + (l1 - l0) * u * 0.95 : k === 'hu' ? l0 + 5 + (l1 - l0) * u * 1.4 : k === 'pa' ? l0 + 3 + (l1 - l0) * u : l0 + 8 + u * 10);
-    var id = a + (k === 'st' ? '' : k) + (j + 1), m = { id: id, a: a, k: k, j: j, i: S.Q.length, n: q[0], w: q[1], t: q[2], jobs: q[3].split(';').map(function (s) { return s.split(':'); }), o: o, lv: lv, th: o.th || A.th, end: o.end };
+  S.addQ = function (a, Qa) { var A = S.AREA[a], l0 = A.lv[0], l1 = A.lv[1]; if (S.AREAS.indexOf(a) < 0) S.AREAS.push(a); KO.forEach(function (k) { Qa[k].forEach(function (q, j) { var o = q[4] || {}, n = Qa[k].length, u = n > 1 ? j / (n - 1) : 0, lv = o.lv || Math.round(k === 'st' ? l0 + (l1 - l0) * u : k === 'si' ? l0 + 1 + (l1 - l0) * u * 0.95 : k === 'hu' ? l0 + 5 + (l1 - l0) * u * 1.4 : k === 'pa' ? l0 + 3 + (l1 - l0) * u : l0 + 8 + u * 10);
+    var id = a + (k === 'st' ? '' : k) + (j + 1), m = { id: id, a: a, k: k, j: j, i: S.Q.length, n: q[0], w: q[1], t: q[2], jobs: q[3].split(';').map(function (s) { return s.split(':'); }), o: o, lv: Math.min(100, lv), th: o.th || A.th, end: o.end };
     /* when it goes up on the board */
     m.need = k === 'st' ? (j ? a + j : A.need || null) : k === 'si' ? a + Math.max(1, Math.min(12, j + 1)) : k === 'hu' ? a + Math.min(12, 4 + j) : k === 'pa' ? a + Math.min(12, 3 + j * 2) : null; m.rum = k === 'se' ? 1 : 0;
-    S.Q.push(m); S.QID[id] = m; }); }); });
+    S.Q.push(m); S.QID[id] = m; }); }); };
+  ['for', 'sew', 'cas'].forEach(function (a) { S.addQ(a, Q[a]); });
 })();

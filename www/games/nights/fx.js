@@ -88,5 +88,5 @@
   FX3.busy = function () { return L.length + S.length; };
   var df = drawFx; drawFx = function () { var r = df.apply(this, arguments); if (N.run && !N.solo) { try { if (N.run.draw) N.run.draw(); FX3.draw(); if (N.run.last) N.run.last(); } catch (e) { if (!FX3.err) { FX3.err = 1; console.error('nights fx', e); } } } return r; };
   var tk = N.tick; N.tick = function (dt) { var r = tk.apply(this, arguments); if (N.run && !N.solo) FX3.step(dt); return r; };
-  var hd = typeof drawHud === 'function' ? drawHud : null; if (hd) drawHud = function () { if (N.run && N.run.nohud) { if (!N.solo) FX3.words(KIT.ctx); return; } var r = hd.apply(this, arguments); if (N.run && !N.solo) FX3.words(KIT.ctx); return r; };
+  var hd = typeof drawHud === 'function' ? drawHud : null; if (hd) drawHud = function () { if (N.run && N.run.nohud) { if (!N.solo) FX3.words(KIT.ctx); if (N.run.words && N.bigToast) N.bigToast(); return; } var r = hd.apply(this, arguments); if (N.run && !N.solo) FX3.words(KIT.ctx); return r; };
 })();

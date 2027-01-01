@@ -9,7 +9,7 @@
   /* ================= how things grow ================= */
   S.pow = function (l) { return Math.pow(1.055, l - 1); }; S.def = function (l) { return Math.pow(1.045, l - 1); };
   S.foeHp = function (l) { return S.pow(l) * (1 + 0.016 * (l - 1)); }; S.foeD = function (l) { return 0.86 * (1 + 0.012 * (l - 1)) * S.def(l); };
-  S.xpM = function (l) { return 100 * Math.pow(1.06, l - 1); }; S.need = function (l) { return Math.round(S.xpM(l) * (1.4 + l * 0.035 + Math.pow(l / 50, 3))); };
+  S.xpM = function (l) { return 100 * Math.pow(1.06, l - 1); }; S.need = function (l) { return Math.round(S.xpM(l) * (l <= 38 ? 1.4 + l * 0.035 + Math.pow(l / 50, 3) : 3.17 + (l - 38) * 0.03)); }; /* past 38 it stops getting steeper: a story job and a side job each time keeps you level with the board */
   S.CAP = 100;
 
   /* ================= the save ================= */
@@ -57,11 +57,12 @@
   /* ================= how far on ================= */
   S.nDone = function (s) { s = s || S.cur; var n = 0; for (var k in s.done) if (S.QID[k] && s.done[k].n) n++; return n; }; S.rank = function (s) { var n = S.nDone(s), r = 0; S.RANK.forEach(function (q, i) { if (n >= q[0]) r = i; }); return r; };
   S.taps = function (s) { s = s || S.cur; return S.AREAS.filter(function (a) { return s.done[a + 12] && s.done[a + 12].n; }).length; };
+  /* the next bit of the story goes up on the board by itself: in the same place if there is more of it there, or else wherever the path has opened to */ S.nextPin = function (a) { var s = S.cur, L = S.Q.filter(function (k) { return k.k === 'st' && !(s.done[k.id] && s.done[k.id].n) && S.isUp(k) && S.areaUp(k.a); }), n = L.filter(function (k) { return k.a === a; })[0] || L[0] || /* no story left: whatever is nearest to what you can do */ S.Q.filter(function (k) { return !(s.done[k.id] && s.done[k.id].n) && S.isUp(k) && S.areaUp(k.a); }).sort(function (x, y) { return Math.abs(x.lv - s.lv) - Math.abs(y.lv - s.lv); })[0]; if (n) s.pin = n.id; };
   S.pts = function (s) { s = s || S.cur; var n = s.lv - 1 + 1 + S.taps(s) * 2, k; for (k in s.sp) n -= s.sp[k]; return n; };
   S.isUp = function (q, s) { s = s || S.cur; if (s.done[q.id] && s.done[q.id].n) return true; if (q.rum) return s.rum.indexOf(q.id) >= 0; return !q.need || !!(s.done[q.need] && s.done[q.need].n); };
   S.areaUp = function (a, s) { s = s || S.cur; var n = S.AREA[a].need; return !n || !!(s.done[n] && s.done[n].n); };
   S.tierUp = function (a, t, s) { s = s || S.cur; return !t || !!(s.done[a + 12] && s.done[a + 12].b >= t); };
-  S.qlv = function (q, t) { return Math.min(S.CAP, q.lv + S.TIER[t || 0].lv); };
+  S.qlv = function (q, t) { return Math.min(S.CAP, q.lv + S.TIER[t || 0].lv); }; /* there is no level past the last one, so what would have been past it goes into how hard they are */ S.over = function (q, t) { return q.cell || q.yard ? 0 : Math.max(0, q.lv + S.TIER[t || 0].lv - S.CAP); };
   S.mast = function (w, s) { var v = ((s || S.cur).mast || {})[w] || 0, T = [0, 12, 34, 70, 130, 210, 320, 460, 640, 900], i = 9; while (i > 0 && v < T[i]) i--; return i + 1; }; S.mastNext = function (w) { var T = [0, 12, 34, 70, 130, 210, 320, 460, 640, 900], m = S.mast(w), v = S.cur.mast[w] || 0; return m >= 10 ? 1 : (v - T[m - 1]) / (T[m] - T[m - 1]); };
   S.addXp = function (v) { var s = S.cur, up = 0; if (s.lv >= S.CAP) return 0; s.xp += Math.round(v); while (s.lv < S.CAP && s.xp >= S.need(s.lv)) { s.xp -= S.need(s.lv); s.lv++; up++; } if (s.lv >= S.CAP) s.xp = 0; return up; };
   S.petLv = function (s) { s = s || S.cur; var v = s.pet.xp, l = 1; while (l < S.CAP && v >= S.need(l) * 0.7) { v -= S.need(l) * 0.7; l++; } s.pet.l = l; s.pet.k = l >= S.CAP ? 1 : v / (S.need(l) * 0.7); return l; }; S.petAge = function (l) { return l < 8 ? 0 : l < 25 ? 1 : 2; };
@@ -71,16 +72,16 @@
     for (k in s.eq) { if (k === 'w2') continue; it = S.find(s.eq[k], s); if (!it) continue; hp += S.hp(it); it.x.forEach(function (x) { o[x[0]] += x[1]; }); if (it.z) z[it.z] = 1; }
     var T = S.TREE[s.tree]; T.N.forEach(function (n) { var r = s.sp[n[0]] || 0; if (!r || n[4] === 'act') return; var v = n[5] * r; if (n[4] === 'nails') { o.dmg += v; o.hp += v; } else if (n[4] === 'skga') { o.skd += v; o.gad += v; } else if (n[4] === 'demo') { o.skd += v; o.gad += v; o.kegcd += 6 * r; } else if (n[4] === 'heir') { o.skd += v; o.pet += v; } else o[n[4]] += v; if (n[0] === 'wreck') o.part += v * 2; });
     if (s.drink && S.DRINK[s.drink.k]) { var d = S.DRINK[s.drink.k][3]; if (d.leech) o.leech += 3; if (d.take) o.take += 20; if (d.cdr) o.cdr += 25; if (d.dmg) o.dmg += 20; }
-    if (z.bark) o.take += 10; if (S.heart('jizzelle', s) >= 10) o.loads += 10; o.take = Math.min(70, o.take); o.cdr = Math.min(60, o.cdr); o.dodge = Math.min(40, o.dodge); o.leech = Math.min(18, o.leech);
+    if (z.bark) o.take += 10; if (z.aerial) o.petas += 50; if (z.spring) o.rollcd += 1; if (z.duvet) o.lives += 1; if (z.ride) o.run += 8; if (S.heart('jizzelle', s) >= 10) o.loads += 10; o.take = Math.min(70, o.take); o.cdr = Math.min(60, o.cdr); o.dodge = Math.min(40, o.dodge); o.leech = Math.min(18, o.leech);
     o.H = (1 + 0.012 * (s.lv - 1)) * (1 + hp) * (1 + o.hp / 100); o.hpN = Math.round(100 * o.H);
     var w = S.find(s.eq.w, s), w2 = S.find(s.eq.w2, s); o.w = w; o.w2 = w2; o.P = w ? S.power(w) : 26 * 0.6 * S.pow(Math.max(1, s.lv - 4)); o.P2 = w2 ? S.power(w2) : 0; o.dps = Math.round(o.P * (1 + o.dmg / 100) * (1 + o.crit / 100 * o.critx / 100) * (1 + o.as / 100)); return o; };
   /* how ready you are for a job of that level, 0.5 to 1.5 or so */
-  S.ready = function (lv) { var o = S.sum(), a = o.P * (1 + o.dmg / 100) / (26 * S.pow(lv) * 1.12), b = o.H / S.foeD(lv); return Math.sqrt(a * b); };
+  S.ready = function (lv, ov) { var o = S.sum(), a = o.P * (1 + o.dmg / 100) / (26 * S.pow(lv) * 1.12 * (1 + 0.018 * (ov || 0))), b = o.H / (S.foeD(lv) * (1 + 0.010 * (ov || 0))); return Math.sqrt(a * b); };
 
   /* ================= what a job pays ================= */
   var KM = { st: 1, si: 0.85, hu: 1.5, pa: 1.35, se: 1.6 };
   S.payXp = function (q, t) { var l = S.qlv(q, t), d = S.cur.lv - l, k = d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.06) : d < 0 ? 1 + Math.min(0.3, -d * 0.03) : 1; return S.xpM(l) * KM[q.k] * S.TIER[t || 0].xp * k; };
-  S.payLoads = function (q, t) { var l = S.qlv(q, t); return Math.round((70 + 15 * l + 0.22 * l * l) * KM[q.k]); };
+  S.payLoads = function (q, t) { var l = S.qlv(q, t); return Math.round((70 + 15 * l + 0.22 * l * l) * KM[q.k] * (1 + 0.012 * S.over(q, t))); };
   S.price = function (v, who) { return Math.max(1, Math.round(v * (who && S.heart(who) >= 2 ? (who === 'bigwad' ? 0.9 : 1) : 1))); };
   S.pay = function (v) { if (S.cur.loads < v) return false; S.cur.loads -= v; sfx.play('coin'); return true; };
 

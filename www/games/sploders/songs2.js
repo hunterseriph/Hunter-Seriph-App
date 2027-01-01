@@ -1,0 +1,64 @@
+/* ---------- sploders/songs2.js: what is playing, further out ----------
+   Twenty-four more, one for every sort of place. These are written against their own chords: 1 is the lowest note of the chord in reach, 2 the next one up,
+   u and l are a step above or below it in the key. Each has up to eight bars of its own, and the order they come in. ---------- */
+(function () {
+  var G0 = window.music && music.songs; if (!G0) return; var PC = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 }, NM = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+  var KEY = { min: [0, 2, 3, 5, 7, 8, 10], har: [0, 2, 3, 5, 7, 8, 11], maj: [0, 2, 4, 5, 7, 9, 11], phr: [0, 1, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10] };
+  function nm(n) { return NM[n % 12] + (Math.floor(n / 12) - 1); }
+  function chord(c) { var m = /^([A-G][#b]?)(m?)$/.exec(c), r = PC[m[1].toLowerCase()]; return [r, (r + (m[2] ? 3 : 4)) % 12, (r + 7) % 12]; }
+  /* k the key it is in, b the lowest note the tune goes to, q what the bars say, o the order they come in */
+  function write(o) { var kr = PC[o.k[0]], sc = KEY[o.k[1]].map(function (i) { return (i + kr) % 12; }), C = o.chords.split(' '), B = o.q.split('|').map(function (b) { return b.trim().split(/\s+/); }), O = o.o.split(''), out = C.map(function (c, i) { var ch = chord(c), T = [], n; for (n = o.b; n < o.b + 30; n++) if (ch.indexOf(n % 12) >= 0) T.push(n); return B['abcdefgh'.indexOf(O[i % O.length])].map(function (t) { var m = /^(\d)([ul]?)$/.exec(t); if (!m) return t; var v = T[+m[1] - 1], d = m[2] === 'u' ? 1 : m[2] === 'l' ? -1 : 0; if (d) { v += d; while (sc.indexOf(((v % 12) + 12) % 12) < 0) v += d; } return nm(v); }).join(' '); }); return out.join(' | '); }
+  function low(b) { var t = b.trim().split(/\s+/), h = t.length / 2, o = t.map(function () { return '-'; }), l = null, i; for (i = 0; i < t.length; i++) { if (t[i] !== '-') l = t[i]; if (i === 0 || i === h) o[i] = !l || l === '.' ? '.' : l.replace(/\d/, function (d) { return +d - 1; }); } if (o[0] === '.') for (i = 1; i < h; i++) o[i] = '.'; if (o[h] === '.') for (i = h + 1; i < t.length; i++) o[i] = '.'; return o.join(' '); }
+  var L = {
+    /* downtown, in the rain that is not falling */
+    ts_street: { k: ['a', 'min'], b: 67, bpm: 124, beats: 4, vol: 0.82, wet: 0.36, lead: 'pulse', bass: 'drive', acc: 'arp8', drums: 'rock', chords: 'Am Am F G Am C F E Dm Am F G Dm F E E', o: 'abacabadefegefeh', q: '3 - 3 2u 2 - 1 - | 2 - 3 - 4 - 3 - | 4 - 3 - 3l - 2 - | 3 - - - . . 2 3 | 5 - 4u 4 3 - 4 - | 4 - 3 - 2 - - - | 3 4 5 - 4 - 3 - | 4 - - - . . . .' },
+    /* the red street: nobody here is in a hurry */
+    ts_redl: { k: ['g', 'har'], b: 65, bpm: 90, beats: 4, vol: 0.9, wet: 0.44, lead: 'fm', fmbass: 1, bass: 'walk', acc: 'stabs', drums: 'shuffle', chords: 'Gm Gm Cm D Gm Eb Cm D Eb Bb Cm Gm Eb Cm D D', o: 'abacabadefebefgh', q: '3 - - 3u 3 - 2 1 | . . 2 3 4 - - 3 | 3 - 3l - 2 - 1 - | 2 - - - - - . . | 4 - - 3 4 5 - - | 4u 4 3 - 2 - 3 - | 3 - 4 - 5 - 4 3 | 3 - - - . . . .' },
+    /* the last train */
+    ts_subway: { k: ['e', 'min'], b: 66, bpm: 120, beats: 4, vol: 0.8, wet: 0.4, lead: 'pulse', bass: 'pulse16', acc: 'arp16', drums: 'industrial', chords: 'Em Em G D Em C Am B C G Am Em C D B B', o: 'abacabcdefegefgh', q: '1 . 1 2 . 2 1 . | 3 . 3 2 . 2 1 . | 2 - 3 - 4 - - - | 3 - 2 - 1 - - - | 4 - - 3 - - 2 - | 3 - - 4 - - 5 - | 5 . 4 . 3 . 2 . | 2 - - - . . . .' },
+    /* the roofs: mind the gaps */
+    ts_rooftop: { k: ['f#', 'min'], b: 66, bpm: 136, beats: 4, vol: 0.8, wet: 0.42, lead: 'fm', bass: 'gallop', acc: 'arp16', drums: 'fast', chords: 'F#m D A E F#m D Bm C# D E F#m A Bm D C# C#', o: 'abacabcdefegefgh', q: '3 - 2 3 4 - 3 - | 4 - - 3 2 - - - | 3 - 4 - 5 - 4 - | 3 - - - 2 - - - | 5 - 4 5 5u - 5 - | 4 - 3 - 4 - 5 - | 5 4 3 - 4 3 2 - | 3 - - - . . . .' },
+    /* the fair: it has been playing this since Thursday */
+    ts_midway: { k: ['c', 'har'], b: 67, bpm: 172, beats: 3, vol: 0.82, wet: 0.34, lead: 'calliope', bass: 'waltz', acc: 'stabs', drums: 'waltz', chords: 'Cm G Cm G Ab Eb Fm G Cm Bb Ab G Fm Cm G Cm', o: 'abacdeffabacdegh', q: '3 - 3 3l 3 - | 2 - 2 2l 2 - | 4 - 3 - 2 - | 3 4 5 4 3 - | 4 - 3 - 2 - | 3 2 3 4 3 - | 4 3u 3 - 2 - | 2 - - - . .' },
+    /* the big top: bring on the one with the whip */
+    ts_bigtop: { k: ['d', 'maj'], b: 69, bpm: 152, beats: 4, vol: 0.82, wet: 0.3, lead: 'calliope', harm: 1, bass: 'walk', acc: 'stabs', drums: 'rock', chords: 'D A D A G D Em A Bm F# Bm F# G D A A', o: 'abacdbefghghdbef', q: '3 3l 3 3u 3 - 2 - | 2 2l 2 2u 2 - 1 - | 3 - 4 - 5 - 4 - | 4 3u 3 - 4 - 3 - | 3 - 2 - 3 - 4 - | 3 - - - . . 2 3 | 4 - 4 3u 3 - 2 - | 3 - 3 2u 2 - 1 -' },
+    /* the funhouse: whoever wrote this was stood on their head */
+    ts_funhouse: { k: ['a', 'har'], b: 67, bpm: 112, beats: 4, vol: 0.92, wet: 0.5, lead: 'xylo', bass: 'walk', acc: 'arp16', drums: 'shuffle', chords: 'Am Ab Am Ab C B C B F E F E Dm E Am Am', o: 'aabbaabbccddeefh', q: '1 2 3 . 3 2 1 . | 3 2 1 . 1 2 3 . | 4 - 3 4 . 3 2 . | 2 - 3 2 . 3 4 . | 5 4 3 2 3 4 5 - | 3 - 2 - 1 - - - | 1 - - - - - - - | 1 - - - . . . .' },
+    /* the cells */
+    ts_cells: { k: ['d', 'min'], b: 65, bpm: 78, beats: 4, vol: 0.98, wet: 0.66, lead: 'soft', bass: 'drone', acc: 'bell', drums: 'slow', chords: 'Dm Dm Bb A Dm F Gm A Bb F Gm Dm Bb Gm A A', o: 'abcdabcdefegefgh', q: '3 - - - 2 - - - | 1 - - - . . 2 - | 3 - - 3u 3 - 2 - | 2 - - - - - . . | 4 - - - 3 - 4 - | 3 - - - 2 - - - | 3 - 2 - 2l - 2 - | 1 - - - . . . .' },
+    /* the vats: it has been on a low heat for years */
+    ts_vats: { k: ['f', 'har'], b: 65, bpm: 104, beats: 4, vol: 0.86, wet: 0.5, lead: 'fm', fmbass: 1, bass: 'pulse16', acc: 'bell', drums: 'industrial', chords: 'Fm Db Fm Db Ab Eb C C Bbm Fm Db C Bbm Db C C', o: 'abababcdefefeggh', q: '1 - 2 - 3 - 3u 3 | 3 - 2 - 1 - - - | 3 - 3l 3 4 - 3 - | 2 - - - . . . . | 4 - 3 - 2 - 3 - | 3 - - 4 - - 3 - | 4 - 4u 4 3 - 2 - | 2 - - - . . . .' },
+    /* the pit: all together now, those of you with hands */
+    ts_bones: { k: ['a', 'har'], b: 67, bpm: 128, beats: 4, vol: 0.95, wet: 0.48, lead: 'xylo', bass: 'walk', acc: 'stabs', drums: 'tribal', chords: 'Am Am E E Am Dm E Am F C Dm Am F Dm E E', o: 'abcdabcdefegefgh', q: '1 1 2 1 3 - 2 - | 1 1 2 1 4 - 3 - | 3 3 2 3 1 - 2 - | 2 - - - . . . . | 4 4 3 4 5 - 4 - | 4 4 3 4 2 - 3 - | 5 4 3 2 3 - 1 - | 3 - 2 - 1 - . .' },
+    /* the ossuary: a dance for people who have stopped */
+    ts_ossu: { k: ['b', 'har'], b: 66, bpm: 96, beats: 3, vol: 0.92, wet: 0.72, lead: 'organlead', bass: 'waltz', acc: 'bell', drums: 'waltz', chords: 'Bm F# Bm A G D Em F# G A D Bm Em G F# F#', o: 'abacdbefdedbdcfh', q: '3 - - 2 1 - | 2 - - - - - | 3 - 4 - 3 - | 4 - - 3 2 - | 3 - 2 - 1 - | 2 - 2l - 2 - | 1 - - - - - | 2 - - - . .' },
+    /* the beach: this is what they play when you drown */
+    ts_beach: { k: ['g', 'maj'], b: 67, bpm: 110, beats: 4, vol: 0.95, wet: 0.42, lead: 'xylo', bass: 'walk', acc: 'arp8', drums: 'tribal', chords: 'G G C D G Em C D C G Am D C D G D', o: 'abacabadefegefah', q: '3 . 3 2 . 3 4 - | 3 . 2 1 . 2 3 - | 4 - 3u 3 2 - 3 - | 3 - - - . . 2 - | 5 . 4 3 . 4 5 - | 4 . 3 2 . 3 4 - | 3 - 4 - 3 - 2 - | 2 - - - . . . .' },
+    /* the jungle: something is keeping time and it is not you */
+    ts_jungle: { k: ['e', 'phr'], b: 66, bpm: 122, beats: 4, vol: 0.82, wet: 0.46, lead: 'pulse', bass: 'drive', acc: 'arp8', drums: 'tribal', chords: 'Em F Em F G F Em B Am Em F G Am F B B', o: 'abacdbefghghdbef', q: '1 1 . 1 2 - 1 - | 2 2 . 2 3 - 2 - | 3 - 2 - 1 - - - | 4 - 3u 3 2 - 3 - | 3 - 2 3 1 - 2 - | 2 - - - . . . . | 4 . 4 3 . 3 2 - | 3 . 3 4 . 4 5 -' },
+    /* the Wet Dream: everybody on board knew the words once */
+    ts_wreck: { k: ['d', 'min'], b: 65, bpm: 134, beats: 3, vol: 0.86, wet: 0.46, lead: 'organlead', bass: 'waltz', acc: 'stabs', drums: 'waltz', chords: 'Dm C Dm Am F C Bb A F C Gm Dm Bb Gm A Dm', o: 'abacabdeffgcdgeh', q: '3 - 3 2 1 - | 2 - 2 1 2 - | 1 - - - . . | 4 - 3 - 2 - | 2 - - 3 2 - | 5 - 5 4 3 - | 4 - 4 3 2 - | 1 - - - . .' },
+    /* the peak: nearly there */
+    ts_snow: { k: ['c#', 'min'], b: 68, bpm: 76, beats: 4, vol: 0.98, wet: 0.74, lead: 'soft', bass: 'drone', acc: 'arp8', drums: 'slow', chords: 'C#m A E B C#m G#m A B F#m C#m A E F#m A G# G#', o: 'abcdabceffgcfgdh', q: '1 - - - 3 - - - | 2 - - 3 4 - - - | 3 - - - 2 - 3 - | 2 - - - - - . . | 3 - - 4 5 - - - | 4 - - - 5 - 4 - | 4 - 3 - 2 - 3 - | 3 - - - . . . .' },
+    /* the ice: it sings if you leave it alone */
+    ts_icec: { k: ['a#', 'har'], b: 65, bpm: 96, beats: 4, vol: 0.95, wet: 0.78, lead: 'xylo', bass: 'drone', acc: 'arp16', drums: 'slow', chords: 'Bbm Gb Db Ab Bbm F Gb F Gb Db Ebm Bbm Gb Ebm F F', o: 'abacdbefgagadbeh', q: '5 - 4 - 3 - - - | 4 - 3 - 2 - - - | 3 - 4 - 5 - - - | 5 - - 4 3 - 2 - | 3 - 2 - 1 - 2 - | 2 - - - . . . . | 1 2 3 - 4 5 4 - | 3 - - - . . . .' },
+    /* the keep: she would like the next one, if you still have a pulse */
+    ts_redk: { k: ['g', 'har'], b: 67, bpm: 116, beats: 3, vol: 0.9, wet: 0.6, lead: 'organlead', harm: 1, bass: 'waltz', acc: 'organ', drums: 'waltz', chords: 'Gm D Gm F Eb Bb Cm D Eb F Bb Gm Cm Eb D D', o: 'abacdebfgggadebh', q: '3 - 4 - 3 - | 2 - 2l - 2 - | 4 - 3 - 2 - | 3 - - 4 3 - | 4 - 3u 3 2 - | 2 - - - . . | 3 - 4 - 5 - | 2 - - - . .' },
+    /* his hall: he has had it played every day and nobody has clapped */
+    ts_bhall: { k: ['c', 'har'], b: 67, bpm: 118, beats: 4, vol: 0.85, wet: 0.46, lead: 'organlead', harm: 1, bass: 'drive', acc: 'organ', drums: 'rock', chords: 'Cm Ab Fm G Cm Eb Ab G Ab Bb Cm Eb Fm Ab G G', o: 'abcdabcdefegefgh', q: '3 - - 2 1 - 3 - | 4 - 3 - 2 - 1 - | 3 - 3u 3 2 - 3 - | 2 - - - 3 - 2 - | 3 - 4 - 5 - - - | 4 - 5 - 5u 5 4 - | 5 - 4 - 3 - 2 - | 2 - - - . . . .' },
+    /* the labs */
+    ts_blab: { k: ['d', 'har'], b: 65, bpm: 134, beats: 4, vol: 0.8, wet: 0.3, lead: 'pulse', bass: 'pulse16', acc: 'arp16', drums: 'industrial', chords: 'Dm Bb Dm Bb Gm Eb A A Bb C Dm F Gm Eb A A', o: 'ababcdefggagcdeh', q: '1 2 3 2 1 2 3 4 | 4 3 2 3 4 3 2 1 | 3 . 3 . 4 . 3 . | 4 - 3 - 2 - - - | 3 - 3l - 3 - 2 - | 2 - - - . . . . | 3 4 5 4 3 4 5 - | 1 - - - . . . .' },
+    /* the gardens, after dark */
+    ts_bgard: { k: ['a', 'min'], b: 67, bpm: 100, beats: 4, vol: 0.92, wet: 0.62, lead: 'soft', bass: 'walk', acc: 'bell', drums: 'shuffle', chords: 'Am F C G Am F Dm E F G Am C Dm F E E', o: 'abcdabcefgagfbeh', q: '3 - 2 - 1 - 2 - | 3 - - 4 3 - 2 - | 4 - 3 - 2 - 3 - | 2 - - - . . 3 - | 3 - 3l - 2 - - - | 4 - - 3 4 - 5 - | 5 - 4 - 3 - 4 - | 2 - - - . . . .' },
+    /* under his bed */
+    ts_blair: { k: ['e', 'har'], b: 64, bpm: 92, beats: 4, vol: 0.92, wet: 0.56, lead: 'fm', fmbass: 1, bass: 'drone', acc: 'bell', drums: 'tribal', chords: 'Em C Em C Am F B B C B C B Am C B B', o: 'abacdbefgegedbfh', q: '1 - 1 - 2 - - 1 | 3 - 3 - 2 - - 3 | 1 - - - . . 3 - | 4 - 3 - 3l - 3 - | 2 - 2l - 2 - - - | 2 - - - . . . . | 3 - 4 - 4u 4 3 - | 2 - - - . . . .' },
+    /* nothing, and plenty of it */
+    ts_brink: { k: ['f#', 'har'], b: 66, bpm: 84, beats: 4, vol: 0.98, wet: 0.8, lead: 'soft', bass: 'drone', acc: 'arp16', drums: 'slow', chords: 'F#m E D C# F#m A Bm C# D A Bm F#m D Bm C# C#', o: 'abcdabceffgafgeh', q: '3 - - - 4 - 5 - | 4 - - - 3 - 2 - | 3 - - 4 3 - 2 - | 3 - - - - - . . | 2 - - - 3 - 2 - | 5 - - - 4 - 3 - | 4 - 5 - 5u - 5 - | 2 - - - . . . .' },
+    /* the headache: right behind the eyes */
+    ts_sore: { k: ['c', 'phr'], b: 67, bpm: 122, beats: 4, vol: 0.82, wet: 0.28, lead: 'fm', harm: 1, fmbass: 1, bass: 'pulse16', acc: 'stabs', drums: 'industrial', chords: 'Cm Cm Db Db Cm Cm Db Bb Fm Fm Db Db Cm Db Bb Cm', o: 'aabbaacdeebbacdh', q: '1 . 1 . 1 2 1 . | 2 . 2 . 2 3 2 . | 3 - 2 - 2l - 2 - | 2 - - - 1 - - - | 4 . 4 . 4 3 4 . | 1 - - - . . . . | 1 - - - . . . . | 1 - - - . . . .' }
+  };
+  for (var k in L) { var q = L[k], m = write(q); q.mel = m + ' | ' + m.split('|').map(low).join(' | '); q.chords += ' ' + q.chords; delete q.q; delete q.o; delete q.b; delete q.k; G0[k] = q; }
+  /* the other tavern: it is the song from ours, and it is going the wrong way */
+  var t = G0.tavern340; if (t) { var EV = [], n = t.beats * 2, mel; t.mel.split('|').slice(0, 16).forEach(function (b) { b.trim().split(/\s+/).forEach(function (x) { if (x === '-' && EV.length) EV[EV.length - 1][1]++; else EV.push([x === '-' ? '.' : x, 1]); }); }); EV.reverse(); mel = []; EV.forEach(function (e) { for (var i = 0; i < e[1]; i++) mel.push(e[0] === '.' ? '.' : i === 0 || mel.length % n === 0 ? e[0] : '-'); }); var bars = []; for (var i = 0; i < mel.length; i += n) bars.push(mel.slice(i, i + n).join(' ')); var ch = t.chords.split(' ').slice(0, 16).reverse();
+    G0.ts_wrong = { bpm: 116, beats: 3, vol: 0.86, wet: 0.7, lead: 'organlead', bass: 'waltz', acc: 'bell', drums: 'waltz', chords: ch.concat(ch).join(' '), mel: bars.join(' | ') + ' | ' + bars.map(low).join(' | ') }; }
+})();
