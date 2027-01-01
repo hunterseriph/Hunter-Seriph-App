@@ -38,10 +38,11 @@
   F.room = function (near) { var f = Math.min(F.ms, 17) * (F.ms > 11 ? 1 : F.idle ? 1.5 : 0.7); /* on a fast screen the pictures between two steps have the time to spare */ return near ? f * 0.34 : f * 0.16; };
 
   /* ================= 3. keep it smooth ================= */
-  var STEP = [1, 0.85, 0.72, 0.6], lv = 0, acc = 0, cnt = 0, was = 0, hold = 0, okT = 0, tried = 0;
+  /* update 343: it chased the speed of the screen, so on a 120 or 144Hz one it went soft at a perfectly good 90 pictures a second and stayed there. Now it only steps in under fifty, and never below the sharpness the game always had (see lines() in R3) */
+  var STEP = [1, 0.86, 0.74], lv = 0, acc = 0, cnt = 0, was = 0, hold = 0, okT = 0, tried = 0;
   F.drawn = function (d) { /* after each picture: d thousandths since the last one */ if (d > 250) return; acc += d; cnt++; if (acc < 1400) return; var m = acc / cnt; F.fps = Math.round(1000 / m); acc = 0; cnt = 0; hold -= 1.4; if (!F.smooth) { if (lv) { lv = 0; F.k = 1; } return; } if (G.mode !== 'play' || KIT.menuOpen()) { tried = 0; return; }
     if (tried) { /* did making it softer help? if not, it is not the graphics chip that is busy, so it goes back */ tried = 0; if (m > was * 0.95) { lv--; F.k = STEP[lv]; hold = 30; return; } }
-    if (m > F.ms * 1.22) { okT = 0; if (hold <= 0 && lv < STEP.length - 1) { was = m; lv++; F.k = STEP[lv]; tried = 1; } } else if (m < F.ms * 1.07) { okT += 1.4; if (okT > 12 && lv > 0 && hold <= 0) { lv--; F.k = STEP[lv]; okT = 0; hold = 10; } } else okT = 0; };
+    var T = Math.max(F.ms, 16.7); if (m > T * 1.22) { okT = 0; if (hold <= 0 && lv < STEP.length - 1) { was = m; lv++; F.k = STEP[lv]; tried = 1; } } else if (m < T * 1.1) { okT += 1.4; if (okT > 6 && lv > 0 && hold <= 0) { lv--; F.k = STEP[lv]; okT = 0; hold = 10; } } else okT = 0; };
   F.level = function () { return lv; };
 
   /* ================= 4. the number in the corner ================= */

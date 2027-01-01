@@ -834,7 +834,7 @@ var GLW = 400, GLH = 225;
 var GLRES = '2', GLAUTO = true; try { var _gs = localStorage.getItem('hs-gl'); if (_gs) { GLRES = _gs; GLAUTO = false; } } catch (e) {}
 /* nobody has picked a resolution: start SHARP (it looked too basic at 225p) and drop to PS1 by itself if this device can't keep up */
 var _glT = 0, _glN = 0, _glSlow = 0;
-function glAuto() { if (!GLAUTO) return; var now = (window.performance || Date).now(); if (_glT) { var d = now - _glT; if (d < 250) { _glN++; if (d > 30) _glSlow++; if (_glN >= 150) { if (_glSlow > 80) { GLRES = '1'; GLAUTO = false; } _glN = 0; _glSlow = 0; } } } _glT = now; }
+function glAuto() { if (!GLAUTO) return; var now = (window.performance || Date).now(); if (_glT) { var d = now - _glT; if (d < 250) { _glN++; if (d > 30) _glSlow++; if (_glN >= 150) { /* update 343: one bad five seconds used to drop it to 225 lines until you closed the game. That is only ever your own choice now */ _glN = 0; _glSlow = 0; } } } _glT = now; }
 var GLRESNAME = { '1': 'PS1 (225p)', '2': 'SHARP (450p)', '3': 'SHARPER (675p)', native: 'FULL (SCREEN)' }, GLRESORDER = ['1', '2', '3', 'native'];
 var NL = 8; // lamps lighting the picture at once
 var FLATS317 = null, KEEPF317 = 0; // update 317: the room's shapes as they are drawn, for sitting down on
@@ -1128,7 +1128,7 @@ var R3 = (function () {
       gl.uniform1f(U.uTime, o.t); gl.uniform1f(U.uHue, o.hue || 0); gl.uniform1f(U.uMeat, o.meat || 0); gl.uniform1f(U.uNeg, o.neg || 0); warpNow = o.warp || 0;
       var wt = window.WET332; gl.uniform1f(U.uWet, wt && wt.live ? wt.k : 0); if (wt && wt.live && wt.k > 0.01) { gl.uniform1f(U.uRnT, wt.has ? wt.rain : -1); if (wt.has) gl.uniformMatrix4fv(U.uPV, false, wt.pv); }
     }
-    function lines() { var q = lines0(), F9 = window.FR339; return F9 && F9.k < 1 && q > 300 ? Math.round(q * F9.k / 2) * 2 : q; } function lines0() { if (GLRES === 'native') { var r = cv.getBoundingClientRect(); return Math.max(225, Math.min(1440, Math.round((Math.min(r.height, r.width) || 225) * (window.devicePixelRatio || 1)))); } return 225 * (+GLRES || 1); } // the short side
+    function lines() { var q = lines0(), F9 = window.FR339; var v = F9 && F9.k < 1 && q > 450 ? Math.max(450, Math.round(q * F9.k / 2) * 2) : q; if ((v < q) !== soft) { soft = v < q; cv.style.imageRendering = soft ? 'auto' : 'pixelated'; if (!soft) cv.style.imageRendering = 'crisp-edges'; } return v; } var soft = false; function lines0() { if (GLRES === 'native') { var r = cv.getBoundingClientRect(); return Math.max(225, Math.min(1440, Math.round((Math.min(r.height, r.width) || 225) * (window.devicePixelRatio || 1)))); } return 225 * (+GLRES || 1); } // the short side
     function setRes(v) { GLRES = v; GLAUTO = false; try { localStorage.setItem('hs-gl', v); } catch (e) {} }
     function resItem(back) { return { label: '3D RESOLUTION: ' + GLRESNAME[GLRES], fn: function () { setRes(GLRESORDER[(GLRESORDER.indexOf(GLRES) + 1) % GLRESORDER.length]); if (back) back(); } }; }
     function begin(clear) { glAuto(); var sd = lines(), up = KIT.W < KIT.H, hh = up ? Math.round(sd * KIT.H / KIT.W) : sd, ww = up ? sd : Math.round(sd * KIT.W / KIT.H); if (ww !== GLW || hh !== GLH) { GLW = ww; GLH = hh; cv.width = GLW; cv.height = GLH; } gl.viewport(0, 0, GLW, GLH); gl.colorMask(true, true, true, true); gl.clearColor(clear[0], clear[1], clear[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.colorMask(true, true, true, false); }
@@ -25673,7 +25673,7 @@ window.SCENE314 = {
 
   /* ---- fetching the rest ---- */
   var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'hard', 'fight', 'snd', 'room', 'club', 'net', 'arms', 'who', 'mate'], ST = 0, WAIT = [];
-  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=342'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
+  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=343'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
   /* you cannot walk through the arch until what is behind it has been fetched */
   var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); if (id === 'jessiah' && G.interior && !G.interior.home) I315.load(function (C) { if (I315.on()) C.enter(); }); return r; }; }
@@ -31341,7 +31341,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=342';
+  var ST = 0, WAIT = [], V = '?v=343';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
@@ -32953,10 +32953,11 @@ if (window.CH3D && R3.ok) {
   F.room = function (near) { var f = Math.min(F.ms, 17) * (F.ms > 11 ? 1 : F.idle ? 1.5 : 0.7); /* on a fast screen the pictures between two steps have the time to spare */ return near ? f * 0.34 : f * 0.16; };
 
   /* ================= 3. keep it smooth ================= */
-  var STEP = [1, 0.85, 0.72, 0.6], lv = 0, acc = 0, cnt = 0, was = 0, hold = 0, okT = 0, tried = 0;
+  /* update 343: it chased the speed of the screen, so on a 120 or 144Hz one it went soft at a perfectly good 90 pictures a second and stayed there. Now it only steps in under fifty, and never below the sharpness the game always had (see lines() in R3) */
+  var STEP = [1, 0.86, 0.74], lv = 0, acc = 0, cnt = 0, was = 0, hold = 0, okT = 0, tried = 0;
   F.drawn = function (d) { /* after each picture: d thousandths since the last one */ if (d > 250) return; acc += d; cnt++; if (acc < 1400) return; var m = acc / cnt; F.fps = Math.round(1000 / m); acc = 0; cnt = 0; hold -= 1.4; if (!F.smooth) { if (lv) { lv = 0; F.k = 1; } return; } if (G.mode !== 'play' || KIT.menuOpen()) { tried = 0; return; }
     if (tried) { /* did making it softer help? if not, it is not the graphics chip that is busy, so it goes back */ tried = 0; if (m > was * 0.95) { lv--; F.k = STEP[lv]; hold = 30; return; } }
-    if (m > F.ms * 1.22) { okT = 0; if (hold <= 0 && lv < STEP.length - 1) { was = m; lv++; F.k = STEP[lv]; tried = 1; } } else if (m < F.ms * 1.07) { okT += 1.4; if (okT > 12 && lv > 0 && hold <= 0) { lv--; F.k = STEP[lv]; okT = 0; hold = 10; } } else okT = 0; };
+    var T = Math.max(F.ms, 16.7); if (m > T * 1.22) { okT = 0; if (hold <= 0 && lv < STEP.length - 1) { was = m; lv++; F.k = STEP[lv]; tried = 1; } } else if (m < T * 1.1) { okT += 1.4; if (okT > 6 && lv > 0 && hold <= 0) { lv--; F.k = STEP[lv]; okT = 0; hold = 10; } } else okT = 0; };
   F.level = function () { return lv; };
 
   /* ================= 4. the number in the corner ================= */
@@ -33204,7 +33205,7 @@ window.SHP340 = {"G":{"B":{"p":[170,700,292,767,320,752,360,708,378,672,380,487,
    quests, its own save (ts-save). window.SPLMODE is set before the city's own save is read, and while it is on nothing of the city's is read or written. ---------- */
 (function () {
   if (!window.SPLMODE || !window.N322) return;
-  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=342', el, bar, n = 0, all;
+  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=343', el, bar, n = 0, all;
   N.BY.splhub = { id: 'splhub', n: 'Beebs Tavern', k: '#b58cff' }; N.BY.spl = { id: 'spl', n: 'Tavern Sploders', k: '#e9a23b' }; N.count.splhub = 1; N.count.spl = 420;
   /* only what it needs */ N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'quest', 'net'];
   S.FILES = ['quests', 'quests2', 'data', 'data2', 'core', 'arms2', 'ui', 'gear', 'hub', 'skills', 'places', 'places2', 'places3', 'beasts', 'beasts2', 'run', 'jobs', 'jobs2', 'hunt', 'hunt2', 'club', 'trophy', 'tap', 'party', 'songs', 'songs2', 'start', 'style'];
