@@ -38,7 +38,7 @@ def brow_lines(h):
     with p:
         p.ball(at(.040, .458, -.014), V(.040, .011, .017) * k, rot(0, 0, 14), k=.020); p.ball(at(.046, .416, -.012), V(.036, .013, .018) * k, rot(0, 0, 12), k=.022); p.ball(at(.0065, .392, -.010), V(.008, .026, .012) * k, k=.010)
 def make():
-    h = Human('beeb', skin=SK, hs=1.95, fat=.34, arm=1.17, sh=.405, hip=.190)
+    h = Human('beeb', skin=SK, hs=1.95, fat=.34, arm=1.34, sh=.452, hip=.206)
     f = h.face(w=1.03, long=1.04, jaw=1.16, chin=1.05, cheek=1.06, brow=1.5, eye=(.095, .290, .0565), op=(21, 20), roll=6.5, lashc='#4a3024', iris='#587482', nose=(1.12, 1.25, -.1), nosew=1.28, lips=(.75, 1.05), lipc='#c9766c', smile=.05, blush=.75, age=.55, bags=.42, ear=0, neck=1.34)
     f.o.update(rough=.44, coat=.14); P = h.P; k = h.hk
     with f:
@@ -60,9 +60,11 @@ def make():
             b.lock([a, m, e], [.022 * k, .020 * k, .0030], up=lambda q_, u=u: u, flat=(1.15, .6), n=10, lines=2.8, bone='jaw', k=.010, kc=.010, col=(c_, tone(c_, -.28)))
     headset(h)
     # a black T-shirt, washed a hundred times, over a big chest and a landlord's belly
+    import clothes; M0 = clothes.TOPM; clothes.TOPM = {n: (c, V(r) * V(*w)) for (n, (c, r)), w in zip(M0.items(), ((1.10, 1, 1.06), (1.17, 1, 1.08), (1.23, 1.02, 1.12)) if list(M0)[0] == 'hips' else ((1.23, 1.02, 1.12), (1.17, 1, 1.08), (1.10, 1, 1.06)))}
     t = top(h, '#1d1c21', sleeve=.43, hem=1.08, loose=1.25, belly=.18, neck='crew', wv='cotton', twin=False, fold=.80, r=.95, tris=4600); z = hit(t, V(0, 1.74, .9), -Zf, 1.1)[0]; t.decal(shirt(768), V(0, 1.690, z[2]), None, .60, .60, .24, wear=.08)
     zb = hit(t, V(0, 1.84, -.9), Zf, 1.1)[0]; t.decal(back(768), V(0, 1.725, zb[2]), np.diag([-1., 1., -1.]), .66, .66, .24, wear=.08)
-    h.arms(frm=.36, r=1.0); h.hands(); trousers(h, '#23262f', wv='denim', fit=1.22, part='legs', stitch='#4a4e5a')
+    clothes.TOPM = M0
+    h.arms(frm=.36, r=1.13); h.hands(); trousers(h, '#23262f', wv='denim', fit=1.22, part='legs', stitch='#4a4e5a')
     shoes(h, '#17161a', '#0c0b0e', 'boot', lace='#4a4650', big=1.16); return h
 def back(n=768):
     """the back of his shirt, which is what you look at when you play as him: the raven big, and BEEB over it"""
