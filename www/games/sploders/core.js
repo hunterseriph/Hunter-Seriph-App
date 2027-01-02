@@ -72,6 +72,7 @@
     for (k in s.eq) { if (k === 'w2') continue; it = S.find(s.eq[k], s); if (!it) continue; hp += S.hp(it); it.x.forEach(function (x) { o[x[0]] += x[1]; }); if (it.z) z[it.z] = 1; }
     var T = S.TREE[s.tree]; T.N.forEach(function (n) { var r = s.sp[n[0]] || 0; if (!r || n[4] === 'act') return; var v = n[5] * r; if (n[4] === 'nails') { o.dmg += v; o.hp += v; } else if (n[4] === 'skga') { o.skd += v; o.gad += v; } else if (n[4] === 'demo') { o.skd += v; o.gad += v; o.kegcd += 6 * r; } else if (n[4] === 'heir') { o.skd += v; o.pet += v; } else o[n[4]] += v; if (n[0] === 'wreck') o.part += v * 2; });
     if (s.drink && S.DRINK[s.drink.k]) { var d = S.DRINK[s.drink.k][3]; if (d.leech) o.leech += 3; if (d.take) o.take += 20; if (d.cdr) o.cdr += 25; if (d.dmg) o.dmg += 20; }
+    var sk9 = S.smokeO && S.smokeO(s); if (sk9) for (k in sk9) o[k] = (o[k] || 0) + sk9[k];
     if (z.bark) o.take += 10; if (z.aerial) o.petas += 50; if (z.spring) o.rollcd += 1; if (z.duvet) o.lives += 1; if (z.ride) o.run += 8; if (S.heart('jizzelle', s) >= 10) o.loads += 10; o.take = Math.min(70, o.take); o.cdr = Math.min(60, o.cdr); o.dodge = Math.min(40, o.dodge); o.leech = Math.min(18, o.leech);
     o.H = (1 + 0.012 * (s.lv - 1)) * (1 + hp) * (1 + o.hp / 100); o.hpN = Math.round(100 * o.H);
     var w = S.find(s.eq.w, s), w2 = S.find(s.eq.w2, s); o.w = w; o.w2 = w2; o.P = w ? S.power(w) : 26 * 0.6 * S.pow(Math.max(1, s.lv - 4)); o.P2 = w2 ? S.power(w2) : 0; o.dps = Math.round(o.P * (1 + o.dmg / 100) * (1 + o.crit / 100 * o.critx / 100) * (1 + o.as / 100)); return o; };
@@ -80,8 +81,8 @@
 
   /* ================= what a job pays ================= */
   var KM = { st: 1, si: 0.85, hu: 1.5, pa: 1.35, se: 1.6 };
-  S.payXp = function (q, t) { var l = S.qlv(q, t), d = S.cur.lv - l, k = d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.06) : d < 0 ? 1 + Math.min(0.3, -d * 0.03) : 1; return S.xpM(l) * KM[q.k] * S.TIER[t || 0].xp * k; };
-  S.payLoads = function (q, t) { var l = S.qlv(q, t); return Math.round((70 + 15 * l + 0.22 * l * l) * KM[q.k] * (1 + 0.012 * S.over(q, t))); };
+  S.payXp = function (q, t) { var l = S.qlv(q, t), d = S.cur.lv - l, k = d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.06) : d < 0 ? 1 + Math.min(0.3, -d * 0.03) : 1; return S.xpM(l) * 1.5 * KM[q.k] * S.TIER[t || 0].xp * k; };
+  S.payLoads = function (q, t) { var l = S.qlv(q, t); return Math.round((70 + 15 * l + 0.22 * l * l) * 1.6 * KM[q.k] * (1 + 0.012 * S.over(q, t))); };
   S.price = function (v, who) { return Math.max(1, Math.round(v * (who && S.heart(who) >= 2 ? (who === 'bigwad' ? 0.9 : 1) : 1))); };
   S.pay = function (v) { if (S.cur.loads < v) return false; S.cur.loads -= v; sfx.play('coin'); return true; };
 

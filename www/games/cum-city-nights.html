@@ -25673,7 +25673,7 @@ window.SCENE314 = {
 
   /* ---- fetching the rest ---- */
   var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'hard', 'fight', 'snd', 'room', 'club', 'net', 'arms', 'who', 'mate'], ST = 0, WAIT = [];
-  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=343'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
+  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=344'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
   /* you cannot walk through the arch until what is behind it has been fetched */
   var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); if (id === 'jessiah' && G.interior && !G.interior.home) I315.load(function (C) { if (I315.on()) C.enter(); }); return r; }; }
@@ -31341,7 +31341,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=343';
+  var ST = 0, WAIT = [], V = '?v=344';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
@@ -33205,10 +33205,10 @@ window.SHP340 = {"G":{"B":{"p":[170,700,292,767,320,752,360,708,378,672,380,487,
    quests, its own save (ts-save). window.SPLMODE is set before the city's own save is read, and while it is on nothing of the city's is read or written. ---------- */
 (function () {
   if (!window.SPLMODE || !window.N322) return;
-  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=343', el, bar, n = 0, all;
+  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=344', el, bar, n = 0, all;
   N.BY.splhub = { id: 'splhub', n: 'Beebs Tavern', k: '#b58cff' }; N.BY.spl = { id: 'spl', n: 'Tavern Sploders', k: '#e9a23b' }; N.count.splhub = 1; N.count.spl = 420;
   /* only what it needs */ N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'quest', 'net'];
-  S.FILES = ['quests', 'quests2', 'data', 'data2', 'core', 'arms2', 'ui', 'gear', 'hub', 'skills', 'places', 'places2', 'places3', 'beasts', 'beasts2', 'run', 'jobs', 'jobs2', 'hunt', 'hunt2', 'club', 'trophy', 'tap', 'party', 'songs', 'songs2', 'start', 'style'];
+  S.FILES = ['quests', 'quests2', 'data', 'data2', 'core', 'arms2', 'ui', 'gear', 'hub', 'skills', 'places', 'places2', 'places3', 'wild', 'land', 'smoke', 'beasts', 'beasts2', 'run', 'jobs', 'jobs2', 'hunt', 'hunt2', 'field', 'club', 'trophy', 'tap', 'party', 'songs', 'songs2', 'start', 'style'];
   function screen() { el = document.createElement('div'); el.id = 'spload'; el.innerHTML = '<img src="../assets/ts-logo.webp" alt="Uncle Beeb\'s Tavern Sploders"><div class="b"><i></i></div><p>Warming the beer</p>'; var st = document.createElement('style'); st.textContent = [['Pirata One', 400, 'fell', 92], ['Archivo Narrow', 500, 'sans500', 100], ['Archivo Narrow', 600, 'sans700', 100], ['Archivo Narrow', 700, 'sans700', 100], ['Press Start 2P', 400, 'sans700', 128]].map(function (q) { return '@font-face{font-family:"' + q[0] + '";font-style:normal;font-weight:' + q[1] + ';font-display:swap;size-adjust:' + q[3] + '%;src:url(sploders/fonts/' + q[2] + '.woff2) format("woff2")}'; }).join('') + '#spload{position:fixed;inset:0;z-index:80;background:#0a0609;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .6s}#spload img{width:min(560px,82vw);height:auto}#spload .b{width:min(300px,60vw);height:1px;background:rgba(190,164,120,.25)}#spload .b i{display:block;height:3px;margin-top:-1px;width:0;background:#8c1a20;transition:width .25s}#spload p{margin:0;color:#a6968f;font:500 16px/1.2 "Archivo Narrow",sans-serif}'; document.head.appendChild(st); document.body.appendChild(el); bar = el.querySelector('i'); }
   S.loaded = function () { if (!el) return; el.style.opacity = 0; setTimeout(function () { if (el) { el.remove(); el = null; } }, 650); };
   function tick() { n++; if (bar) bar.style.width = Math.round(100 * n / all) + '%'; }

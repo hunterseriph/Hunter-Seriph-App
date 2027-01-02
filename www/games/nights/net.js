@@ -7,7 +7,7 @@
      side   the same level next to each other, with the scores up
    N.net.S is the game being played together, or null. ---------- */
 (function () {
-  var N = window.N322, PI = Math.PI, TAU = PI * 2, cl = N.cl, M = N.den, NT = N.net = { S: null, L: null, V: 341 }, ME = window.ONLMSG = window.ONLMSG || {}, INV = {}, MR = Math.random;
+  var N = window.N322, PI = Math.PI, TAU = PI * 2, cl = N.cl, M = N.den, NT = N.net = { S: null, L: null, V: 344 }, ME = window.ONLMSG = window.ONLMSG || {}, INV = {}, MR = Math.random;
   var KIND = { kart: 'race', battle: 'race', ball: 'race', bike: 'race', quest: 'co', grind: 'co', stein: 'co', legend: 'co', dark: 'co', psycho: 'co', fap: 'co', surv: 'horde', bonk: 'horde', skeet: 'co', meat: 'co', defend: 'co', spuzz: 'co', keeper: 'co', willy: 'co', over: 'co', void: 'co', legacy: 'own', spl: 'co' }, CAP = { void: 3, legacy: 2 };
   var MAXP = { race: 8, co: 4, horde: 4, side: 8, own: 2 }, SAY = { race: 'Race each other', co: 'Go in together', horde: 'Hold out together', side: 'Go together, best one wins', own: 'Two heirs in the one castle' };
   function maxp(id) { return CAP[id] || MAXP[kind(id)]; } function kind(id) { return KIND[id] || 'side'; } NT.kind = kind;

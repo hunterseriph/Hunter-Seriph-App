@@ -28,7 +28,7 @@
     /* your level, in a small iron lozenge the bars hang off */ loz(c, x + hu, y, 15.5, '#0d0a0a', LINE); loz(c, x + hu, y, 12.6, '#171112', 'rgba(190,164,120,.28)'); var ls = String(s.lv), lz = ls.length > 2 ? 10 : 12; N.text(ls, x + hu, y - lz * 0.56, lz, BONE, 0.5, 'title');
     N.text(R.item ? S.nameU(R.item) : 'Fists', mx, 5, 8, R.item ? S.RAR[R.item.q].c : BONE); N.text(S.num(Math.max(0, Math.ceil(P.hp / SV.maxHp * m))), mx + bw, 5.4, 7, ASH, 1); if (R.loads) N.text(S.num(R.loads) + ' loads', mx, by + bh + 6, 7, BRASS); c.restore(); N.topL = (R.loads ? 39 : 32) * z;
     if (N.bossing && up) N.goalY = 128; if (window.PITCLUB) PITCLUB.at9 = N.bossing ? { x: mx * z, y: (by + bh + 15) * z, w: bw * z, nf: 1 } : null;
-    var L = [], bt = 42 * z; if (R.unitT > 0) L.push(['Absolute Unit', '#ff4a3a']); if (R.burpT > 0) L.push(['Burped', '#b8c84a']); if (s.drink) L.push([S.DRINK[s.drink.k][0], '#d0a04a']); if (!N.bossing) L.forEach(function (q) { loz(c, 11, bt + 5, 2.2, S.mute(q[1])); N.text(q[0], 17, bt, 7.5, '#bdb09c'); bt += 11; });
+    var L = [], bt = 42 * z; if (R.unitT > 0) L.push(['Absolute Unit', '#ff4a3a']); if (R.burpT > 0) L.push(['Burped', '#b8c84a']); if (s.drink) L.push([S.DRINK[s.drink.k][0], '#d0a04a']); if (s.smoke && S.STRAIN.L[s.smoke.k]) L.push([S.STRAIN.L[s.smoke.k].n, S.STRAIN.L[s.smoke.k].c2]); if (!N.bossing) L.forEach(function (q) { loz(c, 11, bt + 5, 2.2, S.mute(q[1])); N.text(q[0], 17, bt, 7.5, '#bdb09c'); bt += 11; });
   };
 
   /* the same in the tavern, where nothing is trying to kill you: your name instead of your health */
