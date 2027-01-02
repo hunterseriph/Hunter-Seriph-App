@@ -1282,11 +1282,16 @@ go.addEventListener('click',function(){
     sub.textContent='Downloading. Open the file when it finishes and tap Install.';
     return;
   }
-  busy=true; go.disabled=true; go.textContent='0%'; sub.textContent='Downloading build '+latest+'. The app restarts when done.';
+  busy=true; go.disabled=true; go.textContent='0%';
+  function failed(){ busy=false; go.disabled=false; go.textContent='RETRY'; sub.textContent='Download failed. Check your connection and try again.'; }
+  function whole(){ go.textContent='0%'; sub.textContent='This one changes the app itself. Downloading build '+latest+', then it restarts.';
   desk.install(url).then(function(r){
     if(r==='browser'){ busy=false; go.disabled=false; go.textContent='UPDATE'; sub.textContent='Downloading in your browser. Swap the old exe for the new one.'; }
     else { go.textContent='RESTARTING'; }
-  }).catch(function(){ busy=false; go.disabled=false; go.textContent='RETRY'; sub.textContent='Download failed. Check your connection and try again.'; });
+  }).catch(failed); }
+  if(!desk.update) return whole();
+  sub.textContent='Getting what has changed in build '+latest+'.';
+  desk.update(latest).then(function(r){ if(r==='full') whole(); else { go.textContent='DONE'; sub.textContent='Here it is.'; } }).catch(failed);
 });
 if(desk&&desk.onProgress) desk.onProgress(function(p){ if(busy) go.textContent=p+'%'; });
 document.getElementById('updX').addEventListener('click',function(){ box.hidden=true; try{localStorage.setItem('hs-upd-skip',String(latest||0));}catch(e){} });
