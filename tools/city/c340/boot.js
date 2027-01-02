@@ -3,7 +3,7 @@
    quests, its own save (ts-save). window.SPLMODE is set before the city's own save is read, and while it is on nothing of the city's is read or written. ---------- */
 (function () {
   if (!window.SPLMODE || !window.N322) return;
-  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=344', el, bar, n = 0, all;
+  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=346', el, bar, n = 0, all;
   N.BY.splhub = { id: 'splhub', n: 'Beebs Tavern', k: '#b58cff' }; N.BY.spl = { id: 'spl', n: 'Tavern Sploders', k: '#e9a23b' }; N.count.splhub = 1; N.count.spl = 420;
   /* only what it needs */ N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'quest', 'net'];
   S.FILES = ['quests', 'quests2', 'data', 'data2', 'core', 'arms2', 'ui', 'gear', 'hub', 'skills', 'places', 'places2', 'places3', 'wild', 'land', 'smoke', 'beasts', 'beasts2', 'run', 'jobs', 'jobs2', 'hunt', 'hunt2', 'field', 'club', 'trophy', 'tap', 'party', 'songs', 'songs2', 'start', 'style'];

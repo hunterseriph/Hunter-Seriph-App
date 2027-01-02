@@ -28,12 +28,12 @@
     else if (n === 'cf1') { m(0.4, 'jk'); m(0.3, 'gl'); m(0.5, 'ho'); } else if (n === 'cf2') { m(0.5, 'jk'); m(0.4, 'gl'); } else if (n === 'cf3') { m(0.6, 'ho'); m(0.4, 'gl'); } else if (n === 'cf4') { w.push(p(['', 'hp', 'cap'])); m(0.35, 'jk'); } else if (n === 'cf5') m(0.7, 'gl'); else if (n === 'cf6') m(0.3, 'gl'); else if (n === 'cf7') m(0.55, 'jk'); else if (n === 'cf8') { m(0.5, 'ho'); m(0.35, 'gl'); m(0.4, 'jk'); }
     return { n: n, ab: ARMS[n] || 0.1, sl: C.tints(o), wear: '|' + w.filter(Boolean).join('||') + '|', id: 'c' + i }; }
   function who(rig) { var c = rig.c316; if (c !== undefined) return c; c = 0; if (rig.look316) { c = { n: rig.look316.n, ab: rig.look316.ab || 0.12, sl: C.tints(rig.look316), wear: '', id: rig.look316.n }; } else { for (var k in RIGS) if (RIGS[k] === rig) { if (BODY[k]) c = { n: BODY[k][0], ab: BODY[k][1] || 0.1, big: BODY[k][2] || 0, id: k }; break; } if (!c) { var i = CITIZENS.indexOf(rig); if (i >= 0) c = look(i); } }
-    rig.c316 = c; if (c) c.nm = NAME[c.id]; return c; }
+    rig.c316 = c; if (c) c.nm = NAME[c.id]; if (c && C.HUMAN[c.n] === 1) rig.eyeY = 1.55; /* update 346: where their eyes are, now they are the right shape */ return c; }
   var NAME = {}; Object.keys(CAST).forEach(function (k) { NAME[CAST[k].rig] = CAST[k].name; }); NAME.tbmad = NAME.tbclown = 'TB';
   window.C3LOOK = who;
   /* Blumhead himself is not one of his own guards any more, and there are three kinds of dead */
   var bc = buildCityRigs; buildCityRigs = function () { var r = bc.apply(this, arguments); kin(); return r; };
-  function kin() { [['blumhead', 'goon'], ['zombie3', 'zombie']].forEach(function (q) { var o = RIGS[q[1]]; if (o && !RIGS[q[0]]) RIGS[q[0]] = { P: o.P, D: o.D, eyeY: o.eyeY }; }); if (RIGS.blumhead && CAST.blumhead) CAST.blumhead.rig = 'blumhead'; /* the two with the biggest heads: where a scene's camera looks, and how much further off it stands */ if (RIGS.greebo) RIGS.greebo.cam316 = [1.46, 1.7]; if (RIGS.laboozie) RIGS.laboozie.cam316 = [1.62, 1.42]; } kin(); NAME.blumhead = 'Blumhead'; delete NAME.goon;
+  function kin() { [['blumhead', 'goon'], ['zombie3', 'zombie']].forEach(function (q) { var o = RIGS[q[1]]; if (o && !RIGS[q[0]]) RIGS[q[0]] = { P: o.P, D: o.D, eyeY: o.eyeY }; }); if (RIGS.blumhead && CAST.blumhead) CAST.blumhead.rig = 'blumhead'; /* the two with the biggest heads: where a scene's camera looks, and how much further off it stands */ if (RIGS.greebo) RIGS.greebo.cam316 = [1.46, 1.7]; if (RIGS.laboozie) RIGS.laboozie.cam316 = [1.62, 1.42]; } kin(); NAME.blumhead = 'Blumhead'; delete NAME.goon; Object.keys(RIGS).forEach(function (k) { if (RIGS[k] && RIGS[k].D) who(RIGS[k]); }); CITIZENS.forEach(who);
   var rf = rigFor; rigFor = function (kind) { return kind === 'zombie' && RIGS.zombie3 && Math.random() < 0.34 ? RIGS.zombie3 : rf.apply(this, arguments); };
 
   /* ---- how people move: the old walk is noted as it is asked for, and theirs is put in its place when they are drawn ---- */
@@ -86,7 +86,7 @@
     var fl = o.flash, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK; if (o.held) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: o.tint, alpha: al, warp: 0, rim: rim }); if (o.heldL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: o.tint, alpha: al, warp: 0, rim: rim });
     if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, 0, z, 0, 0, 0, 1.1 * sc), soft: 1, lit: false, alpha: 0.85, warp: 0 }); return out; };
   /* how far the top of the head (or the hat) is over the neck: so nobody's hat comes up through a car roof */
-  window.C3TOP = function (rig) { var w = rig && who(rig), m = w && C.models[w.n], H = m && m.ready && m.H, D = H && H.D; if (!D || !H.hi) return 0; if (H.bare) return H.bare + 0.02; var u = D.lu + D.ll + 0.02 + D.tor + D.neck, k = H.pit ? (rig.D.lu + rig.D.ll) / (D.lu + D.ll) : 1; return Math.max(0.34, (H.hi[1] - u) * (H.hsc || 1) * k + 0.02) + (w.big ? 0.06 : 0); };
+  window.C3TOP = function (rig) { var w = rig && who(rig), m = w && C.models[w.n], H = m && m.ready && m.H, D = H && H.D; if (!D || !H.hi) return 0; if (H.bare) return H.bare + 0.02; var u = D.lu + D.ll + 0.02 + D.tor + D.neck, k = H.pit ? (rig.D.lu + rig.D.ll) / (D.lu + D.ll) : 1; return Math.max(0.34, (H.hi[1] - u) * (H.hsc || 1) * k + 0.02) + (w.big ? 0.06 : 0) + (H.tall !== undefined ? D.tor + D.neck - rig.D.tor - rig.D.neck : 0); /* and what his back has grown by */ };
   window.C3HAS = function (rig) { var w = rig && who(rig), m = w && C.models[w.n]; return !!(m && m.ready); };
 
   /* ---- Steve: he only waves ---- */

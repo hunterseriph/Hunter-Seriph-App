@@ -147,7 +147,7 @@ body{background:var(--bg);color:var(--bone);overflow:hidden;touch-action:none;-w
 <script src="padkit.js"></script>
 <script src="profile.js"></script>
 <script src="ch3d.js"></script>
-<script src="cast3d.js"></script>
+<script src="cast3d.js?v=346"></script>
 <script id="ccnEdits">window.CCNEDITS = null;</script>
 <script src="ccn-edits.js"></script>
 <script>
@@ -9813,7 +9813,7 @@ function beachPlan() { if (BEACH) return BEACH; var bi = -1; DIST.forEach(functi
 var BEACHM = null;
 function beachMesh() { if (BEACHM) return BEACHM; var B = beachPlan(), m = new R3.Mesh(), gl = new R3.Mesh();
   function flat(x, z, a, w, d, col, lift) { var c = Math.cos(a), s = Math.sin(a), y = groundY(x, z) + (lift || 0.03); function P2(u, v) { return [x + u * c + v * s, y, z - u * s + v * c]; } m.quad(P2(-w, -d), P2(-w, d), P2(w, d), P2(w, -d), UV1, TL('cloth'), (function () { var h = col.replace('#', ''); return [parseInt(h.substr(0, 2), 16) / 510 + 0.1, parseInt(h.substr(2, 2), 16) / 510 + 0.1, parseInt(h.substr(4, 2), 16) / 510 + 0.1]; })(), [0, 1, 0]); }
-  B.towels.forEach(function (T) { flat(T.x, T.z, T.a, 0.55, 1.0, T.c); boxR(m, T.x, T.z, T.a, 0.5, 0.06, groundY(T.x, T.z) + 0.03, groundY(T.x, T.z) + 0.06, T.c); // the towel and a rolled end
+  B.towels.forEach(function (T) { flat(T.x, T.z, T.a, 0.55, 1.0, T.c); boxR(m, T.x - Math.sin(T.a) * 0.9, T.z - Math.cos(T.a) * 0.9, T.a, 0.5, 0.06, groundY(T.x, T.z) + 0.03, groundY(T.x, T.z) + 0.06, T.c); // the towel and a rolled end
     if (T.par) { var px = T.x + Math.cos(T.a) * 0.9, pz = T.z - Math.sin(T.a) * 0.9, gy = groundY(px, pz); tub(m, [px, gy, pz], [px, gy + 2.3, pz], 0.03, 0.03, '#f1e7d0', 5); for (var k = 0; k < 8; k++) { var a0 = k / 8 * 6.283, a1 = (k + 1) / 8 * 6.283; m.tri([px, gy + 2.5, pz], [px + Math.cos(a1) * 1.4, gy + 2.05, pz + Math.sin(a1) * 1.4], [px + Math.cos(a0) * 1.4, gy + 2.05, pz + Math.sin(a0) * 1.4], [0.5, 0, 1, 1, 0, 1], TL('cloth'), k % 2 ? [0.6, 0.6, 0.6] : [0.45, 0.2, 0.2], [0, 1, 0]); } } });
   B.chairs.forEach(function (C) { var gy = groundY(C.x, C.z); boxR(m, C.x, C.z, C.a, 0.3, 0.6, gy + 0.25, gy + 0.3, '#f1e7d0'); boxR(m, C.x - Math.sin(C.a) * 0.55, C.z - Math.cos(C.a) * 0.55, C.a, 0.3, 0.08, gy + 0.3, gy + 0.9, '#4adfff'); [[-0.25, -0.5], [0.25, -0.5], [-0.25, 0.5], [0.25, 0.5]].forEach(function (l) { var lx = C.x + l[0] * Math.cos(C.a) + l[1] * Math.sin(C.a), lz = C.z - l[0] * Math.sin(C.a) + l[1] * Math.cos(C.a); tub(m, [lx, gy, lz], [lx, gy + 0.27, lz], 0.02, 0.02, '#c8c8c0', 4); }); });
   // the party: a DJ booth on a deck, two speaker stacks, lights on poles and a bonfire
@@ -9839,7 +9839,7 @@ HIPAINT.sg_bbar = parkSign('THE SALTY LOAD', '#12040a', '#ffe36a'); HIPAINT.sg_m
 var BEACHP = [], BEACHON = false;
 function beachPeople(on) { if (on === BEACHON) return; BEACHON = on; PEDS = PEDS.filter(function (p) { return !p.beach; }); BEACHP = []; if (!on || (G.guest && G.netSync)) return; var B = beachPlan(), R = rngOf(4242);
   B.towels.forEach(function (T) { if (!T.who) return; var p = makePed({ x: T.x, z: T.z, a: T.a, kind: 'cit', rig: rigFor('cit'), state: 'idle', keep: 1 }); p.beach = 1; p.towel = T; T.taken = p; p.y = groundY(T.x, T.z) + 0.08; var face = R() < 0.3;
-    p.pose = function (Q) { poseDown(Q, 1, face); Q.sh[0] = [0.4, 1.9, 0]; Q.sh[1] = [0.4, 1.9, 0]; }; p.ctl = function (q) { q.vx = q.vz = 0; q.x = T.x; q.z = T.z; q.a = T.a; }; BEACHP.push(p); });
+    p.pose = function (Q) { poseDown(Q, 1, face); Q.sh[0] = [0.4, 1.9, 0]; Q.sh[1] = [0.4, 1.9, 0]; }; p.ctl = function (q) { q.vx = q.vz = 0; var k = face ? -0.86 : 0.86; q.x = T.x + Math.sin(T.a) * k; q.z = T.z + Math.cos(T.a) * k; q.a = T.a; }; BEACHP.push(p); }); /* update 346: all of them on the towel, not just the feet */
   for (var k = 0; k < 14; k++) { var a = k / 14 * 6.283, r = 3.5 + R() * 2.5, x = B.party.x + Math.cos(a) * r, z = B.party.z + Math.sin(a) * r + 1; var p2 = makePed({ x: x, z: z, a: Math.atan2(B.party.x - x, B.party.z + 7 - z), kind: 'cit', rig: rigFor('cit'), state: 'idle', keep: 1 }); p2.beach = 1; p2.danceT = 1e9;
     (function (px, pz) { p2.ctl = function (q) { q.vx = q.vz = 0; q.x = px; q.z = pz; }; })(x, z); BEACHP.push(p2); }
   var dj = makePed({ x: B.party.x, z: B.party.z + 8.2, a: Math.PI, kind: 'cit', who: 'pulsar', rig: rigOf('pulsar'), state: 'idle', keep: 1 }); dj.beach = 1; dj.god = 1; dj.y = groundY(B.party.x, B.party.z) + 0.4; dj.danceT = 1e9; dj.ctl = function (q) { q.vx = q.vz = 0; q.x = B.party.x; q.z = B.party.z + 8.2; q.a = Math.PI; }; BEACHP.push(dj);
@@ -9921,7 +9921,7 @@ function mallShopMenu(k) { var S = MALLSHOPS[k]; KIT.menu({ title: S.n, sub: 'Sp
   return r; }; })();
 
 (function () {
-  var sf = stepFoot; stepFoot = function (dt) { if (G.sunTowel) { P.vx = P.vz = 0; P.sp = 0; var T = G.sunTowel; P.x = T.x; P.z = T.z; P.y = T.y319 !== undefined ? T.y319 : groundY(T.x, T.z) + 0.1; P.a = T.a; return; } return sf(dt); };
+  var sf = stepFoot; stepFoot = function (dt) { if (G.sunTowel) { P.vx = P.vz = 0; P.sp = 0; var T = G.sunTowel; var k9 = T.y319 !== undefined && !T.sway ? 0 : 0.86; P.x = T.x + Math.sin(T.a) * k9; P.z = T.z + Math.cos(T.a) * k9; P.y = T.y319 !== undefined ? T.y319 + (T.sway ? 0.07 : 0) : groundY(T.x, T.z) + 0.1; P.a = T.a; return; } return sf(dt); };
   var po = poseOfPlayer; poseOfPlayer = function () { var Q = po(); if (G.sunTowel) { if (G.sunTowel.F && window.IS319 && IS319.recline) { IS319.recline(Q, RIGS[P.rig || 'cumhead'], G.t, 1); return Q; } /* update 320: on a lounger you lie the way it is made */ poseDown(Q, 1, 0); Q.sh[0] = [0.4, 1.9, 0]; Q.sh[1] = [0.4, 1.9, 0]; } return Q; };
 })();
 
@@ -25673,7 +25673,7 @@ window.SCENE314 = {
 
   /* ---- fetching the rest ---- */
   var FILES = ['boss3d', 'fx3d', 'rig', 'moves', 'bodies', 'kits', 'hard', 'fight', 'snd', 'room', 'club', 'net', 'arms', 'who', 'mate'], ST = 0, WAIT = [];
-  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=344'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
+  I315.load = function (fn) { if (ST === 2) { if (fn) fn(I315.club); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= FILES.length) { ST = 2; I315.club = window.PITCLUB; WAIT.splice(0).forEach(function (f) { try { f(I315.club); } catch (e) { if (window.console) console.warn('pit', e); } }); return; } var s = document.createElement('script'); s.src = 'pit/' + FILES[i++] + '.js?v=346'; s.onload = next; s.onerror = function () { ST = 0; if (I315.on()) toast('The way down is blocked. Come back in a moment.'); }; document.head.appendChild(s); })(); };
   /* you cannot walk through the arch until what is behind it has been fetched */
   var ic = interiorCollide; interiorCollide = function (x, z, r) { return I315.on() && I315.club ? I315.club.collide(x, z, r, ic) : ic.apply(this, arguments); };
   if (typeof onEnterShop === 'function') { var oe = onEnterShop; onEnterShop = function (id) { var r = oe.apply(this, arguments); if (id === 'jessiah' && G.interior && !G.interior.home) I315.load(function (C) { if (I315.on()) C.enter(); }); return r; }; }
@@ -25743,12 +25743,12 @@ if (window.CH3D && R3.ok) {
     else if (n === 'cf1') { m(0.4, 'jk'); m(0.3, 'gl'); m(0.5, 'ho'); } else if (n === 'cf2') { m(0.5, 'jk'); m(0.4, 'gl'); } else if (n === 'cf3') { m(0.6, 'ho'); m(0.4, 'gl'); } else if (n === 'cf4') { w.push(p(['', 'hp', 'cap'])); m(0.35, 'jk'); } else if (n === 'cf5') m(0.7, 'gl'); else if (n === 'cf6') m(0.3, 'gl'); else if (n === 'cf7') m(0.55, 'jk'); else if (n === 'cf8') { m(0.5, 'ho'); m(0.35, 'gl'); m(0.4, 'jk'); }
     return { n: n, ab: ARMS[n] || 0.1, sl: C.tints(o), wear: '|' + w.filter(Boolean).join('||') + '|', id: 'c' + i }; }
   function who(rig) { var c = rig.c316; if (c !== undefined) return c; c = 0; if (rig.look316) { c = { n: rig.look316.n, ab: rig.look316.ab || 0.12, sl: C.tints(rig.look316), wear: rig.look316.wear ? '|' + rig.look316.wear.join('||') + '|' : '', id: rig.look316.n }; } else { for (var k in RIGS) if (RIGS[k] === rig) { if (BODY[k]) c = { n: BODY[k][0], ab: BODY[k][1] || 0.1, big: BODY[k][2] || 0, id: k }; break; } if (!c) { var i = CITIZENS.indexOf(rig); if (i >= 0) c = look(i); } }
-    rig.c316 = c; if (c) c.nm = NAME[c.id]; return c; }
+    rig.c316 = c; if (c) c.nm = NAME[c.id]; if (c && C.HUMAN[c.n] === 1) rig.eyeY = 1.55; /* update 346: where their eyes are, now they are the right shape */ return c; }
   var NAME = {}; Object.keys(CAST).forEach(function (k) { NAME[CAST[k].rig] = CAST[k].name; }); NAME.tbmad = NAME.tbclown = 'TB';
   window.C3LOOK = who;
   /* Blumhead himself is not one of his own guards any more, and there are three kinds of dead */
   var bc = buildCityRigs; buildCityRigs = function () { var r = bc.apply(this, arguments); kin(); return r; };
-  function kin() { [['blumhead', 'goon'], ['zombie3', 'zombie']].forEach(function (q) { var o = RIGS[q[1]]; if (o && !RIGS[q[0]]) RIGS[q[0]] = { P: o.P, D: o.D, eyeY: o.eyeY }; }); if (RIGS.blumhead && CAST.blumhead) CAST.blumhead.rig = 'blumhead'; /* the two with the biggest heads: where a scene's camera looks, and how much further off it stands */ if (RIGS.greebo) RIGS.greebo.cam316 = [1.46, 1.7]; if (RIGS.laboozie) RIGS.laboozie.cam316 = [1.62, 1.42]; } kin(); NAME.blumhead = 'Blumhead'; delete NAME.goon;
+  function kin() { [['blumhead', 'goon'], ['zombie3', 'zombie']].forEach(function (q) { var o = RIGS[q[1]]; if (o && !RIGS[q[0]]) RIGS[q[0]] = { P: o.P, D: o.D, eyeY: o.eyeY }; }); if (RIGS.blumhead && CAST.blumhead) CAST.blumhead.rig = 'blumhead'; /* the two with the biggest heads: where a scene's camera looks, and how much further off it stands */ if (RIGS.greebo) RIGS.greebo.cam316 = [1.46, 1.7]; if (RIGS.laboozie) RIGS.laboozie.cam316 = [1.62, 1.42]; } kin(); NAME.blumhead = 'Blumhead'; delete NAME.goon; Object.keys(RIGS).forEach(function (k) { if (RIGS[k] && RIGS[k].D) who(RIGS[k]); }); CITIZENS.forEach(who);
   var rf = rigFor; rigFor = function (kind) { return kind === 'zombie' && RIGS.zombie3 && Math.random() < 0.34 ? RIGS.zombie3 : rf.apply(this, arguments); };
 
   /* ---- how people move: the old walk is noted as it is asked for, and theirs is put in its place when they are drawn ---- */
@@ -25802,7 +25802,7 @@ if (window.CH3D && R3.ok) {
     var fl = o.flash, al = o.alpha, rim = window.RIMK === undefined ? 1 : RIMK; if (o.held) R3.draw(o.held, ATT, { m: MM(out.hand, MD(0, 0, 0, 0, o.heldP || 0, 0)), flash: fl, tint: o.tint, alpha: al, warp: 0, rim: rim }); if (o.heldL) R3.draw(o.heldL, ATT, { m: out.handL, flash: fl, tint: o.tint, alpha: al, warp: 0, rim: rim });
     if (!o.noShadow) R3.draw(RIGS.shadow, ATT, { m: MD(x, 0, z, 0, 0, 0, 1.1 * sc), soft: 1, lit: false, alpha: 0.85, warp: 0 }); return out; };
   /* how far the top of the head (or the hat) is over the neck: so nobody's hat comes up through a car roof */
-  window.C3TOP = function (rig) { var w = rig && who(rig), m = w && C.models[w.n], H = m && m.ready && m.H, D = H && H.D; if (!D || !H.hi) return 0; if (H.bare) return H.bare + 0.02; var u = D.lu + D.ll + 0.02 + D.tor + D.neck, k = H.pit ? (rig.D.lu + rig.D.ll) / (D.lu + D.ll) : 1; return Math.max(0.34, (H.hi[1] - u) * (H.hsc || 1) * k + 0.02) + (w.big ? 0.06 : 0); };
+  window.C3TOP = function (rig) { var w = rig && who(rig), m = w && C.models[w.n], H = m && m.ready && m.H, D = H && H.D; if (!D || !H.hi) return 0; if (H.bare) return H.bare + 0.02; var u = D.lu + D.ll + 0.02 + D.tor + D.neck, k = H.pit ? (rig.D.lu + rig.D.ll) / (D.lu + D.ll) : 1; return Math.max(0.34, (H.hi[1] - u) * (H.hsc || 1) * k + 0.02) + (w.big ? 0.06 : 0) + (H.tall !== undefined ? D.tor + D.neck - rig.D.tor - rig.D.neck : 0); /* and what his back has grown by */ };
   window.C3HAS = function (rig) { var w = rig && who(rig), m = w && C.models[w.n]; return !!(m && m.ready); };
 
   /* ---- Steve: he only waves ---- */
@@ -31341,7 +31341,7 @@ if (window.CH3D && R3.ok) {
   var bl = blipList; blipList = function () { var L = bl.apply(this, arguments); if (!P || N.run && N.run.noblips) return L; GM.forEach(function (g) { place(g); (g.spots || []).forEach(function (q) { L.push({ x: q.x, z: q.z, c: N.gold(g.id) ? '#ffe36a' : N.beaten(g.id) ? '#7aff6a' : '#ff7ab0', icon: g.n.toUpperCase() }); }); }); return L; };
 
   /* ================= fetching the rest ================= */
-  var ST = 0, WAIT = [], V = '?v=344';
+  var ST = 0, WAIT = [], V = '?v=346';
   N.load = function (fn) { if (ST === 2) { if (fn) fn(); return; } if (fn) WAIT.push(fn); if (ST) return; ST = 1; var i = 0; (function next() { if (i >= N.FILES.length) { ST = 2; N.ready = 1; WAIT.splice(0).forEach(function (f) { try { f(); } catch (e) { if (window.console) console.warn('nights', e); } }); return; } var f = N.FILES[i++], s = document.createElement('script'); s.src = 'nights/' + f + '.js' + V; s.onload = function () { setTimeout(next, WAIT.length ? 0 : 60); }; s.onerror = function () { N.miss = (N.miss || []).concat(f); setTimeout(next, 0); }; document.head.appendChild(s); })(); };
 
   /* ================= the phone ================= */
@@ -33205,7 +33205,7 @@ window.SHP340 = {"G":{"B":{"p":[170,700,292,767,320,752,360,708,378,672,380,487,
    quests, its own save (ts-save). window.SPLMODE is set before the city's own save is read, and while it is on nothing of the city's is read or written. ---------- */
 (function () {
   if (!window.SPLMODE || !window.N322) return;
-  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=344', el, bar, n = 0, all;
+  var N = window.N322, S = window.SPL = window.SPL || {}, V = '?v=346', el, bar, n = 0, all;
   N.BY.splhub = { id: 'splhub', n: 'Beebs Tavern', k: '#b58cff' }; N.BY.spl = { id: 'spl', n: 'Tavern Sploders', k: '#e9a23b' }; N.count.splhub = 1; N.count.spl = 420;
   /* only what it needs */ N.FILES = ['core', 'look', 'fx', 'den', 'streets', 'bigs', 'foes', 'boss', 'props', 'props2', 'rogue', 'rooms', 'rooms2', 'quest', 'net'];
   S.FILES = ['quests', 'quests2', 'data', 'data2', 'core', 'arms2', 'ui', 'gear', 'hub', 'skills', 'places', 'places2', 'places3', 'wild', 'land', 'smoke', 'beasts', 'beasts2', 'run', 'jobs', 'jobs2', 'hunt', 'hunt2', 'field', 'club', 'trophy', 'tap', 'party', 'songs', 'songs2', 'start', 'style'];
